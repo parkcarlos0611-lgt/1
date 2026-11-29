@@ -102,42 +102,89 @@ export function lampPaint(k: LampArt, x: number, y: number, flat: boolean): RGBA
       return over(c, [0.1, 0.02, 0.02, 1], 1 - sm(3.5, 4.7, Math.abs(cut))); }
   } }
 
-/** How soft the near pictures are (docs/decisions 2026-11-29, "lamp insides as soft blurred paintings", after the drift game's
- *  S13 lamp: docs/reference/frl_style/frl_lamp_s13_front.jpg): every picture is painted at a low resolution and blurred, so
- *  only its large masses stay (the bright reflectors, the dark housing, the amber section, the corner lamp's band) and its
- *  rings, dots and thin lines melt into them; then faint upright lens stripes go over it at the sheet's own resolution.
- *  `blur`: the gaussian's sigma as a part of the region's smaller side; `stripe`: the stripes' period (the same part) and
- *  strength. Shared by every picture; a picture may set its own in LAMP_SOFT. A new car's lamps get it with nothing to do */
-export const SOFT = { blur: 0.07, stripe: 0.09, strength: 0.022 };
-export const LAMP_SOFT: Partial<Record<LampArt, Partial<typeof SOFT>>> = {};
+/** How the near pictures are finished (docs/decisions 2026-11-29, "lamp insides as soft blurred paintings", after the drift
+ *  game's S13 lamp: docs/reference/frl_style/frl_lamp_s13_front.jpg; the user's second word on it: "only the sections crisp,
+ *  keep the head lamp's texture, the inside a little three-dimensional"). Each picture is split into its sections
+ *  (lampShape). Within a section the picture is painted at a low resolution and blurred, so only its large masses stay and its
+ *  rings, dots and thin lines melt; the blur never crosses a section's edge, so the edges between sections (and the dark
+ *  dividers drawn over them at the sheet's own resolution) stay crisp. Then, per section: a shadow along its walls and under
+ *  its top (depth), a thin light line just under its top edge (the lens's edge), a soft specular glint, faint reflector
+ *  streaks in the bright parts, faint upright lens stripes. Shared by every picture; LAMP_SOFT tunes one. A new car's lamp
+ *  gets it all by adding its case to lampPaint and lampShape */
+export const SOFT = { blur: 0.07, stripe: 0.09, strength: 0.022, facet: 0, wall: 0.22, wallW: 12, top: 0.14, topW: 22, edge: 0.16, glint: 0.55 };
+export const LAMP_SOFT: Partial<Record<LampArt, Partial<typeof SOFT>>> = {
+  n33Head: { strength: 0.04, facet: 0.06 }, s180Head: { strength: 0.04, facet: 0.05 },
+};
+/** a picture's sections at (x, y) (-1..1, y up): `id` its section (0: the dark housing: no depth, no glint), `wall` and `top`
+ *  the distances (mm) to the section's nearest edge and to its top, `line` a divider drawn crisp over it, `glint` 0..1 */
+interface Shape { id: number; wall: number; top: number; line?: RGBA; glint: number }
+const MM: Record<LampArt, [number, number]> = { n33Head: [265, 52], tailRings: [60, 60], fogAmber: [30, 30], s180Head: [262.5, 106.5], fogClear: [40, 20], s180Tail: [335, 114], s180TailSmoke: [335, 114] };
+const blob = (X: number, Y: number, cx: number, cy: number, r: number) => Math.exp(-((X - cx) ** 2 + (Y - cy) ** 2) / (r * r));
+export function lampShape(k: LampArt, x: number, y: number): Shape { const X = x * MM[k][0], Y = y * MM[k][1];
+  switch (k) {
+    case 'n33Head': { // the sections are the boxes lampPaint paints: the smoked inner end, the main beam, the projector, the corner lamp
+      const B: [number, number, number, number, number][] = [[-236, 0, 24, 42, 10], [-143, 0, 60, 44, 12], [22, 0, 60, 44, 16], [146, 0, 56, 42, 12]];
+      for (let i = 0; i < 4; i++) { const [cx, cy, a, h, r] = B[i]!, qx = Math.abs(X - cx) - (a - r), qy = Math.abs(Y - cy) - (h - r), sd = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+        if (sd < 0) return { id: i + 1, wall: -sd, top: cy + h - Y, glint: i === 1 ? blob(X, Y, -152, 18, 11) : i === 2 ? blob(X, Y, 8, 16, 9) : i === 3 ? blob(X, Y, 128, 20, 9) : blob(X, Y, -240, 24, 7) * 0.5 }; }
+      return { id: 0, wall: 0, top: 0, glint: 0 }; }
+    case 's180Head': { // the dividers lampPaint draws: the amber end's edge, the foot strip's top, the trailing band's edge, the ridge's two edges
+      const blade = X - (-30 + (Y - 46) * 0.164), strip = X - (119 + (Y + 92) * 0.466), amber = -185 - X, foot = Y < -78;
+      const lines = [Math.abs(amber), amber < 0 ? Math.abs(Y + 78) : 1e9, foot ? 1e9 : Math.abs(strip), foot || amber > 0 ? 1e9 : Math.abs(Math.abs(blade) - 7)], wall = Math.min(...lines);
+      const id = amber > 0 ? 1 : foot ? 2 : strip > 0 ? 3 : Math.abs(blade) < 7 ? 4 : blade < 0 ? 5 : 6;
+      return { id, wall, top: id >= 4 ? 106.5 - Y : wall, line: wall < 1.6 ? [0.15, 0.15, 0.16, 1] : undefined, glint: id === 5 ? blob(X, Y, -112, -8, 13) : id === 6 ? blob(X, Y, 62, 14, 10) : id === 1 ? blob(X, Y, -214, -78, 8) * 0.6 : 0 }; }
+    case 's180Tail': case 's180TailSmoke': { // the boot lid's cut, the pale strip along the foot, the five rows' separators (the formal one)
+      const smoke = k === 's180TailSmoke', cut = X - (-65.5 + Y * 0.272), strip = Y < -66, dark = smoke && X > 82;
+      const id = strip ? (dark ? 2 : 1) : cut < 0 ? 3 : 4, wall = strip ? Math.min(-66 - Y, Math.abs(cut)) : Math.min(Math.abs(cut), Y + 66, 114 - Y);
+      const sep = Math.abs(((Y + 27) % 34 + 51) % 34 - 17) > 15.6 && !strip && !smoke && Y > -61;
+      const line: RGBA | undefined = Math.abs(cut) < 4.2 ? [0.1, 0.02, 0.02, 1] : Math.abs(Y + 64.5) < 2 ? (dark ? [0.3, 0.3, 0.3, 1] : grey(smoke ? 0.55 : 0.95)) : sep ? [0.5, 0.05, 0.05, 0.9] : undefined;
+      return { id, wall, top: strip ? wall : 114 - Y, line, glint: smoke && !strip ? blob(X, Y, 128, 48, 9) * 0.6 : 0 }; }
+    case 'tailRings': { const r = Math.hypot(X, Y);   // the outer ring and the inner lamp, the dark band between them crisp
+      return r < 0.57 * 60 ? { id: 2, wall: 0.57 * 60 - r, top: 0.57 * 60 - Y, glint: blob(X, Y, -9, 12, 6) } : { id: 1, wall: Math.min(r - 0.64 * 60, 0.95 * 60 - r), top: 0.95 * 60 - r, line: r < 0.64 * 60 ? [0.2, 0.03, 0.03, 1] : undefined, glint: blob(X, Y, -30, 36, 6) * 0.5 }; }
+    case 'fogAmber': { const r = Math.hypot(X, Y); return { id: 1, wall: 0.95 * 30 - r, top: 30 - Y, glint: blob(X, Y, -8, 10, 5) }; }
+    case 'fogClear': return { id: 1, wall: Math.min(40 - Math.abs(X), 20 - Math.abs(Y)), top: 20 - Y, glint: blob(X, Y, -14, 8, 5) };
+  } }
 
-/** a picture's soft painting: a grid of `nx` x `ny` points over its region (-1..1 each way, y up), each the mean of the
- *  picture over its grid cell, blurred by a separable gaussian of `sg` grid steps (clamped at the region's edge) */
+/** a picture's soft painting: a grid of points over its region, each the mean of the picture over its grid cell (its own
+ *  section's samples), blurred by a separable gaussian that only gathers from the same section (renormalised), so no
+ *  section's colour runs into its neighbour */
 function softGrid(k: LampArt, rw: number, rh: number) { const o = { ...SOFT, ...LAMP_SOFT[k] }, sig = o.blur * Math.min(rw, rh), step = Math.max(1, sig / 2), sg = sig / step;
-  const nx = Math.max(2, Math.ceil(rw / step) + 1), ny = Math.max(2, Math.ceil(rh / step) + 1), g = new Float32Array(nx * ny * 4), n = 3;
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const acc = [0, 0, 0, 0];
-    for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const x = (i + (a + 0.5) / n - 0.5) / (nx - 1) * 2 - 1, y = 1 - (j + (b + 0.5) / n - 0.5) / (ny - 1) * 2, c = lampPaint(k, Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y)), false); for (let q = 0; q < 4; q++) acc[q]! += c[q]!; }
-    for (let q = 0; q < 4; q++) g[(j * nx + i) * 4 + q] = acc[q]! / (n * n); }
-  const R = Math.ceil(sg * 3), w = Array.from({ length: 2 * R + 1 }, (_, t) => Math.exp(-((t - R) ** 2) / (2 * sg * sg))), ws = w.reduce((p, q) => p + q, 0);
+  const nx = Math.max(2, Math.ceil(rw / step) + 1), ny = Math.max(2, Math.ceil(rh / step) + 1), g = new Float32Array(nx * ny * 4), id = new Int16Array(nx * ny), n = 3;
+  const xy = (fi: number, fj: number) => [Math.max(-1, Math.min(1, fi / (nx - 1) * 2 - 1)), Math.max(-1, Math.min(1, 1 - fj / (ny - 1) * 2))] as const;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const [x0, y0] = xy(i, j), me = lampShape(k, x0, y0).id, acc = [0, 0, 0, 0]; let cnt = 0; id[j * nx + i] = me;
+    for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const [x, y] = xy(i + (a + 0.5) / n - 0.5, j + (b + 0.5) / n - 0.5); if (lampShape(k, x, y).id !== me) continue; const c = lampPaint(k, x, y, false); for (let q = 0; q < 4; q++) acc[q]! += c[q]!; cnt++; }
+    if (!cnt) { const c = lampPaint(k, x0, y0, false); for (let q = 0; q < 4; q++) acc[q] = c[q]!; cnt = 1; }
+    for (let q = 0; q < 4; q++) g[(j * nx + i) * 4 + q] = acc[q]! / cnt; }
+  const R = Math.ceil(sg * 3), w = Array.from({ length: 2 * R + 1 }, (_, t) => Math.exp(-((t - R) ** 2) / (2 * sg * sg)));
   const pass = (src: Float32Array, dx: number, dy: number) => { const dst = new Float32Array(src.length);
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) for (let t = -R; t <= R; t++) { const ii = Math.max(0, Math.min(nx - 1, i + t * dx)), jj = Math.max(0, Math.min(ny - 1, j + t * dy)), wt = w[t + R]! / ws;
-      for (let q = 0; q < 4; q++) dst[(j * nx + i) * 4 + q]! += src[(jj * nx + ii) * 4 + q]! * wt; }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const me = id[j * nx + i]!; let ws = 0;
+      for (let t = -R; t <= R; t++) { const ii = Math.max(0, Math.min(nx - 1, i + t * dx)), jj = Math.max(0, Math.min(ny - 1, j + t * dy)); if (id[jj * nx + ii] !== me) continue; const wt = w[t + R]!; ws += wt;
+        for (let q = 0; q < 4; q++) dst[(j * nx + i) * 4 + q]! += src[(jj * nx + ii) * 4 + q]! * wt; }
+      for (let q = 0; q < 4; q++) dst[(j * nx + i) * 4 + q]! /= ws; }
     return dst; };
   const G = pass(pass(g, 1, 0), 0, 1);
-  /** the soft picture at (u, v), each 0..1 across the region (v down), with the lens's faint stripes */
-  return (u: number, v: number): RGBA => { const fx = Math.max(0, Math.min(1, u)) * (nx - 1), fy = Math.max(0, Math.min(1, v)) * (ny - 1), i0 = Math.min(nx - 2, Math.floor(fx)), j0 = Math.min(ny - 2, Math.floor(fy)), tx = fx - i0, ty = fy - j0, c: RGBA = [0, 0, 0, 0];
-    const st = 1 + o.strength * Math.sin(u * rw / (o.stripe * Math.min(rw, rh)) * Math.PI * 2);
-    for (let q = 0; q < 4; q++) { const at = (i: number, j: number) => G[(j * nx + i) * 4 + q]!; c[q] = ((at(i0, j0) * (1 - tx) + at(i0 + 1, j0) * tx) * (1 - ty) + (at(i0, j0 + 1) * (1 - tx) + at(i0 + 1, j0 + 1) * tx) * ty) * (q < 3 ? st : 1); }
-    return c; }; }
+  /** the finished picture at (u, v), each 0..1 across the region (v down) */
+  return (u: number, v: number): RGBA => { const x = Math.max(-1, Math.min(1, u * 2 - 1)), y = Math.max(-1, Math.min(1, 1 - v * 2)), S = lampShape(k, x, y);
+    const fx = Math.max(0, Math.min(1, u)) * (nx - 1), fy = Math.max(0, Math.min(1, v)) * (ny - 1), i0 = Math.min(nx - 2, Math.floor(fx)), j0 = Math.min(ny - 2, Math.floor(fy)), tx = fx - i0, ty = fy - j0;
+    let c: RGBA = [0, 0, 0, 0], ws = 0;
+    for (const [i, j, wt] of [[i0, j0, (1 - tx) * (1 - ty)], [i0 + 1, j0, tx * (1 - ty)], [i0, j0 + 1, (1 - tx) * ty], [i0 + 1, j0 + 1, tx * ty]] as const) { if (id[j * nx + i] !== S.id || wt <= 0) continue; ws += wt; for (let q = 0; q < 4; q++) c[q]! += G[(j * nx + i) * 4 + q]! * wt; }
+    if (ws > 0) c = c.map(t => t / ws) as RGBA; else { // a corner of a section narrower than the grid: its nearest own point, else the picture itself
+      let best = -1, bd = 1e9; for (let j = Math.max(0, j0 - 2); j <= Math.min(ny - 1, j0 + 3); j++) for (let i = Math.max(0, i0 - 2); i <= Math.min(nx - 1, i0 + 3); i++) if (id[j * nx + i] === S.id) { const d = (i - fx) ** 2 + (j - fy) ** 2; if (d < bd) { bd = d; best = j * nx + i; } }
+      c = best >= 0 ? [G[best * 4]!, G[best * 4 + 1]!, G[best * 4 + 2]!, G[best * 4 + 3]!] : lampPaint(k, x, y, false); }
+    let f = 1 + o.strength * Math.sin(u * rw / (o.stripe * Math.min(rw, rh)) * Math.PI * 2), add = 0;
+    if (S.id !== 0) { const X = x * MM[k][0], Y = y * MM[k][1], lum = (c[0] + c[1] + c[2]) / 3;
+      f *= (1 - o.wall * (1 - sm(0, o.wallW, S.wall))) * (1 - o.top * (1 - sm(0, o.topW, S.top)));                                     // depth: walls and the top in shadow
+      if (o.facet) f *= 1 + o.facet * sm(0.5, 0.75, lum) * Math.sin((X / 13 + 0.35 * Math.sin(Y / 17)) * Math.PI * 2);                    // reflector streaks
+      add = o.edge * sm(1, 2, S.top) * (1 - sm(3, 4.5, S.top)) * sm(2, 4, S.wall) + o.glint * S.glint; }                                // the lens's edge, the glint
+    c = [c[0] * f + add, c[1] * f + add, c[2] * f + add, c[3]];
+    return S.line ? over(c, S.line, S.line[3]) : c; }; }
 
-/** the sheet at `W` pixels wide and half as high (straight RGBA, clear outside the regions). Near (`flat` false): each
- *  picture's soft painting (softGrid); `flat`: the few plain colours, each pixel the mean of `ss` x `ss` samples */
+/** the sheet at `W` pixels wide and half as high (straight RGBA, clear outside the regions), each pixel the mean of `ss` x `ss`
+ *  samples. Near (`flat` false): each picture finished as softGrid says; `flat`: the few plain colours */
 export function lampSheet(W: number, flat = false, ss = 2): Uint8Array { const H = W / 2, out = new Uint8Array(W * H * 4), k = LAMP_SHEET[0] / W;
   for (const [name, [rx, ry, rw, rh]] of Object.entries(LAMP_ART) as [LampArt, readonly [number, number, number, number]][]) { const soft = flat ? null : softGrid(name, rw, rh);
     for (let py = Math.floor(ry / k); py < Math.ceil((ry + rh) / k); py++) for (let px = Math.floor(rx / k); px < Math.ceil((rx + rw) / k); px++) { if (px >= W || py >= H) continue; const acc = [0, 0, 0, 0], o = (py * W + px) * 4;
-      if (soft) { const c = soft(((px + 0.5) * k - rx) / rw, ((py + 0.5) * k - ry) / rh); for (let q = 0; q < 4; q++) out[o + q] = Math.round(Math.max(0, Math.min(1, c[q]!)) * 255); continue; }
-      for (let j = 0; j < ss; j++) for (let i = 0; i < ss; i++) { const u = ((px + (i + 0.5) / ss) * k - rx) / rw, v = ((py + (j + 0.5) / ss) * k - ry) / rh, c = lampPaint(name, Math.max(-1, Math.min(1, u * 2 - 1)), Math.max(-1, Math.min(1, 1 - v * 2)), flat); for (let q = 0; q < 4; q++) acc[q]! += c[q]!; }
-      for (let q = 0; q < 4; q++) out[o + q] = Math.round(Math.max(0, Math.min(1, acc[q]! / (ss * ss))) * 255); } }
+      for (let j = 0; j < ss; j++) for (let i = 0; i < ss; i++) { const u = ((px + (i + 0.5) / ss) * k - rx) / rw, v = ((py + (j + 0.5) / ss) * k - ry) / rh, c = soft ? soft(u, v) : lampPaint(name, Math.max(-1, Math.min(1, u * 2 - 1)), Math.max(-1, Math.min(1, 1 - v * 2)), flat); for (let q = 0; q < 4; q++) acc[q]! += Math.max(0, Math.min(1, c[q]!)); }
+      for (let q = 0; q < 4; q++) out[o + q] = Math.round(acc[q]! / (ss * ss) * 255); } }
   return out; }
 
 /** a lens corner's atlas coordinates (u, v, the cell + 1: Mesh.uv) at (x, y), each 0..1 across the picture (y down from

@@ -37,13 +37,16 @@ def sheet(rows, title, out):
         y += h + 20
     o.save(out); print(out, o.size)
 if TAG == 'close':
-    # one part's same-angle picture: python3 tools/ref/kremlin_gate.py <d> <out.png> close head|tail  (from kremlin_gate.ts ... stock [trim=tsar] close)
-    part = sys.argv[4]; W = {'head': [('stock_olympic', 'front_silver', 'photo_front34_athlete_silver.webp', (450, 440, 700, 580), '올림픽'), ('stock_tsar', 'front_pearl', 'photo_front34_royal_pearl.webp', (250, 280, 500, 420), '차르')],
-        'tail': [('stock_olympic', 'rear_white', 'photo_rear34_athlete.webp', (190, 300, 400, 420), '올림픽'), ('stock_tsar', 'rear_white', 'photo_rear34_athlete.webp', (190, 300, 400, 420), '차르 (올림픽 사진의 카메라)')]}[part]; rows = []
-    for tag, sh, ph, win, nm in W:
+    # one part's same-angle picture: python3 tools/ref/kremlin_gate.py <d> <out.png> close head|tail|face|rear  (from kremlin_gate.ts ... stock [trim=tsar] close)
+    part = sys.argv[4]; S = ('stock_olympic', 'front_silver', 'photo_front34_athlete_silver.webp', '올림픽'); P = ('stock_tsar', 'front_pearl', 'photo_front34_royal_pearl.webp', '차르'); RW = 'photo_rear34_athlete.webp'
+    W = {'head': [S + ((450, 440, 700, 580),), P + ((250, 280, 500, 420),)], 'face': [S + ((430, 400, 1010, 740),), P + ((0, 240, 520, 640),)],
+        'tail': [('stock_olympic', 'rear_white', RW, '올림픽', (190, 300, 400, 420)), ('stock_tsar', 'rear_white', RW, '차르 (올림픽 사진의 카메라)', (190, 300, 400, 420))],
+        'rear': [('stock_olympic', 'rear_white', RW, '올림픽', (20, 240, 560, 600)), ('stock_tsar', 'rear_white', RW, '차르 (올림픽 사진의 카메라)', (20, 240, 560, 600))]}[part]; rows = []
+    for tag, sh, ph, nm, win in W:
         r = Image.open(f'{D}/{tag}_{sh}_{part}.png').convert('RGB'); q = Image.open(REF + ph).convert('RGB').crop(win).resize(r.size, Image.LANCZOS)
-        rows.append([lab(q, nm + ': 사진'), lab(r, '모델 (같은 카메라)'), lab(Image.blend(q, r, 0.5), '겹침 50 %')])
-    sheet(rows, '크렘린 K1c — ' + {'head': '헤드램프', 'tail': '테일램프'}[part] + ': 같은 각도 대조', OUT); sys.exit(0)
+        g = np.array(r.convert('L')).astype(float); e = (np.abs(np.diff(g, axis=1, prepend=g[:, :1])) + np.abs(np.diff(g, axis=0, prepend=g[:1]))) > 60; a = np.array(q).astype(float); a[e] = [255, 225, 0]
+        rows.append([lab(q, nm + ': 사진'), lab(r, '모델 (같은 카메라)'), lab(Image.fromarray(a.astype('uint8')), '모델의 선(노랑)을 사진 위에')])
+    sheet(rows, '크렘린 — ' + {'head': '헤드램프', 'tail': '테일램프', 'face': '얼굴 (앞 3/4)', 'rear': '뒤 (뒤 3/4)'}[part] + ': 같은 각도 대조', OUT); sys.exit(0)
 name = {'shell': '차체 껍질', 'stock_tsar': '순정 차르', 'stock_olympic': '순정 올림픽'}.get(TAG, TAG)
 # the formal trim is laid over its own photograph (the pearl car, close and wide); the others over the sporting trim's two
 rows = [shot('front_pearl', REF + 'photo_front34_royal_pearl.webp', (20, 120, 1010, 640))] if TAG == 'stock_tsar' else []

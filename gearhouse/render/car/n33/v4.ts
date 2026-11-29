@@ -258,24 +258,28 @@ export const tailX = (y: number, z: number) => 4490 + (1002 - z) * 0.35 - 95 * M
 /** the rear plate's recess as a step in the bumper (docs/systems/117 §21): from the face's fullest line down to its foot,
  *  wider and taller than the plate's plinth, so the plate sits on its floor */
 const PLATE_STEP = true;
-// ================================================================== the bumpers
-interface Bumper { hard: (V | null)[][]; lines: [string, (V | null)[]][]; /** the top inner edge across the nose, centre to the lamp's tip */ top: V[] }
-function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper } {
-  // ---- the front bumper: rows from the centre line round the corner to the arch (8 the lamp's tip, 10 the arch),
-  //      columns down its section: 0 the seam under the lamps, 1 the ledge's edge, 2 its roll, 3 the bar's face, 4 the
-  //      bar's foot, 5 the intake's top line, 6, 7 the intake's foot, 8 the face's foot, 9 the lip's edge, 10 under it
-  const seam = [main[0]![13]!, main[1]![13]!, main[2]![13]!];
+/** the front bumper's grid of points (rows from the centre line round the corner to the arch, columns down its section) */
+export function frontGrid(): V[][] {
+  const seam = [mainPoint(0, 13)!, mainPoint(1, 13)!, mainPoint(2, 13)!];
   const FY = [0, 130, 260, 385, 470, 610, 735, 800], FX = [10, 10, 12, 28, 45, 92, 190, 296];
   // the section at the centre: how far back of the face's front and how high
   const SEC: [number, number][] = [[0, 590], [36, 590], [17, 579], [5, 558], [5, 505], [20, 420], [44, 340], [70, 265], [84, 232], [28, 172], [70, 160]];
   const SIDE_Z = [590, 572, 552, 530, 505, 420, 340, 265, 232, 174, 160];
-  const front: G = Array.from({ length: 11 }, (_, s) => Array.from({ length: 11 }, (_, c): V => {
+  const front: V[][] = Array.from({ length: 11 }, (_, s) => Array.from({ length: 11 }, (_, c): V => {
     if (s < 8) { if (c === 0) return [TOPX[s]!, TOPY[s]!, 590]; const [dx, z0] = SEC[c]!, turn = s / 7, z = c < 5 && s > 5 ? lerp(z0, SIDE_Z[c]!, (s - 5) / 3) : z0, x = FX[s]! + dx * (1 - 0.35 * turn), y = FY[s]! + (c >= 5 ? -dx * 0.45 * turn : 0) + (c === 9 ? 0 : 0); return [x, y, z]; }
     const top = seam[s - 8]!, th = 43 + c * 7.34, lipP: V = [AF - R * Math.sin(th * RAD), 889, HZ + R * Math.cos(th * RAD)];
     if (s === 10) return c === 0 ? top : lipP;
     if (c === 0) return top; const bulge = [0, 4, 7, 9, 10, 10, 8, 6, 5, 18, 2][c]!, z = SIDE_Z[c]!;
     if (s === 8) return [top[0] + (c >= 5 ? 6 : 0) - (c === 9 ? 10 : 0), top[1] + bulge - (c >= 8 ? 4 : 0), z];
     const x8 = seam[0]![0] + (c >= 5 ? 6 : 0) - (c === 9 ? 10 : 0), y8 = seam[0]![1] + bulge - (c >= 8 ? 4 : 0); return [lerp(x8, lipP[0], 0.5), lerp(y8, lipP[1], 0.62), lerp(z, lipP[2], 0.5)]; }));
+  return front; }
+// ================================================================== the bumpers
+interface Bumper { hard: (V | null)[][]; lines: [string, (V | null)[]][]; /** the top inner edge across the nose, centre to the lamp's tip */ top: V[] }
+function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper } {
+  // ---- the front bumper: rows from the centre line round the corner to the arch (8 the lamp's tip, 10 the arch),
+  //      columns down its section: 0 the seam under the lamps, 1 the ledge's edge, 2 its roll, 3 the bar's face, 4 the
+  //      bar's foot, 5 the intake's top line, 6, 7 the intake's foot, 8 the face's foot, 9 the lip's edge, 10 under it
+  const seam = [main[0]![13]!, main[1]![13]!, main[2]![13]!], front: G = frontGrid();
   W.patch(front, (_s, c) => c >= 8 ? T('lipF', 'dark', 'bumperF') : T('bumperF', 'paint', 'bumperF'));
   // its openings, sunk: the middle intake, the pockets beside it, the small ducts in the bar
   const cells = (s0: number, s1: number, c0: number, c1: number) => { const out: V[][] = []; for (let s = s0; s < s1; s++) for (let c = c0; c < c1; c++) out.push([front[s]![c]!, front[s + 1]![c]!, front[s + 1]![c + 1]!, front[s]![c + 1]!]); return out; };

@@ -9,6 +9,8 @@
 // in-line engine's even, buzzing note; a cross-plane V8's burble; a flat engine's unequal-header rumble; a V12's smooth
 // high wail), the turbos' whoosh and whistle with a blow-off when the throttle shuts, the induction roar of a throttle a
 // cylinder; the engine designer revs it on its stand (no tyres, no wind, no surroundings: Sound's `scene` off).
+// Each firing a little different from the last (docs/systems/128 §5): the idle's boil and burble, the exhaust's low
+// body and puffs, a low gurgle on the lift-off.
 import type { Design } from '../core/design';
 export interface EngineVoiceSpec { cylinders: number; kind: 'sv' | 'ohv' | 'sleeve'; supercharged: boolean;
   /** a designed engine's (alpha 0.12; the period cars leave these out and sound as before): how its banks stand and

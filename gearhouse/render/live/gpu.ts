@@ -1,6 +1,7 @@
 // The live renderer's GPU side (review 99, brief 72 steps 1-3): WebGL2 programs, a mesh's buffers, matrices.
 // Meshes keep the car files' axes (x back from the nose, y to the car's right, z up, mm); a model matrix puts them in
 // the world (x east, y north, z up, metres).
+import { TURN_NAME, isAmber } from '../car/lamps';
 import { KINDS, wheelsOf, type Mesh, type Decal, type V, decalPicture } from '../car/mesh';
 import { surfaceNormals, hullNormals, hardEdgeLines } from '../car/edges';
 import { outlineShare, autoAtlasUV } from './style';
@@ -33,7 +34,7 @@ export function program(gl: WebGL2RenderingContext, vs: string, fs: string): Web
 export interface Part { vao: WebGLVertexArrayObject; n: number; lamps?: LampAt[]; /** its buffers, to free them */ bufs?: WebGLBuffer[]; /** what it was made from, for the drift-game style's layers added when first drawn so (styleUp) */ src?: { M: Mesh; tris: number[] }; styled?: boolean }
 export const ATTR = { pos: 0, nor: 1, col: 2, gloss: 3, kind: 4, part: 5, smooth: 6, lamp: 7, lampAx: 8, lampRt: 9, /** the suspension's parts only: the bone each corner hangs on */ bone: 10,
   /** the drift-game style's layers (docs/systems/109 §5, styleUp): the inverted hull's normal and the part's share of the outline (-1: a raised seam strip, hidden while the drawn lines are on); the normal smoothed per surface; the atlas's coordinates */ hull: 11, surf: 12, atl: 13 } as const;
-/** a lamp's face found in a mesh (review 117): its middle and the way it looks (mm, the file's axes), its radius; 1 a head lamp, 2 a tail lamp */
+/** a lamp's face found in a mesh (review 117): its middle and the way it looks (mm, the file's axes), its radius; 1 a head lamp, 2 a tail lamp, 3 a turn signal */
 export interface LampAt { c: [number, number, number]; ax: [number, number, number]; R: number; flag: number }
 /** triangles of a mesh (by index) into a vertex array; `glass`: only the glass and shine, else everything but them */
 function upload(gl: WebGL2RenderingContext, M: Mesh, tris: number[], about?: [number, number, number], bone?: number[]): Part {
@@ -56,7 +57,7 @@ function lampFaces(P: Float32Array, N: Float32Array, K: Float32Array, Q: Float32
   const n = P.length / 3, uv = new Float32Array(n * 4), ax = new Float32Array(n * 3), rt = new Float32Array(n * 3), lamps: LampAt[] = [];
   const flagOf = (v: number) => { const nm = names?.[Q[v]!] ?? '', k = K[v]!, red = C[v * 3]! > 140 && C[v * 3 + 1]! < 110;
     if (k === GLASS) return /tail/i.test(nm) ? 2 : /^(lens|lamps?|lampCover|headlamps?|headLamp)$/i.test(nm) ? 1 : 0;
-    if (k === LENS) return red || /tail|stop/i.test(nm) ? 2 : 1; return 0; };
+    if (k === LENS) return TURN_NAME.test(nm) || isAmber(C[v * 3]!, C[v * 3 + 1]!, C[v * 3 + 2]!) ? 3 : red || /tail|stop/i.test(nm) ? 2 : 1; return 0; };   /* 3: a turn signal (render/car/lamps.ts), blinking on its own */
   const fl = new Uint8Array(n / 3); for (let t = 0; t < n / 3; t++) fl[t] = flagOf(t * 3);
   const up = Array.from({ length: n / 3 }, (_, i) => i), root = (i: number): number => { while (up[i] !== i) i = up[i] = up[up[i]!]!; return i; }, seen = new Map<string, number>();
   for (let v = 0; v < n; v++) { const t = Math.floor(v / 3); if (!fl[t]) continue; const k = `${Math.round(P[v * 3]! * 2)},${Math.round(P[v * 3 + 1]! * 2)},${Math.round(P[v * 3 + 2]! * 2)},${K[v]},${Q[v]}`, o = seen.get(k); if (o === undefined) seen.set(k, t); else up[root(t)] = root(o); }

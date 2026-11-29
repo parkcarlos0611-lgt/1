@@ -9,6 +9,7 @@ import { wheelDims, sidewall } from '../render/car/wheelsize';
 import { MODEL_BODIES } from '../render/car/bodies';
 import { DESIGN_P959, DESIGN_BNR33 } from '../core/design';
 import { tyreR } from '../race/designparts';
+import { lampState, lampSwitch, stepLamps, lampsLit, lampSlotsOf, BLINK_HZ } from '../render/car/lamps';
 
 const LUMP = { bumperF: 'std', bumperR: 'std', lamp: 'none', smalls: false, openings: false, glass: 'stock' } as const;
 const near = (M: { pos: Float32Array }, t: number, c: number[], r: number) => { const q = t * 9; return Math.hypot((M.pos[q]! + M.pos[q + 3]! + M.pos[q + 6]!) / 3 - c[0]!, (M.pos[q + 1]! + M.pos[q + 4]! + M.pos[q + 7]!) / 3 - c[1]!, (M.pos[q + 2]! + M.pos[q + 5]! + M.pos[q + 8]!) / 3 - c[2]!) < r; };
@@ -49,4 +50,18 @@ describe('127 §3: the wheel size builds the wheel', () => {
       const d18 = { ...D, kit: { ...D.kit, rim: 18 as const } }, M17 = body.mesh(D, { bare: true }), M18 = body.mesh(d18, { bare: true }); hub[2] = zOf(M17);
       const r17 = radii(M17, hub), r18 = radii(M18, hub), w18 = body.wheels(d18).f;
       expect(r18.r - r17.r).toBeCloseTo(12.7, 0); expect(r18.R - r17.R).toBeCloseTo(w18.r - w0.r, 0); expect(w18.r).toBeGreaterThan(w0.r); expect(w18.rim).toBeGreaterThan(w0.rim!); } });
+});
+
+describe('127 §4: lamps', () => {
+  it('the high beam needs the dipped; the signal blinks 85 a minute and cancels when the wheel comes back; the hazard blinks both', () => {
+    const st = lampState(); lampSwitch(st, 'high'); expect(st.high).toBe(false);
+    lampSwitch(st, 'lamps'); lampSwitch(st, 'high'); expect(lampsLit(st)).toMatchObject({ low: 1, high: 1 }); lampSwitch(st, 'lamps'); expect(st.high).toBe(false);
+    lampSwitch(st, 'left'); const seen: boolean[] = []; for (let i = 0; i < 120; i++) { stepLamps(st, 1 / 60, 0); seen.push(lampsLit(st).left); expect(lampsLit(st).right).toBe(false); }
+    const flips = seen.filter((v, i) => i && v !== seen[i - 1]).length; expect(flips).toBeGreaterThanOrEqual(Math.floor(2 * BLINK_HZ * 2) - 1);
+    stepLamps(st, 0.1, 2.0); expect(st.turn).toBe(1); stepLamps(st, 0.1, 0.1); expect(st.turn).toBe(0);   // into the turn and back: cancelled
+    lampSwitch(st, 'right'); stepLamps(st, 0.1, 2.0); stepLamps(st, 0.1, 0); expect(st.turn).toBe(-1);   // turned the other way: kept
+    lampSwitch(st, 'hazard'); st.t = 0; expect(lampsLit(st)).toMatchObject({ left: true, right: true }); });
+  it("the 599's lamp slots are found from its lenses: the head lamps, the amber front and rear signals, the tail lamps", () => {
+    const roles = new Set(lampSlotsOf(p959Model({}).mesh).map(s => `${s.role}${s.side}`));
+    for (const r of ['low1', 'low-1', 'turnF1', 'turnF-1', 'turnR1', 'turnR-1', 'tail1']) expect(roles).toContain(r); });
 });

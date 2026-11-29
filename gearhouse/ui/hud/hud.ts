@@ -16,6 +16,7 @@ export interface HudCar { gauges: GaugeCar; wheel: HudWheel; gearbox: 'manual' |
 export interface HudPrefs { size: number; alpha: number; left: boolean; shifter: 'lever' | 'buttons' }
 /** one frame's state */
 export interface HudFrame { rpm: number; kmh: number; /** bar over the air's */ boost: number; gear: number; reverse: boolean; auto: boolean; phase: EnginePhase; on: boolean; sweep: number; lamps: boolean;
+  /** the tell-tales (docs/systems/127 §4): the high beam (blue), the turn signals' arrows (green), lit as the lamps are */ tell?: { high: boolean; left: boolean; right: boolean };
   /** the touch pedals' amounts (0..1), the handbrake (0..1), the steering wheel's turn (rad, the driver's) */ gas: number; brake: number; hand: number; wheelRad: number }
 export interface HudHooks { /** a gear up (+1) or down (-1) from the lever */ shift(dir: 1 | -1): void }
 
@@ -74,6 +75,8 @@ export class Hud {
     this.put('gear', g + (f.auto ? 'A' : 'M'), () => { const e = this.q('#hgear'); if (e) { e.textContent = g; e.dataset.mode = f.auto ? 'A' : 'M'; } const k = this.q('#hlever .kg'); if (k) k.textContent = AT ? (f.reverse ? 'R' : f.auto ? 'D' : 'M') : f.auto ? 'A' : g; });
     this.put('on', `${f.on}|${f.lamps}|${revLight(f.rpm, this.redline)}`, () => { cl?.classList.toggle('off', !f.on); const lp = cl?.querySelectorAll<SVGCircleElement>('.lp circle'); lp?.[0]?.setAttribute('fill', f.lamps ? ROLE.red[0] : '#3a1410'); lp?.[1]?.setAttribute('fill', f.lamps ? '#ffb020' : '#3a2a0c');
       const sl = cl?.querySelector('.sl'), r = revLight(f.rpm, this.redline); sl?.setAttribute('fill', !f.on ? '#2a2b2e' : r === 2 ? ROLE.red[0] : r === 1 ? ROLE.yellow[0] : '#2a2b2e'); sl?.classList.toggle('blink', f.on && r === 2); });
+    { const t = f.tell; this.put('tell', t ? `${t.high}|${t.left}|${t.right}` : '', () => { const g = cl?.querySelectorAll<SVGElement>('.tt > *');   /* the tell-tales: dark until lit */
+      g?.[0]?.setAttribute('fill', t?.left ? '#3cff6a' : '#123a1a'); g?.[1]?.setAttribute('fill', t?.high ? '#3d8bff' : '#10203a'); g?.[1]?.setAttribute('stroke', t?.high ? '#3d8bff' : '#0b0c0e'); g?.[2]?.setAttribute('fill', t?.right ? '#3cff6a' : '#123a1a'); }); }
     this.put('lever', `${f.auto}`, () => { const lv = this.q('#hlever'); lv?.classList.toggle('auto', f.auto); const kf = lv?.querySelector('.kf'), kb = lv?.querySelector('.kb'), c = f.auto ? ROLE.grey : ROLE.yellow; kf?.setAttribute('fill', c[0]); kb?.setAttribute('fill', c[1]); });
     this.put('start', f.phase, () => { const b = this.q('#startbtn'); if (!b) return; const c = f.phase === 'off' || f.phase === 'power' || f.phase === 'stalled' ? ROLE.yellow : f.phase === 'cranking' || f.phase === 'firing' ? ROLE.orange : ROLE.green;
       b.querySelector('.sf')?.setAttribute('fill', c[0]); b.querySelector('.sb')?.setAttribute('fill', c[1]); b.dataset.phase = f.phase; });

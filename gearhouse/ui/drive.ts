@@ -54,6 +54,7 @@ import { GLASS_REFL, type GlassRefl } from './shell/settings';
 import { smokeTier, gpuCaps, type SmokeSetting, type GpuCaps } from '../render/live/volume/caps';
 import { VolumeSmoke, type VolCar } from '../render/live/volume/volume';
 import { Hud } from './hud/hud';
+import { LAMP_KEYS, lampState, lampSwitch, lampsLit, stepLamps } from '../render/car/lamps';
 import { hudGaugeCar, wheelStyleOf } from './hud/logic';
 import { DriveCam, carEyes, nextView, perspective, pedalValue, pedalStep, isCamView, CAM_VIEWS, CAM_DEFAULT, type CamView, type CarEyes, type CamShot } from './drivecam';
 
@@ -84,7 +85,7 @@ const cv = $<HTMLCanvasElement>('view'), main = cv.getContext('2d')!; let ctx = 
 // the layer behind the player's car: the ground, the scenery and the other cars, smeared along the motion; the car stays sharp
 const bg = document.createElement('canvas'), bgx = bg.getContext('2d')!; /** the period's pictures (review 129): 0 none, 1 a 1930s newsreel, 2 a 1990s broadcast; strength; the newsreel at 18 frames a second */
 let fxMode = 0, fxK = 1, filmRate = true, heldAt = -1; const held = document.createElement('canvas');
-let lampsOn = false, photoOn = true, hdriOn = true, blurOn = true, lastCamX = 0, lastCamY = 0, shake = 0;
+const lampSt = lampState(); let lampsOn = false, photoOn = true, hdriOn = true, blurOn = true, lastCamX = 0, lastCamY = 0, shake = 0;
 let SP = Math.sin(30 * Math.PI / 180), CP = Math.cos(30 * Math.PI / 180), pitchDeg = 30; const DT = 1 / 200; let START = startOf(T);
 let VW = 768, VH = 432, mm = 50;                                               // the picture's own pixels, millimetres a pixel
 const st = { auto: true, assist: false, tcs: true, pilot: false, chase: false, progressive: false, cine: false, free: false, /** docs/systems/110 G1 */ ignition: 'direct' as 'direct' | 'auto', stall: true };
@@ -228,7 +229,7 @@ function drawLive(el: number) { const L = live!; cabinAtlas(L);
   const list = race ? race.cars.map(e => ({ c: e.car, sp: e.driver ? others.get(e)! : sprites, turn: e.wheelTurn })) : [{ c: car, sp: sprites, turn: wheelTurn }];
   if (DAMAGE) for (const { c, sp } of list) bend(c, sp.mesh, L); else for (const { c } of list) c.hits.length = 0;
   const near = new Set([car, ...list.map(e => e.c).filter(c => c !== car).sort((a, b) => Math.hypot(a.x - car.x, a.y - car.y) - Math.hypot(b.x - car.x, b.y - car.y)).slice(0, CABIN_NEAR)]);   /* whose drivers move */
-  const cars = list.map(({ c, sp, turn }, k) => ({ wear: wearOf(c, k), g: (() => { const M = dmg.get(c)?.M ?? (c.wing > 0.5 ? wingUp(c.spec.id, sp.mesh) : lampsOn && POPUP.has(c.spec.id) ? lampsUp(c.spec.id, sp.mesh) : sp.mesh), g = L.car(M); artFor(L, g, c.spec.id, M); return g; })(), tyres: c.rings, ...(() => { const b = c.base; return { x: b[0], y: b[1], z: b[2] - (c.rings[0]!.rest + c.rings[2]!.rest) / 2 }; })(),   /* the body where it is in 3D (review 120), drawn lower by the tyres' standing give */ yaw: c.yaw, roll: c.rollW + c.roll * 0.5, pitch: c.pitchW, travel: c.travel, camber: c.camber, steerL: c.steerAt(0), steerR: c.steerAt(1), spin: turn, player: c === car, lamps: lampsOn ? 1 : 0, brake: c === car && input.brake > 0.1 })).map((q, k) => { const c = list[k]!.c, rig = q.g.dials?.rig, d = dialsOf(c, rig, el, near.has(c)); return { ...q, dials: d, cabin: near.has(c) ? cabinBones(c, rig, d) : null }; });
+  const cars = list.map(({ c, sp, turn }, k) => ({ wear: wearOf(c, k), g: (() => { const M = dmg.get(c)?.M ?? (c.wing > 0.5 ? wingUp(c.spec.id, sp.mesh) : lampsOn && POPUP.has(c.spec.id) ? lampsUp(c.spec.id, sp.mesh) : sp.mesh), g = L.car(M); artFor(L, g, c.spec.id, M); return g; })(), tyres: c.rings, ...(() => { const b = c.base; return { x: b[0], y: b[1], z: b[2] - (c.rings[0]!.rest + c.rings[2]!.rest) / 2 }; })(),   /* the body where it is in 3D (review 120), drawn lower by the tyres' standing give */ yaw: c.yaw, roll: c.rollW + c.roll * 0.5, pitch: c.pitchW, travel: c.travel, camber: c.camber, steerL: c.steerAt(0), steerR: c.steerAt(1), spin: turn, player: c === car, lamps: lampsOn ? 1 : 0, brake: c === car && input.brake > 0.1, ...(c === car ? (() => { const l = lampsLit(lampSt); return { high: l.high, turn: [l.left, l.right] as [boolean, boolean] }; })() : {}) })).map((q, k) => { const c = list[k]!.c, rig = q.g.dials?.rig, d = dialsOf(c, rig, el, near.has(c)); return { ...q, dials: d, cabin: near.has(c) ? cabinBones(c, rig, d) : null }; });
   const props: import('../render/live/renderer').LiveProp[] = [...SCN.props, ...trainCars()].flatMap(q => { const f = PROPS[q.kind]; return f ? [{ g: L.prop(q.arg ? `${q.kind}@${q.arg}` : q.kind, () => f(q.arg)), x: q.x, y: q.y, z: q.z ?? 0, h: q.heading }] : []; });
   // the fence (review 112): solid, in chunks near the camera, lit, shadowed and outlined as everything else; its loose pieces
   { const near = T.locate(camX, camY, car.s).s, nC = Math.ceil(T.length / CHUNK); for (let d = -5; d <= 5; d++) for (const side of [-1, 1]) { const c = ((Math.floor(near / CHUNK) + d) % nC + nC) % nC, key = `${side}:${c}`;
@@ -335,7 +336,7 @@ function mini() { mctx.clearRect(0, 0, 150, 150); mctx.lineJoin = 'round'; mctx.
  *  the speed in big digits, the gear; the needles swept by the ignition coming on, at rest while it is off */
 function dials() { const E = car.engine, d = DESIGN && carId === DESIGN.id ? DESIGN.d : null;
   HUD.setCar({ gauges: hudGaugeCar(car.spec), wheel: wheelStyleOf(d?.kit.interior), gearbox: car.gearboxType });
-  HUD.frame({ rpm: car.rpm, kmh: car.speed * 3.6, boost: car.boost * (car.spec.tech?.turbo?.boost ?? 0), gear: car.gear, reverse: car.reverse, auto: st.auto, phase: E.phase, on: E.ignition, sweep: E.gaugeSweep, lamps: E.lamps,
+  HUD.frame({ rpm: car.rpm, kmh: car.speed * 3.6, boost: car.boost * (car.spec.tech?.turbo?.boost ?? 0), gear: car.gear, reverse: car.reverse, auto: st.auto, phase: E.phase, on: E.ignition, sweep: E.gaugeSweep, lamps: E.lamps, tell: (() => { const l = lampsLit(lampSt); return { high: E.ignition && !!l.high && lampSt.low, left: E.ignition && l.left, right: E.ignition && l.right }; })(),
     gas: Math.max(0, pedal.gas), brake: Math.max(0, pedal.brake), hand: input.hand, wheelRad: car.sw }); }
 function letterbox() { const b = Math.round(VH * 0.1); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VW, b); ctx.fillRect(0, VH - b, VW, b);
   ctx.fillStyle = '#e9e4d8'; ctx.font = `${Math.max(7, Math.round(b * 0.42))}px Oswald, sans-serif`; ctx.textBaseline = 'middle';
@@ -573,7 +574,9 @@ const handicapOK = () => !!bookFor(trackKey());
 const trackTitle = () => T.spec.name;
 // ---- controls ----
 // one press, from a key or a screen button
-function press(k: string) { if (k === 'm') { st.auto = !st.auto; car.auto = st.auto; manualGear = car.gear; ($('auto') as HTMLInputElement).checked = st.auto; say(st.auto ? '자동 변속' : '수동 변속 (Q/E)'); }
+function press(k: string) { const lk = (Object.entries(LAMP_KEYS) as [keyof typeof LAMP_KEYS, string][]).find(([, v]) => v === k)?.[0];
+  if (lk) { lampSwitch(lampSt, lk); lampsOn = lampSt.low; $<HTMLInputElement>('lamps').checked = lampsOn; say(lk === 'lamps' ? (lampSt.low ? '전조등 켬' : '전조등 끔') : lk === 'high' ? (lampSt.high ? '상향등 켬' : lampSt.low ? '상향등 끔' : '상향등은 전조등을 켠 뒤에') : lk === 'hazard' ? (lampSt.hazard ? '비상등 켬' : '비상등 끔') : lampSt.turn ? (lampSt.turn > 0 ? '왼쪽 방향지시등' : '오른쪽 방향지시등') : '방향지시등 끔'); return; }   /* the lamps' switches (docs/systems/127 §4) */
+  if (k === 'm') { st.auto = !st.auto; car.auto = st.auto; manualGear = car.gear; ($('auto') as HTMLInputElement).checked = st.auto; say(st.auto ? '자동 변속' : '수동 변속 (Q/E)'); }
   if (!st.auto && (k === 'e' || k === 'x')) manualGear = Math.min(car.spec.gears.length, manualGear + 1); if (!st.auto && (k === 'q' || k === 'z')) manualGear = Math.max(1, manualGear - 1);
   if (k === 'r') { car.place(car.s, 0, 0); dcam.reset(); say('트랙으로 복귀'); }
   if (k === 'c') useView(nextView(camView, viewOk), true); }
@@ -665,7 +668,7 @@ function frame(now: number) { const el = Math.min(0.1, (now - last) / 1000); las
   { const R = SCN.railway; let len = 0; for (let k = 0; k + 1 < R.length; k++) len += Math.hypot(R[k + 1]![0] - R[k]![0], R[k + 1]![1] - R[k]![1]);   // the train: now and then along the line
     if (train.d < 0) { train.wait -= el; if (train.wait <= 0) train.d = 0; } else { train.d += 24 * el; if (train.d > len + 80) { train.d = -1; train.wait = 70 + Math.random() * 120; } }
     if (snd) { const q = trainCars()[0]; snd.train = q ? Math.max(0, 1 - Math.hypot(q.x - car.x, q.y - car.y) / 400) : 0; } }
-  drawWorld(el); drawPuffs(); drawSteam(el); if (st.cine) letterbox(); else dials(); hud(); mini(); sounds(); (live ? 0 : sprites.work(5)); if (!live) for (const sp of others.values()) sp.work(2); if (running) requestAnimationFrame(frame); else looping = false; }
+  stepLamps(lampSt, el, car.sw ?? 0); drawWorld(el); drawPuffs(); drawSteam(el); if (st.cine) letterbox(); else dials(); hud(); mini(); sounds(); (live ? 0 : sprites.work(5)); if (!live) for (const sp of others.values()) sp.work(2); if (running) requestAnimationFrame(frame); else looping = false; }
 // ---- page ----
 const pick = $<HTMLSelectElement>('car'); if (!H.oneMake) { for (const id of RACE_CARS) pick.add(new Option(raceSpec(id).name, id));   // the game's page: the design alone (docs/systems/113 V0)
 { const g = document.createElement('optgroup'); g.label = '새 3D 차 (레퍼런스 시트로 제작)'; for (const id of NEW_CARS) g.append(new Option(raceSpec(id).name, id)); pick.append(g); }
@@ -704,7 +707,7 @@ function carAim(): number | undefined { if (aimAt === fitN) return aimY; aimAt =
 const setCine = (on: boolean) => { st.cine = on; ($('cine') as HTMLInputElement).checked = on; document.body.classList.toggle('cine', on); shot.until = 0; fit(); };
 $<HTMLInputElement>('cine').addEventListener('change', e => useView((e.target as HTMLInputElement).checked ? 'cine' : CAM_DEFAULT));
 $<HTMLInputElement>('blur').addEventListener('change', e => { blurOn = (e.target as HTMLInputElement).checked; });
-$<HTMLInputElement>('lamps').addEventListener('change', e => { lampsOn = (e.target as HTMLInputElement).checked; });   /* the head lamps (review 117) */
+$<HTMLInputElement>('lamps').addEventListener('change', e => { lampsOn = (e.target as HTMLInputElement).checked; lampSt.low = lampsOn; if (!lampsOn) lampSt.high = false; });   /* the head lamps (review 117) */
 $<HTMLSelectElement>('fx').addEventListener('change', e => { fxMode = +(e.target as HTMLSelectElement).value; heldAt = -1; (e.target as HTMLElement).blur(); });
 $<HTMLInputElement>('fxK').addEventListener('input', e => { fxK = +(e.target as HTMLInputElement).value; });
 $<HTMLInputElement>('filmRate').addEventListener('change', e => { filmRate = (e.target as HTMLInputElement).checked; });

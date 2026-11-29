@@ -150,4 +150,7 @@ export function tachSVG(face: GaugeFace): string { const id = nid('tc');
     + `<circle r="${FR + 3}" fill="${INK}"/><circle r="${FR}" fill="#17181b"/><path d="${arc(FR - 2, -120, 120)}" fill="none" stroke="#fff" stroke-width="2" opacity="0.08"/>`
     + `<g class="face">${face.scales.map(scaleSVG).join('')}</g>`
     + `<g class="lp"><circle cx="-36" cy="62" r="5.5" fill="#3a1410" stroke="${INK}" stroke-width="2"/><circle cx="36" cy="62" r="5.5" fill="#3a2a0c" stroke="${INK}" stroke-width="2"/></g>`
+    + `<g class="tt"><path d="M-34 38l10-8v5h10v6h-10v5z" fill="#123a1a" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`   /* the tell-tales (docs/systems/127 §4): left arrow, high beam, right arrow */
+    + `<path d="M-6 30a8 8 0 0 0 0 16zM2 31h9M2 35h9M2 39h9M2 43h9" fill="#10203a" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>`
+    + `<path d="M34 38l-10-8v5h-10v6h10v5z" fill="#123a1a" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/></g>`
     + `<circle class="sl" cx="0" cy="-${FR + 9}" r="7" fill="#2a2b2e" stroke="${INK}" stroke-width="3"/></svg>`; }

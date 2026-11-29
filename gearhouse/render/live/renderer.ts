@@ -29,7 +29,7 @@ export interface LiveView { x: number; y: number; z: number; /** the world headi
   /** the drift style's ink thinned near the eye (docs/systems/118 D1, the cockpit's view): within this many metres the outline and the lines narrow with the distance, to a third at the eye (0: off) */ inkNear?: number }
 /** a tyre's shape this moment (review 101): its ring's give at 32 angles from straight down toward the front (m), the patch's shift (m, along and across) */
 export interface LiveTyre { u: Float32Array; sx: number; sy: number }
-export interface LiveCar { /** age: rust, fading, dirt (0..1) (review 104) */ wear?: [number, number, number]; /** FL FR RL RR */ tyres?: LiveTyre[]; g: GpuMesh; x: number; y: number; z: number; yaw: number; roll: number; pitch: number; /** each front wheel's own angle (rad, left +): the inner one more */ steerL: number; steerR: number; spin: number; player: boolean; /** head lamps alight 0..1, brakes on (review 117) */ lamps?: number; brake?: boolean; /** the crank's angle (degrees, 0..720): an engine's insides posed (the workshop's cutaway) */ crank?: number; /** each wheel's rise against the body (m) and lean (rad, top to the left +): the suspension's travel (review 120) */ travel?: number[]; camber?: number[]; /** a cabin's readings, in its rig's order (render/car/interior/gauges.ts stepDials); none: the needles at rest */ dials?: ArrayLike<number> | null;
+export interface LiveCar { /** age: rust, fading, dirt (0..1) (review 104) */ wear?: [number, number, number]; /** FL FR RL RR */ tyres?: LiveTyre[]; g: GpuMesh; x: number; y: number; z: number; yaw: number; roll: number; pitch: number; /** each front wheel's own angle (rad, left +): the inner one more */ steerL: number; steerR: number; spin: number; player: boolean; /** head lamps alight 0..1, brakes on (review 117) */ lamps?: number; brake?: boolean; /** the high beam 0..1 and the turn lamps lit, left and right (docs/systems/127 §4: render/car/lamps.ts lampsLit) */ high?: number; turn?: [boolean, boolean]; /** the crank's angle (degrees, 0..720): an engine's insides posed (the workshop's cutaway) */ crank?: number; /** each wheel's rise against the body (m) and lean (rad, top to the left +): the suspension's travel (review 120) */ travel?: number[]; camber?: number[]; /** a cabin's readings, in its rig's order (render/car/interior/gauges.ts stepDials); none: the needles at rest */ dials?: ArrayLike<number> | null;
   /** a cabin's bones already posed (render/car/interior/rig.ts poseCabin: the needles, the wheel, the driver and the controls); used in place of `dials` */ cabin?: Float32Array | null }
 export interface LiveProp { g: GpuMesh; x: number; y: number; z: number; h: number; /** its own placing (else by x, y, z, h), its outline's width, a name to follow it frame to frame (a moving piece) */ m?: M4; outline?: number; key?: string }
 /** the drift-game style's switches (look 4, docs/systems/109 §5): the inverted hull's outline and the drawn lines
@@ -58,10 +58,10 @@ vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59
    softened by roughness. Linear light. (The baked look keeps envAt.) ---- */
 float hL(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.55); }
 float vL(vec2 x) { vec2 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(hL(i), hL(i + vec2(1, 0)), f.x), mix(hL(i + vec2(0, 1)), hL(i + vec2(1, 1)), f.x), f.y); }
-uniform int uLmpN; uniform vec3 uLmpP[8], uLmpD[8];   // the head lamps alight (review 117): where, and the way they shine
+uniform int uLmpN; uniform vec3 uLmpP[8], uLmpD[8]; uniform float uLmpK[8];   /* uLmpK: 0 the dipped beam .. 1 the high (docs/systems/127 §4) */   // the head lamps alight (review 117): where, and the way they shine
 /** the head lamps' light on a surface at p facing n: a beam a little below level, bright in its middle, spilling wider; by the square of the distance */
 vec3 lampsAt(vec3 p, vec3 n) { vec3 s = vec3(0.); for (int i = 0; i < 8; i++) { if (i >= uLmpN) break; vec3 d = p - uLmpP[i]; float l = length(d); vec3 dl = d / max(l, 1e-3); float c = dot(dl, uLmpD[i]);
-    float cone = smoothstep(0.94, 0.99, c) * 0.75 + smoothstep(0.72, 0.95, c) * 0.25; s += vec3(1., 0.86, 0.66) * 26. * cone * max(0., dot(n, -dl)) / (l * l + 0.6); } return s; }
+    float k = uLmpK[i], cone = smoothstep(mix(0.94, 0.965, k), 0.99, c) * 0.75 + smoothstep(mix(0.72, 0.8, k), 0.95, c) * 0.25; s += vec3(1., 0.86, 0.66) * 26. * (1. + 2.4 * k) * cone * max(0., dot(n, -dl)) / (l * l * (1. - 0.6 * k) + 0.6); } return s; }   /* the high beam: brighter, narrower, and carrying further (its fall with distance slower) */
 uniform float uDeep;   // the colour's depth (review 116): 0 as before, 1 as set, 2 the most
 /* the photographed sky (review 124): a CC0 HDRI, four levels by roughness, RGBM; and its light on a surface as nine
    spherical-harmonic numbers per colour. Off (uSkyOn 0) the drawn sky below stands in */
@@ -255,7 +255,9 @@ vec4 velo() { vec2 d = (vCur.xy / vCur.w - vPrev.xy / vPrev.w) * 0.5 * uSize; re
    slope), so the meshes need no picture coordinates. The picture gives the pattern about its mean colour; the face
    keeps the colour the building was given. Normal (GL), occlusion (red) and roughness (green) as photographed ---- */
 uniform highp sampler2DArray uBAlb, uBNor, uBPack; uniform int uBTex; uniform float uBSize[9]; uniform vec3 uBMean[9];
-uniform float uLampOn, uBrake;   // this car's lamps alight, its brakes on (review 117)
+uniform float uLampOn, uBrake, uHigh; uniform vec2 uTurn;   // this car's lamps alight, its brakes on (review 117); its high beam, its turn lamps left and right (docs/systems/127 §4)
+/** how much a lamp's lens glows: a head lamp with the dipped or the high beam, a tail lamp dim with the lamps and bright with the brakes, a turn signal when its side blinks */
+float lampGlow(float flag) { if (flag > 2.5) return vObj.y > 0. ? uTurn.x : uTurn.y; return flag < 1.5 ? min(1.35, uLampOn + 0.35 * uHigh) : max(uLampOn * 0.35, uBrake); }
 uniform int uIsCar;   // a car's piece (the toon look's rim light)
 /* ---- a lamp seen through its glass (review 117): what a real head lamp shows, drawn at its depth on the lamp's face.
    uv: across the face to its rim; A, Rt, Up: its axis and face; nG: the glass's (domed) normal. Behind the glass a
@@ -279,15 +281,19 @@ vec3 lampFace(vec2 uv, float flag, vec3 A, vec3 Rt, vec3 Up, vec3 nG, float sh) 
   vec3 bowl = (skyR(rr, 0.08) * 0.75 + irradiance(A) * 0.9) * vec3(0.9, 0.9, 0.88) * ao * mix(0.6, 1., inSun * sh) + SUN_E * D_GGX(max(0., dot(nb, hh)), 0.05) * 0.05 * inSun * sh;   /* the bowl mirrors the world and, many times over, its own bright inside */
   bowl *= 0.94 + 0.06 * sin(pr * 48.);   /* the spinning's faint rings */
   vec2 sk = q - vt * D; float ds = length(sk); if (ds < 0.24 && ds > 0.11) bowl = mix(bowl, vec3(0.025, 0.024, 0.022), smoothstep(0.24, 0.2, ds));   /* the socket */
-  vec2 pb = q - vt * D * 0.4; float db = length(pb) / 0.12; float glow = flag < 1.5 ? uLampOn : max(uLampOn * 0.35, uBrake);
+  vec2 pb = q - vt * D * 0.4; float db = length(pb) / 0.12; float glow = lampGlow(flag);
   if (db < 1.) { vec3 ns = normalize(A * sqrt(1. - db * db) + (Rt * pb.x + Up * pb.y) / 0.12); bowl = mix(vec3(0.7, 0.68, 0.62) * (0.4 + 0.6 * max(0., dot(ns, uSun)) * sh), skyR(reflect(-E, ns), 0.02), 0.35) + vec3(1., 0.85, 0.6) * 40. * glow * (1. - db * db); }   /* the bulb */
   vec3 lit = flag < 1.5 ? vec3(1., 0.88, 0.7) : vec3(1., 0.12, 0.06);
   bowl += lit * glow * (flag < 1.5 ? 1.6 : 1.2) * (0.45 + 0.55 * pr) * (0.35 + 1.3 * pow(abs(sin(fx * 3.14159)), 3.) * keep + (1. - keep) * 0.5) * pow(vn, 0.7);   /* the bowl full of light, drawn into upright streaks by the flutes */
   vec3 col = bowl * (1. - line) * (flag < 1.5 ? vec3(0.95, 0.97, 1.) : vec3(0.85, 0.05, 0.035) + lit * glow * 2.);
   vec3 ng = normalize(nG); float nv = max(0., dot(ng, E)), F = 0.04 + 0.96 * pow(1. - nv, 5.);
   return col * (1. - F) + skyR(reflect(-E, ng), 0.01) * F * (0.8 + 0.2 * uSpecK) + SUN_E * D_GGX(max(0., dot(ng, hh)), 0.012) * 0.25 * F * max(0., dot(ng, uSun)) * sh * uSpecK; }
+/** a turn signal's lens (docs/systems/127 §4): a flat amber face, a darker rim and a glint; blinking, a bright amber near white in its middle */
+vec3 turnLamp(vec2 uv) { float r = length(uv), w = clamp(fwidth(r), 0.01, 0.2), glow = lampGlow(3.);
+  vec3 c = mix(vec3(0.78, 0.42, 0.08) * (0.3 + 0.7 * uDay), mix(vec3(1., 0.62, 0.12), vec3(1., 0.9, 0.62), 1. - smoothstep(0.2, 0.75, r)), glow);
+  c *= 1. - 0.25 * smoothstep(0.82 - w, 0.82 + w, r); float g = length(uv - vec2(-0.3, 0.34)); return mix(c, vec3(1.), (1. - smoothstep(0.15 - w, 0.15 + w, g)) * (1. - glow)); }
 /** a lamp in the toon look: a flat pale (or red) face, a darker ring at the rim, one round white glint; alight, near white */
-vec3 toonLamp(vec2 uv, float flag) { float r = length(uv), w = clamp(fwidth(r), 0.01, 0.2), glow = flag < 1.5 ? uLampOn : max(uLampOn * 0.35, uBrake);
+vec3 toonLamp(vec2 uv, float flag) { float r = length(uv), w = clamp(fwidth(r), 0.01, 0.2), glow = lampGlow(flag);
   vec3 c = mix(flag < 1.5 ? vec3(0.74, 0.8, 0.86) * (0.3 + 0.7 * uDay) : vec3(0.6, 0.07, 0.06) * (0.35 + 0.65 * uDay), flag < 1.5 ? vec3(1., 0.97, 0.84) : vec3(1., 0.32, 0.22), glow);
   c *= 1. - 0.3 * smoothstep(0.82 - w, 0.82 + w, r); float g = length(uv - vec2(-0.3, 0.34)); return mix(c, vec3(1.), 1. - smoothstep(0.17 - w, 0.17 + w, g)); }
 /* ---- the drift-game style (look 4: the toon look's ground and props, these on the cars; docs/systems/109 §5): two bands
@@ -308,10 +314,10 @@ vec3 frLight3(vec3 c, vec3 n, vec3 l, vec3 v, float sh, float ao, vec3 p) { vec3
 /** the one highlight: a small round spot where the sun mirrors, its edge a pixel */
 float frGloss(vec3 n, vec3 v, vec3 l, float sh, float g) { float nh = dot(n, normalize(l + v)), w = clamp(fwidth(nh), 0.001, 0.03), e = 0.9994 - 0.0008 * g; return smoothstep(e - w, e + w, nh) * step(0.5, sh) * (0.2 + 0.8 * uDay); }
 /** a lamp from the atlas (its face's own coordinates -1..1), lit when alight; the toon lamp where the atlas is off */
-vec3 frLamp(vec2 uv, float flag) { if (uAtlOn == 0) return toonLamp(uv, flag); vec4 a = atlasAt(vec3(uv * 0.5 + 0.5, flag < 1.5 ? 1. : 2.)); float glow = flag < 1.5 ? uLampOn : max(uLampOn * 0.35, uBrake);
+vec3 frLamp(vec2 uv, float flag) { if (uAtlOn == 0) return toonLamp(uv, flag); vec4 a = atlasAt(vec3(uv * 0.5 + 0.5, flag < 1.5 ? 1. : 2.)); float glow = lampGlow(flag);
   vec3 c = a.a > 0.5 ? a.rgb * (0.35 + 0.65 * uDay) : toonLamp(uv, flag); return mix(c, flag < 1.5 ? vec3(1., 0.97, 0.86) : vec3(1., 0.3, 0.2), glow * 0.85); }
 /** a lens that brings its own picture: lit by the day, and alight where the picture is bright (its lamps, not its housing) */
-vec3 frLampArt(vec3 c, float flag) { float glow = flag < 1.5 ? uLampOn : max(uLampOn * 0.35, uBrake), m = max(c.r, max(c.g, c.b));
+vec3 frLampArt(vec3 c, float flag) { float glow = lampGlow(flag), m = max(c.r, max(c.g, c.b));
   return mix(c * (0.35 + 0.65 * uDay), flag < 1.5 ? vec3(1., 0.97, 0.86) : vec3(1., 0.3, 0.2), glow * 0.85 * smoothstep(0.45, 0.85, m)); }
 void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
   if (uMode == 1) { oCol = uSil; oId = vec4(0.); oN = vec4(0.); oV = velo(); return; }
@@ -419,21 +425,24 @@ void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
     float ao = rtao(vWorld, nw);
     if (uLook == 3 && uFR == 1) { vec3 fs = dot(vFS, vFS) > 1e-14 ? normalize(vFS) : nw; if (dot(fs, n) < 0.) fs = -fs;   /* the surface's normal (look 4) */
       vec4 at = atlasAt(vAtl); base = mix(base, at.rgb, at.a); vec3 col;
-      if (kind == 9 && vLamp.z > 0.5) col = at.a > 0.5 ? frLampArt(at.rgb, vLamp.z) : frLamp(vLamp.xy, vLamp.z);   /* a lens with its own picture (render/car/lampart.ts), else the lamp drawn by rule */
+      if (kind == 9 && vLamp.z > 2.5) col = turnLamp(vLamp.xy);   /* a turn signal (docs/systems/127 §4) */
+      else if (kind == 9 && vLamp.z > 0.5) col = at.a > 0.5 ? frLampArt(at.rgb, vLamp.z) : frLamp(vLamp.xy, vLamp.z);   /* a lens with its own picture (render/car/lampart.ts), else the lamp drawn by rule */
       else if (kind == 20 && at.a < 0.5) col = chromeBall(base, fs, uEye, uSun, sh);   /* real chrome (docs/systems/127 §2): the surface's smoothed normal, so a bar's round shows its bands unbroken */
       else if (metal > 0.5 && at.a < 0.5) col = toonChrome(base, fs, uEye, uSun, sh);
       else { col = kind == 0 ? frLight3(base, fs, uSun, uEye, sh, ao, vWorld) : frLight(base, fs, uSun, sh, ao, vWorld); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : 0.; if (g > 0.05) col = mix(col, vec3(1.), frGloss(fs, uEye, uSun, sh, g)); }
       oCol = vec4(clamp(col, 0., 1.), 1.); oId = vec4(uObj, vPart / 255., uOutline / 8.); oN = vec4(fs * 0.5 + 0.5, 0.); oV = velo(); return; }
     if (uLook == 3) {   /* toon: bands and coloured shade; paint's gloss as crisp white shapes; chrome a two-tone ramp; the cars rimmed with sky blue */
       vec3 col;
-      if (kind == 9 && vLamp.z > 0.5) col = toonLamp(vLamp.xy, vLamp.z);
+      if (kind == 9 && vLamp.z > 2.5) col = turnLamp(vLamp.xy);
+      else if (kind == 9 && vLamp.z > 0.5) col = toonLamp(vLamp.xy, vLamp.z);
       else if (kind == 20) col = chromeBall(base, nw, uEye, uSun, sh);
       else if (metal > 0.5) col = toonChrome(base, nw, uEye, uSun, sh);
       else { col = toonLight(base, nw, uSun, sh, ao, vWorld); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : 0.; if (g > 0.05) col = mix(col, vec3(1.), toonGloss(nw, uEye, uSun, sh, g)); }
       if (uIsCar == 1) col = toonRim(col, nw, uEye);
       oCol = vec4(clamp(col, 0., 1.), 1.); oId = vec4(uObj, vPart / 255., uOutline / 8.); oN = vec4(nw * 0.5 + 0.5, 0.); oV = velo(); return; }
     vec3 lit = pbrX(base, nw, uEye, uSun, sh, metal, rough, coat, ao, sheen);
-    if (kind == 9 && vLamp.z > 0.5) { vec3 ns = normalize(vSN); if (dot(ns, n) < 0.) ns = -ns; lit = lampFace(vLamp.xy, vLamp.z, vLAx, vLRt, vLUp, ns, sh); }   /* a lamp's lens: the lamp drawn on it (review 117) */
+    if (kind == 9 && vLamp.z > 2.5) lit = toLin(turnLamp(vLamp.xy)) * (1. + 3. * lampGlow(3.));
+    else if (kind == 9 && vLamp.z > 0.5) { vec3 ns = normalize(vSN); if (dot(ns, n) < 0.) ns = -ns; lit = lampFace(vLamp.xy, vLamp.z, vLAx, vLRt, vLUp, ns, sh); }   /* a lamp's lens: the lamp drawn on it (review 117) */
     else lit += lampsAt(vWorld, nw) * toLin(base) * (1. - metal) / 3.14159;   /* the head lamps' light */
     oCol = vec4(present(lit), 1.); oId = vec4(uObj, vPart / 255., uOutline / 8.); oN = vec4(nw * 0.5 + 0.5, metal > 0.5 ? 1. - rough : coat * (1. - rough) * 0.7); oV = velo(); return; }
   float dq = floor(d * 4. + 0.5) / 4.;
@@ -1003,11 +1012,11 @@ export class LiveRenderer {
     const ps = (this.layer ? props.concat(this.layer.statics) : props).filter(p => near(p.x, p.y, p.g.radius)), carM = cars.map(q => this.carParts(q));
     if (fr) { for (const q of cars) { const g = q.g; for (const p of [g.body, g.glass, ...(g.susp ? [g.susp.part] : []), ...(g.inner ? [g.inner.part] : []), ...(g.dials ? [g.dials.part] : []), ...g.wheels.flatMap(w => w.glass ? [w.part, w.glass] : [w.part])]) styleUp(gl, p); } if (!this.atlas && st.atlas !== false) this.setAtlas(makeAtlas(1024)); }   /* look 4: each car's style layers, made once */
     // the head lamps alight (review 117): each lamp's middle and beam in the world, the nearest eight
-    const lmpP: number[] = [], lmpD: number[] = []; cars.forEach((q, i) => { if (!q.lamps) return; const B = carM[i]!.body; for (const l of q.g.lamps) { if (l.flag !== 1 || lmpP.length >= 24) continue;
+    const lmpP: number[] = [], lmpD: number[] = [], lmpK: number[] = []; cars.forEach((q, i) => { if (!q.lamps) return; const hk = Math.max(0, Math.min(1, q.high ?? 0)); const B = carM[i]!.body; for (const l of q.g.lamps) { if (l.flag !== 1 || lmpP.length >= 24) continue;
         const [x, y, z] = l.c, [a, b, c] = l.ax, wx = B[0]! * x + B[4]! * y + B[8]! * z + B[12]!, wy = B[1]! * x + B[5]! * y + B[9]! * z + B[13]!, wz = B[2]! * x + B[6]! * y + B[10]! * z + B[14]!;
-        let dx = B[0]! * a + B[4]! * b + B[8]! * c, dy = B[1]! * a + B[5]! * b + B[9]! * c, dz = B[2]! * a + B[6]! * b + B[10]! * c; const hl = Math.hypot(dx, dy) || 1; dx /= hl; dy /= hl; dz = -0.1; const dl = Math.hypot(dx, dy, dz);
-        lmpP.push(wx + dx * 0.15, wy + dy * 0.15, wz); lmpD.push(dx / dl, dy / dl, dz / dl); } });
-    const lampsTo = (p: WebGLProgram) => { gl.uniform1i(this.loc(p, 'uLmpN'), lmpP.length / 3); if (lmpP.length) { gl.uniform3fv(this.loc(p, 'uLmpP'), lmpP); gl.uniform3fv(this.loc(p, 'uLmpD'), lmpD); } };
+        let dx = B[0]! * a + B[4]! * b + B[8]! * c, dy = B[1]! * a + B[5]! * b + B[9]! * c, dz = B[2]! * a + B[6]! * b + B[10]! * c; const hl = Math.hypot(dx, dy) || 1; dx /= hl; dy /= hl; dz = -0.1 + 0.08 * hk; const dl = Math.hypot(dx, dy, dz);   /* the high beam near level */
+        lmpP.push(wx + dx * 0.15, wy + dy * 0.15, wz); lmpD.push(dx / dl, dy / dl, dz / dl); lmpK.push(hk); } });
+    const lampsTo = (p: WebGLProgram) => { gl.uniform1i(this.loc(p, 'uLmpN'), lmpP.length / 3); if (lmpP.length) { gl.uniform3fv(this.loc(p, 'uLmpP'), lmpP); gl.uniform3fv(this.loc(p, 'uLmpD'), lmpD); gl.uniform1fv(this.loc(p, 'uLmpK'), lmpK); } };
     // ---- the shadow map ----
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.sFbo); gl.viewport(0, 0, this.S, this.S); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST);
     gl.useProgram(this.depth); gl.uniformMatrix4fv(this.loc(this.depth, 'uVP'), false, LV);
@@ -1054,7 +1063,7 @@ export class LiveRenderer {
     const decals = (g: GpuMesh | null) => { const n = g ? g.decals.length : 0; gl.uniform1i(this.loc(this.obj, 'uDecN'), n); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, n ? g!.decalTex : this.blank); if (!g || !n) return;
       gl.uniform3fv(this.loc(this.obj, 'uDecO'), g.decals.flatMap(d => d.o)); gl.uniform3fv(this.loc(this.obj, 'uDecN_'), g.decals.flatMap(d => { const l = Math.hypot(...d.n); return d.n.map(x => x / l); }));
       gl.uniform3fv(this.loc(this.obj, 'uDecUp'), g.decals.flatMap(d => { const l = Math.hypot(...d.up); return d.up.map(x => x / l); })); gl.uniform1fv(this.loc(this.obj, 'uDecR'), g.decals.map(d => d.r)); };
-    gl.uniform1i(this.loc(this.obj, 'uMode'), 0); gl.uniform1f(this.loc(this.obj, 'uBias'), 0); decals(null); gl.uniform1f(this.loc(this.obj, 'uLampOn'), 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), 0);
+    gl.uniform1i(this.loc(this.obj, 'uMode'), 0); gl.uniform1f(this.loc(this.obj, 'uBias'), 0); decals(null); gl.uniform1f(this.loc(this.obj, 'uLampOn'), 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), 0); gl.uniform1f(this.loc(this.obj, 'uHigh'), 0); gl.uniform2f(this.loc(this.obj, 'uTurn'), 0, 0);
     const tw = Math.max(0.7, Math.min(1.6, v.H / 540)) * Math.sqrt(16 / v.mm);   /* toon: the line by the scale and the picture's size, thicker close to */
     const outlineC = toon ? Math.max(1, Math.min(5, Math.round(3.2 * tw))) : Math.max(1, Math.min(3, Math.round(3 * 50 / v.mm))), outlineP = toon ? Math.max(1, Math.min(3, Math.round(2 * tw))) : Math.max(1, Math.min(2, Math.round(2 * 50 / v.mm)));
     gl.uniform3f(this.loc(this.obj, 'uWear'), 0, 0, 0); for (const p of ps) { objU(p.outline ?? outlineP); draw(p.g.body, (p.m ?? placeMesh(p.g.len, p.x, p.y, p.z, p.h)), undefined, p.key); }
@@ -1072,7 +1081,7 @@ export class LiveRenderer {
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE, gl.NONE]); gl.uniform1f(this.loc(this.obj, 'uBias'), 0.25 / R);
     cars.forEach((q, i) => { gl.uniform4f(this.loc(this.obj, 'uSil'), 1, 226 / 255, 168 / 255, q.player ? 0.6 : 0.4); for (const [part, M, w, b] of carM[i]!.opaque) draw(part, M, w, undefined, b); });
     gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2, gl.COLOR_ATTACHMENT3]); gl.uniform1f(this.loc(this.obj, 'uBias'), 0); gl.uniform1i(this.loc(this.obj, 'uMode'), 0);
-    gl.uniform1i(this.loc(this.obj, 'uIsCar'), 1); const carIds: number[] = []; cars.forEach((q, i) => { carIds[i] = id; objU(fr ? 0 : outlineC);   /* look 4: the hull draws the cars' outline, not the outline pass */ const m = carM[i]!; gl.uniform1f(this.loc(this.obj, 'uLampOn'), q.lamps ?? 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), q.brake ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uSelf'), boxIdx.get(q) ?? -1); gl.uniform3fv(this.loc(this.obj, 'uWear'), q.wear ?? [0, 0, 0]); gl.uniform1f(this.loc(this.obj, 'uCarH'), q.g.height); artTo(q.g); decals(q.g); draw(q.g.body, m.body, undefined, `c${this.idOf(q.g)}:0`); decals(null); m.opaque.slice(1).forEach(([part, M, w, b], j) => draw(part, M, w, `c${this.idOf(q.g)}:${j + 1}`, b)); });
+    gl.uniform1i(this.loc(this.obj, 'uIsCar'), 1); const carIds: number[] = []; cars.forEach((q, i) => { carIds[i] = id; objU(fr ? 0 : outlineC);   /* look 4: the hull draws the cars' outline, not the outline pass */ const m = carM[i]!; gl.uniform1f(this.loc(this.obj, 'uLampOn'), q.lamps ?? 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), q.brake ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uHigh'), q.lamps ? q.high ?? 0 : 0); gl.uniform2f(this.loc(this.obj, 'uTurn'), q.turn?.[0] ? 1 : 0, q.turn?.[1] ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uSelf'), boxIdx.get(q) ?? -1); gl.uniform3fv(this.loc(this.obj, 'uWear'), q.wear ?? [0, 0, 0]); gl.uniform1f(this.loc(this.obj, 'uCarH'), q.g.height); artTo(q.g); decals(q.g); draw(q.g.body, m.body, undefined, `c${this.idOf(q.g)}:0`); decals(null); m.opaque.slice(1).forEach(([part, M, w, b], j) => draw(part, M, w, `c${this.idOf(q.g)}:${j + 1}`, b)); });
     if (fr && cars.length) this.styleInk(v, cars, carM, carIds, VP, st, ink, pv ? pv.ty : 0, eyeTo, draw);
     // glass over all, at its own strength, nothing else written
     gl.uniform1i(this.loc(this.obj, 'uMode'), 2); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);   /* premultiplied (review 116) */ gl.depthMask(false); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE, gl.NONE]);

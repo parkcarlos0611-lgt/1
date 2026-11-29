@@ -31,17 +31,17 @@ const tri = (L: Layer, a: V, b: V, c: V, n: V) => { if (dot(cross(sub(b, a), sub
 const quad = (L: Layer, a: V, b: V, c: V, d: V, n: V) => { tri(L, a, b, c, n); tri(L, a, c, d, n); };
 type Pt = [number, number, number, number?, number?];   // x, y, z and the picture's (u, v), 0..1 each
 
-/** a patch over an outline: the outline cut into pieces no longer than 70 mm, and three rings drawn in towards its
- *  middle, every point on the skin and `h` above it (so the patch follows a curved panel closely); `art`: the picture laid on it */
-function patch(L: Layer, out0: Pt[], h: number, art?: LampArt): On[] { const out: Pt[] = [];
-  out0.forEach((a, i) => { const c = out0[(i + 1) % out0.length]!, k = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]) / 70)); for (let q = 0; q < k; q++) out.push(a.map((v, j) => (v ?? 0) + ((c[j] ?? 0) - (v ?? 0)) * q / k) as unknown as Pt); });
+/** a patch over an outline: the outline cut into pieces no longer than `piece` mm and a ring drawn half way in to its
+ *  middle, every point on the skin and `h` above it (so the patch follows a curved panel; round a corner the pieces are
+ *  shorter); `art`: the picture laid on it */
+function patch(L: Layer, out0: Pt[], h: number, art?: LampArt, piece = 120): On[] { const out: Pt[] = [];
+  out0.forEach((a, i) => { const c = out0[(i + 1) % out0.length]!, k = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]) / piece)); for (let q = 0; q < k; q++) out.push(a.map((v, j) => (v ?? 0) + ((c[j] ?? 0) - (v ?? 0)) * q / k) as unknown as Pt); });
   const n = out.length, mid: Pt = [0, 0, 0, 0, 0]; for (const q of out) for (let k = 0; k < 5; k++) mid[k] = (mid[k] ?? 0) + (q[k] ?? 0) / n;
-  const ringAt = (t: number) => out.map(q => q.map((v, k) => (v ?? 0) + ((mid[k] ?? 0) - (v ?? 0)) * t) as unknown as Pt), Q = [out, ringAt(0.36), ringAt(0.7)], D = Q.map(r => r.map(q => drop(L, [q[0], q[1], q[2]]))), M = drop(L, [mid[0], mid[1], mid[2]]);
+  const ringAt = (t: number) => out.map(q => q.map((v, k) => (v ?? 0) + ((mid[k] ?? 0) - (v ?? 0)) * t) as unknown as Pt), Q = [out, ringAt(0.55)], D = Q.map(r => r.map(q => drop(L, [q[0], q[1], q[2]]))), M = drop(L, [mid[0], mid[1], mid[2]]);
   const uv = (q: Pt) => lampUV(art!, q[3] ?? 0, q[4] ?? 0);
   const t3 = (a: On, qa: Pt, b: On, qb: Pt, c: On, qc: Pt) => { const A = up(a, h), B = up(b, h), C = up(c, h), f = dot(cross(sub(B, A), sub(C, A)), a.n) >= 0;
     if (f) L.b.tri(A, B, C); else L.b.tri(A, C, B); if (art) L.b.art(f ? [...uv(qa), ...uv(qb), ...uv(qc)] : [...uv(qa), ...uv(qc), ...uv(qb)]); };
-  for (let i = 0; i < n; i++) { const j = (i + 1) % n; for (let r = 0; r < 2; r++) { t3(D[r]![i]!, Q[r]![i]!, D[r]![j]!, Q[r]![j]!, D[r + 1]![j]!, Q[r + 1]![j]!); t3(D[r]![i]!, Q[r]![i]!, D[r + 1]![j]!, Q[r + 1]![j]!, D[r + 1]![i]!, Q[r + 1]![i]!); }
-    t3(D[2]![i]!, Q[2]![i]!, D[2]![j]!, Q[2]![j]!, M, mid); }
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; t3(D[0]![i]!, Q[0]![i]!, D[0]![j]!, Q[0]![j]!, D[1]![j]!, Q[1]![j]!); t3(D[0]![i]!, Q[0]![i]!, D[1]![j]!, Q[1]![j]!, D[1]![i]!, Q[1]![i]!); t3(D[1]![i]!, Q[1]![i]!, D[1]![j]!, Q[1]![j]!, M, mid); }
   return D[0]!; }
 /** a rim round an outline: a band `w` wide standing `h` off the skin, its outer wall down to the skin, its inner down to `h0` */
 function rim(L: Layer, O: On[], w: number, h: number, h0: number): void { const n = O.length, c = O.reduce((s, o) => add(s, o.p, 1 / n), [0, 0, 0] as V), inn = O.map(o => { const d = sub(c, o.p), l = Math.hypot(d[0], d[1], d[2]) || 1; return add(o.p, d, w / l); });
@@ -68,7 +68,7 @@ export function headLamp(L: Layer): void { L.b.name('headLamp').mat('#e8ecef', 0
 /** the tail lamp in layers (the Royal's and the Athlete's rear photographs): a dark bezel standing 14 mm, the lens's floor
  *  sunk inside it with its picture, a chrome bar over the clear strip along the foot, a dark upright where the boot lid
  *  cuts it, and on each side of the cut a raised stop-lamp block (the formal trim's: the smoked lamp shows none) */
-export function tailLamp(L: Layer, trim: Trim): void { const smoke = trim === 'olympic', b = L.b; b.name('tailLamp').mat(smoke ? '#5c1012' : '#b3261e', 0.6, 'lens'); const O = patch(L, TAIL, 6, smoke ? 's180TailSmoke' : 's180Tail');
+export function tailLamp(L: Layer, trim: Trim): void { const smoke = trim === 'olympic', b = L.b; b.name('tailLamp').mat(smoke ? '#5c1012' : '#b3261e', 0.6, 'lens'); const O = patch(L, TAIL, 6, smoke ? 's180TailSmoke' : 's180Tail', 75);
   b.name('tailBezel').mat('#232427', 0.3, 'plain'); rim(L, O, 7, 14, 6); bar(L, [4725, 690, 760], [4722, 690, 916], 9, 13, 2);
   b.name('tailTrim').mat(...CHROME); bar(L, [4795, 380, 734], [4745, 730, 734], 7, 12, 4); bar(L, [4745, 730, 734], [4510, 832, 732], 7, 12, 4);
   if (!smoke) { b.name('tailBlock').mat('#dc3a2c', 0.7, 'lens'); patch(L, [[4770, 620, 880], [4762, 665, 880], [4764, 665, 770], [4790, 500, 770]], 10); patch(L, [[4700, 718, 880], [4660, 770, 880], [4580, 812, 770], [4712, 722, 770]], 10); } }
@@ -130,8 +130,9 @@ export function sideTrim(L: Layer): void { const b = L.b; for (const x of [2290,
  *  spokes and the trim's face. 올림픽: five broad spokes, each widening to the rim with a raised middle; 차르: sixteen slim
  *  spokes in eight pairs; both with five nuts round a centre cap (docs/reference/kremlin, the two front three-quarter photographs) */
 export interface WheelHub { o: V; tyreR: number; rimR: number; width: number; front: boolean }
-export function wheel(b: Build, h: WheelHub, trim: Trim | 'steel'): void { const s = h.o[1] > 0 ? 1 : -1, w = h.width, R = h.tyreR, rim = h.rimR, o: V = [h.o[0], h.o[1] - s * w / 2, h.o[2]], f = s * w / 2, SEG = 20;
-  b.name(h.front ? 'tyreF' : 'tyreR').mat('#1c1c1e', 0.1, 'tyre').lathe('y', o, [[-f, rim], [-f, R - 26], [-f * 0.74, R], [f * 0.74, R], [f, R - 26], [f, rim]], SEG, false);
+export function wheel(b: Build, h: WheelHub, trim: Trim | 'steel'): void { const s = h.o[1] > 0 ? 1 : -1, w = h.width, R = h.tyreR, rim = h.rimR, o: V = [h.o[0], h.o[1] - s * w / 2, h.o[2]], f = s * w / 2, SEG = 14;
+  // about 320 triangles a wheel, the body's own density (docs/systems/119 K1b): the tyre's inner wall is left out (the well hides it)
+  b.name(h.front ? 'tyreF' : 'tyreR').mat('#1c1c1e', 0.1, 'tyre').lathe('y', o, [[-f, R - 26], [-f * 0.74, R], [f * 0.74, R], [f, R - 26], [f, rim]], SEG, false);
   const alloy = trim === 'steel' ? '#7b7f85' : '#c9ccd0'; b.name('rim').mat(alloy, 0.6, 'metal').lathe('y', o, [[f, rim], [f - s * 10, rim - 10], [f - s * 70, rim - 20]], SEG, false);
   b.name('wheelBack').mat('#151617', 0.05, 'plain').lathe('y', o, [[f - s * 70, rim - 20], [f - s * 70, 0.5]], SEG, false);
   const P = (r: number, a: number, d: number): V => [o[0] + Math.cos(a) * r, o[1] + f - s * d, o[2] + Math.sin(a) * r], out: V = [0, s, 0], q4 = (a: V, c: V, d: V, e: V) => { if (dot(cross(sub(c, a), sub(d, a)), out) >= 0) b.quad(a, c, d, e); else b.quad(a, e, d, c); };
@@ -139,9 +140,9 @@ export function wheel(b: Build, h: WheelHub, trim: Trim | 'steel'): void { const
   if (trim === 'olympic') for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + Math.PI / 2, wa = 0.3, wb = 0.2, r0 = 52, r1 = rim - 10;
       q4(P(r0, a - wa, 30), P(r1, a - wb, 14), P(r1, a, 8), P(r0, a, 22)); q4(P(r0, a, 22), P(r1, a, 8), P(r1, a + wb, 14), P(r0, a + wa, 30));
       q4(P(r0, a - wa, 30), P(r0, a - wa, 66), P(r1, a - wb, 50), P(r1, a - wb, 14)); q4(P(r1, a + wb, 14), P(r1, a + wb, 50), P(r0, a + wa, 66), P(r0, a + wa, 30)); }
-  else if (trim === 'tsar') for (let k = 0; k < 16; k++) { const a = (k + (k % 2 ? -0.22 : 0.22)) / 16 * Math.PI * 2 + Math.PI / 2, r0 = 58, r1 = rim - 10, wa = 9 / r0, wb = 8 / r1;
-      q4(P(r0, a - wa, 26), P(r1, a - wb, 12), P(r1, a + wb, 12), P(r0, a + wa, 26)); q4(P(r0, a - wa, 26), P(r0, a - wa, 60), P(r1, a - wb, 46), P(r1, a - wb, 12)); q4(P(r1, a + wb, 12), P(r1, a + wb, 46), P(r0, a + wa, 60), P(r0, a + wa, 26)); }
+  else if (trim === 'tsar') for (let k = 0; k < 16; k++) { const a = (k + (k % 2 ? -0.22 : 0.22)) / 16 * Math.PI * 2 + Math.PI / 2, r0 = 58, r1 = rim - 10, wa = 9 / r0, wb = 8 / r1, in2 = k % 2 ? 1 : -1;
+      q4(P(r0, a - wa, 26), P(r1, a - wb, 12), P(r1, a + wb, 12), P(r0, a + wa, 26)); q4(P(r0, a + in2 * wa, 26), P(r0, a + in2 * wa, 60), P(r1, a + in2 * wb, 46), P(r1, a + in2 * wb, 12)); }   // (a pair's outer flanks are drawn: the gap inside a pair is too slim to see into)
   else b.lathe('y', o, [[f - s * 40, rim - 20], [f - s * 26, rim * 0.5], [f - s * 34, 70]], SEG, false);
-  b.lathe('y', o, [[f - s * 60, 74], [f - s * 26, 70], [f - s * 20, 58], [f - s * 20, 0.5]], 10, false);
-  if (trim !== 'steel') { b.name('wheelNut').mat('#6b6f75', 0.5, 'metal'); for (let k = 0; k < 5; k++) { const a = (k + 0.5) / 5 * Math.PI * 2 + Math.PI / 2; b.lathe('y', [o[0] + Math.cos(a) * 46, o[1], o[2] + Math.sin(a) * 46], [[f - s * 22, 9], [f - s * 14, 9], [f - s * 14, 0.5]], 6, false); }
-    b.name('wheelCap').mat(...CHROME).lathe('y', o, [[f - s * 20, 26], [f - s * 13, 24], [f - s * 11, 0.5]], 10, false); } }
+  b.lathe('y', o, [[f - s * 60, 74], [f - s * 24, 68], [f - s * 20, 0.5]], 8, false);
+  if (trim !== 'steel') { b.name('wheelNut').mat('#6b6f75', 0.5, 'metal'); for (let k = 0; k < 5; k++) { const a = (k + 0.5) / 5 * Math.PI * 2 + Math.PI / 2, da = 0.2; q4(P(38, a - da, 17), P(54, a - da, 17), P(54, a + da, 17), P(38, a + da, 17)); }
+    b.name('wheelCap').mat(...CHROME).lathe('y', o, [[f - s * 20, 26], [f - s * 12, 0.5]], 8, false); } }

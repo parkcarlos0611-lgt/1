@@ -37,10 +37,10 @@ def sheet(no, name, title, sub=''):
     S = Sheet(no, name, title, sub); S.file = '%02d_%s.png' % (no, name); return S
 def done(S):
     S.save(OUT + S.file); SHEETS.append(dict(no=S.no, name=S.name, file=S.file, title=S.title, dims=sorted(set(S.dims)))); print(S.file, len(set(S.dims)), 'dimensions')
-def table(S, x, y, prefix, w=760, sz=12.5, extra=()):
+def table(S, x, y, prefix, w=760, sz=12.5, extra=(), keys=None):
     """the part's whole dimension table: label, value, source, note"""
     rows = []
-    for k in [k for k in M if k.startswith(prefix)] + list(extra):
+    for k in (keys if keys is not None else [k for k in M if k.startswith(prefix)] + list(extra)):
         e = M[k]; S.dims.append(k); col = SRC_COL.get(e['src'].split('+')[0], INK); note = e['note'] + ((' · 확인: ' + e['chk']) if e['chk'] else '')
         while S.tw(note, sz - 1.5) > w - 420: note = note[:-2]
         rows.append((e['label'][:26], ('?' if e['v'] is None else str(e['v']), INK if e['v'] is not None else RED), (e['src'] + (' ' + e['c'] if e['c'] else '') + (' ' + e['via'] if e['via'] else ''), col), (note, GREY)))
@@ -89,14 +89,15 @@ def s02():
     r = View(S, M, (1260, 170, 0, 0), (-1020, 1020, -160, 1420), '후면 (그림 왼쪽 = 차의 왼쪽)', 'rear', grid=100, under=95, scale=k)
     for v in (f, r): v.line([(-1020, 0), (1020, 0)], INK, 2.2); v.centre((0, -60), (0, 1400))
     f.note(-1010, 1390, 'R', 16, RED); f.note(960, 1390, 'L', 16, RED); r.note(-1010, 1390, 'L', 16, RED); r.note(960, 1390, 'R', 16, RED)
-    f.dimh(-890, 890, 0, 'ga.width', off=-70); f.dimh(-740, 740, 0, 'ga.trackF', off=-30); f.dimh(-961, 961, 1040, 'ga.mirror.span', off=-210, frm=(1040, 1040)); f.dimv(0, 1360, 961, 'ga.height', off=40, frm=(0, 961))
-    f.dimh(862, 890, 60, 'ga.tyreOut.F', off=-22); f.dimv(590, 700, 560, 'hl.h', off=250, text='590~700'); f.dimv(0, 577, -890, 'ga.seamF.z', off=-40)
+    f.dimh(-890, 890, 0, 'ga.width', off=-70); f.dimh(-740, 740, 0, 'ga.trackF', off=-30); f.dimh(-961, 961, 1040, 'ga.mirror.span', off=200); f.dimv(0, 1360, 961, 'ga.height', off=40, frm=(0, 961))
+    f.dimh(862, 890, 60, 'ga.tyreOut.F', off=-22); f.leader(560, 645, 170, 60, 'hl.z1', prefix='램프 띠 z 590 ~ '); f.dimv(0, 577, -890, 'ga.seamF.z', off=-40)
     f.dimh(-298, 298, 692, 'gr.wTop', off=120); f.leader(835, 600, 40, 110, 'hl.ytip', prefix='펜더 끝점 |y| '); f.leader(780, 640, -30, -190, 'hl.yout', prefix='렌즈 끝 |y| ')
     r.dimh(-890, 890, 0, 'ga.width', off=-70); r.dimh(-745, 745, 0, 'ga.trackR', off=-30); r.dimv(0, 1360, 961, 'ga.height', off=40, frm=(0, 961)); r.dimh(-890, -867, 60, 'ga.tyreOut.R', off=-22)
     for y in (-600, -432, 432, 600): r.circle(y, 817, 70, BLUE, 1.0)
     r.dimh(-600, -432, 817, 'tp.pitch', off=150); r.dimv(0, 817, -600, 'tp.z', off=-190); r.leader(-333, 305, -40, 130, 'rb.t1', prefix='팁 |y| '); r.leader(-449, 305, -150, 60, 'rb.t2', prefix='팁 |y| ')
     r.dimv(0, 665, 300, 'ga.bootRear.z', off=60); r.dimv(1107, 1154, 586, 'rw.t', off=120); r.dimh(-586, 586, 1154, 'rw.span', off=70)
     r.dimh(-186, 187, 540, 'rb.plW', off=-190, frm=(540, 540))
+    ks = [k for k in M if k.startswith('ga.')]; h = (len(ks) + 1) // 2; table(S, 60, 930, '', 1130, 12, keys=ks[:h]); table(S, 1220, 930, '', 1130, 12, keys=ks[h:])
     done(S)
 
 # ============================================================================================ 03 body sections
@@ -187,8 +188,8 @@ def s05():
 def s06():
     S = sheet(6, 'front_bumper', '앞 범퍼 (박물관 차의 후기형: 정면 · 측면 · 평면)', '개구부 치수는 박물관 사진의 카메라 판독(§21·§23, 6곳 재판독). 도면의 범퍼는 초기형이라(C3) 겉 윤곽·옆 단면·평면 곡률에만 썼다. 구멍은 모두 둥근 모서리.')
     g = lambda id: M[id]['v']
-    v = View(S, M, (60, 190, 0, 0), (-930, 930, 120, 640), '정면 (그림 오른쪽 = 차의 왼쪽)', None, grid=50, scale=0.79)
-    v.centre((0, 120), (0, 640)); v.line([(-890, 577), (890, 577)], GREY, 1.2); v.note(-925, 585, '윗 이음선 z 577 (측면도)', 11)
+    v = View(S, M, (90, 190, 0, 0), (-930, 930, 120, 640), '정면 (그림 오른쪽 = 차의 왼쪽)', None, grid=50, scale=0.76)
+    v.centre((0, 120), (0, 640)); v.line([(-890, 577), (890, 577)], GREY, 1.2); v.note(520, 600, '윗 이음선 z 577 (측면도)', 11)
     I = [(-381, 262), (381, 262), (346 + 6, 432), (346, 448), (330, 458), (-330, 458), (-346, 448), (-352, 432)]; v.line(I, INK, 2.2, True)
     v.rrect(-165, 334, 165, 499, 4, GREY, 1.2); v.note(0, 417, '번호판 330 × 165', 11, GREY, 'mm')
     for sg in (-1, 1):
@@ -198,15 +199,15 @@ def s06():
         R(598, 198, 716, 232, 9, w=1.6)
     v.line([(-890, 262), (890, 262)], INK, 1.2); v.line([(-870, 185), (-372, 172), (372, 172), (870, 185)], INK, 1.4); v.rrect(-372, 186, 372, 250, 10, GREY, 1.2); v.note(0, 218, '립 가운데 받침', 11, GREY, 'mm')
     v.note(505, 359, '그물', 11, GREY, 'mm'); v.note(667, 305, '주황 등', 10, GREY, 'mm')
-    v.dimh(-381, 381, 262, 'fb.inW0', off=-150); v.dimh(-346, 346, 458, 'fb.inW1', off=128); v.dimv(262, 458, -381, 'fb.inZ1', off=-34, text='z 262 → 458'); v.leader(338, 452, 60, -100, 'fb.inR'); v.leader(0, 458, -80, -70, 'fb.inStep', prefix='번호판 밑 단 ')
+    v.dimh(-381, 381, 262, 'fb.inW0', off=-150); v.dimh(-346, 346, 458, 'fb.inW1', off=128); v.dimv(262, 458, -300, 'fb.inZ1', off=0, text='z 262 → 458'); v.leader(338, 452, 60, -100, 'fb.inR'); v.leader(0, 458, -80, -70, 'fb.inStep', prefix='번호판 밑 단 ')
     v.dimh(176, 364, 518, 'fb.dY1', off=22, text='|y| 176 → 364'); v.dimv(478, 518, 364, 'fb.dZ1', off=40, text='z 478 → 518'); v.leader(170, 470, -30, 70, 'fb.dRim', prefix='테 ')
     v.dimh(410, 750, 438, 'fb.pY1', off=22, text='|y| 410 → 750'); v.dimv(276, 438, 750, 'fb.pZ1', off=42, text='z 276 → 438'); v.dimh(438, 572, 298, 'fb.mY1', off=-24, text='438 → 572'); v.dimh(602, 732, 298, 'fb.lY1', off=-46, text='602 → 732')
-    v.dimv(298, 420, 438, 'fb.hZ1', off=-26, text='298→420'); v.leader(667 + 28, 359 + 28, 140, -60, 'fb.fogD', prefix='Ø'); v.leader(667, 359, 190, 20, 'fb.fogY', prefix='중심 |y| '); v.leader(667, 345, 190, 60, 'fb.fogZ', prefix='z ')
+    v.dimv(298, 420, 438, 'fb.hZ1', off=-26, text='298→420'); v.leader(667 + 28, 359 + 28, 140, -60, 'fb.fogD', prefix='Ø'); v.leader(-667, 359, -60, -200, 'fb.fogY', prefix='등 중심 |y| '); v.leader(-667, 359, -60, -175, 'fb.fogZ', prefix='z ')
     v.dimh(-716, -598, 198, 'fb.sY1', off=-60, text='|y| 598 → 716'); v.dimv(198, 232, -716, 'fb.sZ1', off=-30, text='z 198→232'); v.leader(-650, 215, -60, 100, 'fb.sDiv', prefix='칸막이 '); v.dimh(-372, 372, 186, 'fb.trW', off=-40)
-    v.dimv(172, 262, 890, 'fb.lipZ1', off=18, frm=(372, 890), text='z 172 → 262'); v.leader(0, 334, -230, -10, 'fb.plZ', prefix='번호판 중심 z '); v.leader(-420, 290, -200, -150, 'fb.pR', prefix='모서리 R'); v.leader(-750, 400, -60, -130, 'fb.pRim', prefix='솟은 테 ')
+    v.dimv(172, 262, 840, 'fb.lipZ1', off=0, text='z 172 → 262'); v.leader(0, 334, -230, -10, 'fb.plZ', prefix='번호판 중심 z '); v.leader(-420, 290, -200, -150, 'fb.pR', prefix='모서리 R'); v.leader(-750, 400, -40, 150, 'fb.pRim', prefix='솟은 테 ')
     s = View(S, M, (60, 800, 0, 0), (-40, 660, 120, 640), '측면 (도면 측면 밑그림 + 박물관 차의 구석 덕트)', 'side', grid=50, under=140, scale=0.92)
     s.rrect(436, 290, 538, 446, 14, INK, 2.0); s.dimh(436, 538, 446, 'fb.cX1', off=22, text='x 436 → 538'); s.dimv(290, 446, 538, 'fb.cZ1', off=30, text='z 290→446')
-    s.leader(12, 500, -30, -150, 'fb.faceX', prefix='얼굴 x '); s.leader(40, 545, 80, -80, 'fb.shelfZ', prefix='선반 z '); s.leader(300, 420, 60, -60, 'fb.midZ', prefix='꺾임선 z '); s.leader(40, 162, 60, 40, 'fb.lipX', prefix='립 앞끝 x '); s.leader(200, 250, 110, 70, 'fb.lipZ1', prefix='립 윗선 z(사진) ')
+    s.leader(12, 500, 70, 60, 'fb.faceX', prefix='얼굴 x '); s.leader(40, 545, 80, -80, 'fb.shelfZ', prefix='선반 z '); s.leader(300, 420, 60, -60, 'fb.midZ', prefix='꺾임선 z '); s.leader(40, 162, 60, 40, 'fb.lipX', prefix='립 앞끝 x '); s.leader(200, 250, 110, 70, 'fb.lipZ1', prefix='립 윗선 z(사진) ')
     s.note(150, 300, '도면(초기형)의 빗금 구멍 x 185~265', 10.5, GREY)
     t = View(S, M, (760, 800, 0, 0), (-40, 660, 0, 930), '평면 (반쪽)', 'plan', grid=50, under=140, scale=0.62)
     pts = [(12, 0), (18, 202), (45, 375), (70, 459), (100, 540), (260, 770)]; [t.circle(a, b, 6, BLUE, 1.5, 8) for a, b in pts]; t.leader(260, 770, 80, 40, 'fb.cornerX', prefix='구석 → 옆면 x ')
@@ -300,11 +301,11 @@ def s11():
 def s12():
     S = sheet(12, 'tail_panel', '테일 패널과 테일램프 (후면 · 측면 · 평면)', '둥근 등 2 + 2가 차체색 하우징 판 위에 얕게 앉는다. 하우징의 뾰족한 구석은 안쪽 위, 바깥 위는 크게 둥글다(C14). 아래 맑은 띠(바깥쪽 주황), 띠 사이 가니시.')
     v = View(S, M, (110, 180, 0, 0), (-820, 40, 620, 980), '후면 (차의 왼쪽 반: 그림 왼쪽이 바깥)', 'rear', grid=50, under=195, scale=1.66); v.centre((0, 620), (0, 980))
-    poly(v, 'rear', 'lamp_cluster', INK, 2.2, True)
+    v.line([(-300, 735), (-390, 892), (-400, 902), (-415, 904), (-560, 905), (-620, 898), (-670, 872), (-710, 830), (-735, 785), (-745, 735)], INK, 2.2)
     for y in (-600, -432): v.circle(y, 817, 70, INK, 2.2); v.circle(y, 817, 64, GREY, 1.0, dash=True); v.mark(y, 817, RED, 6)
     v.rrect(-745, 690, -300, 735, 4, INK, 1.8); v.rrect(-300, 690, 0, 735, 0, GREY, 1.2); v.note(-150, 712, '가니시(글자 없음)', 11, GREY, 'mm'); v.line([(-545, 690), (-545, 735)], (220, 120, 0), 1.2); v.note(-640, 712, '주황', 11, (220, 120, 0), 'mm'); v.note(-420, 712, '맑음(후진등)', 11, GREY, 'mm')
     v.dimh(-600, -432, 817, 'tp.pitch', off=-100); v.dimh(-670, -530, 817, 'tp.d', off=-70, frm=(817, 817)); v.dimh(-530, -502, 817, 'tp.gap', off=30); v.dimh(-432, 0, 817, 'tp.yIn', off=120, frm=(817, 620)); v.dimh(-600, 0, 817, 'tp.yOut', off=150, frm=(817, 620))
-    v.dimv(620, 817, -820, 'tp.z', off=26, frm=(-600, -820), text='z 817'); v.dimv(735, 904, -300, 'tp.hH', off=90); v.dimv(690, 735, -745, 'tp.sH', off=-30); v.leader(-395, 900, 70, -34, 'tp.rIn', prefix='안쪽 위 R'); v.leader(-715, 850, -40, -70, 'tp.rOut', prefix='바깥 위 R')
+    v.dimv(620, 817, -800, 'tp.z', off=0, frm=(-600, -800), text='z 817'); v.dimv(735, 904, -300, 'tp.hH', off=90); v.dimv(690, 735, -745, 'tp.sH', off=-30); v.leader(-395, 900, 70, -34, 'tp.rIn', prefix='안쪽 위 R'); v.leader(-715, 850, -40, -70, 'tp.rOut', prefix='바깥 위 R')
     v.leader(-300, 690, 60, 50, 'tp.yInBot', prefix='|y| '); v.leader(-395, 904, -20, -64, 'tp.yInTop', prefix='|y| '); v.leader(-745, 720, -30, 80, 'tp.yOutEnd', prefix='|y| '); v.leader(-560, 700, -40, 100, 'tp.amber', prefix='주황 % '); v.dimh(-300, 0, 690, 'tp.garW', off=-30, text='반 300 (전체 600)')
     v.leader(0, 812, -90, -50, 'tp.emZ', prefix='엠블럼 자리 z '); v.leader(-480, 880, 40, -80, 'tp.depth', prefix='하우징 단 깊이 '); v.leader(-500, 904, -200, -40, 'tp.hTop', prefix='윗변 z ')
     s = View(S, M, (110, 870, 0, 0), (4360, 4700, 620, 1040), '측면', 'side', grid=50, under=140, scale=1.3); s.line([(4472, 994), (4585, 700)], BLUE, 1.4); s.leader(4530, 850, 60, -40, 'tp.rake', prefix='판 기울기 '); s.leader(4500, 838, -80, 40, 'tp.z', prefix='후면도 z ')

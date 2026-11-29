@@ -97,3 +97,7 @@ export function setDashGlow(on: boolean): boolean { dashGlow.on = on !== false; 
 /** the drift look's body shading (docs/systems/130): 'toon' the two bands (the default), 'soft' the trial's gradient */
 export const bodyShade: { mode: 'toon' | 'soft' } = { mode: 'soft' };   /* the soft finish is the default (docs/systems/132 §1); toon on request */
 export function setBodyShade(m: unknown): 'toon' | 'soft' { bodyShade.mode = m === 'toon' ? 'toon' : 'soft'; return bodyShade.mode; }
+/** 안쪽선 스타일 (docs/systems/132 §2): the body's panel lines (door, bonnet, boot, bumper, panel) as tone only, no ink
+ *  ('tone', the default: the groove's shading and a gap a little darker than the paint) or with the old ink core ('ink') */
+export const innerLines: { mode: 'tone' | 'ink' } = { mode: 'tone' };
+export function setInnerLines(m: unknown): 'tone' | 'ink' { innerLines.mode = m === 'ink' ? 'ink' : 'tone'; return innerLines.mode; }

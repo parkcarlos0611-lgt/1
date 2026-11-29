@@ -11,7 +11,7 @@ page.on('pageerror', e => console.error('page error', String(e)));
 await page.route(/^https?:/, r => r.abort());   // the page's web fonts are not needed for a picture
 await page.goto('file://' + resolve(dir, 'index.html') + '?still=1&' + new URLSearchParams(q), { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => globalThis.__style?.frames > 0, null, { timeout: 120000 });
 for (const v of views) { const [out, spec] = v.split(':'), o = Object.fromEntries(spec.split(',').map(a => a.split('=')));
-  const n = await page.evaluate(o => { const S = globalThis.__style; if (o.car) S.useCar(o.car); if (o.shade) S.st.shade = o.shade; for (const k of ['yaw', 'pitch', 'zoom', 'tz', 'az', 'el', 'head', 'headPitch']) if (o[k] !== undefined) S.st[k] = +o[k]; S.redraw(); return S.frames; }, o);
+  const n = await page.evaluate(o => { const S = globalThis.__style; if (o.car) S.useCar(o.car); if (o.shade) S.st.shade = o.shade; if (o.lines) S.st.inner = o.lines; for (const k of ['yaw', 'pitch', 'zoom', 'tz', 'az', 'el', 'head', 'headPitch']) if (o[k] !== undefined) S.st[k] = +o[k]; S.redraw(); return S.frames; }, o);
   await page.waitForFunction(n => globalThis.__style.frames > n, n, { timeout: 120000 }); await page.waitForTimeout(300);
   const box = await page.evaluate(() => { const r = document.getElementById('cv').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
   await page.screenshot({ path: out, clip: box, timeout: 180000 }); console.log(out, await page.evaluate(() => document.getElementById('stat').textContent)); }

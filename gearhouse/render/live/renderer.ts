@@ -7,7 +7,7 @@
 // part. The picture is enlarged by whole pixels on the page.
 import { drawGuide } from './guideline';
 import { freeGpu, gpuMesh, program, placeMesh, mul, translate, rot, scale, ATTR, styleUp, styleLines, type GpuMesh, type M4 } from './gpu';
-import { STYLE, lineWeight, dashGlow, bodyShade, screenPx, makeAtlas, type Atlas } from './style';
+import { STYLE, lineWeight, dashGlow, bodyShade, innerLines, screenPx, makeAtlas, type Atlas } from './style';
 import { DASH_GLOW } from '../car/interior/gauges';
 import { poseHinges } from '../car/hinge';
 import { pickLod, viewDist } from './lod';
@@ -40,7 +40,7 @@ export interface LiveProp { g: GpuMesh; x: number; y: number; z: number; h: numb
 /** the drift-game style's switches (look 4, docs/systems/109 §5): the inverted hull's outline and the drawn lines
  *  (default on), the outline pass filling the gaps (default on); their widths (px at 1080 high: STYLE), the picture's
  *  device pixel ratio, the ink; the atlas (default on) */
-export interface LiveStyle { /** the body's shading (docs/systems/130): the two toon bands (as before) or the soft gradient; unset: bodyShade (render/live/style.ts) */ shade?: 'toon' | 'soft'; outline?: boolean; lines?: boolean; post?: boolean; outPx?: number; linePx?: number; dpr?: number; ink?: [number, number, number]; atlas?: boolean }
+export interface LiveStyle { /** the body's shading (docs/systems/130): the two toon bands (as before) or the soft gradient; unset: bodyShade (render/live/style.ts) */ shade?: 'toon' | 'soft'; /** the panel lines (docs/systems/132 §2): tone only (no ink core) or the old ink core; unset: innerLines (render/live/style.ts) */ inner?: 'tone' | 'ink'; outline?: boolean; lines?: boolean; post?: boolean; outPx?: number; linePx?: number; dpr?: number; ink?: [number, number, number]; atlas?: boolean }
 export interface Skid { x: number; y: number; z: number; a: number }
 /** a scene's set pieces off the renderer (LiveRenderer.takeScene): opaque to the screens that keep it */
 export interface LiveScene { readonly ground: [WebGLVertexArrayObject | null, number]; readonly fence: [WebGLVertexArrayObject | null, number]; readonly track: { len: number; w: number; joint: number; start: number };
@@ -679,23 +679,27 @@ void main() { vec3 wp = (uModel * vec4(posed(aP), 1.)).xyz, wq = (uModel * vec4(
   vec3 nw = normalize(mat3(uModel) * posedN(aN.xyz) + 1e-9), t = wq - wp; vec3 sw = cross(t, nw); float sl = length(sw); sw = sl > 1e-9 ? sw / sl : vec3(0.);
   vec4 cs = uVP * vec4(wp + e * uLift + sw * 0.01, 1.); vec2 perp = vec2(-d.y, d.x); float pmm = dot((cs.xy / cs.w - cp.xy / cp.w) * uVpx * 0.5, perp) / 10.;
   float cs0 = dot(aQ - aP, vec3(1., 1e-3, 1e-6)) > 0. ? 1. : -1.;   /* the segment's two ends see it run opposite ways: one side named the same from both */
-  vPmm = abs(pmm); vH = hw; vGr = aN.w * step(0.25, vPmm);   /* a groove only where a millimetre is a quarter pixel or more: from afar the plain ink line */
-  if (vGr > 0.5) { float W = max(8.5, (hw + 0.5) / vPmm); vec3 tn = normalize(t);   /* the ribbon laid on the surface's tangent plane (mm wide), not facing the eye: a wide band on a tilted or rolling face keeps its depth; its ends pushed out a millimetre at most (overlapping shade piles up at the joins) */
+  vPmm = abs(pmm); vH = hw; vGr = aN.w * (1. + step(0.25, vPmm));   /* 0 a plain line; 1 a groove line from afar (a millimetre under a quarter pixel): a thin line; 2 the groove */
+  if (vGr > 1.5) { float W = max(8.5, (hw + 0.5) / vPmm); vec3 tn = normalize(t);   /* the ribbon laid on the surface's tangent plane (mm wide), not facing the eye: a wide band on a tilted or rolling face keeps its depth; its ends pushed out a millimetre at most (overlapping shade piles up at the joins) */
     gl_Position = uVP * vec4(wp + e * uLift + (sw * aS.x * W - tn * min(1., (hw + 0.5) / vPmm)) * 0.001, 1.); vMM = aS.x * W * cs0; vD = vMM * vPmm; }   /* both measured from the same side at either end, so they cross zero along the line, not across the quad */
   else { float h = hw + 0.5; vec2 off = perp * aS.x * h - d * h; gl_Position = cp; gl_Position.xy += off * 2. / uVpx * cp.w; vD = aS.x * h; vMM = 0.; }
   /* which side lies in the groove's shade: the side toward the sun (that edge rolls down away from it), the upper side when the sun runs along the line */
   vec3 sc = sw * cs0; vK = dot(uSunL, sc) + 0.25 * sc.z; }`;
 const LINE_FS = `#version 300 es
-precision highp float; in float vD, vMM, vK; flat in float vH, vPmm, vGr; uniform vec3 uInk; layout(location=0) out vec4 oCol;
-void main() { if (vGr < 0.5) { float a = clamp(vH + 0.5 - abs(vD), 0., 1.); if (a < 0.01) discard; oCol = vec4(uInk, a); return; }
+precision highp float; in float vD, vMM, vK; flat in float vH, vPmm, vGr; uniform vec3 uInk; uniform int uTone; layout(location=0) out vec4 oCol;
+/* uTone (docs/systems/132 §2, 안쪽선 스타일 명암만): a groove line has no ink at all; black at a low alpha over the paint darkens the
+   paint itself (its own hue): the gap about 30% darker, the shade toward the dark side, the light rim on the other; from
+   afar a thin line 15% darker, the gap's darkening easing to it as a millimetre shrinks (no jump between the two) */
+void main() { bool tone = uTone == 1 && vGr > 0.5;
+  if (vGr < 1.5) { float hh = tone ? 0.75 * vH : vH, a = clamp(hh + 0.5 - abs(vD), 0., 1.) * (tone ? 0.15 : 1.); if (a < 0.004) discard; oCol = vec4(tone ? vec3(0.) : uInk, a); return; }
   /* a shallow inset: a thin dark core (the gap, about 1.5 mm, never under three quarters of the ink line), a soft shade
      falling off over 6 mm on one side, a 1 mm light rim on the other; each faded out as it shrinks under a pixel */
-  float px = 1. / vPmm, cH = max(0.75 * vPmm, 0.75 * vH), ac = clamp(cH + 0.5 - abs(vD), 0., 1.), cMM = cH * px, sg = vK >= 0. ? 1. : -1.;
+  float px = 1. / vPmm, cH = max(0.75 * vPmm, 0.75 * vH), ac = clamp(cH + 0.5 - abs(vD), 0., 1.) * (tone ? mix(0.15, 0.3, smoothstep(0.25, 1., vPmm)) : 1.), cMM = cH * px, sg = vK >= 0. ? 1. : -1.;
   float u = vMM * sg - cMM, r = -vMM * sg - cMM, side = smoothstep(0., 0.12, abs(vK) + 0.06);
-  float aS = u > 0. ? 0.42 * (1. - smoothstep(0., 6., u)) * smoothstep(0.08, 0.35, vPmm) * side : 0.;
+  float aS = u > 0. ? 0.42 * (1. - smoothstep(0., 6., u)) * (tone ? smoothstep(0.25, 0.6, vPmm) : smoothstep(0.08, 0.35, vPmm)) * side : 0.;
   float aR = r > 0. ? 0.5 * smoothstep(0., 0.25 + px * 0.5, r) * (1. - smoothstep(1., 1. + max(0.3, px), r)) * smoothstep(0.3, 1.2, vPmm) * side : 0.;
-  vec3 cB = u > 0. ? vec3(0.02, 0.03, 0.07) : vec3(1., 0.99, 0.96); float aB = max(aS, aR), a = ac + aB * (1. - ac); if (a < 0.01) discard;
-  oCol = vec4((uInk * ac + cB * aB * (1. - ac)) / a, a); }`;
+  vec3 cC = tone ? vec3(0.) : uInk, cB = u > 0. ? (tone ? vec3(0.) : vec3(0.02, 0.03, 0.07)) : vec3(1., 0.99, 0.96); float aB = max(aS, aR), a = ac + aB * (1. - ac); if (a < 0.004) discard;
+  oCol = vec4((cC * ac + cB * aB * (1. - ac)) / a, a); }`;
 const POST_VS = `#version 300 es
 out vec2 vUv; void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUv = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
 const POST_FS = `#version 300 es
@@ -1207,7 +1211,7 @@ export class LiveRenderer {
       cars.forEach((q, i) => { const cid = carIds[i]!; gl.uniform2f(this.loc(this.obj, 'uObj'), (cid & 255) / 255, ((cid >> 8) & 255) / 255);
         for (const [part, M, w, b] of carM[i]!.opaque) { gl.cullFace(det(M) < 0 ? gl.BACK : gl.FRONT); draw(part, M, w, undefined, b); } });   /* a mirrored placing turns the winding over: cull what then faces the eye */
       gl.disable(gl.CULL_FACE); gl.uniform1f(this.loc(this.obj, 'uHull'), 0); gl.uniform1i(this.loc(this.obj, 'uMode'), 0); gl.uniform4f(this.loc(this.obj, 'uInkNear'), 0, 0, 0, 0); }
-    if (st.lines === false) return; const P = this.lineP; gl.useProgram(P); gl.uniformMatrix4fv(this.loc(P, 'uVP'), false, VP); gl.uniform2f(this.loc(P, 'uVpx'), v.W, v.H); gl.uniform3fv(this.loc(P, 'uInk'), ink); gl.uniform3fv(this.loc(P, 'uSunL'), SUN); eyeTo(P); inkNear(P);
+    if (st.lines === false) return; const P = this.lineP; gl.useProgram(P); gl.uniformMatrix4fv(this.loc(P, 'uVP'), false, VP); gl.uniform2f(this.loc(P, 'uVpx'), v.W, v.H); gl.uniform3fv(this.loc(P, 'uInk'), ink); gl.uniform1i(this.loc(P, 'uTone'), (st.inner ?? innerLines.mode) === 'tone' ? 1 : 0); gl.uniform3fv(this.loc(P, 'uSunL'), SUN); eyeTo(P); inkNear(P);
     gl.uniform1f(this.loc(P, 'uW'), screenPx((st.linePx ?? STYLE.linePx) * lineWeight.k, v.H, dpr)); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE, gl.NONE]);
     cars.forEach((q, i) => { const L = styleLines(gl, q.g), m = carM[i]!; if (!L.body && !L.susp && !L.cabin && !L.panel) return;
       const wpp = v.eye && ty ? 2 * Math.hypot(q.x - v.eye[0], q.y - v.eye[1], q.z - v.eye[2]) * ty / v.H : v.mm / 1000; gl.uniform1f(this.loc(P, 'uLift'), Math.max(STYLE.lift, Math.min(0.03, wpp * 1.5)));   /* a pixel and a half toward the eye, at least 4 mm */

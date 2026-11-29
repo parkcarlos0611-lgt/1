@@ -5,6 +5,7 @@
 // from a shadow map; then a pass draws the dark outline round each thing and the thin lines between its parts from those
 // layers, as the baked pictures have them. A car something stands before shows its light outline over just the hidden
 // part. The picture is enlarged by whole pixels on the page.
+import { drawGuide } from './guideline';
 import { freeGpu, gpuMesh, program, placeMesh, mul, translate, rot, scale, ATTR, styleUp, styleLines, type GpuMesh, type M4 } from './gpu';
 import { STYLE, lineWeight, dashGlow, bodyShade, screenPx, makeAtlas, type Atlas } from './style';
 import { DASH_GLOW } from '../car/interior/gauges';
@@ -1047,7 +1048,7 @@ export class LiveRenderer {
     /** the sun's direction (toward it, world axes; default from the upper left of the default view) */ sun?: [number, number, number];
     /** the drift-game style (look 4, docs/systems/109 §5): the inverted hull's outline and the drawn lines (default on), the outline pass filling the gaps (default on); their widths (px at 1080 high: 2.5 and 1.75), the picture's device pixel ratio, the ink; the atlas (default on) */
     style?: LiveStyle;
-    /** the speed effects' ribbons (render/live/trails.ts ribbon: RIBBON_FLOATS a vertex), how many vertices */ trails?: { v: Float32Array; n: number }; /** a close-up context (garage, builder, photo): the cars' close-up models whatever the distance (render/live/lod.ts) */ closeUp?: boolean } = {}) { const gl = this.gl; this.size(v.W, v.H);
+    /** the speed effects' ribbons (render/live/trails.ts ribbon: RIBBON_FLOATS a vertex), how many vertices */ trails?: { v: Float32Array; n: number }; /** the driving guideline (docs/systems/133 §5, ui/guideline.ts: GUIDE_FLOATS a vertex) */ guide?: { v: Float32Array; n: number }; /** a close-up context (garage, builder, photo): the cars' close-up models whatever the distance (render/live/lod.ts) */ closeUp?: boolean } = {}) { const gl = this.gl; this.size(v.W, v.H);
     cars = cars.map(q => { const g = pickLod(q.g, { closeUp: o.closeUp, dist: viewDist(v, [q.x, q.y, q.z]) }); return g === q.g ? q : { ...q, g }; });   /* each car's close-up or race model (decision 2026-11-29) */
     const fr = o.look === 4, look = fr ? 3 : o.look ?? 0, SUN = o.sun ? (() => { const l = Math.hypot(...o.sun!) || 1; return o.sun!.map(c => c / l) as [number, number, number]; })() : SUN_W, st = o.style ?? {}, ink = st.ink ?? [0.045, 0.045, 0.055];   /* look 4: the toon look's world, the style's cars */
     const toon = (look) === 3, toonTo = (p: WebGLProgram) => { gl.uniform1f(this.loc(p, 'uToonB'), o.toonBands ?? 3); gl.uniform1f(this.loc(p, 'uToonS'), o.toonShade ?? 1); };
@@ -1165,6 +1166,7 @@ export class LiveRenderer {
     // depth-tested against the scene: parcels far to near, then the volume. Its own framebuffer: the picture and the depth
     if (!this.smokeF) this.smokeF = gl.createFramebuffer()!; gl.bindFramebuffer(gl.FRAMEBUFFER, this.smokeF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, RT[1]!.t, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.TEXTURE_2D, this.tDepth, 0);
     gl.drawBuffers([gl.COLOR_ATTACHMENT0]); gl.viewport(0, 0, v.W, v.H); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.disable(gl.STENCIL_TEST);
+    if (o.guide && o.guide.n) { drawGuide(gl, VP, hdrOn, o.guide); gl.useProgram(this.obj); }   // the driving guideline (docs/systems/133 §5): on the road, under the ribbons and the smoke
     // the speed effects' ribbons first (docs/systems/114): over the outlines (they have none), under the smoke, which covers them where it is dense
     if (o.trails && o.trails.n) { const T = o.trails; if (!this.trailP) { this.trailP = program(gl, TRAIL_VS, TRAIL_FS); this.trailVao = gl.createVertexArray()!; gl.bindVertexArray(this.trailVao); this.trailBuf = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, this.trailBuf);
         for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 36, i * 12); } gl.bindVertexArray(null); }

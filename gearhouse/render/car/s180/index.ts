@@ -45,7 +45,7 @@ export interface S180Opts extends CageOpts { paint?: string; /** the stock parts
 /** the lump as the builder's first step shows it */
 export const S180_LUMP: S180Opts = { glass: null, trim: null };
 export interface S180Model extends P959Model { /** the triangles of the inner body (not the outer shell's) and of the stock parts */ innerTris: number; partTris: number }
-export function s180Model(o: S180Opts = {}): S180Model { const fr = frameOf(o.dims), S = buildS180Shell(o), b = new Build(), nn: number[] = [], paint = o.paint ?? '#b8bcc2', offF = o.bumperF === false, offR = o.bumperR === false;
+export function s180Model(o: S180Opts = {}): S180Model { const fr = frameOf(o.dims), S = buildS180Shell({ ...o, bumper: o.bumper ?? o.trim ?? 'blank', skirts: o.skirts ?? o.trim === 'olympic' }), b = new Build(), nn: number[] = [], paint = o.paint ?? '#b8bcc2', offF = o.bumperF === false, offR = o.bumperR === false;
   // the shell, without a bumper that is off
   const keep = S.F.map((_, k) => !(offF && S.tag[k]!.region === 'bumperF') && !(offR && S.tag[k]!.region === 'bumperR')), drawn: Shell959 = offF || offR ? { ...S, F: S.F.filter((_, k) => keep[k]), tag: S.tag.filter((_, k) => keep[k]), N: S.N.filter((_, k) => keep[k]) } : S;
   emitShellFine(b, drawn, paint, nn); const shellTris = nn.length / 9;

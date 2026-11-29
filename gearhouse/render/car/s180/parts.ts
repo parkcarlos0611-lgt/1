@@ -87,15 +87,15 @@ export function grille(b: Build, skin: Skin, f: Frame, trim: Trim, paint: string
   const sh: [number, number][] = [[-30, 38], [30, 38], [34, 4], [0, -44], [-34, 4]], o = sh.map(q => P(q[0], q[1], 12)), t = sh.map(q => P(q[0] * 0.8, q[1] * 0.8, 20));
   for (let i = 0; i < 5; i++) { const j = (i + 1) % 5; quad(L, o[i]!, o[j]!, t[j]!, t[i]!, c.n); tri(L, t[i]!, t[j]!, P(0, 0, 20), c.n); } }
 
-/** the front bumper's openings and fog lamps (they sit on the bumper: taken off with it). The formal one: an opening each
- *  side of the plate with three body-colour slats and an upright, a clear rectangular fog lamp at its outer end; the sporting
- *  one: one wide opening from fog lamp to fog lamp with three chrome bars across */
+/** what stands in the front bumper's intake and its fog lamps (they sit on the bumper: taken off with it; the intake
+ *  itself is the bumper's own form, sunk into its face: cage.ts). The formal one: three body-colour slats and an upright
+ *  each side of the plate, a clear rectangular fog lamp beside each; the sporting one: three chrome bars across from
+ *  pod to pod, the fog lamps in the sloping pods at the corners */
 export function bumperFront(b: Build, skin: Skin, f: Frame, trim: Trim, paint: string): void { for (const s of [1, -1] as const) { const L: Layer = { b, skin, f, s };
-    const y0 = trim === 'tsar' ? 215 : 0, y1 = trim === 'tsar' ? 566 : 612, box = (ya: number, yb: number, za: number, zb: number): Pt[] => [[0, ya, zb, 0, 0], [0, (ya + yb) / 2, zb, 0.5, 0], [0, yb, zb, 1, 0], [0, yb, za, 1, 1], [0, (ya + yb) / 2, za, 0.5, 1], [0, ya, za, 0, 1]];
-    b.name('bumperIntake').mat('#141517', 0.1, 'plain'); patch(L, box(y0, y1, 288, 402), 3);
-    if (trim === 'tsar') { b.name('bumperSlat').mat(paint, 0.6, 'paint'); for (const z of [318, 345, 372]) bar(L, [0, y0, z], [0, y1, z], 11, 9, 4); bar(L, [0, 392, 290], [0, 392, 400], 12, 9, 1); }
-    else { b.name('bumperBar').mat(...CHROME); for (const z of [316, 345, 374]) bar(L, [0, s > 0 ? 0 : 1, z], [0, y1, z], 8, 9, 5); }
-    const fy = trim === 'tsar' ? [580, 772] : [628, 806]; b.name('fogLamp').mat('#e8ecef', 0.8, 'lens'); const O = patch(L, box(fy[0]!, fy[1]!, 296, 392), 4, 'fogClear'); b.name('fogBezel').mat('#2a2c30', 0.3, 'plain'); rim(L, O, 5, 6, 4); } }
+    const box = (ya: number, yb: number, za: number, zb: number): Pt[] => [[0, ya, zb, 0, 0], [0, yb, zb, 1, 0], [0, yb, za, 1, 1], [0, ya, za, 0, 1]];
+    if (trim === 'tsar') { b.name('bumperSlat').mat(paint, 0.6, 'paint'); for (const z of [318, 346, 374]) bar(L, [0, 224, z], [0, 428, z], 11, 12, 2);   // (the formal bumper's intake is sunk between the plate and y 430: its fog lamps stand on the face beside it) bar(L, [0, 326, 292], [0, 326, 400], 12, 12, 1); }
+    else { b.name('bumperBar').mat(...CHROME); for (const z of [316, 346, 376]) bar(L, [0, s > 0 ? 0 : 1, z], [0, 662, z], 8, 12, 4); }
+    const fy = trim === 'tsar' ? [600, 780] : [694, 838]; b.name('fogLamp').mat('#e8ecef', 0.8, 'lens'); const O = patch(L, box(fy[0]!, fy[1]!, 298, 394), 5, 'fogClear'); b.name('fogBezel').mat('#2a2c30', 0.3, 'plain'); rim(L, O, 5, 8, 5); } }
 
 /** the rear bumper's exhaust cut-outs with a chrome oval tip in each (both trims; the formal one's stand a little proud) */
 export function bumperRear(b: Build, skin: Skin, f: Frame, trim: Trim): void { for (const s of [1, -1] as const) { const L: Layer = { b, skin, f, s }, cy = 600, cz = 326, N = 12;

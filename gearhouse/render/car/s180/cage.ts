@@ -58,14 +58,24 @@ const ROWS: string[] = [
   /* 16 */ `4560 0 1075; 4555 348 1074; 4540 698 1071; 4420 750 1066; 4400 786 1030; 4260 862 936`,
   /* 17 */ `4725 0 1058; 4722 350 1056; 4712 690 1047; 4695 738 1032; 4665 772 1000; 4600 800 950`,
 ];
-/** the front bumper's lines under row 0, at its columns 0 .. 6 (the last on the arch's lip): the crease (the ledge's
- *  edge, the car's foremost line), the face, the face's foot, the valance's foot */
-const FRONT: string[] = [
-  `2 0 548; 10 220 548; 36 430 549; 112 640 550; 225 790 548; 372 866 546; ${rf(144, 886)}`,
-  `4 0 440; 12 220 440; 38 430 440; 114 640 440; 227 790 440; 372 868 440; ${rf(163)}`,
-  `14 0 290; 22 220 290; 48 430 290; 122 640 290; 232 788 290; 368 866 292; ${rf(187, 884)}`,
-  `40 0 215; 46 220 215; 70 425 215; 140 630 215; 245 775 215; 372 852 215; ${rf(199.4, 866)}`,
-];
+/** the front bumper's face under row 0, at its columns 0 .. 5: each column's place across and how far back the face
+ *  stands at four heights (the crease: the ledge's edge, the car's foremost line; the face; the face's foot; the
+ *  valance's foot); column 6 is on the arch's lip */
+const FACE_Z = [548, 440, 290, 215], FACE_Y = [0, 220, 430, 670, 800, 868], FACE_X = [[2, 10, 36, 128, 238, 372], [4, 12, 38, 130, 240, 372], [14, 22, 48, 138, 244, 368], [40, 46, 70, 156, 256, 372]];
+/** a bumper's own form (docs/systems/119: the trims' bumpers differ): the lower intake sunk into the face between two
+ *  heights, over the columns `sunk` (the cells beside them are its sloping ends: the fog lamps' pods), and the sporting
+ *  one's deeper chin (the valance's foot lower and further forward) */
+export type BumperForm = 'blank' | 'tsar' | 'olympic';
+const INTAKE = { top: 404, foot: 288, depth: 46 };
+function frontLines(form: BumperForm): { rows: (V | null)[][]; sunk: [number, number] | null } { const sunk: [number, number] | null = form === 'olympic' ? [0, 3] : form === 'tsar' ? [1, 2] : null, chin = form === 'olympic' ? 30 : 0;
+  const xAt = (k: number, z: number) => { let i = 0; while (i < 2 && z < FACE_Z[i + 1]!) i++; const t = (FACE_Z[i]! - z) / (FACE_Z[i]! - FACE_Z[i + 1]!); return FACE_X[i]![k]! + (FACE_X[i + 1]![k]! - FACE_X[i]![k]!) * t; };
+  const onLip = (z: number): V => { const a = 180 - Math.asin((z - DIM.hubZ) / DIM.archR) * 180 / Math.PI; return ring(true, a, z < 230 ? 866 : z < 300 ? 884 : 888); };
+  /** a line of the face: its height by the intake (`z`) and, two columns or more clear of the intake, spread out (`far`) */
+  const line = (z: number, far: number, back: number, foot = false): (V | null)[] => [...FACE_Y.map((y, k) => { const near = !sunk || (k >= sunk[0] - 1 && k <= sunk[1] + 1), zz = near ? z : far;
+    return [xAt(k, zz) + (sunk && k >= sunk[0] && k <= sunk[1] ? back : 0) - (foot ? chin * 0.5 * (k < 4 ? 1 : 0.4) : 0), foot && k === 5 ? 852 : y, zz - (foot && k < 5 ? chin : 0)] as V; }), onLip(foot ? 215 : far)];
+  // (the intake's roof and floor are level: each is the face's line and the sunk line at one height, one point where nothing is sunk)
+  const zs = sunk ? [[548, 548, 0], [INTAKE.top, 440, 0], [INTAKE.top, 440, INTAKE.depth], [INTAKE.foot, 290, INTAKE.depth], [INTAKE.foot, 290, 0]] : [[548, 548, 0], [440, 440, 0], [290, 290, 0]];
+  return { rows: [...zs.map(([z, far, d]) => line(z!, far!, d!)), line(215, 215, 0, true)], sunk }; }
 /** the rear bumper's lines: from the rear arch's lip (the first: the seam's is row 15's ring point), a station along
  *  the side, the corner under the tail lamp's end, then round the back under row 17's columns 4 .. 0 */
 const REAR: string[] = [
@@ -76,7 +86,7 @@ const REAR: string[] = [
   `${rr(-13, 870)}; 4250 850 250; 4480 800 258; 4600 765 262; 4665 715 265; 4700 640 268; 4750 330 270; 4760 0 270`,
 ];
 
-export interface CageOpts { /** the glass set (null: the lump's, the glass painted over) */ glass?: GlassId | null; dims?: Partial<FrameDims> }
+export interface CageOpts { /** the glass set (null: the lump's, the glass painted over) */ glass?: GlassId | null; dims?: Partial<FrameDims>; /** the front bumper's form (default blank: the lump's) and the sporting trim's side skirts */ bumper?: BumperForm; skirts?: boolean }
 const paint = (panel: string, region: Tag['region'] = 'shell'): Tag => ({ region, mat: 'paint', panel });
 /** the main grid's cell between rows i, i + 1 and columns j, j + 1 */
 function cellOwn(i: number, j: number): Tag { const glass = (panel: string): Tag => ({ region: 'shell', mat: 'glass', panel });
@@ -99,16 +109,22 @@ export function buildCage(o: CageOpts = {}): Cage959 {
   const P: V[] = [], F: number[][] = [], tag: Tag[] = [], sharp = new Map<string, number>(), crease = new Set<string>();
   const pt = (p: V | null) => p ? P.push([p[0], p[1], p[2]]) - 1 : -1;
   /** a face laid outward (away from the car's long axis at the cabin's height) */
-  const face = (f: number[], t: Tag) => { const g = f.filter((v, q) => v >= 0 && f.indexOf(v) === q); if (g.length < 3) return; let n: V = [0, 0, 0], c: V = [0, 0, 0];
+  /** (`as`: wound as a neighbour laid before it was, where a face's own direction cannot tell: a sunk intake's lips) */
+  const face = (f: number[], t: Tag, as?: boolean): boolean => { const g = f.filter((v, q) => v >= 0 && f.indexOf(v) === q); if (g.length < 3) return true; let n: V = [0, 0, 0], c: V = [0, 0, 0];
     for (let q = 0; q < g.length; q++) { const a = P[g[q]!]!, b = P[g[(q + 1) % g.length]!]!; n = [n[0] + a[1] * b[2] - a[2] * b[1], n[1] + a[2] * b[0] - a[0] * b[2], n[2] + a[0] * b[1] - a[1] * b[0]]; c = [c[0] + a[0] / g.length, c[1] + a[1] / g.length, c[2] + a[2] / g.length]; }
-    const ax = Math.max(700, Math.min(4100, c[0])), d = n[0] * (c[0] - ax) + n[1] * c[1] + n[2] * (c[2] - 620); F.push(d >= 0 ? g : g.slice().reverse()); tag.push(look(t)); };
+    const ax = Math.max(700, Math.min(4100, c[0])), d = n[0] * (c[0] - ax) + n[1] * c[1] + n[2] * (c[2] - 620), keep = as === undefined ? d >= 0 : as; F.push(keep ? g : g.slice().reverse()); tag.push(look(t)); return keep; };
   const look = (t: Tag): Tag => t.mat === 'glass' && !o.glass ? { ...t, mat: 'paint', was: 'glass' } : t;
-  const M = ROWS.map(r => { const row = T(r).map(pt); while (row.length < NC) row.push(-1); return row; }), BF = FRONT.map(r => T(r).map(pt)), BR = REAR.map(r => T(r).map(pt));
+  const FL = frontLines(o.bumper ?? 'blank');
+  // the sporting trim's side skirts: the sill's foot lower and further out between the arches
+  const rows = ROWS.map((r, i) => { const q = T(r); if (o.skirts && i >= 5 && i <= 11 && q[9]) { const lip = i === 5 || i === 11; q[9] = [q[9][0], q[9][1] + (lip ? 6 : 16), q[9][2] - (lip ? 14 : 30)]; } return q; });
+  const M = rows.map(q => { const row = q.map(pt); while (row.length < NC) row.push(-1); return row; }), BF = FL.rows.map(r => r.map(pt)), BR = REAR.map(r => T(r).map(pt));
   BR[0]![0] = M[15]![6]!;
+  if (FL.sunk) for (let k = 0; k < 7; k++) if (k < FL.sunk[0] || k > FL.sunk[1]) { BF[2]![k] = BF[1]![k]!; BF[4]![k] = BF[3]![k]!; }
   for (let i = 0; i + 1 < NR; i++) for (let j = 0; j + 1 < NC; j++) { const a = M[i]![j]!, b = M[i]![j + 1]!, c = M[i + 1]![j + 1]!, d = M[i + 1]![j]!; if (a >= 0 && b >= 0 && c >= 0 && d >= 0) face([a, b, c, d], cellOwn(i, j)); }
   // the front bumper under row 0
   const bF = paint('bumperF', 'bumperF'), bR = paint('bumperR', 'bumperR');
-  for (let m = 0; m < BF.length; m++) { const up = m ? BF[m - 1]! : M[0]!; for (let k = 0; k < 6; k++) face([up[k]!, up[k + 1]!, BF[m]![k + 1]!, BF[m]![k]!], bF); }
+  let wound: boolean | undefined;
+  for (let m = 0; m < BF.length; m++) { const up = m ? BF[m - 1]! : M[0]!; for (let k = 0; k < 6; k++) wound = face([up[k]!, up[k + 1]!, BF[m]![k + 1]!, BF[m]![k]!], FL.sunk && m === 3 && k >= FL.sunk[0] && k < FL.sunk[1] ? { region: 'bumperF', mat: 'dark', panel: 'bumperIntake' } : bF, m === 0 ? (k === 5 ? undefined : wound) : wound); }
   // the rear bumper's lines; over its seam the rear wing's foot (the side) and the tail panel (the boot lid's between its cuts)
   for (let m = 1; m < BR.length; m++) for (let n = 0; n < 7; n++) face([BR[m - 1]![n]!, BR[m - 1]![n + 1]!, BR[m]![n + 1]!, BR[m]![n]!], bR);
   face([M[15]![5]!, M[15]![6]!, BR[0]![1]!, M[16]![5]!], paint('wingR')); face([M[16]![5]!, BR[0]![1]!, BR[0]![2]!, M[17]![5]!], paint('wingR'));
@@ -119,7 +135,9 @@ export function buildCage(o: CageOpts = {}): Cage959 {
   const path = (p: number[], s = 1, split = false) => { for (let q = 0; q + 1 < p.length; q++) { const k = ekey(p[q]!, p[q + 1]!); sharp.set(k, Math.max(sharp.get(k) ?? 0, s)); if (split) crease.add(k); } };
   const seamF = rowPath(0, 0, 6), seamR = [...BR[0]!], tailEdge = rowPath(17, 0, 5);
   path(seamF, 1, true); path(seamR, 1, true);
-  path(BF[0]!, 0.75, true); path(BR[1]!, 0.75, true);                                     // the bumpers' edges
+  path(BF[0]!, 0.75, true); path(BR[1]!, 0.75, true);
+  if (FL.sunk) { const k0 = Math.max(0, FL.sunk[0] - 1), k1 = FL.sunk[1] + 1; for (const m of [1, 2, 3, 4]) path(BF[m]!.slice(k0, k1 + 1), 1, true);   // the intake's lips and its floor's edges
+    for (const k of [FL.sunk[0] - 1, FL.sunk[0], FL.sunk[1], FL.sunk[1] + 1]) if (k > 0) path([BF[2]![k]!, BF[3]![k]!], 1, true); }                                     // the bumpers' edges
   path(rowPath(1, 0, 5), 0.7, true);                                                // the bonnet's leading edge over the grille and the lamps
   path(colPath(2, 1, 6), 0.5);                                                // the bonnet's crease
   path(colPath(5, 1, 17), 0.65, true);                                              // the shoulder crease

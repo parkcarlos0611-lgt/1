@@ -10,14 +10,19 @@
 //   the doors' trim   an armrest, a strip under the glass (the formal trim's wood, the sporting one's dark metal), the
 //                     bright inner handle; laid on the body's own door cards and named as they are, so they swing with the doors
 //   the wheel         four spokes round a round boss (the logo's slot is the boss's face)
-// What they do not show is the system's common set, not the saloon's own: the dash's pad and face band, the hooded
-// binnacle and its four dials, the pedals, the handbrake and the selector's lever. Right-hand drive.
+// and the front cabin's photograph (dash_royal_grey_rhd.jpg: the formal trim, right-hand drive, in grey; here in black):
+//   the dash          a flat dark pad to the screen's foot with a low wide brow over the instruments, a finish band under
+//                     its lip from the stack to the passenger's door (wood on the formal trim) with the vent at its end,
+//                     the driver's vent in its own finish bezel, the lower face with the glove box's lid and the knee
+//                     panel's two round switches; the trims on the screen's pillars
+// What they do not show is the system's common set: the pedals, the handbrake's lever. Right-hand drive, as the
+// photographs show and as the game's other right-hand car is built (docs/systems/118: the rig takes the side from the cabin).
 import type { Mesh, V } from '../mesh';
 import { InteriorBuild, leaning, at, add, sub, mul, unit, cross, dir, ring, type Frame } from '../interior/build';
 import { SEGS, CONTROLS, HAND_HOME, type CabinRig, type Control } from '../interior/rig';
 import { TRIMS, type CabinAnchors, type Trim, type TrimName } from '../interior/anchors';
-import { gaugeSet, P959_GAUGES, DASH_GLOW, type DialBone, type DialRig, type GaugeCar } from '../interior/gauges';
-import { dash, handbrake, pedals, driver } from '../interior/parts';
+import { gaugeSet, DASH_GLOW, type DialBone, type DialRig, type GaugeCar } from '../interior/gauges';
+import { handbrake, pedals, driver } from '../interior/parts';
 
 /** the cabin read off the shell (render/car/s180/cage.ts): the screen's foot at x 1285 on the centre line and 1345 at the
  *  glass's corner (z 1010 .. 1030), its top at 2000 .. 2078, 1396; the doors' skin 890 from the middle at the elbow (the
@@ -32,6 +37,51 @@ export const S180_CABIN: CabinAnchors = { side: -1, floorZ: 265, dashX: 1640, da
 export interface KremlinCabinOpts { cabin?: CabinAnchors; /** the trim's own finish: the formal one's wood strips, the sporting one's dark metal */ trim?: 'tsar' | 'olympic'; /** the leather's colour (black as the user chose) */ colour?: TrimName | Trim; driver?: boolean; gauges?: GaugeCar; length?: number; helmet?: string; suit?: string; gloves?: string }
 const WORLD: Frame = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, RAD = Math.PI / 180;
 const whole = (h: [number, number][]): [number, number][] => [...h, ...h.slice(1, -1).reverse().map(([a, c]) => [-a, c] as [number, number])];
+
+
+/** the finish of the bright panels by trim: the formal one's dark burr wood, the sporting one's dark metal */
+const finish = (trim: 'tsar' | 'olympic'): [string, number, 'wood' | 'metal'] => trim === 'tsar' ? ['#4a3526', 0.7, 'wood'] : ['#2c2e33', 0.5, 'metal'];
+/** the lining of the roof and the pillars (the photographs' pale cloth, a grey with the black leather) */
+const LINING = '#7b7c80', DARK = '#141416';
+/** the screen's foot at a half width (the cowl's bow), the car's x */
+const cowlX = (A: CabinAnchors, y: number): number => { const C = A.cowl; if (!C) return A.screenFoot[0]; const q = Math.abs(y); for (let i = 1; i < C.length; i++) if (q <= C[i]![0]) { const [y0, x0] = C[i - 1]!, [y1, x1] = C[i]!; return x0 + (x1 - x0) * (q - y0) / (y1 - y0); } return C[C.length - 1]![1]; };
+/** the instruments' place in the dash (the dash's frame: x back from its face, z up from its top): the pocket's two
+ *  sides, its floor and the brow's reach over it */
+const POCKET = { half: 210, foot: -118, back: -45, brow: 240, rise: 44, reach: 62 } as const;
+/** the brow's height over the dash's top and its rear edge's reach at `t` (-1 .. 1 across it) */
+const brow = (t: number): [number, number] => [POCKET.rise * (1 - t ** 4), 8 + POCKET.reach * (1 - t * t)];
+
+/** the dash (the front cabin's photograph): the pad from the screen's foot back to a rolled lip, flat; under the lip a
+ *  band set back (its finish laid on it from the stack to the passenger's door), the lower face, the knee's edge. Before
+ *  the driver the band gives way to the instruments' pocket under a low brow as wide as the wheel. The instruments' dark
+ *  panel stands in the pocket tipped to the eyes; `dials` puts the dials on it */
+function dashboard(b: InteriorBuild, A: CabinAnchors, T: Trim, trim: 'tsar' | 'olympic'): { f: Frame; panel: (y: number, z: number, lift?: number) => V; N: V; U: V } { const f: Frame = { o: [A.dashX, 0, A.dashTopZ], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, hw = (A.doorIn ? A.doorIn[A.doorIn.length - 1]![1] : A.half) - 18, s = A.side, wy = A.wheel[1], K = POCKET;
+  const cz = A.screenFoot[1] - A.dashTopZ, ys = [-hw, wy - K.half - 10, wy - K.half, wy, wy + K.half, wy + K.half + 10, 0, 160, 420, hw].map(y => s < 0 ? y : -y).sort((a, c) => a - c);
+  const prof = (y: number): V[] => { const cx = cowlX(A, y) - A.dashX, pk = Math.abs(y - wy) <= K.half + 1, top = cz + 7 * (1 - (y / hw) ** 2);
+    const P: [number, number][] = pk ? [[cx, top], [-60, 10], [K.back, 6], [K.back, -10], [K.back, -24], [K.back, -28], [K.back, K.foot], [10, K.foot - 6], [20, -210], [-4, -300], [-130, -330], [cx, -330]]
+      : [[cx, top], [-60, 10], [-6, 4], [6, -10], [0, -24], [-6, -28], [-6, -86], [10, -94], [20, -210], [-4, -300], [-130, -330], [cx, -330]];
+    return P.map(([x, z]) => [x, y, z] as V); };
+  b.frame(f).onBone(0).part('dash', T.dash, 0.18, 'leather').loft(ys.map(prof));
+  // the seam of the pad's lip, and the screen's foot: the demister's slot a line along the glass, a slatted grille in each corner
+  b.line('trim', [[1, -hw, -24], [1, wy - K.half - 10, -24]], { w: 0.7 }).line('trim', [[1, wy + K.half + 10, -24], [1, hw, -24]], { w: 0.7 });
+  b.line('trim', [-hw + 70, -420, 0, 420, hw - 70].map(y => [cowlX(A, y) - A.dashX + 46, y, cz + 2 + 6 * (1 - (y / hw) ** 2)] as V), { w: 0.8 });
+  b.part('dashVent', DARK, 0.2); for (const sg of [-1, 1]) { const y = sg * (hw - 96), x = cowlX(A, y) - A.dashX + 96; b.plate([x, y, cz * 0.6 + 6], [0, -1, 0], [-1, 0, 0], [0.08, 0, 1], 120, 44, 3, 'vent'); }
+  // the brow over the instruments: a low arch as wide as the wheel, its rear edge bowed toward the driver
+  b.part('dashBinnacle', T.dash, 0.18, 'leather').loft([-1, -0.8, -0.45, 0, 0.45, 0.8, 1].map(t => { const [h, xr] = brow(t), y = wy + t * K.brow; return ([[-230, 20], [xr - 50, 12 + h], [xr, 5 + h], [xr - 5, h - 9], [K.back - 1, h - 12], [K.back - 1, 4]] as const).map(([x, z]) => [x, y, z] as V); }));
+  // the instruments' panel: dark, tipped to the eyes, its top under the brow
+  const U = unit([-36, 0, 150] as V), N = unit([150, 0, 36] as V), panel = (y: number, z: number, lift = 0): V => add([-8 + (z - K.foot) * (-36 / 150), y, z], mul(N, lift));
+  b.part('gaugePanel', '#0b0b0d', 0.25).fan(panel(wy, -50), [panel(wy + K.half - 1, K.foot), panel(wy - K.half + 1, K.foot), ...[-0.86, -0.45, 0, 0.45, 0.86].map(t => panel(wy + t * K.brow, brow(t)[0] - 12))], N);
+  // the finish band under the lip (the passenger's side, from the stack to the door) with the vent at its end; the driver's vent in its own bezel
+  const F = finish(trim), R: V = [0, -1, 0], Uz: V = [0, 0, 1], Nx: V = [1, 0, 0], py = (y: number) => -s * y;
+  b.part('dashBand', ...F).box(-6, -1, Math.min(py(152), py(hw - 4)), Math.max(py(152), py(hw - 4)), -84, -30);
+  b.part('dashVent', DARK, 0.2).plate([2, py(hw - 86), -57], R, Uz, Nx, 118, 42, 3, 'vent');
+  const dv = s * (hw - 62); b.part('dashBand', ...F).box(-6, 0, dv - 66, dv + 60, -92, -22); b.part('dashVent', DARK, 0.2).plate([3, dv - 6, -57], R, Uz, Nx, 100, 46, 3, 'vent');
+  // the lower face: the glove box's lid before the passenger; on the knee panel beside the column the two round switches (the starter's button, the mirrors' knob)
+  b.line('trim', [[19, py(250), -112], [19, py(hw - 60), -112], [21, py(hw - 60), -236], [21, py(250), -236]], { closed: true, w: 0.7 });
+  b.part('dashStart', '#b9bcc1', 0.6, 'metal').turn([14, wy + s * 205, -196], [1, 0, 0], [[0, 24], [8, 24], [10, 17], [10, 0]], 8); b.part('dashSwitches', DARK, 0.3).turn([12, wy + s * 280, -150], [1, 0, 0], [[0, 22], [9, 20], [9, 0]], 8);
+  // the trims on the screen's pillars, from the dash's corner to the roof
+  b.frame(WORLD).part('cabinPillarA', LINING, 0.1); for (const sg of [-1, 1]) b.slab([A.screenFoot[0] + 40, sg * (A.screenHalf[0] + 34), A.screenFoot[1] + 6], [A.screenTop[0] + 30, sg * (A.screenHalf[1] + 28), A.screenTop[1] - 4], [1, 0, 0.3], 96, 44, 80);
+  return { f, panel, N, U }; }
 
 /** a front seat (the frame's origin the hip point; x back, y left, z up): a broad cushion and back with low sides, the
  *  head restraint apart on its posts (both rear seat photographs show the front seats' backs so) */
@@ -119,13 +169,16 @@ function doorTrim(b: InteriorBuild, A: CabinAnchors, T: Trim, trim: 'tsar' | 'ol
     b.part(nm, '#141416', 0.2).plate([xa + 150, y(az, 44), az + 2], [sg, 0, 0], [0, -sg, 0], [0, 0, 1], 150, 56, 4, 'switches'); } }
 
 /** triangles by the interior's groups (the driver apart: the budget is the cabin's, docs/systems/108 §4.11) */
+/** whose dials (the red line, the top speed) when the car gives none: the smaller engine's */
+export const kremlinGauges = (_trim: 'tsar' | 'olympic' = 'tsar'): GaugeCar => ({ redline: 6600, topKmh: 180, odoKm: 1800, tripKm: 18 });
+
 export function kremlinCabinBudget(M: Mesh): Record<string, number> { const G: [string, RegExp][] = [['driver', /^driver/], ['dash', /^(dash|gauge)/], ['wheel', /^steerWheel/], ['seats', /^seat/], ['doors', /^door[FR]Card/], ['console', /^(tunnel|console|shifter|handbrake|pedal)/], ['floor', /^cabin/]], out: Record<string, number> = { total: 0, cabin: 0 };
   for (let t = 0; t < M.n; t++) { const g = G.find(([, re]) => re.test(M.names?.[M.part[t]!] ?? ''))?.[0] ?? 'other'; out[g] = (out[g] ?? 0) + 1; out.total!++; if (g !== 'driver') out.cabin!++; } return out; }
 
 export function kremlinCabin(o: KremlinCabinOpts = {}): Mesh { const A = o.cabin ?? S180_CABIN, T: Trim = typeof o.colour === 'string' ? TRIMS[o.colour] : o.colour ?? TRIMS.black, trim = o.trim ?? 'tsar', b = new InteriorBuild();
-  const faces = gaugeSet(o.gauges ?? P959_GAUGES), hipF = (side: number): Frame => leaning([A.hip[0], side * Math.abs(A.hip[1]), A.hip[2]], 0), floorDz = A.floorZ - A.hip[2];
+  const faces = gaugeSet(o.gauges ?? kremlinGauges(trim)), hipF = (side: number): Frame => leaning([A.hip[0], side * Math.abs(A.hip[1]), A.hip[2]], 0), floorDz = A.floorZ - A.hip[2];
   floor(b, A, T); rearBench(b, A, T); doorTrim(b, A, T, trim);
-  const D = dash(b, A, T, [faces[4]!, faces[2]!, faces[3]!, faces[1]!], { binnacle: 'four', centre: false }), W = steeringWheel(b, A, T, D.dials.length + 1);
+  const DB = dashboard(b, A, T, trim), D = { dials: [] as DialBone[] }, W = steeringWheel(b, A, T, D.dials.length + 1); void DB; void faces;
   seat(b, hipF(A.side), A.side > 0 ? 'seatL' : 'seatR', T, A.recline, floorDz); seat(b, hipF(-A.side), A.side > 0 ? 'seatR' : 'seatL', T, A.recline, floorDz);
   // the bones as the other cabins' (render/car/interior/index.ts): the needles, the wheel, the driver's pieces, the lever, the handbrake, the pedals
   const first = D.dials.length + 2, ctl = first + SEGS.length, cb = (c: Control) => ctl + CONTROLS.indexOf(c);

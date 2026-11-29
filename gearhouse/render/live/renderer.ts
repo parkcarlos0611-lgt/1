@@ -6,7 +6,7 @@
 // layers, as the baked pictures have them. A car something stands before shows its light outline over just the hidden
 // part. The picture is enlarged by whole pixels on the page.
 import { freeGpu, gpuMesh, program, placeMesh, mul, translate, rot, scale, ATTR, styleUp, styleLines, type GpuMesh, type M4 } from './gpu';
-import { STYLE, lineWeight, dashGlow, screenPx, makeAtlas, type Atlas } from './style';
+import { STYLE, lineWeight, dashGlow, bodyShade, screenPx, makeAtlas, type Atlas } from './style';
 import { DASH_GLOW } from '../car/interior/gauges';
 import { poseHinges } from '../car/hinge';
 import { RIG_BONES, poseRig } from '../car/suspension';
@@ -38,7 +38,7 @@ export interface LiveProp { g: GpuMesh; x: number; y: number; z: number; h: numb
 /** the drift-game style's switches (look 4, docs/systems/109 §5): the inverted hull's outline and the drawn lines
  *  (default on), the outline pass filling the gaps (default on); their widths (px at 1080 high: STYLE), the picture's
  *  device pixel ratio, the ink; the atlas (default on) */
-export interface LiveStyle { outline?: boolean; lines?: boolean; post?: boolean; outPx?: number; linePx?: number; dpr?: number; ink?: [number, number, number]; atlas?: boolean }
+export interface LiveStyle { /** the body's shading (docs/systems/130): the two toon bands (as before) or the soft gradient; unset: bodyShade (render/live/style.ts) */ shade?: 'toon' | 'soft'; outline?: boolean; lines?: boolean; post?: boolean; outPx?: number; linePx?: number; dpr?: number; ink?: [number, number, number]; atlas?: boolean }
 export interface Skid { x: number; y: number; z: number; a: number }
 /** a scene's set pieces off the renderer (LiveRenderer.takeScene): opaque to the screens that keep it */
 export interface LiveScene { readonly ground: [WebGLVertexArrayObject | null, number]; readonly fence: [WebGLVertexArrayObject | null, number]; readonly track: { len: number; w: number; joint: number; start: number };
@@ -319,6 +319,18 @@ vec3 frLight(vec3 c, vec3 n, vec3 l, float sh, float ao, vec3 p) { float t = max
 /** the machinery's plain parts (look 4, docs/systems/109 section 10): a third, brighter band where the light falls square, and a soft pale edge where a face turns away from the eye, so a big flat face is not one tone */
 vec3 frLight3(vec3 c, vec3 n, vec3 l, vec3 v, float sh, float ao, vec3 p) { vec3 col = frLight(c, n, l, sh, ao, p); float t = max(0., dot(n, l)) * sh, w = clamp(fwidth(t), 0.004, 0.08) + 0.03, hi = smoothstep(0.74 - w, 0.74 + w, t);
   float rim = (1. - smoothstep(0.12, 0.42, abs(dot(n, v)))) * (0.45 + 0.55 * clamp(n.z, 0., 1.)); return col * (1. + 0.14 * hi) + (c * 0.45 + 0.1) * 0.3 * rim * (0.2 + 0.8 * uDay); }
+/* ---- the soft body shading (docs/systems/130, look 4 with LiveStyle.shade 'soft'): in place of the two bands, a
+   wrapped (half-Lambert) gradient of the sun from the lit colour down to the same cool shade, the cast shadow and the
+   occlusion folded in softly; a sky-over-ground ambient on top; and a broad, gentle highlight with a small brighter core
+   in place of the crisp spot, so a rounded shoulder reads as a smooth ramp, not a jagged band edge ---- */
+uniform int uSoft;
+vec3 softLight(vec3 c, vec3 n, vec3 l, float sh, float ao, vec3 p) { float w = clamp((dot(n, l) + 0.45) / 1.45, 0., 1.), d = w * w * (3. - 2. * w) * mix(0.32, 1., sh) * mix(0.7, 1., smoothstep(0.25, 0.7, ao));
+  vec3 sunT = mix(vec3(1., 0.62, 0.42), vec3(1., 0.985, 0.95), smoothstep(0.2, 0.8, uDay)), lit = c * sunT * (0.2 + 0.8 * uDay) * (0.97 + 0.06 * uLightK);
+  vec3 shade = (c * vec3(0.56, 0.6, 0.74) + vec3(0.01, 0.014, 0.03)) * (0.14 + 0.86 * uDay);
+  vec3 amb = mix(vec3(0.94, 0.93, 0.9), vec3(1.03, 1.04, 1.08), 0.5 + 0.5 * n.z);   /* the sky's cool from above, the ground's warmth from below */
+  return mix(shade, lit, d) * amb + c * min(vec3(1.), lampsAt(p, n) * 0.12); }
+float softGloss(vec3 n, vec3 v, vec3 l, float sh, float g) { float nh = max(0., dot(n, normalize(l + v))), k = mix(0.4, 1., sh);
+  return (pow(nh, 18. + 30. * g) * 0.16 + pow(nh, 160. + 300. * g) * 0.45) * g * k * (0.2 + 0.8 * uDay); }
 /** the one highlight: a small round spot where the sun mirrors, its edge a pixel */
 float frGloss(vec3 n, vec3 v, vec3 l, float sh, float g) { float nh = dot(n, normalize(l + v)), w = clamp(fwidth(nh), 0.001, 0.03), e = 0.9994 - 0.0008 * g; return smoothstep(e - w, e + w, nh) * step(0.5, sh) * (0.2 + 0.8 * uDay); }
 /** a lamp from the atlas (its face's own coordinates -1..1), lit when alight; the toon lamp where the atlas is off */
@@ -444,6 +456,7 @@ void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
       if (kind == 9 && vLamp.z > 2.5) col = turnLamp(vLamp.xy);   /* a turn signal (docs/systems/127 §4) */
       else if (kind == 9 && vLamp.z > 0.5) col = at.a > 0.5 ? frLampArt(at.rgb, vLamp.z) : frLamp(vLamp.xy, vLamp.z);   /* a lens with its own picture (render/car/lampart.ts), else the lamp drawn by rule */
       else if ((kind == 20 || metal > 0.5) && at.a < 0.5) { vec3 cn = normalize(vSN); if (dot(cn, n) < 0.) cn = -cn; col = chromeBall(base, dot(cn, uEye) > 0.02 ? cn : fs, uEye, uSun, sh, vWorld, uEyeD, 1.); }   /* chrome and all bright metal (docs/systems/127 §2): the rounded shading normal, so a bar's cross-section shows its bands */
+      else if (uSoft == 1) { col = softLight(base, fs, uSun, sh, ao, vWorld); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : kind == 0 ? 0.15 : 0.; if (g > 0.05) col += vec3(1.) * softGloss(fs, uEye, uSun, sh, g); }   /* the soft body shading (docs/systems/130) */
       else { col = kind == 0 || kind == 21 ? frLight3(base, fs, uSun, uEye, sh, ao, vWorld) : frLight(base, fs, uSun, sh, ao, vWorld); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : 0.; if (g > 0.05) col = mix(col, vec3(1.), frGloss(fs, uEye, uSun, sh, g)); }
       if (kind == 21) col = dashGlow(col, base, at);
       oCol = vec4(clamp(col, 0., 1.), 1.); oId = vec4(uObj, vPart / 255., uOutline / 8.); oN = vec4(fs * 0.5 + 0.5, 0.); oV = velo(); return; }
@@ -1066,7 +1079,7 @@ export class LiveRenderer {
       gl.uniform1f(this.loc(this.ground, 'uBias'), 0.00002); gl.bindVertexArray(this.skidVao); gl.drawArrays(gl.TRIANGLES, 0, S.length * 6); gl.disable(gl.BLEND); gl.depthMask(true); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2, gl.COLOR_ATTACHMENT3]); }
     gl.useProgram(this.obj); lampsTo(this.obj); gl.uniform1f(this.loc(this.obj, 'uDay'), o.day ?? 1); gl.uniformMatrix4fv(this.loc(this.obj, 'uVP'), false, VP); gl.uniform1i(this.loc(this.obj, 'uHDRo'), hdrOn); gl.uniformMatrix4fv(this.loc(this.obj, 'uPrevVP'), false, this.prevVP ?? VP); gl.uniform2f(this.loc(this.obj, 'uSize'), v.W, v.H); gl.uniform1f(this.loc(this.obj, 'uSpecK'), o.reflK ?? 1); gl.uniform1f(this.loc(this.obj, 'uDeep'), o.deep ?? 1); gl.uniform1i(this.loc(this.obj, 'uLook'), look); gl.uniform1f(this.loc(this.obj, 'uTexK'), o.texK ?? 1); gl.uniform1f(this.loc(this.obj, 'uLightK'), o.lightK ?? 1); eyeTo(this.obj); gl.uniform3fv(this.loc(this.obj, 'uSun'), SUN); gl.uniform1f(this.loc(this.obj, 'uGlass'), o.glass ?? 0.8); gl.uniform1f(this.loc(this.obj, 'uGlassR'), o.glassRefl ?? 1); shadowTo(this.obj); toonTo(this.obj); gl.uniform1i(this.loc(this.obj, 'uIsCar'), 0);
     gl.uniform1i(this.loc(this.obj, 'uDecTex'), 2);
-    { const A = fr && st.atlas !== false ? this.atlas : null; gl.uniform1i(this.loc(this.obj, 'uFR'), fr ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uSeamOff'), fr && st.lines !== false ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uAtlOn'), A ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uHull'), 0); gl.uniform2f(this.loc(this.obj, 'uVpx'), v.W, v.H); gl.uniform3fv(this.loc(this.obj, 'uInk'), ink);
+    { const A = fr && st.atlas !== false ? this.atlas : null; gl.uniform1i(this.loc(this.obj, 'uFR'), fr ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uSoft'), fr && (st.shade ?? bodyShade.mode) === 'soft' ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uSeamOff'), fr && st.lines !== false ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uAtlOn'), A ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uHull'), 0); gl.uniform2f(this.loc(this.obj, 'uVpx'), v.W, v.H); gl.uniform3fv(this.loc(this.obj, 'uInk'), ink);
       gl.activeTexture(gl.TEXTURE23); gl.bindTexture(gl.TEXTURE_2D, A ? A.tex : this.blank); gl.uniform1i(this.loc(this.obj, 'uAtlas'), 23); if (A) gl.uniform4fv(this.loc(this.obj, 'uAtl'), A.rects); }
     { const B = o.photoGround !== false ? this.bTex : null; gl.uniform1i(this.loc(this.obj, 'uBTex'), B ? 1 : 0); if (B) { gl.uniform1fv(this.loc(this.obj, 'uBSize'), B.size); gl.uniform3fv(this.loc(this.obj, 'uBMean'), B.mean); }
       ([[B?.alb ?? null, 'uBAlb', 20], [B?.nor ?? null, 'uBNor', 21], [B?.pack ?? null, 'uBPack', 22]] as const).forEach(([t, nm, u]) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.uniform1i(this.loc(this.obj, nm), u); }); }

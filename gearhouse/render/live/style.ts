@@ -94,3 +94,6 @@ export function setLineWeight(k: number): number { lineWeight.k = Math.max(0.75,
 /** the instruments' night glow (settings, "계기판 야간 조명"; docs/systems/127 §5): on, the dials and dash lights glow as the day goes */
 export const dashGlow = { on: true };
 export function setDashGlow(on: boolean): boolean { dashGlow.on = on !== false; return dashGlow.on; }
+/** the drift look's body shading (docs/systems/130): 'toon' the two bands (the default), 'soft' the trial's gradient */
+export const bodyShade: { mode: 'toon' | 'soft' } = { mode: 'toon' };
+export function setBodyShade(m: unknown): 'toon' | 'soft' { bodyShade.mode = m === 'soft' ? 'soft' : 'toon'; return bodyShade.mode; }

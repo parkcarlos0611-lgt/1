@@ -17,6 +17,7 @@ import { DriverMotion, poseCabin, type CabinPose, type HeadMove } from '../rende
 import { decodeDesign, recordRun, designSig, KEYS, type KeyStore } from '../core/designstore';
 import { Vehicle, usefulLock, pathSteer, type Controls } from '../race/vehicle';
 import { TeleOverlay } from './telemetry';
+import { Interp } from './interp';
 import { Ignition, carStartsOff, sweepValue } from '../race/ignition';
 import { CarSprites, PropSprites } from '../race/sprites';
 import type { Placed, Scenery } from '../race/scenery';
@@ -653,9 +654,11 @@ function controls(dt: number): Controls { const left = down('arrowleft', 'a'), r
   const clutch = !st.auto ? Math.max(down('f') ? 1 : 0, padIn.clutch) : 0;
   return { steer: Math.max(-most, Math.min(most, steer)), throttle: thr, brake: input.brake, handbrake: input.hand, gear: manualGear, start: down('i', 'enter') || padIn.start, ...(clutch > 0 || car.engine.stallable ? { clutch } : {}) }; }
 // ---- the loop ----
+/** docs/systems/131 item 2: the drawn pose between physics steps */ const interp = new Interp(); let wheelTurnPrev = 0;
 let last = performance.now(), acc = 0, running = true, looping = true;   // running: wanted on (a host pauses it); looping: a frame asked for
 function frame(now: number) { const el = Math.min(0.1, (now - last) / 1000); last = now; acc += el; clock += el; msgT -= el; readPad();
-  while (acc >= DT) { acc -= DT; if (st.pilot && !car.engine.fuelled) car.engine.startNow(); const u = burn ? { ...controls(DT), throttle: 0.35, brake: 0, steer: 0 } : st.pilot ? pilot.drive(car) : controls(DT);
+  const drawn = race ? race.cars.map(e => e.car) : [car];
+  while (acc >= DT) { acc -= DT; for (const c of drawn) interp.keep(c); wheelTurnPrev = wheelTurn; if (st.pilot && !car.engine.fuelled) car.engine.startNow(); const u = burn ? { ...controls(DT), throttle: 0.35, brake: 0, steer: 0 } : st.pilot ? pilot.drive(car) : controls(DT);
     if (race) { race.step(DT, u); wheelTurn = race.player!.wheelTurn; if (race.done && !$('results').dataset.shown) results(); } else { car.step(DT, u); wheelTurn += (car.w[0]! + car.w[1]!) / 2 * DT; }
     if (tele.on) tele.tele.record(car, clock, u, st.pilot ? u.steer : input.steer);
     if (burn) { car.p.splice(0, 3, ...burn.p); car.q.splice(0, 4, ...burn.q); car.v.fill(0); car.om.fill(0); car.w[2] = car.w[3] = 14; if ((burn.t -= DT) <= 0) burn = null; }   /* the rear tyres spinning on the spot */
@@ -666,6 +669,7 @@ function frame(now: number) { const el = Math.min(0.1, (now - last) / 1000); las
     if (dirtGrows && car.speed > 1) { const grass = car.onGrass.filter(Boolean).length / 4; myWear[2] = Math.min(1, myWear[2] + DT * car.speed * (grass * 0.0012 + 0.000004)); }   /* mud off the grass quickly, road dust slowly */
     if (car.over) { say('뱅크 꼭대기를 넘어갔습니다 — 트랙으로 복귀'); car.over = false; car.place(car.s, 0, 0); } if (car.upset && car.speed < 3) { say('차가 뒤집혔습니다 — 트랙으로 복귀'); car.place(car.s, 0, 0); } }
   designRun();
+  interp.apply(drawn, acc / DT); const wheelTurnNow = wheelTurn; wheelTurn = wheelTurnPrev + (wheelTurn - wheelTurnPrev) * Math.min(1, acc / DT);   // drawn between the steps; the physics' own pose put back below
   for (const p of puffs) { p.x += p.vx * el; p.y += p.vy * el; p.z += 0.4 * el; p.r += 0.9 * el; p.a -= 0.4 * el; } while (puffs.length && puffs[0]!.a <= 0) puffs.shift(); for (let i = puffs.length - 1; i >= 0; i--) if (puffs[i]!.a <= 0) puffs.splice(i, 1);
   // the camera: on the car, a little ahead of where it is going
   const lead = Math.min(10, car.speed * 0.2), tx = car.x + Math.cos(car.yaw) * lead, ty = car.y + Math.sin(car.yaw) * lead, tz = T.height(car.s, car.off);
@@ -695,7 +699,7 @@ function frame(now: number) { const el = Math.min(0.1, (now - last) / 1000); las
   { const R = SCN.railway; let len = 0; for (let k = 0; k + 1 < R.length; k++) len += Math.hypot(R[k + 1]![0] - R[k]![0], R[k + 1]![1] - R[k]![1]);   // the train: now and then along the line
     if (train.d < 0) { train.wait -= el; if (train.wait <= 0) train.d = 0; } else { train.d += 24 * el; if (train.d > len + 80) { train.d = -1; train.wait = 70 + Math.random() * 120; } }
     if (snd) { const q = trainCars()[0]; snd.train = q ? Math.max(0, 1 - Math.hypot(q.x - car.x, q.y - car.y) / 400) : 0; } }
-  stepLamps(lampSt, el, car.sw ?? 0); drawWorld(el); drawPuffs(); drawSteam(el); if (st.cine) letterbox(); else dials(); hud(); mini(); sounds(); tele.draw(car, input.steer); (live ? 0 : sprites.work(5)); if (!live) for (const sp of others.values()) sp.work(2); if (running) requestAnimationFrame(frame); else looping = false; }
+  stepLamps(lampSt, el, car.sw ?? 0); drawWorld(el); drawPuffs(); drawSteam(el); if (st.cine) letterbox(); else dials(); hud(); mini(); sounds(); tele.draw(car, input.steer); (live ? 0 : sprites.work(5)); if (!live) for (const sp of others.values()) sp.work(2); interp.restore(); wheelTurn = wheelTurnNow; if (running) requestAnimationFrame(frame); else looping = false; }
 // ---- page ----
 const pick = $<HTMLSelectElement>('car'); if (!H.oneMake) { for (const id of RACE_CARS) pick.add(new Option(raceSpec(id).name, id));   // the game's page: the design alone (docs/systems/113 V0)
 { const g = document.createElement('optgroup'); g.label = '새 3D 차 (레퍼런스 시트로 제작)'; for (const id of NEW_CARS) g.append(new Option(raceSpec(id).name, id)); pick.append(g); }

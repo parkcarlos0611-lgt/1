@@ -286,7 +286,7 @@ export function frontGrid(): V[][] {
     if (s === 11) return c === 0 ? top : lipP;
     if (c === 0) return top; const z = SIDE_Z[c]!, bulge = [0, 4, 7, 9, 10, 10, 10, 8, 6, 5, 18, 2][c]! - (c >= 6 && c <= 9 ? 12 * (462 - z) / 197 : 0);
     if (s === 9) return [top[0] + (c >= 6 ? 6 : 0) - (c === 10 ? 10 : 0), top[1] + bulge - (c >= 9 ? 4 : 0), z];
-    const x8 = seam[0]![0] + (c >= 6 ? 6 : 0) - (c === 10 ? 10 : 0), y8 = seam[0]![1] + bulge - (c >= 9 ? 4 : 0), t = c >= 5 && c <= 9 ? 0.72 : 0.5; return [lerp(x8, lipP[0], t), lerp(y8, lipP[1], Math.min(1, t + 0.12)), lerp(z, lipP[2], t)]; }));
+    const x8 = seam[0]![0] + (c >= 6 ? 6 : 0) - (c === 10 ? 10 : 0), y8 = seam[0]![1] + bulge - (c >= 9 ? 4 : 0), t = c >= 5 && c <= 9 ? 0.72 : 0.5; return [lerp(x8, lipP[0], t), lerp(y8, lipP[1], Math.min(1, t + 0.12)), c >= 5 && c <= 9 ? z : lerp(z, lipP[2], t)]; }));   // (the corner duct's rear side upright: the columns keep their heights to it)
   return front; }
 // ================================================================== the bumpers
 interface Bumper { hard: (V | null)[][]; lines: [string, (V | null)[]][]; /** the top inner edge across the nose, centre to the lamp's tip */ top: V[]; /** faces that are no part of the skin (laid in after it) */ extra?: [number[], Tag][] }

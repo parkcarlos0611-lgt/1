@@ -15,6 +15,14 @@ export const LAMP_ART = {
   tailRings: [0, 96, 128, 128],
   /** a round amber lamp (a bumper's): fluted amber glass over a bulb */
   fogAmber: [128, 96, 64, 64],
+  /** the large saloon's head lamp (docs/reference/kremlin; x: its inner point by the grille .. its tip on the wing): the amber
+   *  turn lamp in the inner point, the projector, the big reflector, the clear ribbed end round the corner */
+  s180Head: [192, 96, 192, 96],
+  /** a clear rectangular fog lamp (a bumper's): ribbed glass over a reflector */
+  fogClear: [384, 96, 64, 32],
+  /** the large saloon's tail lamp (x: its inner end on the boot lid .. its end on the wing): red with fine ribs, the lid's cut,
+   *  a clear strip along its foot; and the smoked one (dark red, the same strip) */
+  s180Tail: [192, 192, 160, 64], s180TailSmoke: [352, 192, 160, 64],
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 export type LampArt = keyof typeof LAMP_ART;
 type RGBA = [number, number, number, number];
@@ -45,6 +53,26 @@ export function lampPaint(k: LampArt, x: number, y: number, flat: boolean): RGBA
       return over(c, [1, 0.85, 0.8, 1], (1 - sm(0.05, 0.085, Math.hypot(x + 0.3, y - 0.36))) * 0.85); }
     case 'fogAmber': { if (flat) return [0.88, 0.58, 0.11, 1]; const fl = 0.05 * Math.sign(Math.sin(y * Math.PI * 7)); let c: RGBA = [0.86 + fl, 0.56 + fl, 0.1, 1];
       c = over(c, [0.97, 0.78, 0.32, 1], 1 - sm(0.2, 0.36, r)); return over(c, [0.5, 0.3, 0.04, 1], sm(0.9, 0.98, r)); }
+    case 's180Head': { const X = x * 190, Y = y * 95, e = flat ? 0.01 : 1.5, d = (cx: number, cy: number) => Math.hypot(X - cx, Y - cy), ring = (q: number, r0: number, r1: number) => sm(r0 - e, r0, q) * (1 - sm(r1, r1 + e, q));
+      // the chrome housing, darker under the bonnet's edge; the clear ribbed end beyond the reflector
+      let c = grey(flat ? 0.62 : 0.62 + 0.1 * y - 0.2 * sm(60, 92, Y));
+      if (X > 118) c = over(c, grey(flat ? 0.8 : 0.8 + 0.07 * Math.sign(Math.sin(X / 11 * Math.PI * 2))), sm(118, 118 + e * 2, X));
+      // the amber turn lamp in the inner point (low, by the grille)
+      c = over(c, flat ? [0.9, 0.62, 0.2, 1] : [0.93, 0.6 + 0.06 * Math.sign(Math.sin(Y / 8 * Math.PI * 2)), 0.16, 1], (1 - sm(-150 - e, -150, X)) * (1 - sm(-34, -30, Y)));
+      // the projector (inner) and the big reflector (outer): a dark shroud, a chrome ring, the lens or the fluted bowl
+      { const q = d(-52, -4); if (q < 60 + e) { c = over(c, grey(0.16), ring(q, flat ? 40 : 46, 58)); c = over(c, grey(0.88), ring(q, 40, 46)); c = over(c, [0.74, 0.85, 0.96, 1], 1 - sm(40, 40 + e, q)); if (!flat) { c = over(c, [0.5, 0.64, 0.8, 1], sm(10, 40, q) * (1 - sm(40, 40 + e, q)) * 0.6); c = over(c, [1, 1, 1, 1], 1 - sm(7, 10, d(-66, 12))); } } }
+      { const q = d(62, 0), a = Math.atan2(Y, X - 62); if (q < 58 + e) { c = over(c, grey(flat ? 0.86 : 0.72 + 0.2 * (1 - (q / 52) ** 2) + 0.06 * Math.sign(Math.sin(a * 10)) * sm(12, 20, q)), 1 - sm(52, 52 + e, q)); c = over(c, grey(flat ? 0.86 : 0.95), ring(q, 52, 57)); c = over(c, [0.99, 0.97, 0.9, 1], 1 - sm(10, 10 + e, q)); } }
+      return c; }
+    case 'fogClear': { if (flat) return [0.86, 0.88, 0.9, 1]; const rib = 0.07 * Math.sign(Math.sin(x * Math.PI * 9)); let c = grey(0.8 + rib);
+      c = over(c, [1, 0.98, 0.92, 1], 1 - sm(0.18, 0.3, Math.hypot(x * 2, y))); return over(c, grey(0.3), Math.max(sm(0.9, 0.98, Math.abs(x)), sm(0.82, 0.96, Math.abs(y)))); }
+    case 's180Tail': case 's180TailSmoke': { const smoke = k === 's180TailSmoke', red: RGBA = smoke ? [0.36, 0.05, 0.06, 1] : [0.78, 0.1, 0.08, 1], deep: RGBA = smoke ? [0.24, 0.03, 0.04, 1] : [0.56, 0.06, 0.05, 1];
+      if (flat) return y < -0.56 ? [0.84, 0.84, 0.86, 1] : red;
+      // the red glass in fine upright ribs, a brighter block (the stop lamp) on each side of the lid's cut, the clear strip along the foot
+      let c = over(red, deep, 0.5 + 0.5 * Math.sign(Math.sin(x * Math.PI * 34)));
+      for (const cx of [-0.42, 0.34]) c = over(c, smoke ? [0.5, 0.08, 0.08, 1] : [0.95, 0.24, 0.16, 1], (1 - sm(0.2, 0.24, Math.abs(x - cx))) * (1 - sm(0.42, 0.5, Math.abs(y - 0.18))) * 0.8);
+      c = over(c, [0.1, 0.02, 0.02, 1], 1 - sm(0.012, 0.022, Math.abs(x + 0.03)));
+      if (y < -0.52) c = over(grey(0.88), grey(0.3), 1 - sm(0.02, 0.05, Math.abs(y + 0.54)));
+      return over(c, [0.16, 0.02, 0.02, 1], Math.max(sm(0.95, 0.99, Math.abs(x)), sm(0.9, 0.98, Math.abs(y)))); }
   } }
 
 /** the sheet at `W` pixels wide and half as high (straight RGBA, clear outside the regions), each pixel the mean of `ss` x `ss` samples */

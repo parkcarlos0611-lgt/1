@@ -7,11 +7,12 @@ import type { Skin } from '../skin';
 import { freshPart, placedOf, isPlate, PART_KINDS, type FreeId, type Placed } from '../../../core/placed';
 import { frameOf as p959Frame } from '../p959/frame';
 import { frameOf as n33Frame } from '../n33/frame';
+import { frameOf as s180Frame } from '../s180/frame';
 import type { FrameDims } from '../frame';
 
 /** a part's place as a ray at the skin, and what its entry starts with (its size, depth, angles; one side only) */
 export interface Aim { id: FreeId; o: V; d: V; scale?: number; depth?: number; rot?: number; tilt?: number; one?: true; sx?: number }
-type Lump = 'p959' | 'bnr33';
+type Lump = 'p959' | 'bnr33' | 's180';
 /** the stock set of a lump on its stretched frame: the 599's mirrors on the doors' front corners, its two big tips in
  *  the rear bumper's slots and the crest on the front lid (its ring wing is the lump's own: P4's lump A' takes it off),
  *  and its openings as hole parts (P2): the round head lamps in their sockets, the tail lamp band across the tail and
@@ -27,6 +28,11 @@ export function stockAims(base: Lump, dims?: Partial<FrameDims>): Aim[] { const 
       { id: 'badge', o: [c[0] + n[0] * 300, 0, c[2] + n[2] * 300], d: [-n[0], 0, -n[2]], scale: 1.16, depth: 1.2 },
       along('lampRound', at([270, 615, 640]), [-0.624, 0, 0.781], { depth: 14 }), along('tailBand', at([4253, 0, 622]), [1, 0, 0], { depth: 9, scale: 0.95, sx: 1.07 }),
       along('sideIntake', at([2696, 852, 694]), [-0.298, 0.948, 0.114], { depth: 34, sx: 1.08 }), along('louvreCut', at([3706, 0, 870]), [0.418, 0, 0.908], { depth: 14, scale: 1.64, sx: 1.52 })]; }
+  // the large saloon's (docs/systems/119 K1): its lamps, grille, bumpers' openings, mirrors, handles and wheels are its
+  // trim's own geometry on the skin (render/car/s180/parts.ts); as free parts the side markers on the front wings behind
+  // the arches and the fuel lid's line on the left rear wing
+  if (base === 's180') { const f = s180Frame(dims), at = f.at, k = at([1175, 888, 640]), fl = at([3840, 880, 925]);
+    return [{ id: 'marker', o: [k[0], k[1] + 700, k[2]], d: [0, -1, 0], scale: 0.8 }, { id: 'fuelLid', o: [fl[0], fl[1] + 700, fl[2]], d: [0, -1, 0], one: true }]; }
   // the N33's own (docs/systems/117 R3): the slanted lamps in the lamp band, wrapped round the nose's corners, the slim
   // grille with its emblem's place between them; in the bumper's face the big middle intake, the two small ducts over
   // its corners, the amber lamps beside it and the lip under it; two round tail lamps a side over the garnish band;

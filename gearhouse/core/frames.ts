@@ -7,7 +7,7 @@
 
 import type { ModelBaseId } from './design';
 
-export type FrameId = 'A959' | 'B33';
+export type FrameId = 'A959' | 'B33' | 'C180';
 /** a frame's dimensions against its own (mm): the front overhang, the wheelbase and the rear overhang apart (the length
  *  is their sum), the width overall (the track follows it), the roof's height, the ride height (the body over its hubs) */
 export interface FrameDims { overhangF: number; wheelbase: number; overhangR: number; width: number; roof: number; ride: number }
@@ -29,11 +29,19 @@ export const FRAMES: Record<FrameId, FrameDef> = {
    *  back and the screen's foot (render/car/n33/frame.ts), so a longer one is a longer engine bay; the ranges are where
    *  its surface keeps the same rules (tests/frames.test.ts) */
   B33: { id: 'B33', name: '차체 B', base: 'bnr33', suits: '추천 S1~S3', own: { length: 4675, wheelbase: 2720, width: 1780, height: 1364, trackF: 1480, trackR: 1490 },
-    ranges: { overhangF: [-60, 80], wheelbase: [-100, 120], overhangR: [-80, 80], width: [-40, 60], roof: [-40, 30], ride: [-30, 40] } } };
+    ranges: { overhangF: [-60, 80], wheelbase: [-100, 120], overhangR: [-80, 80], width: [-40, 60], roof: [-40, 30], ride: [-30, 40] } },
+  /** 차체 C: the large saloon's lump (docs/systems/119 K1), the first four-door. Its wheelbase is laid over the rear door
+   *  (render/car/s180/frame.ts), so a longer one is a longer cabin; the ranges are where its surface keeps the same rules
+   *  (tests/s180.test.ts) */
+  C180: { id: 'C180', name: '차체 C', base: 's180', suits: '추천 S1~S3', own: { length: 4840, wheelbase: 2850, width: 1780, height: 1470, trackF: 1530, trackR: 1540 },
+    ranges: { overhangF: [-60, 80], wheelbase: [-100, 150], overhangR: [-80, 80], width: [-40, 60], roof: [-40, 30], ride: [-30, 40] } } };
+/** the frames the builder offers (차체 C joins them when its interior sets and machinery are in: docs/systems/119 K2, K4) */
 export const FRAME_IDS: FrameId[] = ['A959', 'B33'];
+/** every frame a design may be on */
+export const FRAME_IDS_ALL: FrameId[] = [...FRAME_IDS, 'C180'];
 /** each model body's frame (a design on a body takes its frame) */
-export const FRAME_OF_BASE: Record<ModelBaseId, FrameId> = { p959: 'A959', bnr33: 'B33' };
-export const isFrameId = (v: unknown): v is FrameId => (FRAME_IDS as unknown[]).includes(v);
+export const FRAME_OF_BASE: Record<ModelBaseId, FrameId> = { p959: 'A959', bnr33: 'B33', s180: 'C180' };
+export const isFrameId = (v: unknown): v is FrameId => (FRAME_IDS_ALL as unknown[]).includes(v);
 
 /** a frame's dimensions from anything (a file, a link): each a whole number of millimetres within the frame's range */
 export function fitFrameDims(id: FrameId, d: unknown): FrameDims { const R = FRAMES[id].ranges, src = (d && typeof d === 'object' ? d : {}) as Record<string, unknown>, out = { ...NO_FRAME_DIMS };

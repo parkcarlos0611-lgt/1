@@ -29,7 +29,7 @@
 //   tyre that much wider), a lower body brings the arches down onto the tyres (less travel left). The ground clearance:
 //   below 100 mm a body grounds on speed bumps, kerbs and ramps ('modified': a nose lift and skid plates, a stiffer
 //   ride); below 70 mm it is a race car's, not one for the road ('blocked').
-import { LIMITS, BASES, BODY_LIMITS, applyPatch, gradeFor, isModelBase, DESIGN_NSX, DESIGN_F355, DESIGN_EB110, DESIGN_P959, DESIGN_BNR33, type BodyBase, type Design, type DesignPatch } from '../core/design';
+import { LIMITS, BASES, BODY_LIMITS, applyPatch, gradeFor, isModelBase, DESIGN_NSX, DESIGN_F355, DESIGN_EB110, DESIGN_P959, DESIGN_BNR33, DESIGN_S180, type BodyBase, type Design, type DesignPatch } from '../core/design';
 import { BODY_NAME } from '../core/names';
 import { enginePackage, engineFigures, tyreR } from './designparts';
 import nsxSheet from '../data/cars/spec/nsx.json';
@@ -64,15 +64,17 @@ export const BAYS: Record<BodyBase, Bay> = {
    *  screen's foot (1,450; the gearbox behind it in the tunnel, not in the bay's length), 0.98 m between the front wells,
    *  from the floor at 220 to the bonnet at 880; its own 368 Nm with the margins of the kind (the six's block was known
    *  for taking far more) [~] */
-  bnr33: { orient: 'front-longitudinal', length: 1.03, width: 0.98, height: 0.66, mount: 600, gearbox: 480 } };
+  bnr33: { orient: 'front-longitudinal', length: 1.03, width: 0.98, height: 0.66, mount: 600, gearbox: 480 },
+  /** the large saloon's bay [~]: between the lamps' band and the bulkhead, between the inner wings (K4 measures it on the shell) */
+  s180: { orient: 'front-longitudinal', length: 0.95, width: 1.0, height: 0.68, mount: 600, gearbox: 480 } };
 /** the arches' radii (m), front and rear, from the sheets (the kit's lines take theirs from the same place); the EB110's
  *  half-ellipses by their height over the hub (render/car/cars/eb110.kit.ts arches rz) */
 export const ARCHES: Record<BodyBase, [number, number]> = {
-  nsx: [nsxSheet.arches.front.radius / 1000, nsxSheet.arches.rear.radius / 1000], f355: [f355Sheet.arches.front.radius / 1000, f355Sheet.arches.rear.radius / 1000], eb110: [0.362, 0.392], p959: [0.355, 0.355], bnr33: [0.368, 0.368] };   // the 959's cage: render/car/p959/cage.ts DIM.archR
+  nsx: [nsxSheet.arches.front.radius / 1000, nsxSheet.arches.rear.radius / 1000], f355: [f355Sheet.arches.front.radius / 1000, f355Sheet.arches.rear.radius / 1000], eb110: [0.362, 0.392], p959: [0.355, 0.355], bnr33: [0.368, 0.368], s180: [0.358, 0.358] };   // the 959's cage: render/car/p959/cage.ts DIM.archR
 /** the base's own car's tyres (mm): the room under its arches is set by them */
-export const OWN_TYRES: Record<BodyBase, [number, number]> = { nsx: DESIGN_NSX.kit.tyres, f355: DESIGN_F355.kit.tyres, eb110: DESIGN_EB110.kit.tyres, p959: DESIGN_P959.kit.tyres, bnr33: DESIGN_BNR33.kit.tyres };
+export const OWN_TYRES: Record<BodyBase, [number, number]> = { nsx: DESIGN_NSX.kit.tyres, f355: DESIGN_F355.kit.tyres, eb110: DESIGN_EB110.kit.tyres, p959: DESIGN_P959.kit.tyres, bnr33: DESIGN_BNR33.kit.tyres, s180: DESIGN_S180.kit.tyres };
 /** each base's own ground clearance (mm, the sheets' overall.groundClearance; the EB110's 100) */
-export const CLEARANCE: Record<BodyBase, number> = { nsx: nsxSheet.overall.groundClearance, f355: f355Sheet.overall.groundClearance, eb110: 100, p959: p959Sheet.overall.groundClearance, bnr33: bnr33Sheet.overall.groundClearance };
+export const CLEARANCE: Record<BodyBase, number> = { nsx: nsxSheet.overall.groundClearance, f355: f355Sheet.overall.groundClearance, eb110: 100, p959: p959Sheet.overall.groundClearance, bnr33: bnr33Sheet.overall.groundClearance, s180: 140 };
 /** the clearance a road car needs (mm): below the first it grounds on bumps and ramps, below the second it is a race car's */
 export const CLEAR_OK = 100, CLEAR_MIN = 70;
 /** how much wider than its base's own tyre a tyre fits before the arch is flared (mm); the travel left above a tyre (m) */

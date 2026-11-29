@@ -48,7 +48,7 @@ export type BaseId = 'nsx' | 'f355' | 'eb110';
  *  render/car/p959; the 993 next): their shape is the model's own, so they take no face, tail or wheel kinds and no
  *  stretched dimensions; what they swap is their model's own parts (Design['body']['model']). The render side's
  *  registry of them is render/car/bodies.ts */
-export type ModelBaseId = 'p959' | 'bnr33';
+export type ModelBaseId = 'p959' | 'bnr33' | 's180';
 /** what a design's body stands on: a kit base or a model-built body */
 export type BodyBase = BaseId | ModelBaseId;
 /** a model-built body's swaps (the 959's: render/car/p959 P959Opts): the bumpers, the head lamps, the wheels, the
@@ -56,6 +56,8 @@ export type BodyBase = BaseId | ModelBaseId;
 export interface ModelSwaps { bumperF: 'std' | 'aero' | 'clean' | 'blank'; bumperR: 'std' | 'aero' | 'clean' | 'blank'; lamp: 'round' | 'ellipsoid' | 'square' | 'none'; wheel: 'hollow5' | 'dish' | 'hole5' | 'steel' | 'n5' | 'n6' | 'deep5';
   /** the lump's stock free parts (render/car/attach/stock.ts) put on at their own places while the design's `parts` holds
    *  no free part of its own: the stock N33 (docs/systems/117 R3); they follow the frame's dimensions */ stock?: true;
+  /** the large saloon's trim, whose stock parts the car wears (docs/systems/119: 차르, 올림픽; absent: the lump alone), and a bumper
+   *  taken off (§5-2: the inner body shows) */ trim?: 'tsar' | 'olympic'; noBumperF?: true; noBumperR?: true;
   /** the car's other openings and small parts (the tail lamp band, the side intakes, the lid's grille, the mirrors, the
    *  exhausts, the crest and the lettering) left off: the lump's (absent: on, as every design before it) */ details?: false;
   /** the car's own mirrors, exhaust tips and crest left off (docs/systems/115 P1): they are free parts (body.parts) instead,
@@ -194,7 +196,7 @@ export const applyPatch = (d: Design, p: DesignPatch): Design =>
 
 /** the kit's bases (the tables keyed by BaseId are the kit's) */
 export const BASES: BaseId[] = ['nsx', 'f355', 'eb110'];
-export const MODEL_BASES: ModelBaseId[] = ['p959', 'bnr33'];
+export const MODEL_BASES: ModelBaseId[] = ['p959', 'bnr33', 's180'];
 /** every body a design can stand on: the kit's bases, then the model-built bodies */
 export const BODY_BASES: BodyBase[] = [...BASES, ...MODEL_BASES];
 /** a model-built body (render/car/bodies.ts), not one of the kit's */
@@ -214,7 +216,8 @@ export const WHEELS_N33: ModelSwaps['wheel'][] = ['n5', 'n6', 'deep5'];
 export const LUMP_SWAPS = (plate: string): ModelSwaps => ({ bumperF: 'blank', bumperR: 'blank', lamp: 'none', wheel: 'steel', plate, plateF: false, plateR: false, details: false });
 /** each model body's own swaps (its real car's); the plate a made-up number (a new design draws its own: designstore fromPreset) */
 export const MODEL_OWN: Record<ModelBaseId, ModelSwaps> = { p959: { bumperF: 'std', bumperR: 'std', lamp: 'round', wheel: 'hollow5', plate: '08루 0599' },
-  /** the N33 (docs/systems/117): only its lump so far (R1); its own parts come in R3, so its swaps are the lump's */ bnr33: { ...LUMP_SWAPS('33너 3300') } };
+  /** the N33 (docs/systems/117): only its lump so far (R1); its own parts come in R3, so its swaps are the lump's */ bnr33: { ...LUMP_SWAPS('33너 3300') },
+  /** the large saloon (docs/systems/119 K1): its lump; a trim's stock parts by `trim` */ s180: { ...LUMP_SWAPS('18크 1800') } };
 export const NOSES: NoseKind[] = ['round', 'pointed', 'mass'];
 export const FRONTS: FrontKind[] = ['plain', 'sunk'];
 export const BUMPERS: BumperKind[] = ['upright', 'crease', 'wedge', 'airdam'];
@@ -230,17 +233,17 @@ export const FACE_OWN: Record<BodyBase, Face> = {
   f355: { bumper: 'crease', grille: 'oval', head: 'popup', pod: 'twin', aux: 'round' },
   eb110: { bumper: 'wedge', grille: 'horseshoe', head: 'pocket', pod: 'twin', aux: 'none' },
   /** a model body's face is its model's: these are only what the slots hold in its file */ p959: { bumper: 'wedge', grille: 'none', head: 'fixed', pod: 'round', aux: 'strip' },
-  bnr33: { bumper: 'upright', grille: 'mesh', head: 'fixed', pod: 'twin', aux: 'round' } };
+  bnr33: { bumper: 'upright', grille: 'mesh', head: 'fixed', pod: 'twin', aux: 'round' }, s180: { bumper: 'upright', grille: 'mesh', head: 'fixed', pod: 'twin', aux: 'round' } };
 /** what format 3's front stood for on each base: the auxiliary lamps flush or sunk (the EB110's plain front has none: its
  *  turn lamps are at the troughs' mouths on the bonnet) */
-export const FRONT_AS: Record<BodyBase, Record<FrontKind, AuxKind>> = { nsx: { plain: 'strip', sunk: 'round' }, f355: { plain: 'strip', sunk: 'round' }, eb110: { plain: 'none', sunk: 'round' }, p959: { plain: 'strip', sunk: 'strip' }, bnr33: { plain: 'round', sunk: 'round' } };
+export const FRONT_AS: Record<BodyBase, Record<FrontKind, AuxKind>> = { nsx: { plain: 'strip', sunk: 'round' }, f355: { plain: 'strip', sunk: 'round' }, eb110: { plain: 'none', sunk: 'round' }, p959: { plain: 'strip', sunk: 'strip' }, bnr33: { plain: 'round', sunk: 'round' }, s180: { plain: 'round', sunk: 'round' } };
 /** a format-3 body's face: its base's own, the auxiliary lamps its front's */
 export const faceOf3 = (base: BodyBase, front: FrontKind): Face => ({ ...FACE_OWN[base], aux: FRONT_AS[base][front] ?? FACE_OWN[base].aux });
 
 // ---- the face's rules: what cannot go together (the builder greys the value out with the reason) ----
 /** the bases on which a wide mesh grille runs out to the bumper's corners, where the fog lamps' recesses would be (the
  *  EB110's bumper is wide enough past its mouth for both) */
-export const MESH_TAKES_CORNERS: Record<BodyBase, boolean> = { nsx: true, f355: true, eb110: false, p959: false, bnr33: false };
+export const MESH_TAKES_CORNERS: Record<BodyBase, boolean> = { nsx: true, f355: true, eb110: false, p959: false, bnr33: false, s180: false };
 /** why a face slot's value cannot be chosen on this body as it stands (Korean), null when it can. The rules:
  *  round fog lamps and a mesh grille both want the bumper's corners (MESH_TAKES_CORNERS).
  *  What only needs re-fitting is not a rule: a grille and the lamps take their rows from the bumper chosen (render/car/face.ts) */
@@ -286,7 +289,8 @@ const BODY_RANGES: Record<BodyBase, Record<NewDims, readonly [number, number]>> 
   f355: { track: [-60, 80], roof: [-80, 60], overhangF: [-120, 200], overhangR: [-100, 200], ride: [-30, 50], cabin: [-80, 150], rake: [-5, 8] },
   eb110: { track: [-50, 60], roof: [-60, 60], overhangF: [-120, 160], overhangR: [-80, 200], ride: [-25, 60], cabin: [-100, 120], rake: [-4, 5] },
   /** a model body is its model's shape: nothing stretches (its dimensions stay at zero) */ p959: { track: [0, 0], roof: [0, 0], overhangF: [0, 0], overhangR: [0, 0], ride: [0, 0], cabin: [0, 0], rake: [0, 0] },
-  bnr33: { track: [0, 0], roof: [0, 0], overhangF: [0, 0], overhangR: [0, 0], ride: [0, 0], cabin: [0, 0], rake: [0, 0] } };
+  bnr33: { track: [0, 0], roof: [0, 0], overhangF: [0, 0], overhangR: [0, 0], ride: [0, 0], cabin: [0, 0], rake: [0, 0] },
+  s180: { track: [0, 0], roof: [0, 0], overhangF: [0, 0], overhangR: [0, 0], ride: [0, 0], cabin: [0, 0], rake: [0, 0] } };
 export const BODY_LIMITS = (b: BodyBase): Record<DimKey, readonly [number, number]> => isModelBase(b) ? { wheelbase: [0, 0], width: [0, 0], ...BODY_RANGES[b] } : { wheelbase: LIMITS.wheelbase, width: LIMITS.width, ...BODY_RANGES[b] };
 
 // ---- the suspension (format 5) ----
@@ -309,7 +313,9 @@ export const SUSP_OWN: Record<BodyBase, SuspDesign> = {
   p959: { front: { ...OWN_AXLE(0.72, 1.3, -0.6, 0), caster: 4.5 }, rear: OWN_AXLE(0.72, 1.45, -1.2, 0.1) },
   /** the N33: multilinks front and rear (render/car/suspension/hardpoints.ts N33: the front's high upper arm, drawn and
    *  solved as its links; the builder's own multilink kind is a rear's, so the front is listed as the wishbones it amounts to) */
-  bnr33: { front: { ...OWN_AXLE(0.7, 1.45, -0.8, 0), caster: 5.5 }, rear: { ...OWN_AXLE(0.72, 1.55, -1.2, 0.1), type: 'multilink' } } };
+  bnr33: { front: { ...OWN_AXLE(0.7, 1.45, -0.8, 0), caster: 5.5 }, rear: { ...OWN_AXLE(0.72, 1.55, -1.2, 0.1), type: 'multilink' } },
+  /** the large saloon: multilinks front and rear, set soft [~] (K4 sets them from the car's own figures) */
+  s180: { front: { ...OWN_AXLE(0.7, 1.2, -0.5, 0), caster: 6 }, rear: { ...OWN_AXLE(0.72, 1.3, -1, 0.1), type: 'multilink' } } };
 /** why an axle's kind cannot be chosen (Korean), null when it can: the beam axle is the 1930s bases' (the restoration
  *  work's), a multilink is a rear's */
 export function suspLock(front: boolean, k: SuspKind): string | null {
@@ -378,6 +384,15 @@ export const DESIGN_BNR33: Design = { v: 6, id: 'bnr33', name: 'N33 GT-X', body:
   engine: { grade: 2, layout: 'I6', cc: 2568, valves: 4, redline: 7700, intake: 'single', compression: 'low', sump: 'wet', block: 'iron', turbo: 2, boost: 0.6, intercooler: true, vtec: false, bs: 1.17, quality: { ...NO_QUALITY } },
   drive: { gears: 5, gearbox: 'manual', final: 0, lsd: true, awd: true },
   kit: { abs: true, tcs: false, steering: 'hydraulic', dampers: 'fixed', wing: false, diffuser: false, tyres: [245, 245], rim: 17, interior: 'standard' }, susp: structuredClone(SUSP_OWN.bnr33) };
+
+/** the large saloon (docs/systems/119, data/cars/spec/s180.json) on its own model-built body: the body is K1's; the
+ *  machinery here is a first sketch from the sheet's 2.5 (a 2,499 cc six, four valves, unblown, about 215 PS [~]; the six
+ *  speed automatic; rear drive; 215/55 R17), until K4 sets the three engines, the trims' stock designs and the figures */
+export const DESIGN_S180: Design = { v: 6, id: 's180', name: '크렘린 2.5', body: { base: 's180', nose: 'round', ...faceOf3('s180', 'plain'), tail: 'roundLamps', wheel: 'fiveSpoke', ...NO_DIMS, paint: '#e9e6dc', gloss: 0.6, structure: 'steel', panels: 'steel',
+    model: { ...MODEL_OWN.s180 } },
+  engine: { grade: 2, layout: 'V6', cc: 2499, valves: 4, redline: 6800, intake: 'single', compression: 'high', sump: 'wet', block: 'aluminium', turbo: 0, boost: 0, intercooler: false, vtec: false, bs: 1.08, quality: { ...NO_QUALITY } },
+  drive: { gears: 6, gearbox: 'auto', final: 0, lsd: false, awd: false },
+  kit: { abs: true, tcs: true, steering: 'hydraulic', dampers: 'fixed', wing: false, diffuser: false, tyres: [215, 215], rim: 17, interior: 'luxury' }, susp: structuredClone(SUSP_OWN.s180) };
 
 // ---- four more cars as designs: the figures' check (docs/systems/99, 1-8), not used to set them ----
 // Each is built on one of the bases (the base is only the body: its panels' shapes and sizes), stretched toward the real

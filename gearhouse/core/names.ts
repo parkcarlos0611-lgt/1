@@ -16,7 +16,7 @@ export const ENGINE_599 = `${CAR_599} 수평대향 6 2.8 트윈 터보`, ENGINE_
  *  name the two part lines ("차르 그릴", "올림픽 앞 범퍼") */
 export const MAKE_KREMLIN = 'TAITO', CAR_KREMLIN = `${MAKE_KREMLIN} 크렘린`, TRIM_TSAR = '차르', TRIM_OLYMPIC = '올림픽';
 /** each body as the screens name it: the old kit bases by a letter, the model-built body by its make and number */
-export const BODY_NAME: Record<BodyBase, string> = { nsx: '옛 바탕 A', f355: '옛 바탕 B', eb110: '옛 바탕 C', p959: CAR_599, bnr33: CAR_N33 };
+export const BODY_NAME: Record<BodyBase, string> = { nsx: '옛 바탕 A', f355: '옛 바탕 B', eb110: '옛 바탕 C', p959: CAR_599, bnr33: CAR_N33, s180: CAR_KREMLIN };
 
 /** real makers, models and engine makers (Latin and Korean spellings) that must not reach a screen */
 export const BANNED: readonly string[] = [

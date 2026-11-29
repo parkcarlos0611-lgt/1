@@ -12,7 +12,7 @@ import { p959Lines } from '../../render/car/p959/lines';
 import { wheel } from '../../render/car/p959/parts';
 import { edgeUse, type Shell959 } from '../../render/car/p959/shell';
 import { measure } from '../../render/car/p959/check';
-import { buildS180Shell, DIM } from '../../render/car/s180';
+import { buildS180Shell, s180Model, DIM } from '../../render/car/s180';
 import { makeAtlas } from '../../render/live/style';
 
 type V3d = [number, number, number];
@@ -26,7 +26,10 @@ const dot = (a: V3d, b: V3d) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], crs = (
 
 // ---- the model: the shell with its stock glass and four wheels of the real size
 let S: Shell959, M: Mesh, NN: Float32Array, shellTris: number, FINE = { triangles: 0, slivers: 0, divided: 0 };
-{ S = buildS180Shell({ glass: 'stock' }); const b = new Build(), nn: number[] = [];
+const TRIM = process.argv.includes('trim=tsar') ? 'tsar' as const : 'olympic' as const, OFF = process.argv.includes('nobumper');
+if (STOCK) { const m = s180Model({ glass: 'stock', trim: TRIM, paint: TRIM === 'tsar' ? '#e9e6dc' : '#b9bdc3', ...(OFF ? { bumperF: false, bumperR: false } : {}) }); S = m.shell; M = m.mesh; NN = m.normals; shellTris = m.shellTris;
+  console.log(`stock ${TRIM}: ${M.n} triangles: shell ${m.shellTris}, inner body ${m.innerTris}, parts and wheels ${m.partTris}`); }
+else { S = buildS180Shell({ glass: 'stock' }); const b = new Build(), nn: number[] = [];
   FINE = emitShellFine(b, S, '#b9bdc3', nn, (panel, t, deg) => console.log(`   thin ${panel} ${deg.toFixed(1)} deg: ${t.map(p => p.map(Math.round).join(' ')).join(' | ')}`));
   for (const s of [1, -1]) for (const [x, tr, front] of [[DIM.axleF, DIM.trackF, true], [DIM.axleR, DIM.trackR, false]] as const)
     wheel(b, { name: 'hub', o: [x, s * (tr / 2 + 107.5), DIM.hubZ], tyreR: DIM.tyreR, rimR: DIM.rimR, width: 215, archR: DIM.archR, front }, 'n5', true);
@@ -102,7 +105,7 @@ function draw(c: Cam, lines = true): Uint8Array { const SS = 2, w = Math.round(c
   return o2; }
 
 
-const tagName = STOCK ? (FORM ? 'stockform' : 'stock') : FORM ? 'form' : 'shell';
+const tagName = STOCK ? `stock_${TRIM}${OFF ? '_off' : ''}${FORM ? 'form' : ''}` : FORM ? 'form' : 'shell';
 for (const s of SHOTS) { const k = 2 * Math.min(1, 1300 / s.w), c = persp(s.w, s.h, s.p, k); png(`${out}/${tagName}_${s.name}.png`, Math.round(c.w) / 2 | 0, Math.round(c.h) / 2 | 0, draw(c)); }
 // square on, for the line drawing (9.34 mm a pixel there; here four times that size, drawn at eight times and halved):
 // the picture's centre on the car's middle (x 2420, z 700) for the side and the plan, on the centre line for the ends

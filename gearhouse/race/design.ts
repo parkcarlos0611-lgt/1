@@ -26,7 +26,7 @@
 //           until B5).
 import { AUTO_GEARSETS, autoBoxOf, capacity, converter, upRpm, COUPLE_SR } from './autobox';
 import type { Design, BodyBase, Structure, Panels, Interior } from '../core/design';
-import { DESIGN_NSX, DESIGN_F355, DESIGN_EB110, DESIGN_P959, DESIGN_BNR33 } from '../core/design';
+import { DESIGN_NSX, DESIGN_F355, DESIGN_EB110, DESIGN_P959, DESIGN_BNR33, DESIGN_S180 } from '../core/design';
 import { type RaceSpec, torqueAt, EPS_SPEED_SENSITIVE } from './cars';
 import { HP, engineMass, enginePackage, tyreR, engineFigures, engineCost, engineReliability } from './designparts';
 import { fit, fitPenalty, type FitResult } from './fit';
@@ -69,7 +69,9 @@ const BASES: Record<BodyBase, Base> = {
   nsx: { ref: DESIGN_NSX, kerb: 1365, front: 0.42, wheelbase: 2.53, track: 1.52, width: 1.81, height: 1.17, overhangs: 1.9, cgH: 0.44, cdA: 0.63, structure: 360, panels: 120, floor: 0.18 },
   f355: { ref: DESIGN_F355, kerb: 1450, front: 0.42, wheelbase: 2.45, track: 1.565, width: 1.9, height: 1.17, overhangs: 1.8, cgH: 0.44, cdA: 0.66, structure: 355, panels: 118, floor: 0.15 },
   eb110: { ref: DESIGN_EB110, kerb: 1620, front: 0.4, wheelbase: 2.55, track: 1.584, width: 1.94, height: 1.114, overhangs: 1.85, cgH: 0.44, cdA: 0.58, structure: 380, panels: 126, floor: 0.15 },
-  p959: P959_BASE, bnr33: BNR33_BASE };
+  p959: P959_BASE, bnr33: BNR33_BASE,
+  /** the large saloon (data/cars/spec/s180.json): about 1,560 kg, 53 % on the front [~], Cd 0.28 on about 2.2 m2 [~]; K4 checks these */
+  s180: { ref: DESIGN_S180, kerb: 1560, front: 0.53, wheelbase: 2.85, track: 1.535, width: 1.78, height: 1.47, overhangs: 1.99, cgH: 0.54, cdA: 0.62, structure: 400, panels: 135, floor: 0.2 } };
 /** the structures' and the panels' masses against steel's, for the same stiffness (doc 99 6-1) */
 export const STRUCTURE_K: Record<Structure, number> = { steel: 1, hss: 0.9, aluminium: 0.6, honeycomb: 0.5, cfrp: 0.45 };
 export const PANEL_K: Record<Panels, number> = { steel: 1, aluminium: 0.55, frp: 0.6, cfrp: 0.4 };

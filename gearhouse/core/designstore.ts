@@ -4,7 +4,7 @@
 // the designs saved in this browser; and what the drive page measured of a design (its best laps, the top speed it
 // reached), kept per design and read by the builder. Pure: the storage is passed in (the browser's localStorage, or a
 // map in the tests), and a storage that throws (a private window, storage refused) keeps nothing and reads empty.
-import { BODY_BASES, NOSES, FRONTS, FACE_KEYS, FACE_KINDS, faceOf3, TAILS, WHEELS, GRADES, INTAKES, COMPRESSIONS, SUMPS, BLOCKS, STRUCTURES, PANELS, INTERIORS, DESIGN_NSX, DESIGN_F355, DESIGN_EB110, DESIGN_P959, DESIGN_BNR33, DIMS, PLATE_SYLLABLES, isModelBase, fitModel, LAYOUTS, QUALITY_PARTS, BS_DEFAULT, normalise,
+import { BODY_BASES, NOSES, FRONTS, FACE_KEYS, FACE_KINDS, faceOf3, TAILS, WHEELS, GRADES, INTAKES, COMPRESSIONS, SUMPS, BLOCKS, STRUCTURES, PANELS, INTERIORS, DESIGN_NSX, DESIGN_F355, DESIGN_EB110, DESIGN_P959, DESIGN_BNR33, DESIGN_S180, DIMS, PLATE_SYLLABLES, isModelBase, fitModel, LAYOUTS, QUALITY_PARTS, BS_DEFAULT, normalise,
   SUSP_OWN, SUSP_KINDS, RC_PRESETS, type BodyBase, type ModelBaseId, type BodyDims, type Design, type DesignV1, type EngineQuality, type Face, type FrontKind, type SuspAxle } from './design';
 import { isTierId } from '../race/tiers';
 import { LUMP_SWAPS } from './design';
@@ -19,7 +19,7 @@ const read = (s: KeyStore | null, k: string): string | null => { try { return s 
 const write = (s: KeyStore | null, k: string, v: string | null): boolean => { try { if (!s) return false; if (v === null) s.removeItem(k); else s.setItem(k, v); return true; } catch { return false; } };
 
 // ---- a design checked: a loaded file, a pasted text or a link may be anything ----
-const PRESET: Record<BodyBase, Design> = { nsx: DESIGN_NSX, f355: DESIGN_F355, eb110: DESIGN_EB110, p959: DESIGN_P959, bnr33: DESIGN_BNR33 };
+const PRESET: Record<BodyBase, Design> = { nsx: DESIGN_NSX, f355: DESIGN_F355, eb110: DESIGN_EB110, p959: DESIGN_P959, bnr33: DESIGN_BNR33, s180: DESIGN_S180 };
 const num = (v: unknown, d: number) => typeof v === 'number' && Number.isFinite(v) ? v : d;
 const one = <T>(v: unknown, of: readonly T[], d: T): T => of.includes(v as T) ? v as T : d;
 const bool = (v: unknown, d: boolean) => typeof v === 'boolean' ? v : d;

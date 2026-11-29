@@ -267,8 +267,8 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
   const seam = [main[0]![13]!, main[1]![13]!, main[2]![13]!];
   const FY = [0, 130, 260, 385, 470, 610, 735, 800], FX = [10, 10, 12, 28, 45, 92, 190, 296];
   // the section at the centre: how far back of the face's front and how high
-  const SEC: [number, number][] = [[0, 590], [36, 590], [17, 579], [5, 558], [5, 505], [20, 420], [44, 340], [70, 265], [84, 232], [34, 196], [66, 166]];
-  const SIDE_Z = [590, 572, 552, 530, 505, 420, 340, 265, 232, 198, 168];
+  const SEC: [number, number][] = [[0, 590], [36, 590], [17, 579], [5, 558], [5, 505], [20, 420], [44, 340], [70, 265], [84, 232], [28, 172], [70, 160]];
+  const SIDE_Z = [590, 572, 552, 530, 505, 420, 340, 265, 232, 174, 160];
   const front: G = Array.from({ length: 11 }, (_, s) => Array.from({ length: 11 }, (_, c): V => {
     if (s < 8) { if (c === 0) return [TOPX[s]!, TOPY[s]!, 590]; const [dx, z0] = SEC[c]!, turn = s / 7, z = c < 5 && s > 5 ? lerp(z0, SIDE_Z[c]!, (s - 5) / 3) : z0, x = FX[s]! + dx * (1 - 0.35 * turn), y = FY[s]! + (c >= 5 ? -dx * 0.45 * turn : 0) + (c === 9 ? 0 : 0); return [x, y, z]; }
     const top = seam[s - 8]!, th = 43 + c * 7.34, lipP: V = [AF - R * Math.sin(th * RAD), 889, HZ + R * Math.cos(th * RAD)];
@@ -280,7 +280,7 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
   // its openings, sunk: the middle intake, the pockets beside it, the small ducts in the bar
   const cells = (s0: number, s1: number, c0: number, c1: number) => { const out: V[][] = []; for (let s = s0; s < s1; s++) for (let c = c0; c < c1; c++) out.push([front[s]![c]!, front[s + 1]![c]!, front[s + 1]![c + 1]!, front[s]![c + 1]!]); return out; };
   sink(W, cells(0, 3, 5, 7), 48, 6, 'intakeRim', T('intake', 'grille', 'bumperF'), true);
-  sink(W, cells(4, 6, 5, 7), 55, 8, 'pocketRim', T('pocket', 'dark', 'bumperF'), false);
+  sink(W, cells(4, 6, 5, 7), 55, 4, 'pocketRim', T('pocket', 'dark', 'bumperF'), false, { frame: [7, 20] });   // its surround stands proud (the blueprint's double outline, the museum car)
   sink(W, cells(2, 3, 3, 4), 26, 5, 'ductRim', T('duct', 'dark', 'bumperF'), false);
   sink(W, cells(7, 8, 5, 7), 30, 44, 'sideDuctRim', T('sideDuct', 'dark', 'bumperF'), false);   // the upright duct ahead of the wheel
   const bumperF: Bumper = { hard: [front.map(r => r[8]!), front.map(r => r[9]!), front.slice(0, 8).map(r => r[5]!), front.slice(0, 9).map(r => r[1]!), front[8]!.slice(0, 5), front[7]!.slice(0, 2)],
@@ -302,7 +302,7 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
   const rearT: G = rear[0]!.map((_, c) => rear.map(r => r[c] ?? null));
   W.patch(rearT, () => T('bumperR', 'paint', 'bumperR'), { cols: [6] });
     // the plate's recess across the middle; the exhaust's cut-out in the foot, on the left
-  if (PLATE_STEP) { const mv = sink(W, [0, 1].flatMap(q => [4, 5].map(c => [rear[q]![c]!, rear[q + 1]![c]!, rear[q + 1]![c + 1]!, rear[q]![c + 1]!])), 22, 3, 'plateRim', T('bumperR', 'paint', 'bumperR'), false, true);
+  if (PLATE_STEP) { const mv = sink(W, [0, 1].flatMap(q => [4, 5].map(c => [rear[q]![c]!, rear[q + 1]![c]!, rear[q + 1]![c + 1]!, rear[q]![c + 1]!])), 22, 3, 'plateRim', T('bumperR', 'paint', 'bumperR'), false, { across: true });
     // the tuck's fold kept hard across the recess's floor: the plate stands on the upper face, as upright as that is
     for (const sd of [1, -1]) { const ix = [0, 1, 2].map(q => { const v = W.has([rear[q]![5]![0], sd * rear[q]![5]![1], rear[q]![5]![2]])!; return mv.get(v) ?? v; }); W.crease.add(ekey(ix[0]!, ix[1]!)); W.crease.add(ekey(ix[1]!, ix[2]!)); } }
   for (const q of [3, 4]) for (const [c, dx, z] of [[5, 10, 420], [6, 60, 388]] as const) { const i = W.has(rear[q]![c]!); if (i !== undefined) W.P[i] = W.at([rear[q]![c]![0] + dx, rear[q]![c]![1], z]); }
@@ -311,12 +311,12 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
 
 /** an opening sunk in a set of cells (given as their corner points): the loop round them stays, a wall steps in and
  *  the floor lies `depth` behind the skin; `flat`: the floor is made flat across (an intake's mesh); `across`: one
- *  opening over the centre line (else one a side). Returns the border's points' copies on the floor */
-function sink(W: Work, cells: V[][], depth: number, inset: number, rim: string, floor: Tag, flat: boolean, across = flat): Map<number, number> { const copies = new Map<number, number>();
+ *  opening over the centre line (else one a side); `frame`: a surround standing proud of the skin round it. Returns the border's points' copies on the floor */
+function sink(W: Work, cells: V[][], depth: number, inset: number, rim: string, floor: Tag, flat: boolean, x: { across?: boolean; /** a surround standing proud round the opening (a ramp up from the skin to the opening's edge): how far it stands, how broad it is */ frame?: [number, number] } = {}): Map<number, number> { const copies = new Map<number, number>(), across = x.across ?? flat, [proud, broad] = x.frame ?? [0, 0];
   // an opening across the centre line (`flat`) is sunk as one, the others a side at a time
   for (const sides of across ? [[1, -1]] : [[1], [-1]]) { const side = sides[0]!, idx = sides.flatMap(sd => cells.map(c => c.map(p => W.has([p[0], sd * p[1], p[2]])!))), S = new Set<number>();
     W.F.forEach((f, k) => { if (f.length === 4 && idx.some(c => c.every(v => f.includes(v)))) S.add(k); }); if (!S.size) continue;
-    const use = new Map<string, number>(), vn = new Map<number, V>(), vc = new Map<number, V>(), cnt = new Map<number, number>();
+    const use = new Map<string, number>(), vn = new Map<number, V>(), vc = new Map<number, V>(), cnt = new Map<number, number>(), f2 = new Map<number, number>();
     for (const k of S) { const f = W.F[k]!, n = unit(faceNormal(W.P, f)), c = mul(f.reduce((q, v) => add(q, W.P[v]!), [0, 0, 0] as V), 1 / f.length);
       f.forEach((v, q) => { const key = ekey(v, f[(q + 1) % f.length]!); use.set(key, (use.get(key) ?? 0) + 1); vn.set(v, add(vn.get(v) ?? [0, 0, 0], n)); vc.set(v, add(vc.get(v) ?? [0, 0, 0], c)); cnt.set(v, (cnt.get(v) ?? 0) + 1); }); }
     const border = new Set<number>(), edges: [number, number][] = []; for (const k of S) { const f = W.F[k]!; f.forEach((v, q) => { const u = f[(q + 1) % f.length]!; if (use.get(ekey(v, u)) === 1) { border.add(v); border.add(u); edges.push([v, u]); } }); }
@@ -324,9 +324,11 @@ function sink(W: Work, cells: V[][], depth: number, inset: number, rim: string, 
     const cen = mul([...vn.keys()].reduce((q, v) => add(q, W.P[v]!), [0, 0, 0] as V), 1 / vn.size);
     for (const [v, n0] of vn) { const n = flat ? dir : unit(n0), base = W.P[v]!, d0 = flat ? depth + (base[0] - cen[0]) * dir[0] + (base[1] - cen[1]) * dir[1] + (base[2] - cen[2]) * dir[2] : depth, down = mul(n, -d0);
       if (!border.has(v)) { W.P[v] = add(base, down); continue; }
-      const c = mul(vc.get(v)!, 1 / cnt.get(v)!), d = sub(c, base), fl = sub(d, mul(n, d[0] * n[0] + d[1] * n[1] + d[2] * n[2])), l = len(fl) || 1; moved.set(v, W.P.push(add(add(base, down), mul(fl, inset / l))) - 1); }
+      const c = mul(vc.get(v)!, 1 / cnt.get(v)!), d = sub(c, base), fl = sub(d, mul(n, d[0] * n[0] + d[1] * n[1] + d[2] * n[2])), l = len(fl) || 1; moved.set(v, W.P.push(add(add(base, down), mul(fl, (inset + broad) / l))) - 1);
+      if (proud) f2.set(v, W.P.push(add(add(base, mul(n, proud)), mul(fl, broad / l))) - 1); }
     for (const k of S) { W.F[k] = W.F[k]!.map(v => moved.get(v) ?? v); W.tag[k] = { ...floor, ...(W.tag[k]!.right ? { right: true } : {}) }; }
-    for (const [a, b] of edges) { W.lone([a, b, moved.get(b)!, moved.get(a)!], { region: floor.region, mat: 'paint', panel: rim, right: side < 0 }); W.crease.add(ekey(a, b)); W.crease.add(ekey(moved.get(a)!, moved.get(b)!)); } for (const [k, v] of moved) copies.set(k, v); }
+    const rt: Tag = { region: floor.region, mat: 'paint', panel: rim, right: side < 0 };
+    for (const [a, b] of edges) { let p = a, q = b; for (const m of proud ? [f2, moved] : [moved]) { W.lone([p, q, m.get(b)!, m.get(a)!], rt); W.crease.add(ekey(p, q)); p = m.get(a)!; q = m.get(b)!; } W.crease.add(ekey(p, q)); } for (const [k, v] of moved) copies.set(k, v); }
   return copies; }
 
 // ================================================================== the inside

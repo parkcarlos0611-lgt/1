@@ -289,9 +289,7 @@ export function frontGrid(): V[][] {
 // ================================================================== the bumpers
 interface Bumper { hard: (V | null)[][]; lines: [string, (V | null)[]][]; /** the top inner edge across the nose, centre to the lamp's tip */ top: V[]; /** faces that are no part of the skin (laid in after it) */ extra?: [number[], Tag][] }
 function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper } {
-  // ---- the front bumper: rows from the centre line round the corner to the arch (8 the lamp's tip, 10 the arch),
-  //      columns down its section: 0 the seam under the lamps, 1 the ledge's edge, 2 its roll, 3 the bar's face, 4 the
-  //      bar's foot, 5 the intake's top line, 6, 7 the intake's foot, 8 the face's foot, 9 the lip's edge, 10 under it
+  // ---- the front bumper (its grid: frontGrid)
   const seam = [main[0]![13]!, main[1]![13]!, main[2]![13]!], front: G = frontGrid();
   W.patch(front, (_s, c) => c >= 9 ? T('lipF', 'dark', 'bumperF') : T('bumperF', 'paint', 'bumperF'));
   // its openings, sunk: the middle intake, the pockets beside it, the small ducts in the bar

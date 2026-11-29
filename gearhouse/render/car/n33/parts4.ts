@@ -14,6 +14,7 @@
 //   wheels     the 17 inch five twin-spoke wheel
 import { CHROME, type Build, type MeshLine, type V } from '../mesh';
 import { lampUV } from '../lampart';
+import { ATLAS_CELLS } from '../../live/style';
 import { noseFoot, noseLead, noseSecond, tailX } from './v4';
 import type { Frame } from './frame';
 
@@ -70,7 +71,12 @@ function grille(b: Build, at: (p: V) => V, paint: string): void { const lead = n
   const P = pens(b, at); b.name('grilleFrame').mat(paint, 0.6, 'paint');
   for (const p of P) { p.quad(T0, T1, T1i, T0i); p.quad(T1, F1, F1i, T1i); p.quad(F1, F0, F0i, F1i);
     p.quad(T0i, T1i, back(T1i), back(T0i)); p.quad(T1i, F1i, back(F1i), back(T1i)); p.quad(F1i, F0i, back(F0i), back(F1i)); }
-  b.name('grille').mat('#17181a', 0.1, 'grille'); for (const p of P) p.quad(back(T0i), back(T1i), back(F1i), back(F0i)); }
+  // the mesh in diamonds, as the real grille's is: the atlas's mesh cell laid at 45 degrees (two numbers a corner, then the cell)
+  const cell = ATLAS_CELLS.indexOf('grille') + 1, guv = (q: V) => [(q[1] + q[2]) / 64, (q[1] - q[2]) / 64, cell], MQ = [back(T0i), back(T1i), back(F1i), back(F0i)];
+  b.name('grille').mat('#17181a', 0.1, 'grille'); for (const p of P) { p.tri(MQ[0]!, MQ[1]!, MQ[2]!, [...guv(MQ[0]!), ...guv(MQ[1]!), ...guv(MQ[2]!)]); p.tri(MQ[0]!, MQ[2]!, MQ[3]!, [...guv(MQ[0]!), ...guv(MQ[2]!), ...guv(MQ[3]!)]); }
+  // the middle's mount (the real car's emblem stands on it; ours is left plain for the crest): a dark plate before the mesh
+  const mh = 46, mz = (T0i[2] + F0i[2]) / 2 + 4, mx = (z: number) => T0i[0] + (F0i[0] - T0i[0]) * (T0i[2] - z) / (T0i[2] - F0i[2]) + d - 12, MP: V[] = [[mx(mz + 24), 0, mz + 24], [mx(mz + 24), mh, mz + 24], [mx(mz - 24), mh, mz - 24], [mx(mz - 24), 0, mz - 24]];
+  b.name('grilleMount').mat('#1d1e21', 0.2, 'plain'); for (const p of P) { p.quad(MP[0]!, MP[1]!, MP[2]!, MP[3]!); p.quad(MP[1]!, back(MP[1]!), back(MP[2]!), MP[2]!); } }
 
 // ---------------------------------------------------------------- round lamps
 /** a round lamp on a face (docs/decisions 2026-11-29): a dark bezel ring and a flat lens disc with a picture; seg sides */

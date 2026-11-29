@@ -86,7 +86,7 @@ const cap = (L: Layer, A: V[], m: V, c: On) => { for (let i = 0; i < A.length; i
  *  lamp in the inner point is a lens of its own (it blinks) */
 export function headLamp(L: Layer): void { const b = L.b;
   b.name('headLamp').mat('#c9ced4', 0.9, 'lens'); const O = patch(L, HEAD, 9, 's180Head', 400, [0.3]); b.name('lampBezel').mat('#232427', 0.3, 'plain'); rim(L, O, 6, 12, 12, true);
-  const T: V[] = [[127, 480, 613], [149, 508, 652], [143, 560, 612]]; b.name('turnLamp').mat('#d9861c', 0.6, 'lens'); patch(L, T.map(p => [...p, ...headUV(p)] as Pt), 11, 's180Head', 400, []); }
+  const T: V[] = [[127, 480, 613], [158, 514, 670], [146, 552, 613]]; b.name('turnLamp').mat('#d9861c', 0.6, 'lens'); patch(L, T.map(p => [...p, ...headUV(p)] as Pt), 11, 's180Head', 400, []); }
 /** the tail lamp in the drift game's manner (docs/decisions 2026-11-29; the two rear photographs): a flat lens on the
  *  body's surface, laid in upright strips round the tail's corner (each strip a station of TAIL: so it wraps the corner
  *  without the skin coming through), a dark rim round it, its inside a picture (render/car/lampart.ts: the formal trim's

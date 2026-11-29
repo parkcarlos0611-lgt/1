@@ -7,16 +7,25 @@
 // (by the screen), a boot lid on its front edge. A shape agent's own hinge lines replace these.
 import { Build, KINDS, type Mesh, type V } from './mesh';
 import { PANEL_TRAVEL, panelBones, type PanelHinge, type PanelKind } from './hinge';
+import { CABIN_CLOSURE } from './closure';
 
-const GLASS = KINDS.indexOf('glass'), SHINE = KINDS.indexOf('shine');
+const GLASS = KINDS.indexOf('glass'), SHINE = KINDS.indexOf('shine'), PAINT = KINDS.indexOf('paint');
+/** the parts that ride on a panel without being its skin: the interior's door card and its pieces, the cabin closure's
+ *  lining, seal and sill cap (render/car/closure.ts) */
+const CARRIED = /(Card|Lining|Seal|Belt)/;
+/** how a panel's inside is finished: its inner skin's colour by kind (none: the panel's colour darkened) */
+export interface PanelFinish { inner?: Partial<Record<PanelKind, string>> }
 /** how deep a panel's edge is turned in (mm): a door's skin to its inner panel, a lid's */
 export const PANEL_DEPTH: Record<PanelKind, number> = { door: 20, bonnet: 24, boot: 24, hatch: 24 };
 const key = (p: ArrayLike<number>, i: number) => `${Math.round(p[i]! * 2)},${Math.round(p[i + 1]! * 2)},${Math.round(p[i + 2]! * 2)}`;
 
 /** the faces that finish each panel (a mesh to join after the car's), and the hinges with those faces among their parts */
-export function panelExtras(M: Mesh, hinges: readonly PanelHinge[]): { extra: Mesh; hinges: PanelHinge[] } {
-  const bone = panelBones(M, hinges), b = new Build(), out: PanelHinge[] = [];
-  hinges.forEach((h, k) => { const tris: number[] = []; for (let t = 0; t < M.n; t++) if (bone[t] === k + 1) tris.push(t);
+export function panelExtras(M: Mesh, hinges: readonly PanelHinge[], o: PanelFinish = {}): { extra: Mesh; hinges: PanelHinge[] } {
+  const bone = panelBones(M, hinges), b = new Build(), out: PanelHinge[] = [], N = M.names ?? [];
+  hinges.forEach((h, k) => { const all: number[] = []; for (let t = 0; t < M.n; t++) if (bone[t] === k + 1) all.push(t);
+    // the panel's own skin: its painted faces (docs/systems/134: not the door card, the glass's seal or the sill cap
+    // riding with it, whose copies 20 mm in stood in front of the card as a flat grey sheet); a panel with no paint, its faces less those
+    const skin = CABIN_CLOSURE.on ? all.filter(t => !CARRIED.test(N[M.part[t]!] ?? '')) : all, painted = skin.filter(t => M.kind[t] === PAINT), tris = painted.length && CABIN_CLOSURE.on ? painted : skin;
     const own = !!h.shutParts?.length, d = PANEL_DEPTH[h.kind], names = [...h.parts];
     if (tris.length && !own) {
       // each welded point's normal (the faces' sum) and the panel's outline (edges one face uses)
@@ -31,7 +40,7 @@ export function panelExtras(M: Mesh, hinges: readonly PanelHinge[]): { extra: Me
       const t0 = tris.find(t => M.kind[t] !== GLASS && M.kind[t] !== SHINE) ?? tris[0]!;
       b.name(`${h.id}Shut`).mat(sh(t0, 0.92), 0.4, M.kind[t0] === KINDS.indexOf('paint') ? 'paint' : 'plain');
       for (const [ek, n] of use) { if (n !== 1) continue; const [s, e] = dir.get(ek)!; const A = P.get(s)!, B = P.get(e)!, Bi = inner(e), Ai = inner(s); b.tri(B, A, Ai).tri(B, Ai, Bi); }
-      b.name(`${h.id}Inner`).mat(sh(t0, 0.62), 0.2, 'plain');
+      b.name(`${h.id}Inner`).mat((CABIN_CLOSURE.on ? o.inner?.[h.kind] : undefined) ?? sh(t0, 0.62), 0.2, 'plain');   // a door's inside in the cabin's trim when the car has one
       for (const t of tris) { if (M.kind[t] === GLASS || M.kind[t] === SHINE) continue; const q = t * 9, a = [0, 1, 2].map(i => key(M.pos, q + i * 3)); b.tri(inner(a[0]!), inner(a[2]!), inner(a[1]!)); }
       names.push(`${h.id}Shut`, `${h.id}Inner`);
       // the floor under a lid: the panel's own outline dropped by `bay`, dark, staying with the body

@@ -10,6 +10,7 @@ import { InteriorBuild, add, sub, mul, dot, cross, unit, len, lerp, ring, leanin
 import type { CabinAnchors, Trim } from './anchors';
 import type { DialBone, GaugeFace } from './gauges';
 import { HAND_HOME, type DriverRest, type Seg } from './rig';
+import { CABIN_CLOSURE } from '../closure';
 
 const RAD = Math.PI / 180;
 /** a half outline (from the middle round one side to the middle again) made whole by its mirror */
@@ -148,6 +149,13 @@ export function floorAndRear(b: InteriorBuild, A: CabinAnchors, T: Trim): void {
   b.part('cabinFirewall', T.carpet, 0.05).loft([[[x0 - 12, -h, A.floorZ], [x0 - 12, h, A.floorZ], [x0 - 12, h, A.dashTopZ - 200], [x0 - 12, -h, A.dashTopZ - 200]], [[x0 + 90, -h, A.floorZ], [x0 + 90, h, A.floorZ], [x0 + 8, h, A.dashTopZ - 200], [x0 + 8, -h, A.dashTopZ - 200]]]);
   for (const sg of [-1, 1]) b.part(sg > 0 ? 'cabinSillL' : 'cabinSillR', T.carpet, 0.05).box(x0, xw, sg * (h - 34), sg * h, A.floorZ, A.sillZ);
   if (A.rear) { rearSeats(b, A, T); return; }
+  // the rear quarters' trim (docs/systems/134): from the doors' rear edge to the rear wall, the floor to the belt, the
+  // cabin's side carried in over the rear wells, so the wells' tubs never show between the door and the rear seats
+  const xd = A.doorX[1] - 20, xr = A.rearX + 70, xs = Math.min(Math.max(xd + 40, A.wellX ?? xr), xr - 40);
+  if (xd < xr && CABIN_CLOSURE.on) for (const sg of [-1, 1]) { b.part(sg > 0 ? 'cabinQuarterL' : 'cabinQuarterR', T.door, 0.12, 'leather');
+    // three straight pieces in plan (each a convex prism): along the door's line, the step in over the well, along the well
+    const plans: [number, number][][] = [[[xd, h - 2], [xs, h - 2], [xs, h - 16], [xd, h - 16]], [[xs, h - 2], [xs + 60, hr + 8], [xs + 60, hr - 6], [xs, h - 16]], [[xs + 60, hr + 8], [xr, hr + 8], [xr, hr - 6], [xs + 60, hr - 6]]];
+    for (const plan of plans) if (Math.abs(plan[1]![0] - plan[0]![0]) > 1) b.loft([A.floorZ, A.beltZ - 30].map(z => plan.map(([x, y]) => [x, sg * y, z] as V))); }
   // the rear: the small seats' bases and their backs as one step up to the shelf
   const sx = A.rearX - 300, sz = A.floorZ + 215; const step = [[sx, sz], [sx + 30, sz + 22], [A.rearX - 40, sz + 8], [A.rearX + 70, A.shelfZ], [A.rearX + 330, A.shelfZ], [A.rearX + 330, A.floorZ], [sx, A.floorZ]];
   b.part('cabinRear', T.seat2, 0.15, 'leather').loft([-hr, hr].map(y => step.map(([x, z]) => [x!, y, z!] as V))); }

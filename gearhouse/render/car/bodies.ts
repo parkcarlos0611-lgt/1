@@ -25,7 +25,8 @@ import type { Mark } from './p959/sockets';
 import { interiorOfKit } from '../../core/frames';
 import { wheelDims } from './wheelsize';
 import type { LogoSlot } from '../../core/logos';
-import { autoHinges, panelExtras } from './panels';
+import { autoHinges, panelExtras, type PanelFinish } from './panels';
+import { cabinClosure, closureTrim, CLOSURE_SUFFIXES } from './closure';
 import { s180Model, s180Skin, s180Marks, s180Hubs, buildS180Shell, frameOf as s180FrameOf, STOCK_FRAME as S180_STOCK, DIM as S180_DIM } from './s180';
 import { S180_CABIN, kremlinCabin } from './s180/cabin';
 import { n33Cabin } from './n33/cabin';
@@ -98,8 +99,9 @@ const P959: ModelBody = { name: CAR_599, length: DIM.length, cabin: P959_CABIN, 
     // the suspension about the model's hubs, its rig on the body's mesh; the powertrain in the bay behind the cabin
     const b = new Build(), S = addSuspension(b, suspFor('p959', d.susp), p959Wheels(d, f), { detail: det, setup: d.susp, ...(o.style ? { style: o.style } : {}) });
     addPowertrain(b, fromDesign(d), siteOf(f), { detail: det, ...(o.style ? { style: o.style } : {}) });
-    const mach = b.mesh(f.length), cab = interiorMesh({ ...cabinFor(d), cabin: f === STOCK_FRAME ? P959_CABIN : cabinOf(f), gauges: this.gauges(d, o.topKmh), length: f.length });
-    return withPanels({ ...joinMeshes(f.length, body, mach, cab), susp: S.rig, anchors }, { door: ['door', 'doorGlass'], bonnet: ['bonnet'], card: s => cardsOf(s), bay: { bonnet: 200 } }); } };
+    const A = f === STOCK_FRAME ? P959_CABIN : cabinOf(f), io = cabinFor(d), mach = b.mesh(f.length), cab = interiorMesh({ ...io, cabin: A, gauges: this.gauges(d, o.topKmh), length: f.length });
+    const C = closure(body, A, TRIMS[io.trim as keyof typeof TRIMS].door, ['door', 'doorGlass', 'bonnet'], ['doorGlass'], cab);   // the cabin's inner trim (docs/systems/134)
+    return withPanels({ ...joinMeshes(f.length, body, C.mesh, mach, cab), susp: S.rig, anchors }, { door: ['door', 'doorGlass'], bonnet: ['bonnet'], card: s => cardsOf(s), bay: { bonnet: 200 } }, C.finish); } };
 
 // ---- the N33 (docs/systems/117 R1, R2): its lump "차체 B", its glass sets and its own interior sets (right-hand drive:
 //      the stock one with four dials, the four-spoke wheel and the centre stack's three gauges; the tuned one with a dished
@@ -138,9 +140,9 @@ const N33: ModelBody = { name: CAR_N33, length: N33_DIM.length, cabin: N33_CABIN
     addPowertrain(b, fromDesign(d), n33Site(f), { detail: det, ...(o.style ? { style: o.style } : {}) });
     // its interior made in Blender (docs/systems/119 section 15: render/car/n33/cabin.ts), the race model's and the close-up one's
     const cabOf = (lod: 'close' | 'race') => n33Cabin({ ...n33CabinFor(d), cabin: f === N33_STOCK ? N33_CABIN : cabinOf(f, N33_CABIN), gauges: this.gauges(d, o.topKmh), length: f.length, lod, ...(f === N33_STOCK ? {} : { at: (p: V) => f.at(p) }) });
-    const mach = b.mesh(f.length);
-    const whole = (bd: Mesh, cab: Mesh) => withPanels({ ...joinMeshes(f.length, bd, mach, cab), susp: S.rig, anchors: n33Anchors(f) }, { door: ['door', 'doorGlass'], bonnet: ['bonnet'], boot: ['bootLid'], card: s => cardsOf(s) });
-    const race = whole(body, cabOf('race')), ext = f === N33_STOCK ? coupeBumperF(body) : null; return { ...race, close: whole(ext ?? body, cabOf('close')) }; } };   // behind a flag: the close-up model with the bumper made in Blender (docs/systems/132 §3)   // its own hinges once its shape agent exports them (Mesh.hinges)
+    const mach = b.mesh(f.length), raceCab = cabOf('race'), C = closure(body, f === N33_STOCK ? N33_CABIN : cabinOf(f, N33_CABIN), TRIMS[n33CabinFor(d).trim as keyof typeof TRIMS].door, ['door', 'doorGlass', 'bonnet', 'bootLid'], ['doorGlass'], raceCab);   // the cabin's inner trim (docs/systems/134)
+    const whole = (bd: Mesh, cab: Mesh) => withPanels({ ...joinMeshes(f.length, bd, C.mesh, mach, cab), susp: S.rig, anchors: n33Anchors(f) }, { door: ['door', 'doorGlass'], bonnet: ['bonnet'], boot: ['bootLid'], card: s => cardsOf(s) }, C.finish);
+    const race = whole(body, raceCab), ext = f === N33_STOCK ? coupeBumperF(body) : null; return { ...race, close: whole(ext ?? body, cabOf('close')) }; } };   // behind a flag: the close-up model with the bumper made in Blender (docs/systems/132 §3)   // its own hinges once its shape agent exports them (Mesh.hinges)
 
 // ---- the large saloon (docs/systems/119 K1): the body alone so far. Its cabin's places are a first reading of the
 //      shell [~] for the logo slots and the figures; its interior sets (K2), its suspension's hard points and its
@@ -159,8 +161,9 @@ const S180: ModelBody = { name: CAR_KREMLIN, length: S180_DIM.length, cabin: S18
     if (o.bare) return body;
     // its own interior (docs/systems/119 K2: render/car/s180/cabin.ts) in the cabin, in the trim's finish and the design's leather
     const cabOf = (lod: 'close' | 'race') => kremlinCabin({ cabin: f === S180_STOCK ? S180_CABIN : cabinOf(f, S180_CABIN), trim: m.trim === 'olympic' ? 'olympic' : 'tsar', colour: d.interior?.trim ?? 'black', gauges: this.gauges(d, o.topKmh), length: f.length, lod, ...(f === S180_STOCK ? {} : { at: (p: V) => f.at(p) }) });   // black leather unless the design names another
-    const whole = (cab: Mesh) => withPanels({ ...joinMeshes(f.length, body, cab), ...(body.hinges ? { hinges: body.hinges } : {}), anchors: s180Anchors(f) });
-    return { ...whole(cabOf('race')), close: whole(cabOf('close')) }; } };   // the race model, the close-up one riding on it (docs/systems/132 §3)
+    const raceCab = cabOf('race'), H = body.hinges ?? [], C = closure(body, f === S180_STOCK ? S180_CABIN : cabinOf(f, S180_CABIN), TRIMS[(d.interior?.trim ?? 'black') as keyof typeof TRIMS].door, H.flatMap(h => h.parts), H.filter(h => h.kind === 'door').flatMap(h => h.parts.filter(p => /glass/i.test(p))), raceCab);   // the cabin's inner trim (docs/systems/134)
+    const whole = (cab: Mesh) => withPanels({ ...joinMeshes(f.length, body, C.mesh, cab), ...(body.hinges ? { hinges: body.hinges } : {}), anchors: s180Anchors(f) }, undefined, C.finish);
+    return { ...whole(raceCab), close: whole(cabOf('close')) }; } };   // the race model, the close-up one riding on it (docs/systems/132 §3)
 
 // ---- the logo slots (docs/systems/127 §7) ----
 /** a body's logo slots from its places: the nose's and the tail's emblems (middle, facing, size), the wheels' outer faces (a
@@ -173,10 +176,19 @@ function logoSlotsOf(o: { front: [V, V, number, number]; rear: [V, V, number, nu
 // ---- the opening panels (docs/systems/127 §6) ----
 /** the interior's door card parts on a side (render/car/interior/parts.ts doorCards): they swing with the door */
 const cardsOf = (s: 1 | -1) => { const n = s > 0 ? 'doorCardL' : 'doorCardR'; return [n, `${n}Roll`, `${n}Armrest`, `${n}Pocket`, `${n}Pull`]; };
+/** a body shell's closure for the cabin (docs/systems/134, render/car/closure.ts): its inner trim, to join after it, in the
+ *  interior's trim colour; the opening panels' own parts left to their finish (render/car/panels.ts). The door's inside
+ *  in the same trim */
+function closure(body: Mesh, A: CabinAnchors, door: string, panels: readonly string[], doorGlass: readonly string[], cab?: Mesh): { mesh: Mesh; finish: PanelFinish } {
+  return { mesh: cabinClosure(body, A, closureTrim(door), { skip: panels, doorGlass, ...(cab ? { occluder: cab } : {}) }).mesh, finish: { inner: { door: shade(door, 0.8) } } }; }
+const shade = (hex: string, k: number) => { const v = parseInt(hex.slice(1), 16); return '#' + [(v >> 16) & 255, (v >> 8) & 255, v & 255].map(x => Math.round(x * k).toString(16).padStart(2, '0')).join(''); };
 /** a whole car's mesh with its opening panels: the model's own hinges (Mesh.hinges, from its shape agent) or those its
  *  named panels imply, finished (shut faces, inner skins, brackets: render/car/panels.ts); a car without either stays as it is */
-export function withPanels(M: Mesh, auto?: Parameters<typeof autoHinges>[1]): Mesh { const H = M.hinges?.length ? M.hinges : auto ? autoHinges(M, auto) : [];
-  if (!H.length) return M; const { extra, hinges } = panelExtras(M, H);
+export function withPanels(M: Mesh, auto?: Parameters<typeof autoHinges>[1], finish?: PanelFinish): Mesh { const H0 = M.hinges?.length ? M.hinges : auto ? autoHinges(M, auto) : [];
+  if (!H0.length) return M;
+  // each panel takes the cabin closure's parts made for its own (its lining, its glass's seal and sill cap: docs/systems/134)
+  const have = new Set(M.names ?? []), H = H0.map(h => ({ ...h, parts: [...h.parts, ...h.parts.flatMap(p => CLOSURE_SUFFIXES.map(x => p + x)).filter(n => have.has(n) && !h.parts.includes(n))] }));
+  const { extra, hinges } = panelExtras(M, H, finish);
   return { ...joinMeshes(M.length, M, extra), ...(M.susp ? { susp: M.susp } : {}), ...(M.anchors ? { anchors: M.anchors } : {}), hinges }; }
 
 /** a design's logo slots on its body (none for a body that does not say: a kit body) */
@@ -200,3 +212,11 @@ export function modelSkin(d: Design): { skin: Skin; marks: Mark[] } | null {
   if (!s) { const S = buildShell({ ...(f === STOCK_FRAME ? {} : { dims: f.dims }), ...(d.body.glass !== undefined ? { glass: d.body.glass } : {}), ...(m.details === false ? { details: false } : {}), ...(m.openings === false ? { openings: false } : {}), bumperF: m.bumperF, bumperR: m.bumperR, lamps: m.lamp !== 'none' });
     s = { skin: shellSkin(S), marks: sockets(f).marks.filter(k => /^plate/.test(k.name)) }; if (SKINS.size > 4) SKINS.clear(); SKINS.set(key, s); }
   return s; }
+
+/** a model body's cabin anchors as the design's frame stretches them (none for a kit body): where its interior and trim
+ *  sit, for the cabin's closure and the cockpit's leak check (docs/systems/134) */
+export function modelCabin(d: Design): CabinAnchors | null {
+  if (d.body.base === 'p959') { const f = frameFor(d); return f === STOCK_FRAME ? P959_CABIN : cabinOf(f); }
+  if (d.body.base === 'bnr33') { const f = n33FrameFor(d); return f === N33_STOCK ? N33_CABIN : cabinOf(f, N33_CABIN); }
+  if (d.body.base === 's180') { const f = s180FrameFor(d); return f === S180_STOCK ? S180_CABIN : cabinOf(f, S180_CABIN); }
+  return null; }

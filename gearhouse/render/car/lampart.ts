@@ -32,21 +32,23 @@ const grey = (k: number, a = 1): RGBA => [k * 0.97, k, k * 1.04, a], over = (c: 
 /** a picture at (x, y), each -1..1 across its region (y up): in detail, or `flat` in a few plain colours */
 export function lampPaint(k: LampArt, x: number, y: number, flat: boolean): RGBA { const r = Math.hypot(x, y);
   switch (k) {
-    case 'n33Head': { const X = x * 265, Y = y * 52, e = flat ? 0.01 : 1.5, d = (cx: number, cy: number, ky = 1) => Math.hypot(X - cx, (Y - cy) * ky);
-      // In the drift game's manner (docs/decisions 2026-11-29, docs/reference/frl_style): a flat lens of grey and white
-      // panels in fine upright stripes, dark bands between its sections, what is behind the glass as soft blurred
-      // shapes with one bright dot. The sections are the real lamp's, inner end to tip (docs/reference/bnr33): the
-      // main beam's square reflector, the dipped beam's projector, the clear corner lamp with its amber bulb.
-      const SEC = [[-262, -64], [-52, 122], [132, 262]] as const, inSec = (q: number) => sm(SEC[q]![0] - e, SEC[q]![0] + e, X) * (1 - sm(SEC[q]![1] - e, SEC[q]![1] + e, X));
-      if (flat) return X < -58 ? grey(0.8) : X < -52 ? grey(0.16) : X < 127 ? grey(0.66) : X < 132 ? grey(0.16) : grey(0.8);
-      const stripe = 0.022 * Math.sign(Math.sin(X / 6 * Math.PI * 2)), shade = -0.1 * sm(26, 52, Y) + 0.03 * sm(-10, -50, Y);   // darker under the bonnet's edge
-      let c = grey(0.15);   // the bands between the sections
-      // the main beam: a pale panel, the reflector's bowl a soft darker shape low in it, the bulb's dot
-      { const m = inSec(0); if (m > 0) { let q = grey(0.8 + stripe + shade); q = over(q, grey(0.6 + stripe), (1 - sm(24, 62, d(-160, -16, 1.7))) * 0.75); q = over(q, grey(0.9), (1 - sm(4, 20, d(-160, -4))) * 0.8); q = over(q, [1, 1, 0.97, 1], 1 - sm(4, 7, d(-160, -4))); c = over(c, q, m); } }
-      // the projector: a greyer panel, the lens a soft round shape with a lighter ring, its glint
-      { const m = inSec(1); if (m > 0) { const r0 = d(34, -2); let q = grey(0.68 + stripe + shade); q = over(q, grey(0.84 + stripe), (1 - sm(34, 46, r0)) * 0.8); q = over(q, [0.52, 0.56, 0.62, 1], (1 - sm(22, 34, r0)) * 0.85); q = over(q, [0.68, 0.73, 0.8, 1], (1 - sm(6, 22, r0)) * 0.7); q = over(q, [1, 1, 1, 1], 1 - sm(3.5, 6.5, d(25, 8))); c = over(c, q, m); } }
-      // the corner lamp: the palest panel, its amber bulb a soft patch
-      { const m = inSec(2); if (m > 0) { let q = grey(0.87 + stripe * 1.4 + shade); q = over(q, grey(0.72), (1 - sm(20, 60, d(190, -14, 1.6))) * 0.45); q = over(q, [0.95, 0.62, 0.18, 1], (1 - sm(8, 22, d(186, -2))) * 0.9); c = over(c, q, m); } }
+    case 'n33Head': { const X = x * 265, Y = y * 52, e = flat ? 0.01 : 0.9, d = (cx: number, cy: number, ky = 1) => Math.hypot(X - cx, (Y - cy) * ky);
+      // In the drift game's manner (docs/decisions 2026-11-29, docs/reference/frl_style): a flat lens, what is behind the
+      // glass painted on it in crisp shapes (rings, frames, a bright dot), dark bands between its sections. The sections
+      // are the real lamp's, inner end to tip (docs/reference/bnr33, the museum car): the main beam's large chrome
+      // reflector, the dipped beam's projector in its square chrome frame, the clear ribbed corner lamp with its amber bulb.
+      /** a rounded rectangle's inside (1) round (cx, cy), half sizes (a, h), corner radius r */
+      const box = (cx: number, cy: number, a: number, h: number, r: number) => { const qx = Math.max(0, Math.abs(X - cx) - (a - r)), qy = Math.max(0, Math.abs(Y - cy) - (h - r)); return 1 - sm(r - e, r, Math.hypot(qx, qy)); };
+      const ring = (q: number, r0: number, r1: number) => sm(r0 - e, r0, q) * (1 - sm(r1, r1 + e, q));
+      if (flat) return X < -66 ? grey(0.82) : X < -56 ? grey(0.14) : X < 112 ? grey(0.62) : X < 122 ? grey(0.14) : grey(0.82);
+      const stripe = 0.02 * Math.sign(Math.sin(X / 5 * Math.PI * 2));
+      let c = grey(0.13);   // the housing: the bands round and between the sections
+      // the main beam: a chrome bowl filling its section (bright, in upright flutes, darker to its edge), a ring round the bulb, the bulb
+      { const m = box(-160, 0, 94, 46, 14); if (m > 0) { let q = grey(0.86 + stripe * 2 - 0.16 * sm(20, 46, Math.abs(Y)) - 0.1 * sm(60, 94, Math.abs(X + 160))); q = over(q, grey(0.62), ring(d(-160, -2), 24, 28)); q = over(q, grey(0.95), 1 - sm(24 - e, 24, d(-160, -2))); q = over(q, grey(0.7), ring(d(-160, -2), 10, 12.5)); q = over(q, [1, 1, 0.95, 1], 1 - sm(6 - e, 6, d(-160, -2))); c = over(c, q, m); } }
+      // the projector: a chrome frame, the dark shroud in it, a chrome ring, the lens (pale blue, a darker ring in it), its glint
+      { const m = box(28, 0, 84, 46, 14); if (m > 0) { const r0 = d(28, -1); let q = grey(0.74 + stripe); q = over(q, grey(0.2), box(28, 0, 72, 37, 10)); q = over(q, grey(0.9), ring(r0, 31, 36)); q = over(q, [0.66, 0.76, 0.88, 1], 1 - sm(31 - e, 31, r0)); q = over(q, [0.42, 0.52, 0.66, 1], ring(r0, 15, 23)); q = over(q, [1, 1, 1, 1], 1 - sm(5 - e, 5, d(18, 9))); c = over(c, q, m); } }
+      // the corner lamp: clear ribbed glass over a bright bowl, the amber bulb a crisp disc in a ring
+      { const m = box(180, 0, 58, 46, 14); if (m > 0) { let q = grey(0.86 + 0.05 * Math.sign(Math.sin(X / 9 * Math.PI * 2)) - 0.12 * sm(20, 46, Math.abs(Y))); q = over(q, grey(0.66), ring(d(176, -2), 15, 18)); q = over(q, [0.95, 0.6, 0.15, 1], 1 - sm(12 - e, 12, d(176, -2))); c = over(c, q, m); } }
       return c; }
     case 'tailRings': { if (flat) return r < 0.6 ? [0.8, 0.16, 0.11, 1] : [0.54, 0.09, 0.07, 1];
       // the same manner: red glass in fine upright stripes, the outer ring darker, a dark band, the inner lamp a soft brighter shape with its dot

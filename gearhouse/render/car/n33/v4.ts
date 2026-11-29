@@ -253,6 +253,8 @@ const TOPX = [85, 85, 88, 128, 160, 222, 304, 392], TOPY = [0, 130, 260, 385, 47
 export const noseFoot = (): V[] => [...TOPX.map((x, s) => [x, TOPY[s]!, 590] as V), mainPoint(0, 13)!];
 /** the leading edge: the bonnet's, then the wing's along the lamp's top to its tip (the main grid's row 0) */
 export const noseLead = (): V[] => Array.from({ length: 14 }, (_, j) => mainPoint(0, j)!);
+/** the row behind the leading edge (the bonnet's and the wing's first row of points) */
+export const noseSecond = (): V[] => Array.from({ length: 14 }, (_, j) => mainPoint(1, j)!);
 /** the tail's face: how far back it is at a place across and a height */
 export const tailX = (y: number, z: number) => 4490 + (1002 - z) * 0.35 - 95 * Math.pow(Math.abs(y) / 700, 3.2);
 /** the rear plate's recess as a step in the bumper (docs/systems/117 §21): from the face's fullest line down to its foot,

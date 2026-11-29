@@ -14,7 +14,7 @@
 //   wheels     the 17 inch five twin-spoke wheel
 import { CHROME, type Build, type MeshLine, type V } from '../mesh';
 import { lampUV } from '../lampart';
-import { noseFoot, noseLead, tailX } from './v4';
+import { noseFoot, noseLead, noseSecond, tailX } from './v4';
 import type { Frame } from './frame';
 
 export const STOCK_PARTS = ['headLamps', 'grille', 'fogLamps', 'tailLamps', 'wing', 'mirrors', 'wheels'] as const;
@@ -36,20 +36,28 @@ function pens(b: Build, at: (p: V) => V): Pen[] { return ([1, -1] as const).map(
   return { s, tri, quad: (a, c, d, e) => { tri(a, c, d); tri(a, d, e); } }; }); }
 
 // ---------------------------------------------------------------- the head lamps
-function headLamps(b: Build, at: (p: V) => V): void { const lead = noseLead(), foot = noseFoot();
-  // the outline: its top is the bonnet's edge from the grille's corner and the wing's leading edge to the tip; its foot the bumper's ledge
-  const topIn = mix(lead[3]!, lead[4]!, 0.24), up: V[] = [topIn, lead[4]!, ...lead.slice(5, 12)], tip = lead[13]!, footIn = mix(foot[2]!, foot[3]!, 0.34), lo: V[] = [footIn, ...foot.slice(3, 8), mix(foot[7]!, tip, 0.6)];
-  const N = 9, U: V[] = [], L: V[] = [], U2: V[] = [], L2: V[] = [];
-  for (let k = 0; k <= N; k++) { const t = k / N; U.push(along(up, t)); L.push(along(lo, t)); }
-  // the lens: one flat band from edge to edge, 3 mm proud, inside a thin dark rim
+function headLamps(b: Build, at: (p: V) => V, paint: string): void { const lead = noseLead(), second = noseSecond(), foot = noseFoot();
+  // the outline, traced on the museum car's photograph through its camera: its foot is the bumper's ledge; its top is the
+  // bonnet's edge from the grille's corner and the wing's leading edge, and over its inner and middle sections the lens
+  // stands a little up the bonnet's front (the real lens is some 10 mm taller there than the gap); its outer end is blunt
+  // and round, short of the wing's point (the point itself is body colour)
+  const cut = (l: V[]) => [mix(l[3]!, l[4]!, 0.24), l[4]!, ...l.slice(5, 12)], up = cut(lead), up1 = cut(second), tip = lead[13]!, footIn = mix(foot[2]!, foot[3]!, 0.34), lo: V[] = [footIn, ...foot.slice(3, 8), mix(foot[7]!, tip, 0.6)];
+  const N = 9, END = 0.9, U: V[] = [], L: V[] = [], U2: V[] = [], L2: V[] = [], sm = (a: number, c: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (c - a))); return t * t * (3 - 2 * t); };
+  for (let k = 0; k <= N; k++) { const t = k / N * END, u = along(up, t), l = along(lo, t), rise = 10 * sm(0, 0.12, t) * (1 - sm(0.5, 0.8, t)), d = unit(sub(along(up1, t), u)); U.push(add(add(u, mul(d, rise / Math.max(0.3, d[2]))), mul([-0.5, 0, 0.85], rise * 0.3))); L.push(l); }   // (a little off the bonnet's skin where it stands on it)
+  // the lens: one flat band from edge to edge, 3 mm proud, inside a thin dark rim; the end rounded by two more points
   for (let k = 0; k <= N; k++) { const u = U[k]!, l = L[k]!, tan = sub(U[Math.min(N, k + 1)]!, U[Math.max(0, k - 1)]!), out = unit(cross(sub(u, l), tan)), h = len(sub(u, l)), rim = Math.min(4, h * 0.1);
     U2.push(add(mix(u, l, rim / h), mul(out, 3))); L2.push(add(mix(l, u, rim / h), mul(out, 3))); }
+  const tanE = unit(sub(U[N]!, U[N - 1]!)), hE = len(sub(U[N]!, L[N]!)), E = (v: number, a: number, k = 1): V => add(mix(L[N]!, U[N]!, v), mul(tanE, a * hE * k)), endO = [E(0.82, 0.2), E(0.5, 0.3), E(0.18, 0.2)], outE = unit(cross(sub(U[N]!, L[N]!), tanE)), endI = [0.8, 0.5, 0.2].map((v, i) => add(E(v, [0.16, 0.25, 0.16][i]!), mul(outE, 3)));
   for (const p of pens(b, at)) { b.name('headLampRim').mat('#232528', 0.3, 'plain');
     for (let k = 0; k < N; k++) { p.quad(U[k]!, U[k + 1]!, U2[k + 1]!, U2[k]!); p.quad(L2[k]!, L2[k + 1]!, L[k + 1]!, L[k]!); }
-    p.quad(U[0]!, U2[0]!, L2[0]!, L[0]!); p.quad(U2[N]!, U[N]!, L[N]!, L2[N]!); p.tri(U[N]!, tip, L[N]!);
+    p.quad(U[0]!, U2[0]!, L2[0]!, L[0]!);
+    { const O = [U[N]!, ...endO, L[N]!], I = [U2[N]!, ...endI, L2[N]!]; for (let q = 0; q + 1 < O.length; q++) p.quad(I[q]!, O[q]!, O[q + 1]!, I[q + 1]!); }
+    // the wing's point beyond the lamp's end: body colour, flush with the gap's mouth
+    b.name('headLampTip').mat(paint, 0.6, 'paint'); { const lt = along(lo, 1), top = along(up, 1); p.quad(U[N]!, top, endO[1]!, endO[0]!); p.tri(endO[1]!, top, tip); p.quad(endO[1]!, lt, L[N]!, endO[2]!); p.tri(endO[1]!, tip, lt); }
     // what is behind the lens is a picture on it (render/car/lampart.ts n33Head; docs/decisions 2026-11-29)
-    b.name('headLampLens').mat('#c9cdd2', 0.8, 'lens'); const uv = (k: number, y: number) => lampUV('n33Head', k / N, y);
-    for (let k = 0; k < N; k++) { p.tri(U2[k]!, U2[k + 1]!, L2[k + 1]!, [...uv(k, 0), ...uv(k + 1, 0), ...uv(k + 1, 1)]); p.tri(U2[k]!, L2[k + 1]!, L2[k]!, [...uv(k, 0), ...uv(k + 1, 1), ...uv(k, 1)]); } } }
+    b.name('headLampLens').mat('#c9cdd2', 0.8, 'lens'); const uv = (k: number, y: number) => lampUV('n33Head', k / (N + 0.5), y);
+    for (let k = 0; k < N; k++) { p.tri(U2[k]!, U2[k + 1]!, L2[k + 1]!, [...uv(k, 0), ...uv(k + 1, 0), ...uv(k + 1, 1)]); p.tri(U2[k]!, L2[k + 1]!, L2[k]!, [...uv(k, 0), ...uv(k + 1, 1), ...uv(k, 1)]); }
+    { const I = [U2[N]!, ...endI, L2[N]!], vs = [0, 0.2, 0.5, 0.8, 1], us = [N, N + 0.32, N + 0.5, N + 0.32, N]; for (let q = 1; q + 1 < I.length; q++) p.tri(I[0]!, I[q]!, I[q + 1]!, [...uv(us[0]!, vs[0]!), ...uv(us[q]!, vs[q]!), ...uv(us[q + 1]!, vs[q + 1]!)]); } } }
 
 // ---------------------------------------------------------------- the grille
 function grille(b: Build, at: (p: V) => V, paint: string): void { const lead = noseLead(), foot = noseFoot();
@@ -140,7 +148,7 @@ function stockWheel(b: Build, h: StockHub): void { const s = h.o[1] > 0 ? 1 : -1
 /** the picked stock parts drawn (docs/systems/117 §18); `off`: shell panels taken off (a lamp in a bumper goes with it) */
 export function drawStock(b: Build, pick: readonly StockPick[], paint: string, off: ReadonlySet<string> = new Set(), fr?: Frame, hubs?: readonly StockHub[]): StockDrawn { const at = fr ? fr.at : (p: V) => p, tris: Record<string, number> = {};
   const has = (k: StockPart) => pick.includes('all') || pick.includes(k), count = (k: StockPart, f: () => void) => { if (!has(k)) return; const n0 = b.mark(); f(); tris[k] = (b.mark() - n0) / 9; };
-  count('headLamps', () => headLamps(b, at)); count('grille', () => { if (!off.has('bumperF')) grille(b, at, paint); }); count('fogLamps', () => { if (!off.has('bumperF')) fogLamps(b, at); });
+  count('headLamps', () => headLamps(b, at, paint)); count('grille', () => { if (!off.has('bumperF')) grille(b, at, paint); }); count('fogLamps', () => { if (!off.has('bumperF')) fogLamps(b, at); });
   count('tailLamps', () => tailLamps(b, at)); count('wing', () => wing(b, at, paint)); count('mirrors', () => mirrors(b, at, paint));
   count('wheels', () => { for (const h of hubs ?? []) stockWheel(b, h); });
   return { tris, lines: [] }; }

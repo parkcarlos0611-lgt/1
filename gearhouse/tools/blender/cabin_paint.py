@@ -81,7 +81,7 @@ def wood(sheet, r, tone=1.0, along='a', burr=1.0):
     r.fill((255, 255, 255)); H, W = r.im.height, r.im.width; n1 = sheet.noise((H, W), 9 * r.k * burr); n2 = sheet.noise((H, W), 2.2 * r.k); n3 = sheet.noise((H, W), 22 * r.k)
     def fn(A, B):
         t = (B if along == 'a' else A) / 16.0; g = 0.5 + 0.5 * np.sin(2 * math.pi * (t + n1 * 2.2 * burr + n3 * 2.0))
-        m = 0.76 + 0.2 * g + 0.07 * (n2 - 0.5); return np.stack([m * tone * 1.02, m * tone, m * tone * 0.97], -1)
+        m = 0.6 + 0.4 * g + 0.08 * (n2 - 0.5); return np.stack([m * tone * 1.02, m * tone, m * tone * 0.97], -1)
     return r.shade(fn).soften(1.1)
 def slats(r, a0, b0, a1, b1, n=4, vertical=False, ground='#050506', slat='#2c2d31', rad=3.0, tab=True):
     """a vent as a picture: a dark mouth, soft slats across it, a small tab in its middle"""

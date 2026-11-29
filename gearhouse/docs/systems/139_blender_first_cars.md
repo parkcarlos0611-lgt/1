@@ -1,6 +1,6 @@
 # 139. 블렌더 우선 차량 제작: 차 한 대를 처음부터 한 파일로 (계획, 2026-11-29)
 
-> **상태: 계획만.** 코드는 바꾸지 않았다. 사용자 결정(`docs/decisions.md` 2026-11-29 맨 위 절)을 받아 자산 정의, 내보내기 형식, 게임 쪽 로더 일, 품질 관문, 블렌더 스크립트 묶음, 옮기는 순서와 비용을 정한다. 구현은 파일럿 차 한 대부터, 사용자의 시작 지시를 기다린다.
+> **상태: 파일럿 N33 시작(2026-11-29 사용자 지시).** 모양 담당이 `tools/blender/n33w/`(`car_lib.py`: 단면 프로필 차체, 틈 있는 패널, 창틀·유리·안쪽 판·카드를 포함한 문 조립체, 필러·지붕)에서 작업 중이다. 이 문서는 계획이다. 사용자 결정(`docs/decisions.md` 2026-11-29 맨 위 절)을 받아 자산 정의, 내보내기 형식, 게임 쪽 로더 일, 품질 관문, 블렌더 스크립트 묶음, 옮기는 순서와 비용을 정한다. 구현은 파일럿 차 한 대부터, 사용자의 시작 지시를 기다린다.
 >
 > 근거: 문서 129(블렌더 시험 두 번), 132(외부 메시 로더·LOD), 127 §6(여닫는 패널), 134(실내 마감·누설 검사), 135~137(도로차는 사서 튜닝, 도로차 치수 조절 없음), 138(차량 둘러보기), `render/car/external.ts`, `render/car/interior/blender.ts`, `render/car/bodies.ts`, `render/car/skin.ts`, `render/car/attach/*`, `tools/blender/interior_lib.py`, `docs/reference/viewer_feedback/`(폰 사진 다섯 장).
 
@@ -125,7 +125,7 @@ atlas.png           2048² (race는 게임이 밉으로)
 9. **성능**: 부품별 삼각형 표(경고선 넘으면 이유), 그리기 묶음 수(재질 수, LOD마다 ≤ 12), 파일 크기 예산(§2-2), 폰에서 둘러보기 첫 표시 시간(읽기 + 올리기) 기록.
 
 ## 4. 블렌더 스크립트 묶음 (새 차는 대부분 데이터)
-`tools/blender/carlib/` 아래, `interior_lib.py`의 기본 도구(`Frame`, `loft`, `sweep`, `lathe`, `rounded`, `rrect`, `grid`, `slab`, `Unroll`, `planar`, `render`, `sheet`, `fit_camera`)를 그대로 가져다 쓴다. 실내 도구(`Cabin`, `seat`, `door_trim`, `vent`, `bezel` …)는 **실내 키트**로 같은 자리에 남는다.
+파일럿 동안은 `tools/blender/n33w/car_lib.py`가 이 묶음의 첫 판이다. 파일럿이 끝나면 차에 묶이지 않은 부분을 `tools/blender/carlib/`(아래 모듈 이름)로 옮긴다. `interior_lib.py`의 기본 도구(`Frame`, `loft`, `sweep`, `lathe`, `rounded`, `rrect`, `grid`, `slab`, `Unroll`, `planar`, `render`, `sheet`, `fit_camera`)를 그대로 가져다 쓴다. 실내 도구(`Cabin`, `seat`, `door_trim`, `vent`, `bezel` …)는 **실내 키트**로 같은 자리에 남는다.
 
 | 모듈 | 입력(데이터) | 하는 일 |
 |---|---|---|

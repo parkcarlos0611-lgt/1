@@ -54,7 +54,7 @@ const KIND_PAINT = KINDS.indexOf('paint'), KIND_GLASS = KINDS.indexOf('glass'), 
 // ---- cameras. A photograph's: the eye, the way it looks (yaw from the car's axis, pitch down, roll), the focal
 //      length in the photograph's pixels. The car's visible side is -y in a photograph with its nose on the left.
 interface Cam { w: number; h: number; pr: (p: V3d) => V3d; fwd: V3d }
-interface Shot { name: string; w: number; h: number; p: number[]; marks: [V3d, [number, number]][]; /** taken from behind the car */ rear?: boolean }
+interface Shot { name: string; w: number; h: number; p: number[]; marks: [V3d, [number, number]][]; /** taken from behind the car */ rear?: boolean; /** its camera is set by hand (not fitted); drawn this many times larger */ fixed?: number }
 const persp = (w: number, h: number, q: number[], k = 1): Cam => { const [ex, ey, ez, yaw, pitch, roll, lf] = q as [number, number, number, number, number, number, number], f = Math.exp(lf) * k;
   const fwd: V3d = [Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), -Math.sin(pitch)], r0 = un(crs(fwd, [0, 0, 1])), u0 = crs(r0, fwd), cr = Math.cos(roll), sr = Math.sin(roll);
   const right: V3d = [r0[0] * cr + u0[0] * sr, r0[1] * cr + u0[1] * sr, r0[2] * cr + u0[2] * sr], up: V3d = [u0[0] * cr - r0[0] * sr, u0[1] * cr - r0[1] * sr, u0[2] * cr - r0[2] * sr];
@@ -76,8 +76,13 @@ const SHOTS: Shot[] = [
   // the blue car from behind: its rims' flanges and its four tail lamps' centres
   { name: 'rear_blue', w: 900, h: 600, rear: true, p: [7169.6, 1722.1, 1165.0, -2.7038, 0.1357, 0.0043, 7.1870], marks: marks(1, [...wheelMarks(3670, 862, 232, { top: [703, 343], bottom: [700, 518], front: [728, 425], rear: [685, 440] }), ...wheelMarks(950, 857, 232, { top: [857, 252], bottom: [853, 350] }),
     [[4583, 430, 815], [423, 275]], [[4565, 595, 815], [500, 280]], [[4583, -430, 815], [107, 253]], [[4565, -595, 815], [62, 248]], [[3262, 0, 1317], [495, 80]], [[4472, 558, 984], [481, 206]], [[4472, -558, 984], [75, 206]]]) },
+  // the red car, straight on from far off (docs/systems/117 §23). It is lowered and its bumper is not the stock one, so
+  // no camera can be fitted to its wheels: the camera is set on the centre line 13.6 m ahead (the nose and the tyres are
+  // the same size in it to 3 %), its scale by the lamps' and the grille's widths, its height by the lamps' foot. It
+  // shows the lamps' and the grille's shapes and sizes; heights off the ground are not to be read from it
+  { name: 'red', w: 588, h: 393, fixed: 3, p: [-13600, 2, 450, 0, -0.0227, 0, 8.158], marks: [] },
 ];
-if (process.argv.includes('fit')) for (const s of SHOTS) { if (process.argv.includes('fitrear') && !s.rear) continue; const err = (q: number[]) => { const c = persp(s.w, s.h, q); let e = 0; for (const [p, m] of s.marks) { const a = c.pr(p); e += (a[0] - m[0]) ** 2 + (a[1] - m[1]) ** 2; } return e; };
+if (process.argv.includes('fit')) for (const s of SHOTS) { if (s.fixed || (process.argv.includes('fitrear') && !s.rear)) continue; const err = (q: number[]) => { const c = persp(s.w, s.h, q); let e = 0; for (const [p, m] of s.marks) { const a = c.pr(p); e += (a[0] - m[0]) ** 2 + (a[1] - m[1]) ** 2; } return e; };
   // Nelder-Mead from a few starts round a guess (the eye ahead of the nose on the visible side, at head height)
   let best: number[] = [], be = Infinity; const side = s.marks[0]![0][1] < 0 ? -1 : 1;
   for (let st = 0; st < 40; st++) { const rnd = (a: number) => (Math.sin(st * 12.9898 + a * 78.233) * 43758.5453 % 1) * 2, e0: V3d = [(s.rear ? 8000 : -3000) + 1500 * rnd(1), side * (4500 + 1500 * rnd(2)), 1400 + 400 * rnd(3)], to: V3d = [1800 - e0[0], -e0[1], 600 - e0[2]], l = Math.hypot(...to);
@@ -126,7 +131,7 @@ function draw(c: Cam, lines = true): Uint8Array { const SS = 2, w = Math.round(c
   return o2; }
 
 const tagName = (arg('tag') ?? 'v4') + (FORM ? 'form' : WIRE ? 'wire' : '');
-for (const s of SHOTS) { const k = 2 * Math.min(1, 1300 / s.w), c = persp(s.w, s.h, s.p, k); png(`${out}/${tagName}_${s.name}.png`, Math.round(c.w) / 2 | 0, Math.round(c.h) / 2 | 0, draw(c)); }
+for (const s of SHOTS) { const k = 2 * Math.min(1, 1300 / s.w) * (s.fixed ?? 1), c = persp(s.w, s.h, s.p, k); png(`${out}/${tagName}_${s.name}.png`, Math.round(c.w) / 2 | 0, Math.round(c.h) / 2 | 0, draw(c)); }
 // square on, for the blueprint (5.5 mm a pixel there; here twice that size, drawn at four times and halved): the front
 // (the picture's centre on the car's centre line, the ground at its row 500) and the front of the side
 png(`${out}/${tagName}_front.png`, 760, 560, draw(ortho(1520, 1120, [1, 0, 0], [0, 0, 605], 4 / 5.5)));

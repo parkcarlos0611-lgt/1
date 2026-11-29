@@ -1,13 +1,13 @@
 # The N33's face close-ups (docs/systems/117 §21, §22): one part of the car through a photograph's own camera, as
 # photograph | model | the model's lines on the photograph (| the model in continuous shading, with `form`).
 #   npx tsx tools/ref/n33_v4_gate.ts <d> parts=all plates ; (the same with `form`)
-#   python3 tools/ref/n33_v4_face.py <d> <out.png> museum|silver_r|rear_blue x0,y0,x1,y1 [width] [form] [stack]
+#   python3 tools/ref/n33_v4_face.py <d> <out.png> museum|silver_r|rear_blue|red x0,y0,x1,y1 [width] [form] [stack]
 # The crop is in the photograph's pixels; `stack` lays the pictures one under another.
 import sys, os, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 D, OUT, NAME = sys.argv[1], sys.argv[2], sys.argv[3]; CROP = tuple(int(v) for v in sys.argv[4].split(',')); rest = sys.argv[5:]
 W = int(next((a for a in rest if a.isdigit()), 900)); FORM = 'form' in rest; STACK = 'stack' in rest; BG = (206, 202, 192)
-PHOTO = { 'museum': 'photo_front34_silver_museum.jpg', 'silver_r': 'photo_front34_silver_r.jpg', 'rear_blue': 'photo_rear34_blue.jpg' }[NAME]
+PHOTO = { 'museum': 'photo_front34_silver_museum.jpg', 'silver_r': 'photo_front34_silver_r.jpg', 'rear_blue': 'photo_rear34_blue.jpg', 'red': 'photo_front_straight_red.jpg' }[NAME]
 F = ImageFont.truetype('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc', 22)
 def lab(im, t):
     o = Image.new('RGB', (im.width, im.height + 32), BG); o.paste(im, (0, 32)); ImageDraw.Draw(o).text((8, 3), t, fill=(25, 25, 25), font=F); return o

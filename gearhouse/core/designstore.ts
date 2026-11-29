@@ -40,7 +40,9 @@ export function asDesign(v: unknown): Design | null {
     // format 6's frame and glass (F1): as the value has them (normalise checks them; absent: the car as built)
     ...(b.frame && typeof b.frame === 'object' ? { frame: b.frame as Design['body']['frame'] } : {}), ...('glass' in b ? { glass: b.glass as Design['body']['glass'] } : {}),
     // format 6's placed parts (P1a): as the value has them (normalise fits them)
-    ...(Array.isArray(b.parts) ? { parts: b.parts as Design['body']['parts'] } : {}) };
+    ...(Array.isArray(b.parts) ? { parts: b.parts as Design['body']['parts'] } : {}),
+    // the logo slots' art (docs/systems/127 §7): as the value has it (normalise keeps the known slots)
+    ...(b.logos && typeof b.logos === 'object' ? { logos: b.logos as Design['body']['logos'] } : {}) };
   // the face: its slots where the value has them; a format-3 value's (and older) from its front, the rest its base's own
   const front: FrontKind = one(b.front, FRONTS, P.body.aux === 'round' ? 'sunk' : 'plain'), f0: Face = FRONTS.includes(b.front as FrontKind) ? faceOf3(P.body.base, front) : P.body;
   const face = Object.fromEntries(FACE_KEYS.map(k => [k, one(b[k], FACE_KINDS[k] as readonly string[], f0[k])])) as unknown as Face;

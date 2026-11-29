@@ -15,16 +15,17 @@
 import { freeParts } from '../../core/placed';
 import { stockParts } from './attach/stock';
 import type { Design, ModelBaseId } from '../../core/design';
-import { MODEL_OWN, plateOk } from '../../core/design';
+import { MODEL_OWN, plateOk, isModelBase } from '../../core/design';
 import { CAR_599, CAR_N33 } from '../../core/names';
-import { Build, KINDS, type CarAnchors, type Mesh, type MeshLine } from './mesh';
+import { Build, KINDS, type CarAnchors, type Mesh, type MeshLine, type V } from './mesh';
 import { p959Mesh, plateText, DIM, STOCK_FRAME, frameOf, buildShell, shellSkin, sockets, type Frame, type PlateText } from './p959';
 import type { Skin } from './skin';
 import type { Mark } from './p959/sockets';
 import { interiorOfKit } from '../../core/frames';
 import { wheelDims } from './wheelsize';
+import type { LogoSlot } from '../../core/logos';
 import { autoHinges, panelExtras } from './panels';
-import { n33Model, n33Skin, n33Marks, buildN33Shell, frameOf as n33FrameOf, STOCK_FRAME as N33_STOCK, DIM as N33_DIM } from './n33';
+import { n33Model, n33Skin, n33Marks, n33Hubs, buildN33Shell, frameOf as n33FrameOf, STOCK_FRAME as N33_STOCK, DIM as N33_DIM } from './n33';
 import { addSuspension, type SuspWheel } from './suspension';
 import { suspFor } from './suspension/setup';
 import { addPowertrain, fromDesign, type Detail } from './powertrain';
@@ -34,7 +35,8 @@ import { interiorMesh, INTERIORS, TRIMS, P959_CABIN, P959_GAUGES, type CabinAnch
 
 export interface BodyMeshOpts { /** the powertrain's and the suspension's detail (2 the builder's, 1 the drive's) */ detail?: Detail; /** the look the machinery is drawn in (default: the setting's) */ style?: StyleOpt;
   /** the car's top speed (km/h) for the speedometer's scale (default: the real car's) */ topKmh?: number; /** leave the machinery out (a picture of the body alone) */ bare?: boolean }
-export interface ModelBody { name: string; length: number; cabin: CabinAnchors; /** where the speed effects start (wing tips, tail lamps) */ anchors?: CarAnchors; mesh(d: Design, o?: BodyMeshOpts): Mesh; wheels(d: Design): { f: SuspWheel; r: SuspWheel }; gauges(d: Design, topKmh?: number): GaugeCar; open: readonly string[] }
+export interface ModelBody { name: string; length: number; cabin: CabinAnchors; /** where the speed effects start (wing tips, tail lamps) */ anchors?: CarAnchors; mesh(d: Design, o?: BodyMeshOpts): Mesh; wheels(d: Design): { f: SuspWheel; r: SuspWheel }; gauges(d: Design, topKmh?: number): GaugeCar; open: readonly string[];
+  /** where the logo slots are on this body as the design stretches it (docs/systems/127 §7, core/logos.ts): the nose's, the tail's, each wheel's centre, the steering wheel's */ logos?(d: Design): LogoSlot[] }
 
 /** meshes laid into one: each one's parts renumbered after the ones before, its picture coordinates and needles' bones
  *  kept (zero where a mesh has none), its lines joined; the first mesh's rigs and creases stay */
@@ -81,6 +83,7 @@ export function cabinOf(f: Frame, A: CabinAnchors = P959_CABIN): CabinAnchors { 
     ...(A.cowl ? { cowl: A.cowl.map(([w, x]) => [y(w), f.x(x)] as [number, number]) } : {}), ...(A.rear ? { rear: { seatX: [f.x(A.rear.seatX[0]), f.x(A.rear.seatX[1])] as [number, number], backTop: [f.x(A.rear.backTop[0]), z(A.rear.backTop[1])] as [number, number], shelf: [f.x(A.rear.shelf[0]), z(A.rear.shelf[1]), y(A.rear.shelf[2])] as [number, number, number] } } : {}),
     ...(A.doorIn ? { doorIn: A.doorIn.map(([h, w]) => [z(h), y(w)] as [number, number]) } : {}), ...(A.wellX !== undefined ? { wellX: f.x(A.wellX) } : {}), ...(A.rearHalf !== undefined ? { rearHalf: y(A.rearHalf) } : {}) }; }
 const P959: ModelBody = { name: CAR_599, length: DIM.length, cabin: P959_CABIN, anchors: P959_ANCHORS, wheels: p959Wheels, open: ['engineGrille', 'engineLid', 'rearWindow'],
+  logos: d => { const f = frameFor(d); return logoSlotsOf({ front: [f.at([215, 0, 588]), [-0.4, 0, 0.92], 70, 70], rear: [f.at([4258, 0, 622]), [1, 0, 0], 160, 60], hubs: sockets(f).hubs, cabin: f === STOCK_FRAME ? P959_CABIN : cabinOf(f) }); },
   gauges: (d, topKmh) => ({ ...P959_GAUGES, redline: d.engine.redline, topKmh: topKmh ?? P959_GAUGES.topKmh, ...(d.engine.turbo ? { boostBar: d.engine.boost } : { boostBar: undefined }) }),
   mesh(d, o = {}) { const m = { ...MODEL_OWN.p959, ...d.body.model }, det = o.detail ?? 2, f = frameFor(d), anchors = anchorsOf(f);
     const body = p959Mesh({ ...(f === STOCK_FRAME ? {} : { dims: f.dims }), ...(d.body.glass !== undefined ? { glass: d.body.glass } : {}), ...(m.details === false ? { details: false } : {}), ...(m.smalls === false ? { smalls: false } : {}), ...(m.openings === false ? { openings: false } : {}), paint: d.body.paint, bumperF: m.bumperF, bumperR: m.bumperR, lamp: m.lamp, wheel: m.wheel, plate: plateOf(d), plateF: m.plateF !== false, plateR: m.plateR !== false, ...(d.body.parts ? { placed: d.body.parts } : {}), brake: !!o.bare, tyres: d.kit.tyres, rim: d.kit.rim });
@@ -117,6 +120,7 @@ const n33Site = (f: Frame): Site => { const z = (v: number) => f.at([0, 0, v])[2
     engine: { at: [f.x(1640), 0, z(470)], dir: '-x' }, tips: { x: tip[0], z: tip[2], y: [tip[1] - 35, tip[1] + 35], r: 38 }, cabin: { floor: z(200), x: [f.x(1700), f.x(3290)], tunnel: [f.x(1700), 110, z(340)] } }; };
 const n33Anchors = (f: Frame): CarAnchors => ({ tips: [f.at([4445, 640, 958]), f.at([4445, -640, 958])], lamps: [f.at([4535, 512, 815]), f.at([4535, -512, 815])] });
 const N33: ModelBody = { name: CAR_N33, length: N33_DIM.length, cabin: N33_CABIN, anchors: n33Anchors(N33_STOCK), wheels: n33Wheels, open: ['bonnet'],
+  logos: d => { const f = n33FrameFor(d); return logoSlotsOf({ front: [f.at([95, 0, 640]), [-0.948, 0, 0.319], 90, 50], rear: [f.at([4650, 0, 712]), [1, 0, 0], 110, 50], hubs: n33Hubs(f, d.kit.tyres), cabin: f === N33_STOCK ? N33_CABIN : cabinOf(f, N33_CABIN) }); },
   gauges: (d, topKmh) => ({ ...P959_GAUGES, redline: d.engine.redline, topKmh: topKmh ?? 260, odoKm: 3300, tripKm: 33.3, ...(d.engine.turbo ? { boostBar: d.engine.boost } : { boostBar: undefined }) }),
   mesh(d, o = {}) { const m = { ...MODEL_OWN.bnr33, ...d.body.model }, det = o.detail ?? 2, f = n33FrameFor(d);
     // the stock car's own parts (docs/systems/117 R3): the lump's stock set at its places on this frame, beside whatever plates the design placed
@@ -130,6 +134,14 @@ const N33: ModelBody = { name: CAR_N33, length: N33_DIM.length, cabin: N33_CABIN
     const mach = b.mesh(f.length), cab = interiorMesh({ ...n33CabinFor(d), cabin: f === N33_STOCK ? N33_CABIN : cabinOf(f, N33_CABIN), gauges: this.gauges(d, o.topKmh), length: f.length });
     return withPanels({ ...joinMeshes(f.length, body, mach, cab), susp: S.rig, anchors: n33Anchors(f) }, { door: ['door', 'doorGlass'], bonnet: ['bonnet'], boot: ['bootLid'], card: s => cardsOf(s) }); } };   // its own hinges once its shape agent exports them (Mesh.hinges)
 
+// ---- the logo slots (docs/systems/127 §7) ----
+/** a body's logo slots from its places: the nose's and the tail's emblems (middle, facing, size), the wheels' outer faces (a
+ *  centre cap 62 mm across), the steering wheel's boss (60 mm, facing the driver up the column's rake) */
+function logoSlotsOf(o: { front: [V, V, number, number]; rear: [V, V, number, number]; hubs: readonly { o: V; front: boolean }[]; cabin: CabinAnchors }): LogoSlot[] {
+  const r = o.cabin.rake * Math.PI / 180, out: LogoSlot[] = [{ id: 'front', at: o.front[0], n: o.front[1], w: o.front[2], h: o.front[3] }, { id: 'rear', at: o.rear[0], n: o.rear[1], w: o.rear[2], h: o.rear[3] }];
+  for (const h of o.hubs) out.push({ id: 'wheel', at: h.o, n: [0, h.o[1] > 0 ? 1 : -1, 0], w: 62, h: 62, wheel: (h.front ? 0 : 2) + (h.o[1] > 0 ? 0 : 1) });
+  out.push({ id: 'steering', at: o.cabin.wheel, n: [Math.cos(r), 0, Math.sin(r)], w: 60, h: 60 }); return out; }
+
 // ---- the opening panels (docs/systems/127 §6) ----
 /** the interior's door card parts on a side (render/car/interior/parts.ts doorCards): they swing with the door */
 const cardsOf = (s: 1 | -1) => { const n = s > 0 ? 'doorCardL' : 'doorCardR'; return [n, `${n}Roll`, `${n}Armrest`, `${n}Pocket`, `${n}Pull`]; };
@@ -138,6 +150,9 @@ const cardsOf = (s: 1 | -1) => { const n = s > 0 ? 'doorCardL' : 'doorCardR'; re
 export function withPanels(M: Mesh, auto?: Parameters<typeof autoHinges>[1]): Mesh { const H = M.hinges?.length ? M.hinges : auto ? autoHinges(M, auto) : [];
   if (!H.length) return M; const { extra, hinges } = panelExtras(M, H);
   return { ...joinMeshes(M.length, M, extra), ...(M.susp ? { susp: M.susp } : {}), ...(M.anchors ? { anchors: M.anchors } : {}), hinges }; }
+
+/** a design's logo slots on its body (none for a body that does not say: a kit body) */
+export const logoSlots = (d: Design): LogoSlot[] => isModelBase(d.body.base) ? MODEL_BODIES[d.body.base].logos?.(d) ?? [] : [];
 
 /** the model-built bodies, by their base's id */
 export const MODEL_BODIES: Record<ModelBaseId, ModelBody> = { p959: P959, bnr33: N33 };

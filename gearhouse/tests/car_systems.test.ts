@@ -13,6 +13,11 @@ import { interiorMesh, INTERIORS } from '../render/car/interior';
 import { asSettings } from '../ui/shell/settings';
 import { hingeRig, panelState, poseHinges, stepPanels, togglePanel, panelBones } from '../render/car/hinge';
 import { autoHinges } from '../render/car/panels';
+import { fitLogos } from '../core/logos';
+import { normalise } from '../core/design';
+import { logoSlots } from '../render/car/bodies';
+import { stockAims } from '../render/car/attach/stock';
+import { FREE_IDS } from '../core/placed';
 import { lampState, lampSwitch, stepLamps, lampsLit, lampSlotsOf, BLINK_HZ } from '../render/car/lamps';
 
 const LUMP = { bumperF: 'std', bumperR: 'std', lamp: 'none', smalls: false, openings: false, glass: 'stock' } as const;
@@ -94,4 +99,13 @@ describe('127 §6: doors, bonnet and boot on hinges', () => {
     togglePanel(st, rig, 'bonnet', 1); for (let i = 0; i < 200; i++) stepPanels(st, rig, 1 / 60); const C = poseHinges(rig, st.v), b0 = H[2]!.axis[0], f = [b0[0] - 600, 0, b0[2]];
     expect(C[36 + 8]! * f[0]! + C[36 + 9]! * f[1]! + C[36 + 10]! * f[2]! + C[36 + 11]!).toBeGreaterThan(b0[2] + 400);
     expect(autoHinges(p959Model({}).mesh, { door: ['noSuchPart'] })).toEqual([]); });
+});
+
+describe('127 §7: mirrors and logo slots', () => {
+  it('the mirror is a standard part with a stock place on each lump; every car has its logo slots, empty until art is given', () => {
+    expect(FREE_IDS).toContain('mirror'); for (const b of ['p959', 'bnr33'] as const) expect(stockAims(b).some(a => a.id === 'mirror' && (a.depth ?? 0) > 0)).toBe(true);
+    for (const D of [DESIGN_P959, DESIGN_BNR33]) { const L = logoSlots(D); expect(L.map(s => s.id).sort()).toEqual(['front', 'rear', 'steering', 'wheel', 'wheel', 'wheel', 'wheel']);
+      expect(L.find(s => s.id === 'front')!.at[0]).toBeLessThan(400); expect(L.find(s => s.id === 'rear')!.at[0]).toBeGreaterThan(3800); expect(D.body.logos).toBeUndefined(); }
+    expect(fitLogos({ front: 'user/crest-1.png', rear: 'bad id with spaces', nose: 'x' })).toEqual({ front: 'user/crest-1.png' });
+    expect(normalise({ ...DESIGN_P959, body: { ...DESIGN_P959.body, logos: { wheel: 'cap.png', foo: 1 } as never } }).body.logos).toEqual({ wheel: 'cap.png' }); });
 });

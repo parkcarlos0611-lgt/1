@@ -38,7 +38,7 @@ export function lampPaint(k: LampArt, x: number, y: number, flat: boolean): RGBA
       // shapes with one bright dot. The sections are the real lamp's, inner end to tip (docs/reference/bnr33): the
       // main beam's square reflector, the dipped beam's projector, the clear corner lamp with its amber bulb.
       const SEC = [[-262, -64], [-52, 122], [132, 262]] as const, inSec = (q: number) => sm(SEC[q]![0] - e, SEC[q]![0] + e, X) * (1 - sm(SEC[q]![1] - e, SEC[q]![1] + e, X));
-      if (flat) return X < -58 ? grey(0.8) : X < -52 ? grey(0.16) : X < 127 ? grey(0.66) : X < 132 ? grey(0.16) : grey(0.86);
+      if (flat) return X < -58 ? grey(0.8) : X < -52 ? grey(0.16) : X < 127 ? grey(0.66) : X < 132 ? grey(0.16) : grey(0.8);
       const stripe = 0.022 * Math.sign(Math.sin(X / 6 * Math.PI * 2)), shade = -0.1 * sm(26, 52, Y) + 0.03 * sm(-10, -50, Y);   // darker under the bonnet's edge
       let c = grey(0.15);   // the bands between the sections
       // the main beam: a pale panel, the reflector's bowl a soft darker shape low in it, the bulb's dot

@@ -73,15 +73,15 @@ describe('the stock sets', () => {
     const nm = n33Mesh({ glass: 'stock', plateF: true, plateR: true, stock: ['all'], placed: stockParts('bnr33', n33Skin(buildN33Shell({ glass: 'stock' }))) }), names = new Set(Array.from(nm.part, p => nm.names![p]!));
     for (const n of ['exhaustTip', 'markerLamp', 'plate', 'handle', 'fuelLidLine']) /* the lamps, the grille, the wing and the mirrors are the car's own parts now (render/car/n33/parts4.ts) */ expect(names.has(n), n).toBe(true);
     // the lamps' lenses carry their pictures' atlas coordinates (render/car/lampart.ts): every head, tail and fog lens triangle, both sides
-    const cell = ATLAS_CELLS.indexOf('lamps') + 1; let lens = 0; for (let t = 0; t < nm.n; t++) if (/^(headLamp|tailLamp|fogLamp)$/.test(nm.names![nm.part[t]!]!)) { lens++; expect(nm.uv![t * 9 + 2]).toBe(cell); expect(nm.uv![t * 9]).toBeGreaterThan(-0.01); expect(nm.uv![t * 9]).toBeLessThanOrEqual(1); }
-    expect(lens).toBeGreaterThan(150); });
+    const cell = ATLAS_CELLS.indexOf('lamps') + 1; let lens = 0; for (let t = 0; t < nm.n; t++) if (/^(headLampLens|tailLamp|turnF)$/.test(nm.names![nm.part[t]!]!)) { lens++; expect(nm.uv![t * 9 + 2]).toBe(cell); expect(nm.uv![t * 9]).toBeGreaterThan(-0.01); expect(nm.uv![t * 9]).toBeLessThanOrEqual(1); }
+    expect(lens).toBeGreaterThan(100); });   // flat lenses (docs/decisions 2026-11-29): 36 head, 56 tail, 20 fog
   it('the lamps\' pictures: each in its region of the lamps cell, the far levels in a few flat colours', () => {
     const A = makeAtlas(1024), i = ATLAS_CELLS.indexOf('lamps'); expect(Array.from(A.rects.subarray(i * 4, i * 4 + 4))).toEqual([0, 0.25, 0.5, 0.25]);
     const colours = (l: Uint8Array) => new Set(Array.from({ length: l.length / 4 }, (_, q) => `${l[q * 4]},${l[q * 4 + 1]},${l[q * 4 + 2]},${l[q * 4 + 3]}`)).size;
     expect(colours(lampSheet(512))).toBeGreaterThan(400); expect(colours(lampSheet(64, true, 1))).toBeLessThanOrEqual(12);
     const lm = A.mips!.filter(m => m.w === 2 * m.h); expect(lm.map(m => m.level)).toEqual([2, 3, 4, 5, 6, 7, 8]); expect(lm[0]).toMatchObject({ x: 0, y: 64, w: 128, h: 64 });
     for (const [k, [x, y, w, h]] of Object.entries(LAMP_ART)) { const [u, v, c] = lampUV(k as LampArt, 0.5, 0.5); expect(c).toBe(i + 1); expect(u * 0.992 + 0.004).toBeCloseTo((x + w / 2) / 512, 5); expect(v * 0.992 + 0.004).toBeCloseTo((y + h / 2) / 256, 5); }
-    // the head lamp's picture: its projector's lens pale blue, its housing grey; the tail lamp's middle brighter than its outer ring
+    // the head lamp's picture: the main beam's panel pale; the tail lamp's middle brighter than its outer ring
     expect(lampPaint('n33Head', -98 / 300, 0.3, false)[2]).toBeGreaterThan(0.8); expect(lampPaint('tailRings', 0.4, 0, false)[0]).toBeGreaterThan(lampPaint('tailRings', 0.8, 0, false)[0] + 0.1); });
 });
 

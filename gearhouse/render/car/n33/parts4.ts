@@ -65,13 +65,16 @@ function grille(b: Build, at: (p: V) => V, paint: string): void { const lead = n
 /** a round lamp on a face (docs/decisions 2026-11-29): a dark bezel ring and a flat lens disc with a picture; seg sides */
 function roundLamp(b: Build, p: Pen, o: V, n0: V, r: number, o2: { bezel: [string, string]; lens: [string, string, 'tailRings' | 'fogAmber']; h?: number; seg?: number }): void { const n = unit(n0), u = unit(cross([0, 0, 1], n)), v = cross(n, u), SEG = o2.seg ?? 12, h = o2.h ?? 4;
   const ringAt = (rr: number, hh: number): V[] => Array.from({ length: SEG }, (_, i) => { const a = i / SEG * Math.PI * 2; return add(add(add(o, mul(n, hh)), mul(u, Math.cos(a) * rr)), mul(v, Math.sin(a) * rr)); });
-  const R0 = ringAt(r, -5), R1 = ringAt(r * 0.9, h), top = add(o, mul(n, h)), uvAt = (rr: number, i: number) => { const a = i / SEG * Math.PI * 2; return lampUV(o2.lens[2], 0.5 + 0.5 * rr * Math.cos(a), 0.5 - 0.5 * rr * Math.sin(a)); };
+  const R0 = ringAt(r, -8), R1 = ringAt(r * 0.9, h), top = add(o, mul(n, h)), uvAt = (rr: number, i: number) => { const a = i / SEG * Math.PI * 2; return lampUV(o2.lens[2], 0.5 + 0.5 * rr * Math.cos(a), 0.5 - 0.5 * rr * Math.sin(a)); };
   b.name(o2.bezel[0]).mat(o2.bezel[1], 0.4, 'plain'); for (let i = 0; i < SEG; i++) { const j = (i + 1) % SEG; p.quad(R0[i]!, R0[j]!, R1[j]!, R1[i]!); }
   b.name(o2.lens[0]).mat(o2.lens[1], 0.6, 'lens');
   for (let i = 0; i < SEG; i++) { const j = (i + 1) % SEG; p.tri(R1[i]!, R1[j]!, top, [...uvAt(1, i), ...uvAt(1, i + 1), ...uvAt(0, 0)]); } }
 function fogLamps(b: Build, at: (p: V) => V): void { for (const p of pens(b, at)) roundLamp(b, p, [168, 648, 336], [-1, 0.28, 0], 37, { bezel: ['fogLampRim', '#1b1c1e'], lens: ['turnF', '#d9861c', 'fogAmber'], h: 3, seg: 10 }); }
 function tailLamps(b: Build, at: (p: V) => V): void { for (const p of pens(b, at)) {
-    for (const y of [432, 602]) { const z = 810, e = 4, n: V = [1, -(tailX(y + e, z) - tailX(y - e, z)) / (2 * e), -(tailX(y, z + e) - tailX(y, z - e)) / (2 * e)]; roundLamp(b, p, [tailX(y, z), y, z], n, 70, { bezel: ['tailLampRim', '#191a1c'], lens: ['tailLamp', '#b3261e', 'tailRings'], h: 3, seg: 14 }); }   // flush in the tail's face: a flat disc 3 mm proud
+    // the panel as the shell lays it (v4.ts: above the lamps' middle it leans to the deck's edge); a disc is laid on its mean plane there, 5 mm proud
+    const px = (y: number, z: number) => { const x0 = tailX(0, z); return x0 - (x0 - tailX(y, z)) * (z > 810 ? 1 - 0.15 * Math.min(1, (z - 810) / 85) : 1); };
+    for (const y of [432, 602]) { const z = 810, e = 55, n: V = [1, -(px(y + e, z) - px(y - e, z)) / (2 * e), -(px(y, z + e) - px(y, z - e)) / (2 * e)], x = (px(y + e, z) + px(y - e, z) + px(y, z + e) + px(y, z - e)) / 4;
+      roundLamp(b, p, [x, y, z], n, 70, { bezel: ['tailLampRim', '#191a1c'], lens: ['tailLamp', '#b3261e', 'tailRings'], h: 5, seg: 14 }); }
     // the clear strip under them (the reversing and the turn lamps), a hand proud of the panel
     b.name('tailStrip').mat('#c9c4c0', 0.6, 'lens'); const ys = [318, 455, 574, 690], q = (y: number, z: number): V => [tailX(y, z) + 5 - (y > 600 ? 22 : 0), y, z];
     for (let i = 0; i + 1 < ys.length; i++) p.quad(q(ys[i]!, 730), q(ys[i]!, 694), q(ys[i + 1]!, 694), q(ys[i + 1]!, 730));

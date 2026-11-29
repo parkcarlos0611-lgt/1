@@ -46,7 +46,7 @@ const ROWS: string[] = [
   /* 5 */ `1050 0 1002; 1051 326 1000; 1053 652 994; 1090 746 984; 1130 815 960; 1160 880 843; ${rf(16)}; ${rf(0)}; ${rf(-5.4, 884)}; ${rf(-20, 866)}`,
   /* 6 */ `1285 0 1030; 1290 340 1028; 1345 700 1010; 1362 745 1000; 1375 800 984; 1355 880 848; 1355 888 690; 1355 889 520; 1358 878 300; 1300 862 210`,
   /* 7 */ `1650 0 1212; 1655 310 1208; 1705 628 1195; 1722 676 1180; 1750 804 990; 1750 880 858; 1750 889 690; 1750 890 520; 1750 879 300; 1750 863 210`,
-  /* 8 */ `2000 0 1388; 2008 285 1385; 2078 545 1392; 2090 600 1372; 2110 806 996; 2110 881 866; 2110 890 690; 2110 890 520; 2110 879 300; 2110 863 210`,
+  /* 8 */ `2000 0 1396; 2008 285 1393; 2078 548 1398; 2090 600 1372; 2110 806 996; 2110 881 866; 2110 890 690; 2110 890 520; 2110 879 300; 2110 863 210`,
   /* 9 */ `2500 0 1468; 2500 285 1463; 2496 546 1447; 2494 598 1412; 2490 808 1000; 2490 882 877; 2490 890 690; 2490 890 520; 2490 879 300; 2490 863 210`,
   /* 10 */ `2950 0 1462; 2950 288 1457; 2940 552 1440; 2935 602 1405; 2900 808 1004; 2900 882 889; 2900 890 690; 2900 890 520; 2900 879 300; 2900 863 210`,
   /* 11 */ `3320 0 1430; 3320 292 1425; 3320 572 1408; 3345 640 1295; 3330 806 1010; 3330 882 903; ${rr(164)}; ${rr(180)}; ${rr(185.4, 884)}; ${rr(200, 866)}`,
@@ -118,15 +118,16 @@ export function buildCage(o: CageOpts = {}): Cage959 {
   const path = (p: number[], s = 1, split = false) => { for (let q = 0; q + 1 < p.length; q++) { const k = ekey(p[q]!, p[q + 1]!); sharp.set(k, Math.max(sharp.get(k) ?? 0, s)); if (split) crease.add(k); } };
   const seamF = rowPath(0, 0, 6), seamR = [...BR[0]!], tailEdge = rowPath(17, 0, 5);
   path(seamF, 1, true); path(seamR, 1, true);
-  path(BF[0]!, 0.75); path(BR[1]!, 0.75);                                     // the bumpers' edges
-  path(rowPath(1, 0, 5), 0.7);                                                // the bonnet's leading edge over the grille and the lamps
+  path(BF[0]!, 0.75, true); path(BR[1]!, 0.75, true);                                     // the bumpers' edges
+  path(rowPath(1, 0, 5), 0.7, true);                                                // the bonnet's leading edge over the grille and the lamps
   path(colPath(2, 1, 6), 0.5);                                                // the bonnet's crease
-  path(colPath(5, 1, 17), 0.65);                                              // the shoulder crease
-  path(tailEdge, 0.8); path(colPath(8, 5, 11), 0.6);                           // the deck's trailing edge; the doors' foot over the sill
+  path(colPath(5, 1, 17), 0.65, true);                                              // the shoulder crease
+  path(colPath(2, 9, 12), 0.3, true);                                         // the roof's edge over the rear door, where it turns down into the C pillar
+  path(tailEdge, 0.8, true); path(colPath(8, 5, 11), 0.6);                           // the deck's trailing edge; the doors' foot over the sill
   // the glass's edges (hard, the shading split): the screen, the side glass, the back window
   const screen = [...rowPath(6, 0, 2), ...colPath(2, 7, 8), ...rowPath(8, 0, 1).reverse()], back = [...rowPath(12, 0, 2), ...colPath(2, 13, 14), ...rowPath(14, 0, 1).reverse()];
-  const side = [...colPath(3, 6, 12), M[12]![4]!, ...colPath(4, 6, 11).reverse(), M[6]![3]!];
-  path(screen, 1, true); path(back, 1, true); path(side, 1, true);
+  const side = [...colPath(3, 6, 12), M[12]![4]!, ...colPath(4, 6, 11).reverse()];
+  path(screen, 1, true); path(back, 1, true); path([...side, side[0]!], 1, true);
 
   // ---- the drawn lines
   const lines: CageLine[] = [

@@ -58,7 +58,7 @@ function bar(L: Layer, a0: V, b0: V, w: number, h: number, seg = 4): void { for 
 // ---- the outlines (the left side's; x from the nose, y out, z up), read off the references
 /** the head lamp: its inner point low by the grille, its inner edge leaning out to the bonnet's edge, the top along the
  *  bonnet's edge and round the corner to the tip on the wing, the trailing edge down to the bumper's seam, the foot */
-const HEAD: Pt[] = [[108, 476, 603, 0, 1], [118, 520, 668, 0.077, 0.683], [140, 590, 770, 0.209, 0.178], [200, 700, 791, 0.449, 0.074], [318, 790, 806, 0.739, 0], [452, 846, 806, 1, 0], [395, 852, 700, 0.933, 0.525], [320, 836, 613, 0.808, 0.955], [185, 700, 604, 0.429, 1]];   // (the picture's u along the chord from the inner point to the tip, 505 mm; v down from the top, 202 mm)
+const HEAD: Pt[] = [[108, 476, 603, 0, 1], [118, 520, 668, 0.077, 0.683], [140, 590, 770, 0.209, 0.178], [200, 700, 791, 0.449, 0.074], [318, 790, 806, 0.739, 0], [385, 820, 808, 0.87, 0], [452, 846, 806, 1, 0], [395, 852, 700, 0.933, 0.525], [320, 836, 613, 0.808, 0.955], [185, 700, 604, 0.429, 1]];   // (the picture's u along the chord from the inner point to the tip, 505 mm; v down from the top, 202 mm)
 /** the grille: under the bonnet's edge, its sides drawn in to a narrower foot below the lamps' (the seam dips there: cage.ts row 0) */
 const GRILLE: [number, number, number][] = [[150, 0, 790], [156, 300, 790], [170, 428, 786], [140, 408, 700], [112, 385, 630], [86, 345, 572], [72, 200, 563], [68, 0, 562]];
 /** the tail lamp: its inner end on the boot lid (the inner edge leaning in to a wider foot), round the corner to the
@@ -76,8 +76,8 @@ const cap = (L: Layer, A: V[], m: V, c: On) => { for (let i = 0; i < A.length; i
  *  larger one towards the wing, dark bands between the sections, the clear corner lamp in the tip); the amber turn
  *  lamp in the inner point is a lens of its own (it blinks) */
 export function headLamp(L: Layer): void { const b = L.b;
-  b.name('headLamp').mat('#c9ced4', 0.9, 'lens'); const O = patch(L, HEAD, 9, 's180Head', 150); b.name('lampBezel').mat('#232427', 0.3, 'plain'); rim(L, O, 7, 12, 12, true);
-  b.name('turnLamp').mat('#d9861c', 0.6, 'lens'); patch(L, [[113, 490, 614, 0.03, 0.94], [122, 532, 660, 0.09, 0.7], [146, 586, 614, 0.2, 0.95]], 11, 's180Head', 400, []); }
+  b.name('headLamp').mat('#c9ced4', 0.9, 'lens'); const O = patch(L, HEAD, 9, 's180Head', 150, [0.3]); b.name('lampBezel').mat('#232427', 0.3, 'plain'); rim(L, O, 7, 12, 12, true);
+  b.name('turnLamp').mat('#d9861c', 0.6, 'lens'); patch(L, [[111, 484, 610, 0.012, 0.965], [117, 511, 653, 0.066, 0.755], [142, 572, 610, 0.185, 0.965]], 11, 's180Head', 400, []); }
 /** the tail lamp in layers (the Royal's and the Athlete's rear photographs): a dark bezel standing 14 mm, the lens's floor
  *  sunk inside it with its picture, a chrome bar over the clear strip along the foot, a dark upright where the boot lid
  *  cuts it, and on the lid's side of the cut a raised stop-lamp block (the formal trim's: the smoked lamp shows none) */

@@ -14,6 +14,7 @@ export interface RacingLine {
   /** its signed curvature (1/m, + left), its length from station i to i + 1 (m) */ k: Float32Array; seg: Float32Array;
   /** the bank's tilt at the line toward the bend's inside (rad, + helps), the road's vertical curvature along it (1/m, crest −) */ tilt: Float32Array; kv: Float32Array;
   /** the edges the line may use (m): within them the car's half width and a margin */ lo: Float32Array; hi: Float32Array;
+  /** the centre line's points and its normals (to the left) at the stations */ cx: Float32Array; cy: Float32Array; nx: Float32Array; ny: Float32Array;
 }
 
 /** the curvature through three points (signed, + turning left) */
@@ -50,15 +51,18 @@ export function racingLine(T: Track, halfWidth: number, mu = 1, vTop = 80, margi
     const a = (i - 2 * m + 2 * n) % n, b = (i - m + n) % n, c = (i + m) % n, d = (i + 2 * m) % n;
     const tx = (4 * (X(b) + X(c)) - X(a) - X(d)) / 6, ty = (4 * (Y(b) + Y(c)) - Y(a) - Y(d)) / 6;
     const o = off[i]! + ((tx - X(i)) * nx[i]! + (ty - Y(i)) * ny[i]!) * 0.9; off[i] = Math.max(lo[i]!, Math.min(hi[i]!, o)); }
-  const x = new Float32Array(n), y = new Float32Array(n); for (let i = 0; i < n; i++) { x[i] = X(i); y[i] = Y(i); }
-  const k = new Float32Array(n), seg = new Float32Array(n), tilt = new Float32Array(n), kv = new Float32Array(n);
-  for (let i = 0; i < n; i++) { const a = (i - 2 + n) % n, c = (i + 2) % n, j = (i + 1) % n; k[i] = curv3(x[a]!, y[a]!, x[i]!, y[i]!, x[c]!, y[c]!); seg[i] = Math.hypot(x[j]! - x[i]!, y[j]! - y[i]!); }
-  // a little smoothing of the curvature (the stations' rounding)
-  { const t = Float32Array.from(k); for (let i = 0; i < n; i++) k[i] = (t[(i - 1 + n) % n]! + 2 * t[i]! + t[(i + 1) % n]!) / 4; }
-  for (let i = 0; i < n; i++) { const s = i * DS, side = k[i]! >= 0 ? 1 : -1, e = 6;
-    tilt[i] = T.spec.banking.length ? Math.atan(-side * T.slope(s, off[i]!).across) : 0;
-    if (T.spec.banking.length) { let w = 0; for (const o of [off[i]! - 2, off[i]!, off[i]! + 2]) { const hz = (q: number) => T.bank(q, o); w = Math.min(w, (hz(s + e) - 2 * hz(s) + hz(s - e)) / (e * e)); } kv[i] = w; } }
-  return { n, ds: DS, off, x, y, k, seg, tilt, kv, lo, hi }; }
+  const L: RacingLine = { n, ds: DS, off, x: new Float32Array(n), y: new Float32Array(n), k: new Float32Array(n), seg: new Float32Array(n), tilt: new Float32Array(n), kv: new Float32Array(n), lo, hi, cx, cy, nx, ny };
+  shape(T, L); return L; }
+
+/** the line's points, curvature, segment lengths, tilt and crests from its offsets (over stations i0..i1, wrapping; all by default) */
+export function shape(T: Track, L: RacingLine, i0 = 0, i1 = L.n - 1): void {
+  const { n, off, x, y, k, seg, tilt, kv, cx, cy, nx, ny } = L, banked = T.spec.banking.length > 0, w = (i: number) => ((i % n) + n) % n;
+  for (let q = i0 - 4; q <= i1 + 4; q++) { const i = w(q); x[i] = cx[i]! + nx[i]! * off[i]!; y[i] = cy[i]! + ny[i]! * off[i]!; }
+  const raw = (i: number) => { const a = w(i - 2), c = w(i + 2); return curv3(x[a]!, y[a]!, x[i]!, y[i]!, x[c]!, y[c]!); };
+  for (let q = i0 - 1; q <= i1 + 1; q++) { const i = w(q), j = w(i + 1); seg[i] = Math.hypot(x[j]! - x[i]!, y[j]! - y[i]!);
+    k[i] = (raw(w(i - 1)) + 2 * raw(i) + raw(w(i + 1))) / 4;   // a little smoothing (the stations' rounding)
+    const s = i * L.ds, side = k[i]! >= 0 ? 1 : -1, e = 6;
+    if (banked) { tilt[i] = Math.atan(-side * T.slope(s, off[i]!).across); let v = 0; for (const o of [off[i]! - 2, off[i]!, off[i]! + 2]) { const hz = (z: number) => T.bank(z, o); v = Math.min(v, (hz(s + e) - 2 * hz(s) + hz(s - e)) / (e * e)); } kv[i] = v; } } }
 
 /** the line's offset at track distance s (interpolated, wraps) */
 export function lineOff(L: RacingLine, s: number): number { const n = L.n, t = (((s / L.ds) % n) + n) % n, i = Math.floor(t), f = t - i; return L.off[i]! * (1 - f) + L.off[(i + 1) % n]! * f; }

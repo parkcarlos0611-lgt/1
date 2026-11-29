@@ -7,7 +7,8 @@
 // planned longitudinal acceleration the driver model follows, and the ideal lap time.
 import { torqueAt, type RaceSpec } from '../cars';
 import type { Tyre } from '../vehicle';
-import type { RacingLine } from './line';
+import { shape, type RacingLine } from './line';
+import type { Track } from '../track';
 
 const G = 9.81, RHO = 1.2;
 /** a car's figures as the profile reads them */
@@ -22,7 +23,10 @@ export function carLimits(spec: RaceSpec, tyre: Tyre): CarLimits {
   const body = (X?.wing?.body ?? 0) + (X?.ground?.clA ?? 0) + (X?.underbody?.clA ?? 0) + (X?.aero ? X.aero.clF + X.aero.clR : 0);
   const awd = !!X?.drive, front = X?.drive?.vary ? X.drive.front + (X.drive.vary.max - X.drive.front) * 0.5 : X?.drive?.front ?? 0;
   const gears = spec.gears, R = spec.tyreR, eff = spec.eff, red = spec.redline * 0.99;
-  const force = (v: number) => { let best = 0; for (const g of gears) { const rpm = Math.max(spec.launchRpm ?? spec.torqueRpm * 0.6, v / R * g * spec.final * 30 / Math.PI); if (rpm > red) continue; best = Math.max(best, torqueAt(spec, rpm) * g * spec.final * eff / R); } return best; };
+  const raw = (v: number) => { let best = 0; for (const g of gears) { const rpm = Math.max(spec.launchRpm ?? spec.torqueRpm * 0.6, v / R * g * spec.final * 30 / Math.PI); if (rpm > red) continue; best = Math.max(best, torqueAt(spec, rpm) * g * spec.final * eff / R); } return best; };
+  // tabulated every quarter metre a second (the profile asks it at every station)
+  const tab = new Float32Array(801); for (let q = 0; q <= 800; q++) tab[q] = raw(q / 4);
+  const force = (v: number) => { const t = Math.max(0, Math.min(799.999, v * 4)), q = Math.floor(t), f = t - q; return tab[q]! * (1 - f) + tab[q + 1]! * f; };
   // the top speed where the engine's push meets the drag
   let vTop = 5; for (let v = 5; v < 150; v += 0.5) { const drag = 0.5 * RHO * (spec.cdA + (X?.wing && v * 3.6 > X.wing.up ? X.wing.cdA : 0) + (X?.underbody?.cdA ?? 0)) * v * v + spec.crr * spec.mass * G; if (force(v) > drag) vTop = v; else break; }
   return { mass: spec.mass, mu: tyre.mu, clA: body, wingUp: X?.wing ? X.wing.up / 3.6 : Infinity, wingClA: X?.wing?.clA ?? 0, cdA: spec.cdA + (X?.underbody?.cdA ?? 0), crr: spec.crr,
@@ -41,7 +45,11 @@ export function speedProfile(L: RacingLine, C: CarLimits, grip = 1, brake = 1, g
   // the normal acceleration pressing the tyres, and what the turn takes across the road, at speed u
   const nrm = (i: number, u: number) => Math.max(0.5, G * Math.cos(L.tilt[i]!) + u * u * Math.abs(L.k[i]!) * Math.sin(L.tilt[i]!) + down(C, u) + u * u * L.kv[i]!);
   const lat = (i: number, u: number) => Math.abs(u * u * Math.abs(L.k[i]!) * Math.cos(L.tilt[i]!) - G * Math.sin(L.tilt[i]!));
-  for (let i = 0; i < n; i++) { let u = C.vTop; if (lat(i, u) > mu(i) * nrm(i, u)) { let a = 0, b = u; for (let q = 0; q < 40; q++) { const m = (a + b) / 2; if (lat(i, m) <= mu(i) * nrm(i, m)) a = m; else b = m; } u = a; }
+  // the cornering limit in closed form: u²(|k| cos θ − μ|k| sin θ − μ c − μ kv) = g (sin θ + μ cos θ), c the downforce per u²
+  // (with the wing up if the answer is over the speed it rises at)
+  for (let i = 0; i < n; i++) { const m = mu(i), k = Math.abs(L.k[i]!), th = L.tilt[i]!, ct = Math.cos(th), st = Math.sin(th), num = G * (st + m * ct);
+    const solve = (c: number) => { const den = k * ct - m * k * st - m * c - m * L.kv[i]!; return den <= 1e-9 ? C.vTop : Math.min(C.vTop, Math.sqrt(Math.max(0, num) / den)); };
+    let u = solve(0.5 * RHO * C.clA / C.mass); if (u > C.wingUp) u = Math.max(C.wingUp, solve(0.5 * RHO * (C.clA + C.wingClA) / C.mass));
     vc[i] = Math.max(3, u); }
   // what the tyres have left along the line once the turn has taken its share
   const along = (i: number, u: number) => { const N = mu(i) * nrm(i, u), y = Math.min(N, lat(i, u)); return Math.sqrt(Math.max(0, N * N - y * y)); };
@@ -54,3 +62,19 @@ export function speedProfile(L: RacingLine, C: CarLimits, grip = 1, brake = 1, g
   for (let k = 0; k < n; k++) { const j = (i0 - k + n) % n, i = (j - 1 + n) % n, u = v[j]!; v[i] = Math.min(v[i]!, Math.sqrt(u * u + 2 * L.seg[i]! * decel(j, u))); }
   let lap = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; ax[i] = (v[j]! ** 2 - v[i]! ** 2) / (2 * Math.max(0.1, L.seg[i]!)); lap += 2 * L.seg[i]! / (v[i]! + v[j]!); }
   return { v, ax, vc, lap }; }
+
+/** the line made quicker for car C (docs/systems/133 step 1): the minimum-curvature line spreads a hairpin's turn into
+ *  the straights and runs it tighter at the apex than the time-best line does, so it is worked on by trial: a smooth
+ *  bump of offset (a cosine window 10 to 60 stations long, up to 1.5 m) laid on at random, kept if the profile's lap is
+ *  quicker. Seeded, so the same car on the same track gets the same line. */
+export function optimiseLine(T: Track, L: RacingLine, C: CarLimits, trials = 1500, grip = 1, seed = 7): SpeedProfile {
+  let r = seed; const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
+  let best = speedProfile(L, C, grip); const n = L.n, save = new Float32Array(n);
+  // trials where the profile is slowest (the bends) more often: a station drawn by how far under the top speed it runs
+  const wgt = new Float32Array(n); let tot = 0; for (let i = 0; i < n; i++) { tot += 0.05 + Math.max(0, 1 - best.v[i]! / C.vTop) ** 2; wgt[i] = tot; }
+  const pick = () => { const x = rnd() * tot; let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (wgt[m]! < x) lo = m + 1; else hi = m; } return lo; };
+  for (let t = 0; t < trials; t++) { const c = pick(), h = 5 + Math.floor(rnd() * 26), a = (rnd() * 2 - 1) * (0.3 + rnd() * 1.2);
+    for (let q = -h; q <= h; q++) { const i = (c + q + n) % n; save[i] = L.off[i]!; L.off[i] = Math.max(L.lo[i]!, Math.min(L.hi[i]!, L.off[i]! + a * 0.5 * (1 + Math.cos(Math.PI * q / h)))); }
+    shape(T, L, c - h, c + h); const P = speedProfile(L, C, grip);
+    if (P.lap < best.lap - 1e-4) best = P; else { for (let q = -h; q <= h; q++) { const i = (c + q + n) % n; L.off[i] = save[i]!; } shape(T, L, c - h, c + h); } }
+  return best; }

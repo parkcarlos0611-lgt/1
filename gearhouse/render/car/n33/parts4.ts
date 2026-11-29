@@ -63,20 +63,24 @@ function headLamps(b: Build, at: (p: V) => V, paint: string): void { const lead 
 // ---------------------------------------------------------------- the grille
 function grille(b: Build, at: (p: V) => V, paint: string): void { const lead = noseLead(), foot = noseFoot();
   // the slot's corners (the left half): on the centre line and at its slanted side, top under the bonnet's edge and foot on the ledge
-  const topIn = mix(lead[3]!, lead[4]!, 0.2), T0: V = [lead[0]![0] + 4, 0, lead[0]![2] - 4], T1: V = [topIn[0] + 3, topIn[1] - 4, topIn[2] - 4], F0: V = [foot[0]![0], 0, 590], F1 = mix(foot[2]!, foot[3]!, 0.3);
+  const topIn = mix(lead[3]!, lead[4]!, 0.2), T0: V = [lead[0]![0] + 4, 0, lead[0]![2] - 2], T1: V = [topIn[0] + 3, topIn[1] - 4, topIn[2] - 2], F0: V = [foot[0]![0], 0, 590], F1 = mix(foot[2]!, foot[3]!, 0.3);
   // the body colour surround as the photographs have it: a thin bar under the bonnet's edge, a broad slanted pillar at
-  // each side (the slot is wider at its top), a sill sloping up and back from the ledge; the mesh a trapezoid set back in it
-  const top = 5, pil = 42, sill = 27, d = 30, T0i: V = [T0[0] + 3, 0, T0[2] - top], T1i: V = [T1[0] + 3 - pil * 0.25, T1[1] - pil, T1[2] - top], F0i: V = [F0[0] + 16, 0, F0[2] + sill], F1i: V = [F1[0] + 16 - pil * 0.3, F1[1] - pil, F1[2] + sill], back = (p: V): V => [p[0] + d, p[1], p[2]];
+  // each side, a low sill sloping far back from the ledge (the mesh stands deep in the nose at its foot: from
+  // above, as the museum car is seen, the sill is nearly as tall as the mesh; straight on it is a thin strip). Its opening,
+  // read off the two straight-on sources (the red car's photograph and the blueprint's front view agree: docs/systems/117
+  // §23): a trapezoid 596 mm wide at its top and 510 at its foot, 85 mm tall, its lower corners cut
+  const top = 3, pil = 42, sill = 16, deep = 75, d = 30, cut = 8, T0i: V = [T0[0] + 3, 0, T0[2] - top], T1i: V = [T1[0] + 3 - pil * 0.25, T1[1] - pil, T1[2] - top], F0i: V = [F0[0] + deep, 0, F0[2] + sill], F1i: V = [F1[0] + deep - pil * 0.3, F1[1] - pil, F1[2] + sill], back = (p: V, k = p[2] > 650 ? d : p[2] > 612 ? 12 : 4): V => [p[0] + k, p[1], p[2]];
+  const C1 = mix(F1i, T1i, cut / len(sub(T1i, F1i))), C2 = mix(F1i, F0i, cut / len(sub(F0i, F1i)));
   // each named once, both sides in it: the halves meet on the centre line as one part (no line is drawn between them)
   const P = pens(b, at); b.name('grilleFrame').mat(paint, 0.6, 'paint');
-  for (const p of P) { p.quad(T0, T1, T1i, T0i); p.quad(T1, F1, F1i, T1i); p.quad(F1, F0, F0i, F1i);
-    p.quad(T0i, T1i, back(T1i), back(T0i)); p.quad(T1i, F1i, back(F1i), back(T1i)); p.quad(F1i, F0i, back(F0i), back(F1i)); }
-  // the mesh in diamonds, as the real grille's is: the atlas's mesh cell laid at 45 degrees (two numbers a corner, then the cell)
-  const cell = ATLAS_CELLS.indexOf('grille') + 1, guv = (q: V) => [(q[1] + q[2]) / 64, (q[1] - q[2]) / 64, cell], MQ = [back(T0i), back(T1i), back(F1i), back(F0i)];
-  b.name('grille').mat('#17181a', 0.1, 'grille'); for (const p of P) { p.tri(MQ[0]!, MQ[1]!, MQ[2]!, [...guv(MQ[0]!), ...guv(MQ[1]!), ...guv(MQ[2]!)]); p.tri(MQ[0]!, MQ[2]!, MQ[3]!, [...guv(MQ[0]!), ...guv(MQ[2]!), ...guv(MQ[3]!)]); }
-  // the middle's mount (the real car's emblem stands on it; ours is left plain for the crest): a dark plate before the mesh
-  const mh = 46, mz = (T0i[2] + F0i[2]) / 2 + 4, mx = (z: number) => T0i[0] + (F0i[0] - T0i[0]) * (T0i[2] - z) / (T0i[2] - F0i[2]) + d - 12, MP: V[] = [[mx(mz + 24), 0, mz + 24], [mx(mz + 24), mh, mz + 24], [mx(mz - 24), mh, mz - 24], [mx(mz - 24), 0, mz - 24]];
-  b.name('grilleMount').mat('#1d1e21', 0.2, 'plain'); for (const p of P) { p.quad(MP[0]!, MP[1]!, MP[2]!, MP[3]!); p.quad(MP[1]!, back(MP[1]!), back(MP[2]!), MP[2]!); } }
+  for (const p of P) { p.quad(T0, T1, T1i, T0i); p.quad(T1, F1, C1, T1i); p.tri(F1, C2, C1); p.quad(F1, F0, F0i, C2);
+    for (const [u, v] of [[T0i, T1i], [T1i, C1], [C1, C2], [C2, F0i]] as [V, V][]) p.quad(u, v, back(v), back(u)); }
+  // the mesh in diamonds, as the real grille's is (the atlas's mesh cell laid at 45 degrees: two numbers a corner, then
+  // the cell): a panel each side of the middle's blank slot
+  const y0 = 50, Tm = mix(T0i, T1i, y0 / T1i[1]), Bm = mix(F0i, F1i, y0 / F1i[1]), cell = ATLAS_CELLS.indexOf('grille') + 1, guv = (q: V) => [(q[1] + q[2]) / 64, (q[1] - q[2]) / 64, cell], MQ = [Tm, T1i, C1, C2, Bm].map(q => back(q));
+  b.name('grille').mat('#17181a', 0.1, 'grille'); for (const p of P) for (let q = 1; q + 1 < MQ.length; q++) p.tri(MQ[0]!, MQ[q]!, MQ[q + 1]!, [...guv(MQ[0]!), ...guv(MQ[q]!), ...guv(MQ[q + 1]!)]);
+  // the middle's slot (the real car's emblem stands there; ours is left plain for the crest): a dark plate a little before the mesh
+  b.name('grilleMount').mat('#1d1e21', 0.2, 'plain'); for (const p of P) { const fw = (q: V): V => { const k = back(q); return [k[0] - 6, k[1], k[2]]; }; p.quad(fw(T0i), fw(Tm), fw(Bm), fw(F0i)); p.quad(fw(Tm), back(Tm), back(Bm), fw(Bm)); } }
 
 // ---------------------------------------------------------------- round lamps
 /** a round lamp on a face (docs/decisions 2026-11-29): a dark bezel ring and a flat lens disc with a picture; seg sides */

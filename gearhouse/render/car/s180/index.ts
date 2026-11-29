@@ -32,12 +32,12 @@ export const s180Marks = (f: Frame = STOCK_FRAME): Mark[] => [{ name: 'plateF', 
 
 /** the opening panels (docs/systems/127 §6, render/car/hinge.ts): the four doors on their leading edges, the bonnet on
  *  the cowl, the boot lid on its leading edge under the back window. Both sides' doors share their parts' names (`side`) */
-export function s180Hinges(f: Frame = STOCK_FRAME): PanelHinge[] { const at = f.at, y = (v: number) => v * f.kY, out: PanelHinge[] = [];
+export function s180Hinges(f: Frame = STOCK_FRAME, trim?: Trim | null): PanelHinge[] { const at = f.at, y = (v: number) => v * f.kY, out: PanelHinge[] = [];
   for (const s of [1, -1] as const) { const L = s > 0 ? 'L' : 'R';
     out.push({ id: 'doorF' + L, kind: 'door', parts: ['doorF', 'doorFGlass', 'doorFCard', 'mirror', 'mirrorGlass', 'handleF', 'rubStripF'], side: s, axis: [[at([1372, 0, 320])[0], s * y(872), at([0, 0, 320])[2]], [at([1378, 0, 960])[0], s * y(840), at([0, 0, 960])[2]]], open: s * 65 });
     out.push({ id: 'doorR' + L, kind: 'door', parts: ['doorR', 'doorRGlass', 'doorRCard', 'handleR', 'rubStripR'], side: s, axis: [[at([2500, 0, 320])[0], s * y(876), at([0, 0, 320])[2]], [at([2500, 0, 960])[0], s * y(846), at([0, 0, 960])[2]]], open: s * 62 }); }
   out.push({ id: 'bonnet', kind: 'bonnet', parts: ['bonnet'], axis: [[at([1300, 0, 1022])[0], -y(600), at([0, 0, 1022])[2]], [at([1300, 0, 1022])[0], y(600), at([0, 0, 1022])[2]]], open: 55, bay: 240 });
-  out.push({ id: 'boot', kind: 'boot', parts: ['bootLid', 'garnish', 'plateRecess', 'bootSpoiler'], axis: [[at([4285, 0, 1104])[0], -y(560), at([0, 0, 1104])[2]], [at([4285, 0, 1104])[0], y(560), at([0, 0, 1104])[2]]], open: -60, bay: 380 });
+  out.push({ id: 'boot', kind: 'boot', parts: ['bootLid', 'garnish', 'plateRecess', ...(trim === 'olympic' ? ['bootSpoiler'] : [])], axis: [[at([4285, 0, 1104])[0], -y(560), at([0, 0, 1104])[2]], [at([4285, 0, 1104])[0], y(560), at([0, 0, 1104])[2]]], open: -60, bay: 380 });
   return out; }
 
 export interface S180Opts extends CageOpts { paint?: string; /** the stock parts of a trim (none: the lump alone, on plain steel wheels) */ trim?: Trim | null; /** leave the wheels out */ bare?: boolean; tyres?: [number, number];
@@ -55,7 +55,7 @@ export function s180Model(o: S180Opts = {}): S180Model { const fr = frameOf(o.di
     for (const s of [1, -1] as const) { const L: Layer = { b, skin, f: fr, s }; headLamp(L); tailLamp(L, t); mirror(L, paint); sideTrim(L, t, paint); repeater(L); } }
   if (!o.bare) for (const h of s180Hubs(fr, o.tyres)) wheel(b, h, o.trim ?? 'steel');
   const M: Mesh = b.mesh(o.dims ? fr.length : DIM.length); M.lines = p959Lines(S, !o.glass).filter(l => !(offF && /^(frontBumperSeam|bumperEdgeF)/.test(l.name)) && !(offR && /^(rearBumperSeam|bumperEdgeR)/.test(l.name))) as MeshLine[];
-  M.creases = [...S.crease].map(k => { const [a, c] = k.split('|').map(Number) as [number, number]; return [S.P[a]!, S.P[c]!] as [V, V]; }); M.hinges = s180Hinges(fr);
+  M.creases = [...S.crease].map(k => { const [a, c] = k.split('|').map(Number) as [number, number]; return [S.P[a]!, S.P[c]!] as [V, V]; }); M.hinges = s180Hinges(fr, o.trim);
   return { mesh: M, shell: S, normals: new Float32Array(nn), shellTris, innerTris, partTris: M.n - n0 }; }
 export const s180Mesh = (o: S180Opts = {}): Mesh => s180Model(o).mesh;
 export type { Trim };

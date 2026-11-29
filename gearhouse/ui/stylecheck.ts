@@ -17,6 +17,9 @@ import type { GpuMesh } from '../render/live/gpu';
 import { dialState, stepDials, type DialState } from '../render/car/interior/gauges';
 import { restPose, poseCabin, gate } from '../render/car/interior/rig';
 import { meshToWorld, CABIN_FOV, CABIN_TILT } from './drivecam';
+import { EXT_PARTS, type ExtPart } from '../render/car/external';
+import bumperJson from '../render/car/n33/blender/bumperF.json';
+import bumperPng from '../render/car/n33/blender/bumperF.png';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T, Q = new URLSearchParams(location.search);
 const cv = $<HTMLCanvasElement>('cv');
@@ -24,6 +27,8 @@ const cv = $<HTMLCanvasElement>('cv');
 const carQ = () => { const t = Q.get('turn'), o = Q.get('open'); return { lamps: +(Q.get('lamps') ?? 0), high: +(Q.get('high') ?? 0), ...(t ? { turn: [t !== 'R', t !== 'L'] as [boolean, boolean] } : {}), ...(o ? { panels: new Float32Array(8).fill(+o) } : {}) }; };
 // the cars, then the machinery on its own (an engine on the stand, in a bay, a suspension corner: ?car=bayI6_drift&pitch=32&tz=0.4)
 const STYLE_CARS = [...CARS, ...STYLE_PARTS];
+/* ?blender=1: the parts made in Blender in the cars' close-up models (docs/systems/132 §3); ?lod=race draws the race models instead */
+if (Q.has('blender')) { EXT_PARTS.on = true; EXT_PARTS.parts.coupeBumperF = { part: bumperJson as ExtPart, skin: { url: bumperPng } }; }
 const st = { shade: Q.get('shade') ?? 'soft', car: Q.get('car') ?? STYLE_CARS[0]!.id, look: +(Q.get('look') ?? 4), outline: true, lines: true, post: true, atlas: true, outPx: STYLE.outlinePx as number, linePx: STYLE.linePx as number,
   az: +(Q.get('az') ?? 70), el: +(Q.get('el') ?? 40), spin: !Q.has('still'), persp: true, pitch: +(Q.get('pitch') ?? 14), tz: +(Q.get('tz') ?? 0.55), yaw: +(Q.get('yaw') ?? 160), zoom: +(Q.get('zoom') ?? 1),
   /** the driver posed (docs/systems/118): the steering wheel turned (degrees, left +), the inner hand on the lever in a gear (0: on the wheel); the picture from the driver's own eye */ wheel: +(Q.get('wheel') ?? 0), gear: +(Q.get('gear') ?? 0), cockpit: Q.has('cockpit') };
@@ -68,7 +73,7 @@ function frame(now: number) { const dt = Math.min(0.1, (now - last) / 1000); las
       P.hideHead = st.cockpit; cabin = poseCabin(M.dials!, dials?.v, P); if (st.cockpit) cock = { eye: meshToWorld({ x: 0, y: 0, z: -0.015, yaw: st.yaw * Math.PI / 180, vx: 0, vy: 0, speed: 0, r: 0, pitch: 0, roll: 0 }, M.length, P.eye!), fov: CABIN_FOV.def, near: 0.05 }; }
     L.render(cock ? { x: 0, y: 0, z: tz, ang: st.yaw * Math.PI / 180, pitch: CABIN_TILT, mm, W, H, cy: 0.5, ...cock, inkNear: 2.2 } : { x: 0, y: 0, z: tz, ang, pitch, mm, W, H, cy: 0.55, ...(st.persp ? { eye, fov, near: 0.2 } : {}) },
       [{ g, x: 0, y: 0, z: -0.015, yaw: st.yaw * Math.PI / 180, roll: 0, pitch: 0, steerL: cabin ? w / 15 : 0.14, steerR: cabin ? w / 15 * 0.9 : 0.12, spin: 0, player: true, dials: dials?.v, cabin, ...carQ() }], [], [],
-      { look: st.look, ...(Q.get('day') ? { day: +Q.get('day')! } : {}), glass: +(Q.get('glass') ?? 0.8), rays: st.look !== 4, bloomK: st.look === 2 ? 1 : 0, dof: 0, art: false, outW: st.look === 2 ? 0.5 : 1, outK: st.look === 2 ? 0.6 : 1, sun: [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)],
+      { look: st.look, closeUp: Q.get('lod') !== 'race', ...(Q.get('day') ? { day: +Q.get('day')! } : {}), glass: +(Q.get('glass') ?? 0.8), rays: st.look !== 4, bloomK: st.look === 2 ? 1 : 0, dof: 0, art: false, outW: st.look === 2 ? 0.5 : 1, outK: st.look === 2 ? 0.6 : 1, sun: [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)],
         style: { shade: st.shade === 'toon' ? 'toon' : 'soft', outline: st.outline, lines: st.lines, post: st.post, atlas: st.atlas, outPx: st.outPx, linePx: st.linePx, dpr } });
     frames++; $('stat').textContent = `${M.n.toLocaleString()} 삼각형 · 선 ${lineN}개${M.lines?.length ? ' (모델에 표시한 선)' : ' (각진 모서리에서 찾은 선)'} · ${W}×${H} · 외곽선 ${screenPx(st.outPx, H, dpr).toFixed(1)} px, 선 ${screenPx(st.linePx, H, dpr).toFixed(1)} px · ${Math.round(performance.now() - t0)} ms`; }
   requestAnimationFrame(frame); }

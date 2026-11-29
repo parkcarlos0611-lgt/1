@@ -105,7 +105,7 @@ function tailLamps(b: Build, at: (p: V) => V, paint: string): void { const P = p
     // the clear strip under them (the reversing and the turn lamps), a hand proud of the panel, from the lid's edge round
     // the corner to the housing's outer end (the tail lamp close-up; the blueprint's rear view); its outer part amber
     const W = [301, 455, 574, 650, 742], q = (w: number, z: number): V => { const g = tailSkin(w, z), g2 = tailSkin(w + 6, z), g0 = tailSkin(w - 6, z), nn = unit(cross([0, 0, 1], sub(g2, g0))); return add(g, mul(nn[0] < 0 ? mul(nn, -1) : nn, 5)); };
-    for (let i = 0; i + 1 < W.length; i++) { if (i === 0) b.name('tailStrip').mat('#c9c4c0', 0.6, 'lens'); if (i === 2) b.name('tailStripAmber').mat('#d9861c', 0.6, 'lens'); p.quad(q(W[i]!, 730), q(W[i]!, 694), q(W[i + 1]!, 694), q(W[i + 1]!, 730)); } }
+    for (let i = 0; i + 1 < W.length; i++) { if (i === 0) b.name('reverseLamp').mat('#c9c4c0', 0.6, 'plain'); if (i === 2) b.name('turnR').mat('#d9861c', 0.6, 'lens'); p.quad(q(W[i]!, 730), q(W[i]!, 694), q(W[i + 1]!, 694), q(W[i + 1]!, 730)); } }
   // the garnish across the lid between the strips (the real one carries the model's name: left blank), body colour, one part
   b.name('tailGarnish').mat(paint, 0.6, 'paint'); for (const p of P) { const g = (y: number, z: number): V => { const t = tailSkin(y, z); return [t[0] + 4, y, z]; }, ys = [0, 150, 301]; for (let i = 0; i + 1 < ys.length; i++) p.quad(g(ys[i]!, 730), g(ys[i]!, 694), g(ys[i + 1]!, 694), g(ys[i + 1]!, 730)); } }
 

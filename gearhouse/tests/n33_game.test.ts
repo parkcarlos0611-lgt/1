@@ -79,7 +79,7 @@ describe('in the game', () => {
     const m = designMesh(normalise(d), 0, 0, 0, 1); expect(m.susp).toBeTruthy(); expect(m.names!.some(n => /plate/i.test(n))).toBe(true);
     // its own parts (docs/systems/117 R3): the lump's stock set put on by the `stock` flag (kept through normalise), its own five-spoke wheel; a stretched frame carries them
     expect(normalise(d).body.model!.stock).toBe(true); expect(d.body.model!.wheel).toBe('n5'); const names = new Set(m.names);
-    for (const n of ['headLampLens', 'tailLamp', 'turnF', 'lipF', 'tailStrip', 'wingBlade', 'mirror', 'handle', 'grille', 'intake', 'exhaustTip']) expect(names.has(n), n).toBe(true);
+    for (const n of ['headLampLens', 'tailLamp', 'turnF', 'lipF', 'reverseLamp', 'turnR', 'wingBlade', 'mirror', 'handle', 'grille', 'intake', 'exhaustTip']) expect(names.has(n), n).toBe(true);
     const long = designMesh(normalise({ ...d, body: { ...d.body, frame: { id: 'B33', dims: { overhangF: 0, wheelbase: 100, overhangR: 60, width: 0, roof: 0, ride: 0 } } } }), 0, 0, 0, 1); for (const n of ['headLampLens', 'tailLamp', 'lipF', 'wingBlade']) expect(long.names!.includes(n), n).toBe(true);
   });
   it('its engine is in the workshop\'s library as a stock family and variant, the design\'s own', () => {

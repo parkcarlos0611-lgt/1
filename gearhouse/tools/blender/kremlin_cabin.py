@@ -77,7 +77,7 @@ def stack(cab):
     UP = 20; fx = lambda z: 30 + (-z) * 0.05                                                   # the stack's face leans back a little to its top
     S = Frame((A['dashX'], 0, A['dashTopZ']))
     # ---- the stack standing proud of the dash: a rounded hood over the vents, its face, the foot running out to the console
-    P = [(-150, UP - 6), (-20, UP + 2), (fx(UP - 10) - 6, UP), (fx(UP - 10), UP - 10), (fx(-226), -226), (60, -236), (112, -372), (112, -440), (-150, -440)]
+    P = [(-150, UP - 6), (-20, UP + 2), (fx(UP - 10) - 6, UP), (fx(UP - 10), UP - 10), (fx(-226), -226), (60, -236), (104, -350), (104, -440), (-150, -440)]
     bm = bmesh.new(); loft(bm, [[S.at((x, y, z)) for x, z in P] for y in (-SW, SW)]); cab.add(bm, 'dashStack', FRAMEC, 0.2, 'leather', bevel=9, group='stack')
     face = lambda y, z, d=0.0: S.at((fx(z) + d, y, z)); FN = unit((1, 0, 0.05))
     pf = lambda y, z, d=0.0: Frame(face(y, z, d), tuple(FN), (0, 1, 0), tuple(unit((-0.05, 0, 1))))
@@ -97,22 +97,21 @@ def stack(cab):
         for k in range(1, 7): cab.line([face(sg * 136 - 19, -80 - k * 20.4, 3.6), face(sg * 136 + 19, -80 - k * 20.4, 3.6)], w=0.5, part='dashStack')
     plate(cab, pf(0, -212), rrect(-102, 102, -11, 11, 3, 1), 'dashStackLid', '#101012', 0.35, proud=2.5, back=-1, group='stack')
     # the finish panel sloping down to the console with the two players' slots
-    p0, p1 = (60, 0, -236), (112, 0, -372); L = math.hypot(52, 136); sl = unit((52, 0, -136)); sn = unit((136, 0, 52))
+    p0, p1 = (60, 0, -236), (104, 0, -350); L = math.hypot(44, 114); sl = unit((44, 0, -114)); sn = unit((114, 0, 44))
     AF = Frame(S.at(p0), tuple(sn), (0, 1, 0), tuple(-sl))                                    # its z runs up the slope
     plate(cab, AF, rrect(-SW + 44, SW - 44, -L + 6, -6, 5), 'dashStackTrim', *FIN, proud=3.5, back=-2, group='stack')
     for t, w, h in ((0.26, 150, 9), (0.62, 132, 8)): plate(cab, Frame(AF.at((3.5, 0, -t * L))), rrect(-w / 2, w / 2, -h / 2, h / 2, 2, 1), 'dashSlot', '#070708', 0.4, proud=0.8, back=-1, bevel=0, group='stack')
     plate(cab, Frame(AF.at((3.5, 0, -0.42 * L)), AF.x, AF.y, AF.z), rrect(-70, 70, -5, 5, 1.5, 1), 'dashStackButtons', '#1c1d20', 0.3, proud=1.2, back=-1, bevel=0, group='stack')
 
 def centre_console(cab):
-    GY = -26; th = 132; x0 = A['dashX'] + 112; zs = A['dashTopZ'] - 372; cz = 560; kx = 1915; bx0, bx1 = 2040, 2750; lid = A['hip'][2] + 135; fz = A['floorZ']
+    GY = -26; th = 132; x0 = A['dashX'] + 104; zs = A['dashTopZ'] - 350; cz = 560; kx = 1915; bx0, bx1 = 2130, 2750; lid = A['hip'][2] + 135; fz = A['floorZ']
     console(cab, [(A['dashX'] - 300, zs + 70, SW, fz, 12), (x0 - 4, zs - 60, SW, fz, 12), (x0 + 60, cz + 8, th, fz, 12), (kx - 60, cz, th, fz, 12), (bx0 - 20, cz, th, fz, 12), (bx1 + 70, 400, th - 20, fz, 12), (bx1 + 220, 340, th - 40, fz, 12)], 'tunnel', FRAMEC, 0.12, 'leather')
     # the finish on its top round the selector's gate, sloping up to the stack's foot
     bm = bmesh.new(); hw = th - 20
     loft(bm, [[(x, -hw, z), (x, hw, z), (x, hw, z + 5), (x, -hw, z + 5)] for x, z in ((x0 + 2, zs - 52), (x0 + 60, cz + 9), (bx0 - 34, cz + 1))]); cab.add(bm, 'consoleTrim', *FIN, bevel=1.5, segs=1, group='console')
     G = Frame((kx, GY, cz + 6), (0, 0, 1), (0, 1, 0), (-1, 0, 0))                               # the gate's plate: its x up, its z toward the nose
     plate(cab, G, rrect(-46, 46, -70, 70, 10), 'shifterGate', *CHROME, proud=3.5, back=-1, bevel=1, group='console')
-    plate(cab, G, rrect(-38, 38, -62, 62, 7), 'shifterBase', '#1a1a1d', 0.4, proud=4.3, back=0, bevel=0, group='console')
-    cab.line([(kx + a, GY + b, cz + 11) for a, b in ((-46, 14), (-26, 14), (-26, -4), (-4, -4), (-4, 12), (20, 12), (20, -8), (46, -8))], w=1.8, part='shifterGate')
+    cab.line([(kx + a, GY + b, cz + 11) for a, b in ((-46, 14), (-26, 14), (-26, -4), (-4, -4), (-4, 12), (20, 12), (20, -8), (46, -8))], w=3.2, part='shifterGate')
     plate(cab, Frame(((kx + 70 + bx0 - 34) / 2, 30, cz + 6), (0, 0, 1), (0, 1, 0), (-1, 0, 0)), rrect(-50, 50, -16, 16, 3, 1), 'dashSwitches', DARK, 0.3, proud=2.5, back=0, bevel=0.8, group='console')
     # the selector: a bright stem, the leather grip with its bright collar
     foot = (kx - 44, GY + 14, cz + 8); tip = (kx - 64, GY + 14, cz + 102); ax = unit(vsub(tip, foot)); LF = Frame(foot, tuple(ax), (0, 1, 0), tuple(Vector(ax).cross(Vector((0, 1, 0))))); Ln = math.dist(foot, tip)
@@ -126,7 +125,17 @@ def centre_console(cab):
     vent(cab, Frame((bx1 + 12, 0, cz + 50), unit((1, 0, 0.3)), (0, 1, 0), unit((-0.3, 0, 1))), 150, 56, slats=3, group='console')
 
 def wheel(cab):
-    pass
+    # the black cabin's photograph, straight on (0.82 px a mm at the wheel): a thick leather rim 380 across; a large pad, widest a
+    # little above its middle, narrowing to a rounded foot; a broad spoke each side at the rim's middle carrying the switches;
+    # two spokes down to the lower corners in the trim's finish, a small opening between each and the side spoke, a wide one at the foot
+    f = leaning(A['wheel'], -A['rake']); R = 174.5
+    pad = rounded([(-100, 50, 16), (100, 50, 16), (129, 20, 14), (119, -42, 18), (66, -110, 22), (-66, -110, 22), (-119, -42, 18), (-129, 20, 14)], lod(2, 1))
+    spokes = [((sg * 120, 10), (sg * 166, 12), 74, 60, 18, (-16, -6)) for sg in (-1, 1)] + [((sg * 92, -78), (sg * 117, -122), 54, 46, 16, (-18, -6)) for sg in (-1, 1)]
+    btn = [(sg * 113, 16, 30, 34, '#0e0e10') for sg in (-1, 1)] + [(sg * 100, -44, 26, 38, '#0e0e10') for sg in (-1, 1)]
+    steering_wheel(cab, f, R, (15.5, 17), pad, spokes, LEATHER, buttons=btn, spoke_cols=[(LEATHER, 0.2, 'leather')] * 2 + [FIN] * 2, pad_depth=(-52, -8, 6),
+                   horn=rounded([(-78, 34, 12), (78, 34, 12), (100, 8, 10), (92, -40, 14), (52, -92, 16), (-52, -92, 16), (-92, -40, 14), (-100, 8, 10)], 2))
+    column(cab, f, PLASTIC, stalks=((-1, 168, 13), (1, 168, 13)))
+    cab.anchors['wheel'] = {'centre': list(A['wheel']), 'rake': A['rake'], 'rimR': R, 'grip': 16, 'logo': [round(v, 1) for v in f.at((6.5, 0, -6))]}
 
 def seats(cab):
     pass

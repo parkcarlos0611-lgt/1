@@ -338,7 +338,7 @@ vec3 softLight(vec3 c, vec3 n, vec3 l, float sh, float ao, vec3 p, float hz) { f
   float low = mix(0.8, 1., smoothstep(0.12, 0.62, hz)) * mix(1., 0.94, (1. - up) * (1. - smoothstep(0.45, 0.8, hz)));   /* a side darkening toward the sill (the ground's share of the sky), as FR Legends' doors */
   return mix(shade, lit, b) * low * mix(0.72, 1., smoothstep(0.25, 0.7, ao)) + c * min(vec3(1.), lampsAt(p, n) * 0.12); }
 vec3 softGloss(vec3 c, vec3 n, vec3 v, vec3 l, float sh, float g) { float nh = max(0., dot(n, normalize(l + v))), k = mix(0.25, 1., sh), cv = smoothstep(0.004, 0.03, length(fwidth(n)));
-  float streak = smoothstep(0.962 - 0.01 * cv, 0.985, nh) * (0.12 + 0.3 * cv) + smoothstep(0.994, 0.9975, nh) * 0.5;   /* long along a shoulder, short on a flat panel */
+  float streak = smoothstep(0.962 - 0.01 * cv, 0.985, nh) * (0.12 + 0.3 * cv) + smoothstep(0.9968, 0.999, nh) * 0.45;   /* long along a shoulder, short on a flat panel; the sun's own core small (a broad disc filled a close-up bonnet) */
   float shoulder = cv * smoothstep(0.15, 0.4, n.z) * (1. - smoothstep(0.72, 0.94, n.z)) * (0.6 + 0.4 * k);   /* the sky caught along a rounded shoulder, wherever the sun is (the line FR Legends draws down the wing) */
   vec3 r = reflect(-v, n); float band = smoothstep(0.04, 0.16, r.z) * (1. - smoothstep(0.3, 0.55, r.z)) * smoothstep(0.35, 0.8, n.z);   /* the horizon's bright sky, a band across the roof and bonnet */
   float y = dot(c, vec3(0.3, 0.59, 0.11)), dim = 0.2 + 0.8 * uDay;

@@ -128,7 +128,7 @@ const n33Site = (f: Frame): Site => { const z = (v: number) => f.at([0, 0, v])[2
 const n33Anchors = (f: Frame): CarAnchors => ({ tips: [f.at([4445, 640, 958]), f.at([4445, -640, 958])], lamps: [f.at([4535, 512, 815]), f.at([4535, -512, 815])] });
 const N33: ModelBody = { name: CAR_N33, length: N33_DIM.length, cabin: N33_CABIN, anchors: n33Anchors(N33_STOCK), wheels: n33Wheels, open: ['bonnet'],
   logos: d => { const f = n33FrameFor(d); return logoSlotsOf({ front: [f.at([138, 0, 640]), [-1, 0, 0], 90, 50], rear: [f.at([4557, 0, 810]), [0.944, 0, 0.33], 110, 50], hubs: n33Hubs(f, d.kit.tyres), cabin: f === N33_STOCK ? N33_CABIN : cabinOf(f, N33_CABIN) }); },
-  gauges: (d, topKmh) => ({ ...P959_GAUGES, redline: d.engine.redline, topKmh: topKmh ?? 260, odoKm: 3300, tripKm: 33.3, ...(d.engine.turbo ? { boostBar: d.engine.boost } : { boostBar: undefined }) }),
+  gauges: (d, topKmh) => ({ ...P959_GAUGES, set: 'coupe', redline: d.engine.redline, topKmh: topKmh ?? 260, odoKm: 3300, tripKm: 33.3, ...(d.engine.turbo ? { boostBar: d.engine.boost } : { boostBar: undefined }) }),
   mesh(d, o = {}) { const m = { ...MODEL_OWN.bnr33, ...d.body.model }, det = o.detail ?? 2, f = n33FrameFor(d);
     // the stock car's own parts (docs/systems/117 R3): the lump's stock set at its places on this frame, beside whatever plates the design placed
     const placed = m.stock && !freeParts(d.body.parts).length ? [...(d.body.parts ?? []), ...stockParts('bnr33', modelSkin({ ...d, body: { ...d.body, parts: undefined } })!.skin, f === N33_STOCK ? undefined : f.dims)] : d.body.parts;

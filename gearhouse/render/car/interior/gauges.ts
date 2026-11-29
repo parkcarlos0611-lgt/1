@@ -20,7 +20,7 @@ export interface DialScale { id: DialId; min: number; max: number; /** the needl
   /** a second, inner scale of figures only (the speedometer's other unit): the reading times `k`, a figure every `num` */ inner?: { k: number; num: number; label: string } }
 export interface GaugeFace { region: Region; /** the bezel's radius (mm) */ R: number; scales: DialScale[]; /** a thin bright ring round the scale, open at the foot (the large saloon's dials) */ ring?: boolean; /** distance counters: digits in windows (km), the total and the trip */ odo?: { total: number; trip: number }; /** warning lamps drawn on the face (unlit) */ lamps?: boolean }
 /** what the dials are drawn for: the engine's red line (rpm), the car's top speed (km/h), its boost if it is blown (bar) */
-export interface GaugeCar { redline: number; topKmh: number; boostBar?: number; mph?: boolean; odoKm?: number; tripKm?: number; /** whose cluster: none the first car's five dials; 'saloon' the large saloon's three (render/car/s180/cabin.ts) */ set?: 'saloon';
+export interface GaugeCar { redline: number; topKmh: number; boostBar?: number; mph?: boolean; odoKm?: number; tripKm?: number; /** whose cluster: none the first car's five dials; 'saloon' the large saloon's three (render/car/s180/cabin.ts); 'coupe' the 2+2 coupe's five (render/car/n33/cabin.ts) */ set?: 'saloon' | 'coupe';
   /** the instruments' glow at night (docs/systems/127 §5; default DASH_GLOW, a warm white) */ glow?: string }
 /** the instruments' night glow colour when a car gives none: a warm white */
 export const DASH_GLOW = '#ffe2b0';
@@ -38,8 +38,21 @@ function saloonSet(car: GaugeCar): GaugeFace[] { const tachMax = Math.max(7000, 
       { id: 'fuel', min: 0, max: 1, a0: -128, a1: -52, major: 0.5, minor: 0.25, c: [0, 0], r: 0.84, ends: ['E', 'F'], red: [0, 0.12], label: 'FUEL', rest: 0, tau: 2.5 },
       { id: 'water', min: 50, max: 130, a0: 128, a1: 52, major: 40, minor: 20, c: [0, 0], r: 0.84, ends: ['C', 'H'], red: [112, 130], label: 'TEMP', rest: 50, tau: 1.5 }] },
   ]; }
+/** the 2+2 coupe's five faces in its cabin's places (docs/reference/bnr33/interior/dash_driver_34_black.jpg): two small dials at the
+ *  left (the oil's pressure, the water), the rev counter and the speedometer large and alike (each from half past seven
+ *  round to half past four, a figure every 20 km/h and every 1000 rpm, the distance counters in the speedometer's foot),
+ *  a small fuel gauge at the right. The speedometer's scale runs to the car's own top speed (never under 180) */
+function coupeSet(car: GaugeCar): GaugeFace[] { const tachMax = Math.max(9000, Math.ceil((car.redline + 1500) / 1000) * 1000), vMax = Math.max(180, Math.ceil(car.topKmh * 1.04 / 20) * 20), step = vMax > 220 ? 40 : 20;
+  const small = (id: DialId, min: number, max: number, ends: [string, string], label: string, red: [number, number] | undefined, rest: number, tau: number): DialScale => ({ id, min, max, a0: -140, a1: -20, major: (max - min) / 2, minor: (max - min) / 4, c: [0.12, -0.12], r: 0.86, ends, label, ...(red ? { red } : {}), rest, tau });
+  return [
+    { region: 'dialA', R: 17, scales: [small('oilPress', 0, 8, ['0', '8'], 'OIL', undefined, 0, 0.25)] },
+    { region: 'dialB', R: 17, scales: [small('water', 50, 130, ['C', 'H'], 'TEMP', [112, 130], 50, 1.5)] },
+    { region: 'tach', R: 45, scales: [{ id: 'tach', min: 0, max: tachMax, a0: -135, a1: 135, major: 1000, minor: 500, num: 1000, div: 1000, red: [car.redline, tachMax], c: [0, 0], r: 0.9, unit: 'X1000', rest: 0, tau: 0.06 }] },
+    { region: 'speedo', R: 45, odo: { total: car.odoKm ?? 0, trip: car.tripKm ?? 0 }, scales: [{ id: 'speedo', min: 0, max: vMax, a0: -135, a1: 135, major: 20, minor: 10, num: step, c: [0, 0], r: 0.9, unit: 'KM/H', rest: 0, tau: 0.18 }] },
+    { region: 'dialC', R: 20, scales: [small('fuel', 0, 1, ['E', 'F'], 'FUEL', [0, 0.12], 0, 2.5)] },
+  ]; }
 /** the five faces for a car, left to right (a car with a cluster of its own: its faces) */
-export function gaugeSet(car: GaugeCar = P959_GAUGES): GaugeFace[] { if (car.set === 'saloon') return saloonSet(car);
+export function gaugeSet(car: GaugeCar = P959_GAUGES): GaugeFace[] { if (car.set === 'saloon') return saloonSet(car); if (car.set === 'coupe') return coupeSet(car);
   const tachMax = Math.max(6000, Math.ceil((car.redline + 400) / 1000) * 1000), k = car.mph ? 0.621371 : 1, top = car.topKmh * k, step = nice(top * 1.08, [10, 20, 30, 40, 50]), vMax = Math.ceil(top * 1.06 / step) * step;
   const boostMax = car.boostBar ? Math.max(1, Math.ceil(car.boostBar * 1.6 * 2) / 2) : 0;
   const tach: DialScale = { id: 'tach', min: 0, max: tachMax, a0: -140, a1: 125, major: 1000, minor: 250, num: 1000, numFrom: 1000, div: 1000, red: [car.redline, tachMax], c: [0, 0], r: 0.9, label: '1/MIN', unit: 'X1000', rest: 0, tau: 0.06 };

@@ -15,6 +15,7 @@ import type { InteriorOptions } from '../interior';
 import { layCabin, layDials, laySmallDials, wheelFrame, type BlCabin, type BlPart } from '../interior/blender';
 import CLOSE from './blender/cabin.json';
 import RACE from './blender/cabin_race.json';
+import SKIN from './blender/cabin_skin.json';
 
 export interface N33CabinOpts extends InteriorOptions { cabin: CabinAnchors; /** which of the two models (docs/systems/132 §3): the close-up one (default) or the race one */ lod?: 'close' | 'race'; /** the file's points on a frame that is not the stock one */ at?: (p: V) => V }
 
@@ -23,7 +24,7 @@ function tintOf(T: Trim): (p: BlPart) => [string, number, Kind] | null {
   return p => p.kind !== 'leather' ? null : /^seat/.test(p.name) ? [T.seat, p.gloss, 'leather'] : /^dash(Binnacle)?$/.test(p.name) ? [T.dash, p.gloss, 'leather'] : /^(steerWheel|shifterKnob|shifterBoot|handbrake)/.test(p.name) ? [T.wheel, p.gloss, 'leather'] : null; }
 
 export function n33Cabin(o: N33CabinOpts): Mesh { const A = o.cabin, T: Trim = typeof o.trim === 'string' ? TRIMS[o.trim] : o.trim ?? TRIMS.black, b = new InteriorBuild(), J = (o.lod === 'race' ? RACE : CLOSE) as unknown as BlCabin;
-  const faces = gaugeSet(o.gauges ?? P959_GAUGES), hipF = (side: number): Frame => leaning([A.hip[0], side * Math.abs(A.hip[1]), A.hip[2]], 0), floorDz = A.floorZ - A.hip[2], P = (p: number[]): V => o.at ? o.at(p as V) : p as V, bucket = o.seats === 'bucket';
+  const faces = gaugeSet({ ...(o.gauges ?? P959_GAUGES), set: 'coupe' }), hipF = (side: number): Frame => leaning([A.hip[0], side * Math.abs(A.hip[1]), A.hip[2]], 0), floorDz = A.floorZ - A.hip[2], P = (p: number[]): V => o.at ? o.at(p as V) : p as V, bucket = o.seats === 'bucket';
   if (o.shellTrim !== false) { floorAndRear(b, { ...A, rear: undefined }, T);                    // the floor, the sills, the step under the rear places (the places themselves are the file's)
     // the shelf from the rear backs' top to the rear screen's foot, the trim on the body's sides behind the doors
     if (A.rear) { const [bx, bz] = A.rear.backTop, [sx, sz, sh] = A.rear.shelf, hr = A.rearHalf ?? A.half, xw = A.wellX ?? A.rearX;
@@ -44,7 +45,7 @@ export function n33Cabin(o: N33CabinOpts): Mesh { const A = o.cabin, T: Trim = t
   const cabin: CabinRig | undefined = drv ? { first, ctl, side: A.side, driver: drv, controls: { lever, handbrake: hb, pedals: feet.rest, key: at(Wf, [-140, -70, -20]) },
     wheel: { centre: Wf.o, axis: Wf.x, y: Wf.y, z: Wf.z, rimR, grip: J.anchors.wheel.grip * 0.62, home: { L: HAND_HOME, R: Math.PI - HAND_HOME } } } : undefined;
   const dials: DialRig = { dials: [...dl, wheelDial], bones: ctl + CONTROLS.length, ...(cabin ? { cabin } : {}), glow: o.gauges?.glow ?? DASH_GLOW };
-  return { ...b.mesh(o.length ?? 4675), dials }; }
+  return { ...b.mesh(o.length ?? 4675), dials, skin: { url: (SKIN as { url: string }).url } }; }   // the cabin's own picture (tools/blender/cabin_paint.py; docs/systems/132 §3)
 
 /** triangles by the interior's groups (the driver apart) */
 export function n33CabinBudget(M: Mesh): Record<string, number> { const G: [string, RegExp][] = [['driver', /^driver/], ['dash', /^(dash|gauge)/], ['wheel', /^steerWheel/], ['seats', /^seat/], ['doors', /^doorCard/], ['console', /^(tunnel|console|shifter|handbrake|pedal)/], ['floor', /^cabin/]], out: Record<string, number> = { total: 0, cabin: 0 };

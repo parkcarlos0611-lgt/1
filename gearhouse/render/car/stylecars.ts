@@ -24,7 +24,7 @@ export const STYLE_CARS: StyleCar[] = [
   // the game's 959 (S5): its design's car, with the suspension rigged at the hubs, the powertrain and the cabin (render/car/bodies.ts)
   { id: 'p959game', name: '959: 게임의 차 (서스펜션·엔진·실내)', mesh: () => designMesh(DESIGN_P959, 0, 0, 0, 1) },
   // the game's N33 (docs/systems/117): its stock design's car with the right-hand-drive cabin
-  { id: 'n33game', name: 'N33: 게임의 차 (실내)', mesh: () => designMesh(normalise(stockN33()), 0, 0, 0, 1) },
+  { id: 'n33game', name: 'N33: 게임의 차 (실내)', gauges: MODEL_BODIES.bnr33.gauges(normalise(stockN33())), mesh: () => designMesh(normalise(stockN33()), 0, 0, 0, 1) },
   // the large saloon's two trims as the body builds them (docs/systems/119 K1c: the lamps' close pictures in the game's own renderer)
   { id: 'kremlinOlympic', name: '크렘린: 올림픽 (차체와 순정 부품)', mesh: () => s180Mesh({ glass: 'stock', trim: 'olympic', paint: '#b9bdc3' }) },
   { id: 'kremlinTsar', name: '크렘린: 차르 (차체와 순정 부품)', mesh: () => s180Mesh({ glass: 'stock', trim: 'tsar', paint: '#e9e6dc' }) },

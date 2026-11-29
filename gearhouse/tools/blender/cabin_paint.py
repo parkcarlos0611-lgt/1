@@ -102,7 +102,7 @@ def keys(r, a0, b0, a1, b1, nx, ny, col='#3c3e44', gap=1.6, mark='#b4b8be', rad=
     return r
 def cloth(sheet, r, pleats=0, seam=10.0, depth=0.16, vertical=False, weave=0.05):
     """a seat's or a card's panel as a modulation: a soft weave, pleats across it, a stitched seam round it"""
-    r.fill((255, 255, 255)); H, W = r.im.height, r.im.width; n = sheet.noise((H, W), 1.0 * r.k); n2 = sheet.noise((H, W), 14 * r.k)
+    r.fill((255, 255, 255)); H, W = r.im.height, r.im.width; n = sheet.noise((H, W), 1.6 * r.k); n2 = sheet.noise((H, W), 14 * r.k)
     r.shade(lambda A, B: 1 - weave * 2 * (n - 0.5) - 0.06 * (n2 - 0.5) - 0.03)
     if seam: r.rect(-r.w / 2 + seam, -r.h / 2 + seam, r.w / 2 - seam, r.h / 2 - seam, None, 14, outline=mix('#ffffff', '#000000', depth * 2.2), width=2.2)
     for i in range(pleats):

@@ -374,7 +374,7 @@ def gaiter(cab, f, base, top, knob, name='shifter', col='#17171a', knob_col='#1c
     bm = bmesh.new(); lathe(bm, kf, knob_prof or [(L - 36, 11), (L - 22, 19), (L, 24), (L + 16, 20), (L + 24, 0)], n); cab.add(bm, name + 'Knob', knob_col, 0.3, 'leather', bone=bone, sharp=50, group='console')
     return f.at(tuple(t)), f.at(tuple(kn + ax * 10))
 
-def door_trim(cab, name, sg, x0, x1, face, z_sill, z_belt, col, armrest, group='doors', bone='', pocket=None, inserts=(), plates=(), handle=None, arm_col=None, paint=None, strip=None):
+def door_trim(cab, name, sg, x0, x1, face, z_sill, z_belt, col, armrest, group='doors', bone='', pocket=None, inserts=(), plates=(), handle=None, arm_col=None, paint=None, strip=None, pull=('#d4d8dc', 0.95, 'chrome')):
     """a door's inner trim: `face(z)` the door's inside half width, sg the side (1 the car's left). The card: a flat panel
     from the sill up to a rolled top under the glass, its ends turned out to the shut faces; `armrest`: sections
     (x, z, reach, drop) lofted along the door; `inserts`: (x0, x1, z0, z1, colour, gloss, kind, proud) panels laid on the
@@ -394,7 +394,7 @@ def door_trim(cab, name, sg, x0, x1, face, z_sill, z_belt, col, armrest, group='
     if handle:
         hx, hz, hwd = handle
         if not paint: fr, o = lay(hx - hwd / 2, hx + hwd / 2, hz - 26, hz + 26, 26, 3, r=6); plate(cab, fr, o, name, '#0e0e10', 0.2, proud=3, back=-2, bevel=0, group=group, bone=bone)
-        fr2, o2 = lay(hx - hwd * 0.3, hx + hwd * 0.3, hz - 9, hz + 9, 29 if not paint else 25, 5, r=4); plate(cab, fr2, o2, name, '#d4d8dc', 0.95, 'chrome', proud=5, back=-1, bevel=0, group=group, bone=bone)
+        fr2, o2 = lay(hx - hwd * 0.3, hx + hwd * 0.3, hz - 9, hz + 9, 29 if not paint else 25, 5, r=4); plate(cab, fr2, o2, name, *pull, proud=5, back=-1, bevel=0, group=group, bone=bone)
     for px, pz, w, h, pc, pg, pk, reach in plates:
         fr = Frame((px, Y(pz, reach), pz), (0, 0, 1), (sg, 0, 0), (0, sg, 0)) if False else Frame((px, Y(pz, reach), pz + 4), (0, 0, 1), (0, 1, 0), (-1, 0, 0))
         plate(cab, fr, rrect(-h / 2, h / 2, -w / 2, w / 2, 4, 1), name, pc, pg, pk, proud=3, back=-1, bevel=0, group=group, bone=bone)
@@ -431,8 +431,9 @@ def render(cab, cam, out, W, H, samples=24, exposure=0.0, hide=None, only=None, 
             if kind == 'glow': m.node_tree.links.new(x.outputs[2], b.inputs['Emission Color'])
         mats[k] = m; return m
     for o in cab.objs:
-        o.data.materials.clear()
+        mi = [0] * len(o.data.polygons); o.data.polygons.foreach_get('material_index', mi); o.data.materials.clear()          # (clearing the slots resets the faces' numbers)
         for nm, col, gloss, kind in json.loads(o['slots']): o.data.materials.append(mat(col, gloss, kind, bool(o.data.uv_layers.get('skin'))))
+        o.data.polygons.foreach_set('material_index', mi)
         nm = json.loads(o['slots'])[0][0]; o.hide_render = bool((hide and re.search(hide, nm)) or (only and not re.search(only, nm)) or (cam.get('hide') and re.search(cam['hide'], nm)))
         if 'cut_y' in cam and all((-v.co.y < cam['cut_y']) == (cam['cut_y'] < 0) for v in o.data.vertices): o.hide_render = True          # the near side's trim out of the way (a photograph through an open door)
     if lines:

@@ -111,16 +111,21 @@ function tailLamps(b: Build, at: (p: V) => V, paint: string): void { const P = p
 
 // ---------------------------------------------------------------- the wing
 function wing(b: Build, at: (p: V) => V, paint: string): void {
-  // a stay in side view (x, z): its foot along the deck's corner, its swept leading edge, its head carrying the blade
-  const prof: [number, number][] = [[4095, 1008], [4190, 1040], [4275, 1105], [4330, 1168], [4352, 1204], [4566, 1212], [4560, 1160], [4535, 1075], [4512, 992]], y0 = 574, y1 = 644, lean = (z: number) => (z - 1000) * 0.06;
-  for (const p of pens(b, at)) { b.name('wingStay').mat(paint, 0.6, 'paint'); const A = prof.map(([x, z]): V => [x, y0 - lean(z), z]), C = prof.map(([x, z]): V => [x, y1 - lean(z) - (z > 1100 ? 8 : 0), z]), n = prof.length;
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (i !== n - 1) p.quad(A[i]!, A[j]!, C[j]!, C[i]!); }
-    // each face swollen: a ring set in from the outline and stood out, a point over the middle
-    const cen = (Q: V[]) => mul(Q.reduce((q, v) => add(q, v), [0, 0, 0] as V), 1 / n), swell = (Q: V[], dy: number, flip: boolean) => { const c = cen(Q), I = Q.map(q => add(mix(q, c, 0.42), [0, dy, 0])), top = add(c, [0, dy * 1.35, 0]);
-      for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (flip) { p.quad(Q[i]!, I[i]!, I[j]!, Q[j]!); p.tri(I[i]!, top, I[j]!); } else { p.quad(Q[i]!, Q[j]!, I[j]!, I[i]!); p.tri(I[i]!, I[j]!, top); } } };
-    swell(C, 16, false); swell(A, -12, true); }
-  // the blade: a wing section between the stays' heads, its trailing edge raised
-  const sec: [number, number][] = [[4320, 1176], [4350, 1198], [4440, 1208], [4545, 1210], [4566, 1222], [4564, 1198], [4440, 1174], [4350, 1166]], ys = [0, 300, 572];
+  // a stay (docs/systems/117 §22): a swollen form grown out of the deck's corner. Its outline in side view is the
+  // blueprint's (the swept leading edge from the deck at x 4100 up to the head, the trailing edge leaning back from the
+  // tail's corner, the top rising to the rear); across, the blueprint's rear view and the blue car's photograph: broad
+  // where it flares into the deck and the wing's shoulder, a full belly, thin at the head. Levels from the foot (sunk in
+  // the body) up: [front x, rear x, inner y, outer y, height at its front, at its rear]
+  const LV: number[][] = [[4082, 4510, 546, 708, 968, 925], [4122, 4520, 556, 670, 1050, 1045], [4218, 4538, 567, 634, 1108, 1108], [4284, 4551, 577, 613, 1150, 1170], [4304, 4548, 584, 605, 1173, 1196]];
+  const ringOf = ([xf, xr, yi, yo, zf, zr]: number[]): V[] => { const a = (xr! - xf!) * 0.16, ym = (yi! + yo!) / 2, xm = (xf! + xr!) / 2, z = (x: number, y: number) => zf! + (zr! - zf!) * (x - xf!) / (xr! - xf!) - (zf! < 1000 ? (y - yi!) * 0.28 : 0), k = 0.72;
+    return ([[xf!, ym], [xf! + a, ym + (yo! - ym) * k], [xm, yo!], [xr! - a, ym + (yo! - ym) * k], [xr!, ym], [xr! - a, ym - (ym - yi!) * k], [xm, yi!], [xf! + a, ym - (ym - yi!) * k]] as [number, number][]).map(([x, y]): V => [x, y, z(x, y)]); };
+  for (const p of pens(b, at)) { b.name('wingStay').mat(paint, 0.6, 'paint'); const R = LV.map(ringOf), n = 8;
+    for (let l = 0; l + 1 < R.length; l++) for (let i = 0; i < n; i++) { const j = (i + 1) % n; p.quad(R[l]![i]!, R[l + 1]![i]!, R[l + 1]![j]!, R[l]![j]!); }
+    // the head: a round ridge along the top (the end lip standing over the blade)
+    const T = R[R.length - 1]!, rid = (i: number, j: number): V => { const m = mix(T[i]!, T[j]!, 0.5); return [m[0], m[1], m[2] + 9]; }, r0 = rid(1, 7), r1 = rid(2, 6), r2 = rid(3, 5);
+    p.tri(T[0]!, T[1]!, r0); p.tri(T[0]!, r0, T[7]!); p.quad(T[1]!, T[2]!, r1, r0); p.quad(r0, r1, T[6]!, T[7]!); p.quad(T[2]!, T[3]!, r2, r1); p.quad(r1, r2, T[5]!, T[6]!); p.tri(T[3]!, T[4]!, r2); p.tri(r2, T[4]!, T[5]!); }
+  // the blade: a thick aerofoil between the stays' heads (its section from the blueprint's side view), under their tops
+  const sec: [number, number][] = [[4322, 1148], [4342, 1164], [4420, 1174], [4500, 1179], [4546, 1181], [4547, 1168], [4480, 1147], [4385, 1134], [4338, 1136]], ys = [0, 300, 586];
   for (const p of pens(b, at)) { b.name('wingBlade').mat(paint, 0.6, 'paint');
     for (let k = 0; k + 1 < ys.length; k++) for (let i = 0; i < sec.length; i++) { const j = (i + 1) % sec.length, q = (m: number, yy: number): V => [sec[m]![0], yy, sec[m]![1]]; p.quad(q(i, ys[k]!), q(i, ys[k + 1]!), q(j, ys[k + 1]!), q(j, ys[k]!)); } }
   // the lip along the lid's trailing edge, the high stop lamp in its back

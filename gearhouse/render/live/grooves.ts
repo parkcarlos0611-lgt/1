@@ -38,7 +38,8 @@ export function lineFrames(M: Mesh, lines: readonly MeshLine[], o: { tris?: read
   const tv = (t: number, k: number): V => [P[t * 9 + k * 3]!, P[t * 9 + k * 3 + 1]!, P[t * 9 + k * 3 + 2]!];
   let zMax = 0; for (let i = 2; i < P.length; i += 3) zMax = Math.max(zMax, P[i]!); const mid: V = [M.length / 2, 0, zMax * 0.45];
   const near = (p: V) => (cells.get(key(Math.floor(p[0] / C), Math.floor(p[1] / C), Math.floor(p[2] / C))) ?? []).map(t => ({ t, d: triDist2(p, tv(t, 0), tv(t, 1), tv(t, 2)) })).filter(x => x.d <= R * R);
-  const normalAt = (p: V): V => { const hits = near(p), paint = hits.filter(h => M.kind[h.t] === PAINT), use = paint.length ? paint : hits; let n: V = [0, 0, 0];
+  const hidden = (t: number) => /Shut|Inner|Wall/.test(M.names?.[M.part[t]!] ?? '');   /* a panel's shut face, inner skin or wall (render/car/panels.ts, the models' own): the gap's wall, not the surface */
+  const normalAt = (p: V): V => { const hits = near(p).filter(h => !hidden(h.t)), paint = hits.filter(h => M.kind[h.t] === PAINT), use = paint.length ? paint : hits; let n: V = [0, 0, 0];
     for (const { t } of use) { const a = tv(t, 0), u = sub(tv(t, 1), a), v = sub(tv(t, 2), a); let f: V = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];   /* area-weighted */
       if (dot(f, sub(a, mid)) < 0) f = [-f[0], -f[1], -f[2]]; n = add(n, f, 1); }   /* outward from the car's middle */
     const L = Math.hypot(n[0], n[1], n[2]); if (L < 1e-9) { const d = sub(p, mid), l = Math.hypot(d[0], d[1], d[2]) || 1; return [d[0] / l, d[1] / l, d[2] / l]; } return [n[0] / L, n[1] / L, n[2] / L]; };

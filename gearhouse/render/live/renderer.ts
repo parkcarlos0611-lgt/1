@@ -674,7 +674,7 @@ void main() { vec3 wp = (uModel * vec4(posed(aP), 1.)).xyz, wq = (uModel * vec4(
   vec3 nw = normalize(mat3(uModel) * posedN(aN.xyz) + 1e-9), t = wq - wp; vec3 sw = cross(t, nw); float sl = length(sw); sw = sl > 1e-9 ? sw / sl : vec3(0.);
   vec4 cs = uVP * vec4(wp + e * uLift + sw * 0.01, 1.); vec2 perp = vec2(-d.y, d.x); float pmm = dot((cs.xy / cs.w - cp.xy / cp.w) * uVpx * 0.5, perp) / 10.;
   vGr = aN.w * step(0.002, abs(pmm)); vPmm = abs(pmm); float h = max(hw, vGr * 8.5 * vPmm) + 0.5;
-  vec2 off = perp * aS.x * h - d * h; gl_Position = cp; gl_Position.xy += off * 2. / uVpx * cp.w; vD = aS.x * h; vH = hw; vMM = vGr > 0.5 ? vD / pmm : 0.;
+  vec2 off = perp * aS.x * h - d * (hw + 0.5); gl_Position = cp;   /* the ends pushed out by the ink's half only: the groove's shade must not pile up where segments overlap */ gl_Position.xy += off * 2. / uVpx * cp.w; vD = aS.x * h; vH = hw; vMM = vGr > 0.5 ? vD / pmm : 0.;
   /* which side lies in the groove's shade: the side toward the sun (that edge rolls down away from it), the upper side when the sun runs along the line */
   float k = dot(uSunL, sw) + 0.25 * sw.z; vK = k; }`;
 const LINE_FS = `#version 300 es

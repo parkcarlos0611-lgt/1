@@ -39,10 +39,15 @@ export function racecraft(T: Track, P: Pilot, me: Other, others: Other[], brakin
     if (ds > 0 && ds < Math.max(30, (v - o.v) * 3 + 20)) {   // ahead
       const myAt = line(o.s) + P.dev, inWay = Math.abs(o.off - myAt) < need, closing = v - o.v;
       if (!inWay) continue;
-      const room = (side: number) => side > 0 ? hi - (o.off + need) : (o.off - need) - lo;
+      // the places beside it, kept clear of every car near it ahead (two side by side ahead are passed as one)
+      const near = others.filter(x => { const dx = T.gap(s, x.s); return dx > 0 && Math.abs(T.gap(o.s, x.s)) < o.hl + x.hl + 8; });
+      const clear = (t: number) => t >= lo && t <= hi && near.every(x => Math.abs(t - x.off) >= me.hw + x.hw + GAP - 1e-6);
       const go = closing > 1.5 * (1 - Sk.aggression) || ds < 12;
-      let side = 0; if (go) { const inside = bend.side; if (inside && room(inside) >= 0) side = inside; else { const best = room(1) >= room(-1) ? 1 : -1; if (room(best) >= 0) side = best; } }
-      if (side) { const tgt = o.off + side * need; if (want === null || Math.abs(tgt - here) < Math.abs(want - here)) want = tgt; }
+      let tgt: number | null = null; if (go) { const spots = near.flatMap(x => [x.off + (me.hw + x.hw + GAP), x.off - (me.hw + x.hw + GAP)]).filter(clear);
+        // the inside of the next bend first (the braking zone is where to pass), else the nearest to where it is now
+        const score = (t: number) => Math.abs(t - me.off) - (bend.side && Math.sign(t - o.off) === bend.side ? 3 : 0);
+        for (const t of spots) if (tgt === null || score(t) < score(tgt)) tgt = t; }
+      if (tgt !== null) { if (want === null || Math.abs(tgt - here) < Math.abs(want - here)) want = tgt; }
       else { const safe = 5 + v * (0.35 - 0.2 * Sk.aggression); cap = Math.min(cap, Math.max(o.v - 3, o.v + (ds - safe) * 0.8)); }   // follow
       continue; }
     if (ds < 0 && ds > -60) {   // behind

@@ -8,6 +8,7 @@ import { carLimits, speedProfile, optimiseLine } from '../race/ai/profile';
 import { Pilot } from '../race/ai/pilot';
 import { DIFFICULTY, RUBBER_BAND, gripOf, lapVariation, skillOf } from '../race/ai/skill';
 import { Race, SKILL } from '../race/race';
+import { racecraft } from '../race/ai/craft';
 
 describe('the race AI (docs/systems/133)', () => {
   const T = roadCourse(), spec = raceSpec('nsx'), car = new Vehicle(spec, T), C = carLimits(spec, car.tyre), L = racingLine(T, car.box.hw, C.mu, C.vTop), P = speedProfile(L, C);
@@ -48,5 +49,20 @@ describe('the race AI (docs/systems/133)', () => {
     expect(RUBBER_BAND).toBe(0);
     const R = new Race(T, ['nsx', 'f355', 'eb110'], 2, null, 3, 'scratch', 'hard'); for (const e of R.cars) { expect(e.driver).toBeInstanceOf(Pilot); expect((e.driver as Pilot).skill.consistency).toBeGreaterThanOrEqual(DIFFICULTY.hard.consistency[0]); }
     expect(new Race(T, ['nsx', 'f355'], 1, null, 3, 'scratch', 'normal', {}, 'classic').cars[0]!.driver).not.toBeInstanceOf(Pilot);
+  });
+  it('step 4: racecraft: pulls out to pass a slower car, keeps a car\'s width alongside, follows when boxed in, yields to a car lapping it', () => {
+    // a slower car on the main straight on the racing line, at a third of the throttle; the AI starts 40 m behind it on the same line
+    const R = new Race(T, ['nsx', 'f355'], 3, 'nsx', 1, 'scratch'); R.clock = 0; const [slow, ai] = R.cars as [typeof R.cars[0], typeof R.cars[0]];
+    const pd = new Pilot(T); pd.drive(slow.car); slow.car.place(140, lineOff(pd.L!, 140), 100 / 3.6); ai.car.place(100, lineOff(pd.L!, 100), 160 / 3.6); slow.prevS = slow.car.s; ai.prevS = ai.car.s;
+    let passed = false, minGap = Infinity, wide = 0;
+    for (let t = 0; t < 8 && !passed; t += 1 / 200) { const u = pd.drive(slow.car); R.step(1 / 200, { ...u, throttle: Math.min(u.throttle, 0.35) });
+      const ds = T.gap(ai.car.s, slow.car.s); if (Math.abs(ds) < 5) minGap = Math.min(minGap, Math.abs(ai.car.off - slow.car.off) - ai.car.box.hw - slow.car.box.hw); wide = Math.max(wide, Math.abs((ai.driver as Pilot).dev)); if (ds < -8) passed = true; }
+    expect(passed).toBe(true); expect(wide).toBeGreaterThan(1.5); expect(minGap).toBeGreaterThan(0.2);
+    // synthetic fields: the wishes the racecraft sets
+    const p = new Pilot(T); p.drive(new Vehicle(spec, T).place(100, 0, 40)); const me = { s: 100, off: 0, v: 40, hl: 2.2, hw: 0.9, dist: 100 };
+    racecraft(T, p, me, [{ s: 101, off: 2.4, v: 40, hl: 2.2, hw: 0.9, dist: 101 }]); expect(0 + p.devWant + lineOff(p.L!, 100)).toBeLessThanOrEqual(2.4 - 1.8 - 0.6 + 1e-6);   // alongside on the left: a car's width and a gap
+    racecraft(T, p, me, [{ s: 120, off: 0, v: 30, hl: 2.2, hw: 0.9, dist: 120 }, { s: 120.5, off: 4.2, v: 30, hl: 2.2, hw: 0.9, dist: 120.5 }, { s: 120.2, off: -4.2, v: 30, hl: 2.2, hw: 0.9, dist: 120.2 }]);
+    expect(p.cap).toBeLessThan(40);   // three abreast ahead, no room: it follows
+    racecraft(T, p, me, [{ s: 85, off: 0.5, v: 50, hl: 2.2, hw: 0.9, dist: 85 + T.length }]); expect(p.devWant + lineOff(p.L!, 100)).toBeLessThan(0.5 - 1.8);   // a car lapping it, a little to its left: it moves right
   });
 });

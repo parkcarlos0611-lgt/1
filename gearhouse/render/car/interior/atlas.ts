@@ -74,6 +74,7 @@ const fig = (v: number) => { const r = Math.round(v * 10) / 10; return Number.is
 export function drawGauge(p: SheetPaint, f: GaugeFace): void { const [w] = p.into(f.region), c0 = w / 2, R = w / 2 * 0.985, X = (u: number) => c0 + u * R, Y = (v: number) => c0 - v * R;
   const pol = (c: [number, number], r: number, deg: number): [number, number] => { const a = deg * Math.PI / 180; return [X(c[0] + Math.sin(a) * r), Y(c[1] + Math.cos(a) * r)]; };
   p.disc(c0, c0, R, FACE).circle(c0, c0, R * 0.985, R * 0.02, [0.2, 0.2, 0.21]);
+  if (f.ring) p.arc(c0, c0, R * 0.935, R * 0.965, -138, 138, STEEL);
   for (const s of f.scales) { const sub = s.r < 0.5, side = !sub && Math.abs(s.a1 - s.a0) < 120, maj = (sub ? 0.07 : 0.115) , min = maj * 0.55, tw = R * (sub ? 0.018 : 0.022), ang = (v: number) => dialAngle(s, v), eps = (s.max - s.min) * 1e-6;
     for (const [band, col] of [[s.amber, AMBER], [s.red, NEEDLE]] as const) if (band) p.arc(X(s.c[0]), Y(s.c[1]), R * (s.r - maj * (sub ? 0.9 : 0.62)), R * s.r, ang(band[0]), ang(band[1]), col);
     if (s.minor) for (let v = s.min; v <= s.max + eps; v += s.minor) { const [ax, ay] = pol(s.c, s.r - min, ang(v)), [bx, by] = pol(s.c, s.r, ang(v)); p.line(ax, ay, bx, by, tw * 0.7, WHITE); }

@@ -220,7 +220,7 @@ export function buildShellV4(o: V4Opts = {}): Shell959 { const fr = frameOf(o.di
   for (const right of [false, true]) opening(W, nSub, t => (t.panel === 'door' || t.panel === 'doorGlass') && !!t.right === right, 'door', { thick: 0, jamb: 48, skin: false, right });
   // the underside: every open edge low on the car is on the floor's outline; each is joined to the centre line
   { const centre = new Map<string, number>(), cOf = (v: number) => { const p = W.P[v]!; if (Math.abs(p[1]) < 1e-6) return v; const key = `${Math.round(p[0] * 10)},${Math.round(p[2] * 10)}`; let c = centre.get(key); if (c === undefined) { c = W.P.push([p[0], 0, p[2]]) - 1; centre.set(key, c); } return c; };
-    for (const [u, v, k] of W.open()) { const a = W.P[u]!, b = W.P[v]!, t = W.tag[k]!; if (k >= nSub || Math.max(a[2], b[2]) > 400 + fr.ride || hubs.some(([ax, hz]) => isArch(a, ax, hz) && isArch(b, ax, hz))) continue;
+    for (const [u, v, k] of W.open()) { const a = W.P[u]!, b = W.P[v]!, t = W.tag[k]!; if (k >= nSub || Math.max(a[2], b[2]) > (t.region === 'bumperR' ? 440 : 400) + fr.ride || hubs.some(([ax, hz]) => isArch(a, ax, hz) && isArch(b, ax, hz))) continue;
       // the exhaust's cut-out in the rear bumper's foot (its edge stands above the foot): roofed straight in under the car.
       // Joined to the centre line it made a sheet across the bumper's middle, through the plate's recess (docs/systems/117 §21)
       if (t.region === 'bumperR' && Math.max(a[2], b[2]) > 330 + fr.ride) { W.F.push([v, u, W.P.push([a[0] - 160, a[1], a[2]]) - 1, W.P.push([b[0] - 160, b[1], b[2]]) - 1]); W.tag.push({ region: t.region, mat: 'dark', panel: 'floor', right: a[1] + b[1] < 0 }); W.crease.add(ekey(u, v)); continue; }
@@ -311,27 +311,37 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
   const bumperF: Bumper = { hard: [front.map(r => r[9]!), front.map(r => r[10]!), front.slice(3, 9).map(r => r[5]!), front.slice(0, 10).map(r => r[1]!), front[9]!.slice(0, 6), front[8]!.slice(0, 2)],
     lines: [['bumperFSeam', seam], ['lipTop', front.map(r => r[9]!)]], top: front.slice(0, 10).map(r => r[0]!), extra };
 
-  // ---- the rear bumper: rows from the centre line round the corner (6) to the upright seam (7) and on to the arch (11),
-  //      columns down: 0 the seam under the tail panel, 1 the ledge's edge, 2 the face's top, 3 the crease, 4, 5, 6 its foot
-  const RY = [0, 115, 230, 300, 455, 574], RX = [4656, 4656, 4655, 4653, 4638, 4602];
-  const RSEC: [number, number][] = [[0, 690], [-38, 689], [-16, 674], [-2, 640], [2, 548], [-34, 366], [-84, 306]];
+  // ---- the rear bumper (docs/systems/117 §22), read off the blue car's photograph through its camera. Rows from the
+  //      centre line: 1 the plate's recess's side, 2 .. 5 the exhaust's cut-out (its corners), 5 where the corner starts,
+  //      6, 7 round the corner, 8 the upright seam, 9 .. 12 along the side to the arch. Columns down the section: 0 the
+  //      seam under the tail panel, 1 the ledge's edge, 2 its roll, 3 the face's top, 4 its fullest line, 5 .. 8 the big
+  //      radius it tucks under by, 9 the lip's foot
+  const RY = [0, 200, 235, 420, 455, 574], rx = pc([[0, 4656], [230, 4655], [300, 4653], [455, 4638], [574, 4602]]);
+  const RSEC: [number, number][] = [[0, 690], [-38, 689], [-16, 674], [-2, 640], [2, 592], [-3, 540], [-22, 450], [-52, 375], [-90, 320], [-93, 298]], NCR = RSEC.length;
   const side = [41, 40, 39, 38, 37].map(i => main[i]!), upright = [12, 13, 14, 15].map(j => main[41]![j]!);
-  const rear: G = Array.from({ length: 12 }, (_, s) => Array.from({ length: 7 }, (_, c): V | null => {
-    if (s < 6) { if (c === 0) return tail[6]![s]!; const [dx, z] = RSEC[c]!; return [RX[s]! + dx, RY[s]! - (c >= 4 ? 0 : 0), z]; }
-    if (s === 6) { const t0 = tail[6]![6]!; return c === 0 ? t0 : c === 1 ? [4518, 714, 684] : c === 2 ? [4530, 708, 652] : c === 3 ? [4535, 702, 578] : [4536 + RSEC[c]![0] * 0.6, 700 + RSEC[c]![0] * 0.4, RSEC[c]![1] - (c === 4 ? 30 : 0)]; }
-    if (s === 7) return c <= 3 ? upright[c]! : [4410, upright[3]![1] - (c - 3) * 5, [0, 0, 0, 0, 440, 370, 300][c]!];
-    if (c < 3) return null; const top = side[s - 7]![15]!; if (c === 3) return top;
-    const th = 65.7 + (c - 3) * 10, lipP: V = [AR + R * Math.sin(th * RAD), 889, HZ + R * Math.cos(th * RAD)], t = (s - 7) / 4, zn = [0, 0, 0, 0, 440, 370, 300][c]!;
-    return s === 11 ? lipP : [lerp(4410, lipP[0], t), lerp(upright[3]![1] - (c - 3) * 5, lipP[1], Math.sqrt(t)), lerp(zn, lipP[2], t * t)]; }));
+  /** the seam's point a column ends on (the upright seam has the side's four lines) */
+  const SEAM = [0, 0, 1, 1, 2, 3], LOWZ8 = [440, 372, 314, 294], LOWY8 = [812, 816, 808, 806], LIPTH = [75.7, 85.7, 93, 96.5];
+  const at8 = (c: number): V => c <= 5 ? upright[SEAM[c]!]! : [4410, LOWY8[c - 6]!, LOWZ8[c - 6]!];
+  /** round the corner in plan: from a column's point at row 5 to its point at the seam, the upper columns by the body's
+   *  corner, the lower ones squarer (the bumper's foot stands wider than the body over it) */
+  const turn = (c: number, t: number): V => { const a: V = [rx(574) + RSEC[c]![0], 574, RSEC[c]![1]], e = at8(c), low = c >= 6, k = low ? [[0.3, 0.52], [0.66, 0.87]] : [[0.3, 0.58], [0.62, 0.87]], [kx, ky] = k[t - 1] as [number, number];
+    return [lerp(a[0], e[0], kx), lerp(a[1], e[1], ky), lerp(a[2], e[2], t / 3)]; };
+  const rear: G = Array.from({ length: 13 }, (_, s) => Array.from({ length: NCR }, (_, c): V | null => {
+    if (s < 6) { if (c === 0) return tail[6]![s]!; const [dx, z] = RSEC[c]!, ys = tail[6]![s]![1], y = c >= 4 ? RY[s]! : lerp(ys, RY[s]!, c / 4); return [rx(y) + dx, y, z]; }
+    if (s === 6) return c === 0 ? tail[6]![6]! : c === 1 ? [tail[6]![6]![0] + 20, tail[6]![6]![1] + 8, 688] : turn(c, 1);
+    if (s === 7) return c <= 1 ? upright[0]! : turn(c, 2);
+    if (s === 8) return at8(c);
+    if (c < 5) return null; const top = side[s - 8]![15]!; if (c === 5) return top;
+    const th = LIPTH[c - 6]!, lipP: V = [AR + R * Math.sin(th * RAD), 889, HZ + R * Math.cos(th * RAD)], t = (s - 8) / 4, e = at8(c);
+    return s === 12 ? lipP : [lerp(e[0], lipP[0], t), lerp(e[1], lipP[1], Math.sqrt(t)), lerp(e[2], lipP[2], t * t)]; }));
   // laid with its columns as the patch's rows, so that it faces out
   const rearT: G = rear[0]!.map((_, c) => rear.map(r => r[c] ?? null));
-  W.patch(rearT, () => T('bumperR', 'paint', 'bumperR'), { cols: [6] });
-    // the plate's recess across the middle; the exhaust's cut-out in the foot, on the left
-  if (PLATE_STEP) { const mv = sink(W, [0, 1].flatMap(q => [4, 5].map(c => [rear[q]![c]!, rear[q + 1]![c]!, rear[q + 1]![c + 1]!, rear[q]![c + 1]!])), 22, 3, 'plateRim', T('bumperR', 'paint', 'bumperR'), false, { across: true });
-    // the tuck's fold kept hard across the recess's floor: the plate stands on the upper face, as upright as that is
-    for (const sd of [1, -1]) { const ix = [0, 1, 2].map(q => { const v = W.has([rear[q]![5]![0], sd * rear[q]![5]![1], rear[q]![5]![2]])!; return mv.floor.get(v) ?? v; }); W.crease.add(ekey(ix[0]!, ix[1]!)); W.crease.add(ekey(ix[1]!, ix[2]!)); } }
-  for (const q of [3, 4]) for (const [c, dx, z] of [[5, 10, 420], [6, 60, 388]] as const) { const i = W.has(rear[q]![c]!); if (i !== undefined) W.P[i] = W.at([rear[q]![c]![0] + dx, rear[q]![c]![1], z]); }
-  const bumperR: Bumper = { hard: [rear.map(r => r[6]!), rear.slice(7).map(r => r[3]!), rear.slice(0, 8).map(r => r[1]!), rear[6]!.slice(0, 3)], lines: [['bumperRSeam', [...tail[6]!, ...upright, ...side.slice(1).map(r => r[15]!)]]], top: [] };
+  W.patch(rearT, () => T('bumperR', 'paint', 'bumperR'), { rows: [8] });
+  // the plate's recess across the middle, from under the fullest line down to the foot
+  if (PLATE_STEP) sink(W, [5, 6, 7, 8].map(c => [rear[0]![c]!, rear[1]![c]!, rear[1]![c + 1]!, rear[0]![c + 1]!]), 22, 3, 'plateRim', T('bumperR', 'paint', 'bumperR'), false, { across: true });
+  // the exhaust's cut-out in the foot, on the left: its top edge on the tuck, a roof in from it
+  for (const q of [2, 3]) for (const [c, dx, z] of [[7, -30, 426], [8, -58, 420], [9, -92, 416]] as const) { const i = W.has(rear[q]![c]!); if (i !== undefined) W.P[i] = W.at([rx(RY[q]!) + dx, RY[q]!, z]); }
+  const bumperR: Bumper = { hard: [rear.map(r => r[NCR - 1]!), rear.map(r => r[NCR - 2]!), rear.slice(8).map(r => r[5]!), rear.slice(0, 6).map(r => r[1]!)], lines: [['bumperRSeam', [...tail[6]!, ...upright, ...side.slice(1).map(r => r[15]!)]]], top: [] };
   return { bumperF, bumperR }; }
 
 /** an opening sunk in a set of cells (given as their corner points): the loop round them stays, a wall steps in and

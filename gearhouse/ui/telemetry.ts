@@ -5,8 +5,10 @@
 import { tyrePeak, type Vehicle } from '../race/vehicle';
 
 /** the columns of a row, in order (angles rad, rates rad/s, speeds km/h, accelerations m/s², forces N) */
-export const COLS = ['t', 'kmh', 'input', 'ctl', 'wheel', 'betaF', 'beta', 'yawRate', 'ax', 'ay', 'throttle', 'brake', 'hand',
-  ...[0, 1, 2, 3].flatMap(i => [`sa${i}`, `sx${i}`, `saN${i}`, `sxN${i}`, `fx${i}`, `fy${i}`, `fz${i}`])] as const;
+const BASE = ['t', 'kmh', 'input', 'ctl', 'wheel', 'betaF', 'beta', 'yawRate', 'ax', 'ay', 'throttle', 'brake', 'hand'] as const;
+export type Col = (typeof BASE)[number] | `${'sa' | 'sx' | 'saN' | 'sxN' | 'fx' | 'fy' | 'fz'}${0 | 1 | 2 | 3}`;
+export type Row = Record<Col, number>;
+export const COLS: Col[] = [...BASE, ...([0, 1, 2, 3] as const).flatMap(i => (['sa', 'sx', 'saN', 'sxN', 'fx', 'fy', 'fz'] as const).map(k => `${k}${i}` as Col))];
 const W = COLS.length;
 
 /** the front axle's direction of travel against the body (rad, left +): atan2(vy + r a, vx) */
@@ -32,10 +34,10 @@ export class Telemetry {
     for (let i = 0; i < 4; i++) { const k = o + 13 + i * 7, s = slipN(c, i); b[k] = c.slipA[i]!; b[k + 1] = c.slipX[i]!; b[k + 2] = s.a; b[k + 3] = s.x; b[k + 4] = c.tfx[i]!; b[k + 5] = c.tfy[i]!; b[k + 6] = c.load[i]!; }
     this.at = (this.at + 1) % (this.buf.length / W); this.n = Math.min(this.n + 1, this.buf.length / W); }
   /** the last `secs` seconds as rows of named values, oldest first */
-  last(secs = this.secs): Record<(typeof COLS)[number], number>[] { const m = Math.min(this.n, Math.round(secs * this.hz)), N = this.buf.length / W, out: Record<string, number>[] = [];
+  last(secs = this.secs): Row[] { const m = Math.min(this.n, Math.round(secs * this.hz)), N = this.buf.length / W, out: Record<string, number>[] = [];
     for (let j = m; j > 0; j--) { const o = ((this.at - j + N) % N) * W, r: Record<string, number> = {}; for (let k = 0; k < W; k++) r[COLS[k]!] = this.buf[o + k]!; out.push(r); }
-    return out as Record<(typeof COLS)[number], number>[]; }
-  csv(secs = this.secs): string { return [COLS.join(','), ...this.last(secs).map(r => COLS.map(k => +(r[k] ?? 0).toFixed(5)).join(','))].join('\n'); }
+    return out as Row[]; }
+  csv(secs = this.secs): string { return [COLS.join(','), ...this.last(secs).map(r => COLS.map(k => +r[k].toFixed(5)).join(','))].join('\n'); }
 }
 
 /** the overlay: a canvas over the corner of the page, drawn each frame while on */

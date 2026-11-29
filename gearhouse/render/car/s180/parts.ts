@@ -125,26 +125,43 @@ export function grille(b: Build, skin: Skin, f: Frame, trim: Trim, _paint: strin
   const sh: [number, number][] = [[-30, 38], [30, 38], [34, 4], [0, -44], [-34, 4]], o = sh.map(q => P(q[0], q[1], 34)), t = sh.map(q => P(q[0] * 0.8, q[1] * 0.8, 42));
   for (let i = 0; i < 5; i++) { const j = (i + 1) % 5; quad(L, o[i]!, o[j]!, t[j]!, t[i]!, c.n); tri(L, t[i]!, t[j]!, P(0, 0, 42), c.n); quad(L, P(sh[i]![0] * 0.3, sh[i]![1] * 0.3, 0), P(sh[j]![0] * 0.3, sh[j]![1] * 0.3, 0), o[j]!, o[i]!, c.n); } }
 
-/** what stands in the front bumper's intakes and the fog lamps (they sit on the bumper: taken off with it; the intakes and the lamps'
- *  pods are the bumper's own form, sunk into its face: cage.ts). Each side of the plate, as each trim's front photograph has it (traced):
- *  the sporting one two chrome bars across the opening; the formal one two body-colour slats (three slots) and an upright; the fog lamp a
- *  flat clear lens across its pod's mouth beyond the opening's outer end, round the corner, in a dark rim */
-const FOG: Record<Trim, V[]> = { olympic: [[148, 677, 403], [289, 823, 388], [305, 833, 344], [279, 814, 299], [152, 673, 302]], tsar: [[152, 684, 414], [268, 809, 406], [283, 817, 322], [160, 687, 317]] };
-/** a slat standing in a sunk opening (`inside`: called before its upper and lower faces, to shade them as the opening's inside), across the car at a height: from `y0` to `y1` in `seg` pieces, `t` thick, its front `front` behind the face (`fx`: the face's x there), `deep` front to back */
-function slat(L: Layer, fx: (y: number) => number, z: number, y0: number, y1: number, t: number, front: number, deep: number, seg: number, inside?: () => void): void { const P = (y: number, dx: number, dz: number): V => { const q = side(L, L.f.at([0, y, z + dz])); return [fx(y) + front + dx, q[1], q[2]]; };
-  const cut = (q: number) => y0 + (y1 - y0) * q / seg; for (let q = 0; q < seg; q++) quad(L, P(cut(q), 0, -t / 2), P(cut(q + 1), 0, -t / 2), P(cut(q + 1), 0, t / 2), P(cut(q), 0, t / 2), [-1, 0, 0]);
-  if (inside) inside(); for (let q = 0; q < seg; q++) { const a = cut(q), c = cut(q + 1); quad(L, P(a, 0, t / 2), P(c, 0, t / 2), P(c, deep, t / 2), P(a, deep, t / 2), [0, 0, 1]); quad(L, P(a, 0, -t / 2), P(c, 0, -t / 2), P(c, deep, -t / 2), P(a, deep, -t / 2), [0, 0, -1]); } }
-export function bumperFront(b: Build, skin: Skin, f: Frame, trim: Trim, paint: string): void { for (const s of [1, -1] as const) { const L: Layer = { b, skin, f, s };
-    // the bumper's face about the opening: read on the skin above and below it
-    const [top, foot] = trim === 'tsar' ? [443, 341] : [405, 296], fx = (z: number) => (y: number) => { const a = drop(L, [0, y, top + 14]).p[0], c = drop(L, [0, y, foot - 14]).p[0]; return a + (c - a) * (top + 14 - z) / (top - foot + 28); };
-    const upright = (y: number, w: number, front: number) => { const P = (dy: number, z: number): V => { const q = side(L, f.at([0, y + dy, z])); return [fx(z)(y) + front, q[1], q[2]]; }; quad(L, P(-w / 2, foot), P(w / 2, foot), P(w / 2, top), P(-w / 2, top), [-1, 0, 0]); for (const sg of [-1, 1]) quad(L, P(sg * w / 2, foot), P(sg * w / 2, top), add(P(sg * w / 2, top), [36, 0, 0]), add(P(sg * w / 2, foot), [36, 0, 0]), [0, sg * s, 0]); };
-    if (trim === 'tsar') { b.name('bumperSlat').mat(paint, 0.6, 'paint'); for (const z of [413.5, 370.5]) { b.name('bumperSlat').mat(paint, 0.6, 'paint'); slat(L, fx(z), z, 302, 662, 27, 3, 42, 3, () => b.name('bumperSlatIn').mat('#1b1c1e', 0.05, 'plain')); } b.name('bumperSlat').mat(paint, 0.6, 'paint'); upright(497, 14, 2); }
-    else { b.name('bumperBar').mat(...CHROME); for (const z of [369, 333]) slat(L, fx(z), z, 222, 670, 13, 12, 30, 3); b.name('bumperBarPost').mat('#c9ccd0', 0.6, 'metal'); upright(472, 10, 14); }
-    // the fog lamp: the traced outline on the bumper's face; the sporting trim's lens 5 mm inside it across its pod's mouth, the formal one's on the face
-    const O: On[] = FOG[trim].map(p0 => { const p = side(L, f.at(p0)), n = unit(sub(p, [f.x(900), 0, Math.min(p[2], 700)])); return { p, n }; }), uvs: [number, number][] = trim === 'tsar' ? [[0, 0], [1, 0], [1, 1], [0, 1]] : [[0, 0], [1, 0], [1, 0.5], [1, 1], [0, 1]], h = trim === 'tsar' ? 5 : -5;
-    b.name('fogLamp').mat('#e8ecef', 0.8, 'lens'); for (let i = 1; i + 1 < O.length; i++) { const A = up(O[0]!, h), B = up(O[i]!, h), C = up(O[i + 1]!, h), fw = dot(cross(sub(B, A), sub(C, A)), O[0]!.n) >= 0, uv = (k: number) => lampUV('fogClear', uvs[k]![0], uvs[k]![1]);
-      if (fw) b.tri(A, B, C); else b.tri(A, C, B); b.art(fw ? [...uv(0), ...uv(i), ...uv(i + 1)] : [...uv(0), ...uv(i + 1), ...uv(i)]); }
-    b.name('fogBezel').mat('#232427', 0.3, 'plain'); if (trim === 'tsar') rim(L, O, 5, 8, 8, true); else rim(L, O, 5, 3, -5); } }
+/** what stands in the front bumper's intakes and the fog lamps (they sit on the bumper: taken off with it; the openings are the bumper's
+ *  own form, sunk into its face: cage.ts). Everything is placed from the opening's mouth (the face read on the skin over and under it, straight
+ *  along the car: so a piece follows the corner and never stands outside the bumper). As each trim's front photograph has it (traced):
+ *  the sporting one two thin blades, bright along the front edge, their inner ends cut to a point that reaches over the opening's ramp, a slim
+ *  post, and the fog lamp's lens seated in the pod at the opening's outer end, round the corner; the formal one two body-colour slats (three
+ *  slots) whose inner ends sweep back to the ramp, an upright, and the fog lamp's lens let into the face just beyond the opening's end */
+const FOG: Record<Trim, { st: [number, number, number][]; tip: [number, number] }> = {   // the lens: stations across (y, foot, top) and the outer end's point
+  olympic: { st: [[688, 303, 402], [740, 303, 401], [790, 303.5, 400.5], [812, 304, 392], [824, 306, 366]], tip: [831, 326] }, tsar: { st: [[685, 315, 414], [734, 315.5, 410], [778, 316.5, 406], [796, 318, 394], [806, 322, 372]], tip: [811, 338] } };
+const INTAKE_AT: Record<Trim, { top: number; foot: number; bars: number[]; tip: number; inner: number; outer: number; post: number }> = { olympic: { top: 407, foot: 297, bars: [364, 322], tip: 226, inner: 275, outer: 686, post: 487 }, tsar: { top: 418, foot: 302, bars: [387, 346], tip: 218, inner: 266, outer: 670, post: 506 } };
+export function bumperFront(b: Build, skin: Skin, f: Frame, trim: Trim, paint: string): void { const I = INTAKE_AT[trim], DARK = '#1b1c1e'; for (const s of [1, -1] as const) { const L: Layer = { b, skin, f, s };
+    // the mouth: the face over the opening and under it, joined straight
+    const faceX = (y: number, z: number): number => { const o = side(L, f.at([-600, y, z])), h = skin.hit(o, [1, 0, 0], 2400); return h ? h.p[0] : f.x(0); }, memo = new Map<number, [number, number]>();
+    const P = (y: number, z: number, back: number): V => { let m = memo.get(y); if (!m) memo.set(y, m = [faceX(y, I.top + 8), faceX(y, I.foot - 8)]); const q = side(L, f.at([0, y, z])); return [m[0] + (m[1] - m[0]) * (I.top + 8 - z) / (I.top - I.foot + 16) + back, q[1], q[2]]; };
+    const ys = [I.tip, I.inner, I.inner + (I.outer - I.inner) / 3, I.inner + (I.outer - I.inner) * 2 / 3, I.outer];
+    if (trim === 'olympic') for (const z of I.bars) { const deep = (y: number) => 38 * Math.min(1, (y - I.tip) / (I.inner - I.tip)) + 0.5, SET = 9, RISE = 14 / 38, top = (y: number, k: number): V => P(y, z + 3.5 + deep(y) * k * RISE, SET + 4 + deep(y) * k), low = (y: number, k: number): V => P(y, z - 3.5 + deep(y) * k * RISE, SET + 4 + deep(y) * k);
+        // a blade rising to the back: the bright edge in two facets (a rounded nose), carried round the inner end's slanting cut; the top in the body's colour, dark underneath; its depth runs out to nothing at the tip
+        b.name('bumperBar').mat(...CHROME); for (let q = 0; q + 1 < ys.length; q++) { const a = ys[q]!, c = ys[q + 1]!; quad(L, top(a, 0), top(c, 0), P(c, z, SET), P(a, z, SET), [-1, 0, 1]); quad(L, P(a, z, SET), P(c, z, SET), low(c, 0), low(a, 0), [-1, 0, -1]); }
+        quad(L, top(I.tip, 0), top(I.inner, 1), low(I.inner, 1), low(I.tip, 0), [-1, -s, 0]);
+        b.name('bumperBlade').mat(paint, 0.6, 'paint'); for (let q = 0; q + 1 < ys.length; q++) { const a = ys[q]!, c = ys[q + 1]!; quad(L, top(a, 0), top(c, 0), top(c, 1), top(a, 1), [0, 0, 1]); }
+        b.name('bumperBladeIn').mat(DARK, 0.05, 'plain'); for (let q = 0; q + 1 < ys.length; q++) { const a = ys[q]!, c = ys[q + 1]!; quad(L, low(a, 0), low(c, 0), low(c, 1), low(a, 1), [0, 0, -1]); } }
+    else for (const z of I.bars) { const SET = 12, T = 11, C = 5, set = (y: number) => y < I.inner ? SET + 2 * (I.inner - y) / (I.inner - I.tip) : SET, t = (y: number) => y < I.inner ? 0.6 : 1;
+        // a slat: its face with a chamfer over and under it in the body's colour, dark behind (the opening's inside); the inner end thinner, swept back on to the ramp
+        b.name('bumperSlat').mat(paint, 0.6, 'paint'); for (let q = 0; q + 1 < ys.length; q++) { const a = ys[q]!, c = ys[q + 1]!, A = (dz: number, dx: number) => P(a, z + dz * t(a), set(a) + dx), B = (dz: number, dx: number) => P(c, z + dz * t(c), set(c) + dx);
+          quad(L, A(T, C), B(T, C), B(T - C, 0), A(T - C, 0), [-1, 0, 1]); quad(L, A(T - C, 0), B(T - C, 0), B(C - T, 0), A(C - T, 0), [-1, 0, 0]); quad(L, A(C - T, 0), B(C - T, 0), B(-T, C), A(-T, C), [-1, 0, -1]); }
+        b.name('bumperSlatIn').mat(DARK, 0.05, 'plain'); for (let q = 1; q + 1 < ys.length; q++) { const a = ys[q]!, c = ys[q + 1]!; for (const sg of [1, -1]) quad(L, P(a, z + sg * T, SET + C), P(c, z + sg * T, SET + C), P(c, z + sg * T, SET + 40), P(a, z + sg * T, SET + 40), [0, 0, sg]); } }
+    // the post between the slots
+    { const y = I.post, w = trim === 'tsar' ? 12 : 7, back = trim === 'tsar' ? 10 : 16, z0 = I.foot + 2, z1 = I.top - 2; b.name('bumperPost').mat(paint, 0.6, 'paint'); quad(L, P(y - w / 2, z0, back), P(y + w / 2, z0, back), P(y + w / 2, z1, back), P(y - w / 2, z1, back), [-1, 0, 0]);
+      b.name('bumperPostIn').mat(DARK, 0.05, 'plain'); for (const sg of [-1, 1]) quad(L, P(y + sg * w / 2, z0, back), P(y + sg * w / 2, z1, back), P(y + sg * w / 2, z1, back + 34), P(y + sg * w / 2, z0, back + 34), [0, sg * s, 0]); }
+    // the fog lamp: the lens in upright strips round the corner. The sporting trim's stands in the pod, 7 mm behind the mouth, a dark housing behind it; the formal trim's is let into the face (2 mm proud of the skin, a dark seal round it)
+    const F = FOG[trim], y0 = F.st[0]![0], uv = (y: number, z: number) => lampUV('fogClear', (y - y0) / (F.tip[0] - y0), (F.st[0]![2] - z) / (F.st[0]![2] - F.st[0]![1]));
+    const on = (y: number, z: number): On => { const o = side(L, f.at([-600, y, z])), h = skin.hit(o, [1, 0, 0], 2400); return h ? { p: h.p, n: h.n[0] > 0 ? [-h.n[0], -h.n[1], -h.n[2]] : h.n } : { p: P(y, z, 0), n: [-1, 0, 0] }; };
+    const at = (y: number, z: number): V => trim === 'olympic' ? P(y, z, 7) : up(on(y, z), 2), lens = (a: [number, number], c: [number, number], d: [number, number]) => { const A = at(...a), B = at(...c), C = at(...d), fw = dot(cross(sub(B, A), sub(C, A)), [-1, 0, 0]) >= 0; if (fw) b.tri(A, B, C); else b.tri(A, C, B); b.art(fw ? [...uv(...a), ...uv(...c), ...uv(...d)] : [...uv(...a), ...uv(...d), ...uv(...c)]); };
+    b.name('fogLamp').mat('#e8ecef', 0.8, 'lens'); for (let i = 0; i + 1 < F.st.length; i++) { const [ya, a0, a1] = F.st[i]!, [yc, c0, c1] = F.st[i + 1]!; lens([ya, a0], [yc, c0], [yc, c1]); lens([ya, a0], [yc, c1], [ya, a1]); }
+    const last = F.st[F.st.length - 1]!; lens([last[0], last[1]], F.tip, [last[0], last[2]]);
+    const out: [number, number][] = [...F.st.map(q => [q[0], q[1]] as [number, number]), F.tip, ...F.st.map(q => [q[0], q[2]] as [number, number]).reverse()];
+    b.name('fogBezel').mat('#232427', 0.3, 'plain'); if (trim === 'tsar') rim(L, out.map(q => on(...q)), 4, 3, 3, true);
+    else for (let i = 0; i < out.length; i++) { const a = out[i]!, c = out[(i + 1) % out.length]!, A = at(...a), B = at(...c), m = mix(A, B, 0.5), o: V = [0, (m[1] - side(L, f.at([0, 760, 0]))[1]), m[2] - 352]; quad(L, A, B, add(B, [34, 0, 0]), add(A, [34, 0, 0]), unit(o)); } } }
 
 /** the rear bumper's exhaust cut-outs with a chrome oval tip in each (both trims; the formal one's stand a little proud) */
 export function bumperRear(b: Build, skin: Skin, f: Frame, trim: Trim): void { for (const s of [1, -1] as const) { const L: Layer = { b, skin, f, s }, cy = 600, cz = 326, N = 12;

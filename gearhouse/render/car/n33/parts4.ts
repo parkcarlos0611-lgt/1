@@ -62,7 +62,7 @@ function headLamps(b: Build, at: (p: V) => V, paint: string): void { const lead 
     // what is behind the lens is a picture on it (render/car/lampart.ts n33Head; docs/decisions 2026-11-29)
     // The picture stands upright on the lens: a point's place along it is its place along the lamp's foot in plan (the
     // lamp leans back and its inner end is slanted, so laid by the strips' own stations the sections leaned with them)
-    b.name('headLampLens').mat('#c9cdd2', 0.8, 'lens'); const uv = (q: V, y: number) => lampUV('n33Head', Math.min(1, planT(lo, q) / END * N / (N + 0.5)), y);
+    b.name('headLampLens').mat('#c9cdd2', 0.8, 'lens'); const uv = (q: V, y: number) => lampUV('n33Head', Math.min(0.99, planT(lo, q) / END * N / (N + 0.5)), y);
     for (let k = 0; k < N; k++) { p.tri(U2[k]!, U2[k + 1]!, L2[k + 1]!, [...uv(U2[k]!, 0), ...uv(U2[k + 1]!, 0), ...uv(L2[k + 1]!, 1)]); p.tri(U2[k]!, L2[k + 1]!, L2[k]!, [...uv(U2[k]!, 0), ...uv(L2[k + 1]!, 1), ...uv(L2[k]!, 1)]); }
     { const I = [U2[N]!, ...endI, L2[N]!], vs = [0, 0.2, 0.5, 0.8, 1]; for (let q = 1; q + 1 < I.length; q++) p.tri(I[0]!, I[q]!, I[q + 1]!, [...uv(I[0]!, vs[0]!), ...uv(I[q]!, vs[q]!), ...uv(I[q + 1]!, vs[q + 1]!)]); } } }
 

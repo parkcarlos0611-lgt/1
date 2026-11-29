@@ -26,7 +26,7 @@ def door_face(z):
         if z <= Dn[i][0]: (z0, w0), (z1, w1) = Dn[i - 1], Dn[i]; return w0 + (w1 - w0) * (z - z0) / (z1 - z0)
     return Dn[-1][1]
 D = Frame((A['dashX'], 0, A['dashTopZ'])); WY = A['wheel'][1]
-POCKET = dict(half=196, foot=-104, back=-78)
+POCKET = dict(half=196, foot=-112, back=-78)
 # the cameras fitted to the photographs (the wheel's rim as an ellipse, the vents', the gauges' and the radio's corners)
 CAMS = {'front': ({'eye': [2826, -340, 1018], 'at': [1888, -213, 810], 'fov': 40, 'hide': '^seat[LR]'}, 'dash_driver_front_whitegauges.jpg', 640, 480),
         '34': ({'eye': [2720, -590, 1047], 'at': [1947, -228, 712], 'fov': 42, 'roll': -0.5}, 'dash_driver_34_black.jpg', 1280, 853)}
@@ -50,7 +50,7 @@ def dash(cab):
     # ---- the hood: one piece from the stack's left shoulder over the vents, rising over the instruments, down to the driver's vent
     bm = bmesh.new(); rings = []
     for y, h, xr, back in HOOD:
-        rings.append([D.at((x, y, z)) for x, z in [(-300, 4), (-200, 6 + h * 0.66), (xr - 100, 8 + h), (xr, h * 0.62), (xr - 5, h * 0.62 - 20), (back + 1, h * 0.62 - 24), (back + 1, min(-2, h * 0.62 - 26))]])
+        rings.append([D.at((x, y, z)) for x, z in [(-300, 4), (-200, 6 + h * 0.66), (xr - 100, 8 + h), (xr, h * 0.74), (xr - 5, h * 0.74 - 19), (back + 1, h * 0.74 - 22), (back + 1, min(-2, h * 0.74 - 24))]])
     loft(bm, rings); cab.add(bm, 'dashBinnacle', DASHC, 0.15, 'leather', sub=1, crease=58, sharp=42, group='dash')
     # ---- the instruments' panel tipped to the eyes, its five dials: two small ones at the left, the speedometer and the rev counter, a small one at the right
     U = unit((-36, 0, 150)); N = unit((150, 0, 36))
@@ -58,11 +58,11 @@ def dash(cab):
     bm = bmesh.new(); pts = [panel(WY + K['half'] - 1, K['foot']), panel(WY - K['half'] + 1, K['foot']), panel(WY - K['half'] + 1, 20), panel(WY - 100, 44), panel(WY, 50), panel(WY + 100, 44), panel(WY + K['half'] - 1, 20)]
     bm.faces.new([bm.verts.new(C(p)) for p in pts]); cab.add(bm, 'gaugePanel', '#09090b', 0.25, toward=tuple(N), group='dash', recalc=False)
     # the window's surround: a dark frame standing off the panel with rounded ends (the photograph: the cluster's own bezel)
-    win = rounded([(-188, -92, 26), (188, -92, 26), (188, 26, 40), (-188, 26, 40)], lod(3, 2)); wi = [(y * 0.955, -33 + (z + 33) * 0.9) for y, z in win]
+    win = rounded([(-188, -100, 26), (188, -100, 26), (188, 22, 40), (-188, 22, 40)], lod(3, 2)); wi = [(y * 0.955, -39 + (z + 39) * 0.9) for y, z in win]
     bm = bmesh.new(); pf = Frame(panel(WY, 0, 0), tuple(N), (0, 1, 0), tuple(U))
     loft(bm, [[pf.at((30, y * 1.03, z * 1.06 - 2)) for y, z in win], [pf.at((26, y, z)) for y, z in win], [pf.at((4, y, z)) for y, z in wi]], caps=False); cab.add(bm, 'gaugeCowl', PANEL, 0.2, toward=tuple(N), sharp=40, group='dash', recalc=False)
     dials = []
-    for i, (dy, z, R) in enumerate([(168, -60, 17), (126, -62, 17), (-52, -30, 45), (58, -32, 45), (-128, -56, 20)]):   # in the gauge set's order: the two small ones, the rev counter, the speedometer, the right one
+    for i, (dy, z, R) in enumerate([(168, -66, 17), (126, -68, 17), (-52, -44, 45), (58, -46, 45), (-128, -64, 20)]):   # in the gauge set's order: the two small ones, the rev counter, the speedometer, the right one
         c = panel(WY + dy, z, 3); gf = Frame(c, tuple(N), (0, 1, 0), tuple(U))
         bezel(cab, gf, R + 1, depth=10 if R > 30 else 7, lip=2.2, name='gaugeBezel', col='#121214', flare=1.06)
         dials.append({'c': [round(v, 1) for v in c], 'n': [round(v, 4) for v in N], 'up': [round(v, 4) for v in U], 'R': R})

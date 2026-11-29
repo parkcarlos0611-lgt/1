@@ -74,7 +74,7 @@ def rounded(pts, segs=2):
     """a closed outline (pairs) with a radius at each corner: (a, b, r) triples"""
     out = []; n = len(pts)
     for i, (s, z, r) in enumerate(pts):
-        if r <= 0: out.append((s, z)); continue
+        if r <= 0 or (RACE['on'] and r <= 8): out.append((s, z)); continue                  # the race model: small corners square
         p = Vector((s, z)); a = (Vector(pts[i - 1][:2]) - p).normalized(); b = (Vector(pts[(i + 1) % n][:2]) - p).normalized()
         h = a.angle(b) / 2; dist = r / math.tan(h); c = p + (a + b).normalized() * (r / math.sin(h)); p0, p1 = p + a * dist - c, p + b * dist - c
         a0 = math.atan2(p0.y, p0.x); da = (math.atan2(p1.y, p1.x) - a0 + math.pi) % (2 * math.pi) - math.pi
@@ -203,6 +203,7 @@ def vent(cab, f, w, h, slats=3, depth=22, name='dashVent', frame=None, r=6, col=
     bm.faces.new([bm.verts.new(C(p)) for p in fl])
     cab.add(bm, name, col, 0.1, toward=f.x, sharp=80, group=group, bone=bone, recalc=False)
     bm = bmesh.new(); a, b = (x0 - depth * 0.55, x0 - 2.0) if not flat else (x0 - 2, x0 + 1.6)
+    if RACE['on']: slats = min(slats, 2); knob = False
     for i in range(slats):
         t = (i + 1) / (slats + 1) - 0.5
         if vertical: box(bm, f, a, b, t * w - 1.6, t * w + 1.6, -h / 2 + 3, h / 2 - 3)

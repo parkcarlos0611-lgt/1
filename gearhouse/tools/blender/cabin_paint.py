@@ -92,7 +92,7 @@ def slats(r, a0, b0, a1, b1, n=4, vertical=False, ground='#050506', slat='#2c2d3
         else: z = b0 + (b1 - b0) * t; r.rect(a0 + 2, z - (b1 - b0) / n * 0.28, a1 - 2, z + (b1 - b0) / n * 0.28, slat, 1)
     if tab: r.rect((a0 + a1) / 2 - 6, (b0 + b1) / 2 - 4.5, (a0 + a1) / 2 + 6, (b0 + b1) / 2 + 4.5, '#3a3b40', 1.5)
     return r
-def keys(r, a0, b0, a1, b1, nx, ny, col='#2a2b2f', gap=1.6, mark='#8d9096', rad=1.2, lit=None):
+def keys(r, a0, b0, a1, b1, nx, ny, col='#3c3e44', gap=1.6, mark='#b4b8be', rad=1.2, lit=None):
     """a block of keys: soft tiles, each with a small pale bar where its legend would be (no lettering)"""
     w = (a1 - a0) / nx; h = (b1 - b0) / ny
     for j in range(ny):

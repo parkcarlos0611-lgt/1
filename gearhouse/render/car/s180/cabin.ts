@@ -207,12 +207,15 @@ function steeringWheel(b: InteriorBuild, A: CabinAnchors, T: Trim, trim: 'tsar' 
 
 /** the doors' trim on the body's own cards (the two rear seat photographs: the rear doors'; the front doors' the same): an
  *  armrest, the strip under the glass (wood on the formal trim, dark metal on the sporting one), the bright inner
- *  handle in its recess, the switches' panel on the armrest's front. Each is named as the body's card, so it swings with it */
+ *  handle in its recess, the switches' panel on the armrest's front, the pocket's outline low on the card. Each is named as the body's card, so it swings with it */
 function doorTrim(b: InteriorBuild, A: CabinAnchors, T: Trim, trim: 'tsar' | 'olympic'): void { const D = A.doorIn!, face = (z: number) => { for (let i = 1; i < D.length; i++) if (z <= D[i]![0]) { const [z0, w0] = D[i - 1]!, [z1, w1] = D[i]!; return w0 + (w1 - w0) * (z - z0) / (z1 - z0); } return D[D.length - 1]![1]; };
-  const strip: [string, number, 'wood' | 'metal'] = trim === 'tsar' ? ['#6a3a1f', 0.7, 'wood'] : ['#2c2e33', 0.5, 'metal'], az = A.hip[2] + 200, sz = A.beltZ - 66;
+  const strip: [string, number, 'wood' | 'metal'] = trim === 'tsar' ? ['#6a3a1f', 0.7, 'wood'] : ['#2c2e33', 0.5, 'metal'], az = A.hip[2] + 200, sz = A.beltZ - 46;
   b.frame(WORLD);
   for (const [nm, d0, d1] of [['doorFCard', A.doorX[0], A.doorX[1]], ['doorRCard', A.doorX[1], A.rearX + 10]] as const) for (const sg of [-1, 1]) { const y = (z: number, d: number) => sg * (face(z) + 14 - d), xa = d0 + (nm === 'doorFCard' ? 330 : 110), xb = d1 - (nm === 'doorFCard' ? 90 : 130);
-    b.part(nm, T.door, 0.15, 'leather').loft([xa, xa + 70, xb - 60, xb].map((x, i) => { const k = i === 0 || i === 3 ? 0.4 : 1; return ([[0, 0], [78 * k, -4], [86 * k, -30], [50 * k, -64], [0, -76]] as const).map(([dy, dz]) => [x, y(az, dy), az + dz] as V); }));
+    // the armrest: level on a front door, climbing to the rear on a rear door (the rear seat photographs)
+    const rise = nm === 'doorRCard' ? [0, 0, 34, 70] : [0, 0, 0, 10];
+    b.part(nm, T.door, 0.15, 'leather').loft([xa, xa + 70, xb - 60, xb].map((x, i) => { const k = i === 0 || i === 3 ? 0.4 : 1; return ([[0, 0], [78 * k, -4], [86 * k, -30], [50 * k, -64], [0, -76]] as const).map(([dy, dz]) => [x, y(az, dy), az + dz + rise[i]!] as V); }));
+    b.line('trim', [[d0 + 180, y(A.sillZ + 70, 15), A.sillZ + 70], [d1 - 170, y(A.sillZ + 70, 15), A.sillZ + 70], [d1 - 170, y(A.sillZ + 190, 15), A.sillZ + 190], [d0 + 180, y(A.sillZ + 190, 15), A.sillZ + 190]], { closed: true, w: 0.7 });   // the pocket low on the card
     b.part(nm, strip[0], strip[1], strip[2]).box(d0 + (nm === 'doorFCard' ? 150 : 50), d1 - 60, y(sz, 0), y(sz, 22), sz - 19, sz + 19);
     b.part(nm, '#d4d8dc', 0.95, 'chrome').slab([xa - 40, y(sz - 80, 22), sz - 80], [xa + 70, y(sz - 80, 22), sz - 80], [0, 0, 1], 18, 10);
     b.part(nm, '#141416', 0.2).plate([xa + 150, y(az, 44), az + 2], [sg, 0, 0], [0, -sg, 0], [0, 0, 1], 150, 56, 4, 'switches'); } }

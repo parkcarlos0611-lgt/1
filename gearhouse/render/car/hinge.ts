@@ -23,7 +23,7 @@ export interface PanelHinge {
   /** the hinge line, two points on it (mm, the mesh's axes) */ axis: readonly [V, V];
   /** the angle at full open (degrees about a -> b, right-hand rule) and when shut (default 0) */ open: number; shut?: number;
   /** the parts of the panel's own edge the model brings (its shut faces); none: finishPanels closes the edge itself */ shutParts?: readonly string[];
-  /** the opening's floor behind a lid (mm below the panel), drawn dark so no void shows through it (default: a door none, a lid 220) */ bay?: number }
+  /** the opening's floor behind a lid (mm below the panel), drawn dark so no void shows through it (default none: an engine bay has its engine) */ bay?: number }
 /** the panels as the renderer poses them: each panel's bone (1 up: bone 0 is the body), how many bones */
 export interface HingeRig { hinges: (PanelHinge & { bone: number })[]; bones: number }
 /** each panel's opening now, 0 shut .. 1 full open, in HingeRig.hinges' order; and where each is going */

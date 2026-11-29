@@ -11,6 +11,8 @@ import { DESIGN_P959, DESIGN_BNR33 } from '../core/design';
 import { tyreR } from '../race/designparts';
 import { interiorMesh, INTERIORS } from '../render/car/interior';
 import { asSettings } from '../ui/shell/settings';
+import { hingeRig, panelState, poseHinges, stepPanels, togglePanel, panelBones } from '../render/car/hinge';
+import { autoHinges } from '../render/car/panels';
 import { lampState, lampSwitch, stepLamps, lampsLit, lampSlotsOf, BLINK_HZ } from '../render/car/lamps';
 
 const LUMP = { bumperF: 'std', bumperR: 'std', lamp: 'none', smalls: false, openings: false, glass: 'stock' } as const;
@@ -77,4 +79,19 @@ describe("127 §5: the instruments' night glow", () => {
     expect(interiorMesh({ ...INTERIORS.stock, gauges: { redline: 6000, topKmh: 200, glow: '#5dff8a' } }).dials?.glow).toBe('#5dff8a');
     expect(asSettings({}).graphics.dashGlow).toBe(true); expect(asSettings({ graphics: { dashGlow: false } }).graphics.dashGlow).toBe(false);
     const fs = readFileSync(new URL('../render/live/renderer.ts', import.meta.url), 'utf8'); expect(KINDS.indexOf('glow')).toBe(21); expect(fs).toContain('if (kind == 21) col = dashGlow('); });
+});
+
+describe('127 §6: doors, bonnet and boot on hinges', () => {
+  it("the 599's doors and front lid on hinges with shut faces and brackets; a door swings out about its front edge; a body without the parts has none", () => {
+    const M = MODEL_BODIES.p959.mesh(DESIGN_P959), H = M.hinges!; expect(H.map(h => h.id)).toEqual(['doorL', 'doorR', 'bonnet']);
+    const names = new Set(M.names); for (const n of ['doorLShut', 'doorLInner', 'bonnetShut', 'bonnetBay', 'hingeBracket']) expect(names).toContain(n);
+    const bone = panelBones(M, H); let doorL = 0, cards = 0; for (let t = 0; t < M.n; t++) { if (bone[t] === 1) { doorL++; if (/^doorCardL/.test(M.names![M.part[t]!]!)) cards++; } } expect(doorL).toBeGreaterThan(300); expect(cards).toBeGreaterThan(0);
+    const rig = hingeRig(H), st = panelState(rig); togglePanel(st, rig, 'door'); for (let i = 0; i < 200; i++) stepPanels(st, rig, 1 / 60); expect([...st.v]).toEqual([1, 1, 0]);
+    const B = poseHinges(rig, st.v), a = H[0]!.axis[0], p = [a[0] + 900, a[1], 600];   // a point on the left door's rear edge
+    const q = [0, 1, 2].map(i => B[12 + i * 4]! * p[0]! + B[12 + i * 4 + 1]! * p[1]! + B[12 + i * 4 + 2]! * p[2]! + B[12 + i * 4 + 3]!);
+    expect(q[1]! - a[1]).toBeCloseTo(900 * Math.sin(65 * Math.PI / 180), 0); expect(q[2]).toBeCloseTo(600, 3);
+    // the bonnet rises at its front (bone 3: its rear-edge hinge)
+    togglePanel(st, rig, 'bonnet', 1); for (let i = 0; i < 200; i++) stepPanels(st, rig, 1 / 60); const C = poseHinges(rig, st.v), b0 = H[2]!.axis[0], f = [b0[0] - 600, 0, b0[2]];
+    expect(C[36 + 8]! * f[0]! + C[36 + 9]! * f[1]! + C[36 + 10]! * f[2]! + C[36 + 11]!).toBeGreaterThan(b0[2] + 400);
+    expect(autoHinges(p959Model({}).mesh, { door: ['noSuchPart'] })).toEqual([]); });
 });

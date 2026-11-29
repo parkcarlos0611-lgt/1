@@ -33,6 +33,7 @@ import { STEPS, FIT_STEP, stepNo, isStep, stepFrom, seenFrom, type StepId } from
 import { suspFigures, suspPanel } from './builder_susp';
 import { savedEngines, joinEngine, withEngine } from '../core/engines';
 import { ENABLED_BODIES, enabledDesign, starterDesign } from '../core/bodies';
+import { hingeRig, panelState, stepPanels, type HingeRig, type PanelState } from '../render/car/hinge';
 import { randomPlate, currentDesign, keepCurrent, savedDesigns, saveDesign, deleteDesign, fromPreset, newDesign, encodeDesign, designJson, parseDesign, measured, designSig, newId, KEYS, type KeyStore } from '../core/designstore';
 import { installKit } from './kit/style';
 import { installPick, pickCard, setCard, railTab } from './kit/pick';
@@ -599,6 +600,15 @@ function rebuild() { const S = place.shown(D), key = bodyKey(S); if (key === mes
 function shown(): Mesh { let M = view.lamps ? (up ??= designMesh(place.shown(D), 0, 1, 1)) : down!; if (view.susp) return bareMesh(M); if (view.engine) { let o = open.get(M); if (!o) { o = withoutParts(M, openParts(D.body.base, DECK)); open.set(M, o); } M = o; } return M; }
 const home = () => { view.ang = Math.PI - 0.7; view.pitch = 17; view.zoom = 1; view.yaw = 0; dirty = true; }; home();
 const press = (id: string, k: 'spin' | 'lamps' | 'engine' | 'susp') => $(id).addEventListener('click', () => { view[k] = !view[k]; $(id).setAttribute('aria-pressed', String(view[k])); dirty = true; });
+// the opening panels (docs/systems/127 §6): one button opens every door and lid of a body that has them, and shuts them
+// again; a body without separate panels (the old kit bodies, a lump without its panels) has the button greyed with a note
+const pan: { rig: HingeRig | null; st: PanelState; sig: string; open: boolean } = { rig: null, st: { v: new Float32Array(0), target: new Float32Array(0) }, sig: '', open: false };
+function panelsFor(M: Mesh) { const H = M.hinges ?? [], sig = H.map(h => h.id).join(','), b = $<HTMLButtonElement>('panels');
+  if (sig !== pan.sig) { const old = pan.st; pan.sig = sig; pan.rig = H.length ? hingeRig(H) : null; pan.st = pan.rig ? panelState(pan.rig) : { v: new Float32Array(0), target: new Float32Array(0) };
+    if (pan.rig) pan.rig.hinges.forEach((h, k) => { const j = old.v.length ? H.findIndex(x => x.id === h.id) : -1; if (j >= 0 && pan.open) { pan.st.v[k] = old.v[j] ?? 0; pan.st.target[k] = 1; } }); }
+  b.disabled = !pan.rig; b.title = pan.rig ? `여닫는 패널: ${H.map(h => PANEL_NAME[h.kind]).filter((v, i, l) => l.indexOf(v) === i).join('·')}` : '이 차체에는 따로 열리는 문·보닛·트렁크가 없습니다'; }
+const PANEL_NAME = { door: '문', bonnet: '보닛', boot: '트렁크', hatch: '해치' } as const;
+$('panels').addEventListener('click', () => { if (!pan.rig) return; pan.open = !pan.open; pan.st.target.fill(pan.open ? 1 : 0); $('panels').setAttribute('aria-pressed', String(pan.open)); $('panels').textContent = pan.open ? '문·보닛 닫기' : '문·보닛 열기'; dirty = true; });
 press('spin', 'spin'); press('lamps', 'lamps'); press('engine', 'engine'); press('susp', 'susp');
 $('susp').addEventListener('click', () => { suspAuto = false; });   // the viewer's own choice from now on
 /** the suspension view on or off (step ⑤ puts it on) */
@@ -619,11 +629,12 @@ addEventListener('resize', () => { dirty = true; });
 let last = performance.now(), frames = 0;
 function frame(now: number) { const el = Math.min(0.1, (now - last) / 1000); last = now;
   if (view.spin) { view.yaw += el * 0.35; dirty = true; }
+  if (pan.rig && pan.st.v.some((v, k) => v !== pan.st.target[k])) { stepPanels(pan.st, pan.rig, el); dirty = true; }   // the doors and lids swinging (docs/systems/127 §6)
   if (view.susp) dirty = true;   // the bounce demo runs
   if (L && down && awake && TH.pump(L, cv)) dirty = true;   // the parts' pictures, drawn in the canvas's corner: this frame is drawn over them
   if (L && down && dirty && awake) { dirty = false; frames++;
     const dpr = Math.min(2, devicePixelRatio || 1), W = Math.max(2, Math.round(cv.clientWidth * dpr)), H = Math.max(2, Math.round(cv.clientHeight * dpr)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    const M = shown(); if (M !== onGpu) { g = onGpu ? L.swapCar(onGpu, M) : L.car(M); onGpu = M; }
+    const M = shown(); if (M !== onGpu) { g = onGpu ? L.swapCar(onGpu, M) : L.car(M); onGpu = M; panelsFor(M); }
     // the free middle between the panels (a phone: the strip above, the drawer below when open): the car framed in it
     const r = cv.getBoundingClientRect(), phone = innerWidth <= 760, sideR = phone ? 0 : $('side').getBoundingClientRect().right, figs = $('figs').closest('section')!.getBoundingClientRect(), figL = phone ? r.width : figs.left;
     // on a phone the band between the figures' strip and the drawer (or the view's buttons)
@@ -635,7 +646,7 @@ function frame(now: number) { const el = Math.min(0.1, (now - last) / 1000); las
     // the part being placed, drawn apart over the car (ui/builder_place.ts): made again only when it moved
     const OM = view.susp ? null : place.overlay(len); if (OM !== overM) { if (overM && overG) { freeGpu(L.gl, overG); L.forget(overM); } overM = OM; overG = OM ? L.car(OM) : null; }
     const at = { x: 0, y: 0, z: -0.015, yaw: view.yaw, roll: 0, pitch: 0, steerL: 0.14, steerR: 0.12, spin: 0 };
-    L.render(V, [{ g: g!, ...at, player: true, lamps: view.lamps ? 1 : 0, ...(view.susp ? bounce(now / 1000) : {}) }, ...(overG ? [{ g: overG, ...at, player: false }] : [])], [], [],
+    L.render(V, [{ g: g!, ...at, player: true, lamps: view.lamps ? 1 : 0, ...(pan.rig ? { panels: pan.st.v } : {}), ...(view.susp ? bounce(now / 1000) : {}) }, ...(overG ? [{ g: overG, ...at, player: false }] : [])], [], [],
       { look: view.look, glass: 0.8, glassRefl: host.glassRefl?.() ?? 1, rays: true, bloomK: 1, reflK: 1.3, dof: 0, outW: 0.5, outK: 0.6 }); }
   requestAnimationFrame(frame); }
 // the phone's drawer

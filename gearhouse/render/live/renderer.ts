@@ -8,6 +8,7 @@
 import { freeGpu, gpuMesh, program, placeMesh, mul, translate, rot, scale, ATTR, styleUp, styleLines, type GpuMesh, type M4 } from './gpu';
 import { STYLE, lineWeight, dashGlow, screenPx, makeAtlas, type Atlas } from './style';
 import { DASH_GLOW } from '../car/interior/gauges';
+import { poseHinges } from '../car/hinge';
 import { RIG_BONES, poseRig } from '../car/suspension';
 import { ENGINE_BONES, poseInternals } from '../car/powertrain/internals';
 import { DIAL_BONES, poseDials } from '../car/interior/gauges';
@@ -31,6 +32,7 @@ export interface LiveView { x: number; y: number; z: number; /** the world headi
 /** a tyre's shape this moment (review 101): its ring's give at 32 angles from straight down toward the front (m), the patch's shift (m, along and across) */
 export interface LiveTyre { u: Float32Array; sx: number; sy: number }
 export interface LiveCar { /** age: rust, fading, dirt (0..1) (review 104) */ wear?: [number, number, number]; /** FL FR RL RR */ tyres?: LiveTyre[]; g: GpuMesh; x: number; y: number; z: number; yaw: number; roll: number; pitch: number; /** each front wheel's own angle (rad, left +): the inner one more */ steerL: number; steerR: number; spin: number; player: boolean; /** head lamps alight 0..1, brakes on (review 117) */ lamps?: number; brake?: boolean; /** the high beam 0..1 and the turn lamps lit, left and right (docs/systems/127 §4: render/car/lamps.ts lampsLit) */ high?: number; turn?: [boolean, boolean]; /** the crank's angle (degrees, 0..720): an engine's insides posed (the workshop's cutaway) */ crank?: number; /** each wheel's rise against the body (m) and lean (rad, top to the left +): the suspension's travel (review 120) */ travel?: number[]; camber?: number[]; /** a cabin's readings, in its rig's order (render/car/interior/gauges.ts stepDials); none: the needles at rest */ dials?: ArrayLike<number> | null;
+  /** the opening panels' openings, 0 shut .. 1 open, in the mesh's hinges' order (render/car/hinge.ts stepPanels) */ panels?: ArrayLike<number> | null;
   /** a cabin's bones already posed (render/car/interior/rig.ts poseCabin: the needles, the wheel, the driver and the controls); used in place of `dials` */ cabin?: Float32Array | null }
 export interface LiveProp { g: GpuMesh; x: number; y: number; z: number; h: number; /** its own placing (else by x, y, z, h), its outline's width, a name to follow it frame to frame (a moving piece) */ m?: M4; outline?: number; key?: string }
 /** the drift-game style's switches (look 4, docs/systems/109 §5): the inverted hull's outline and the drawn lines
@@ -1021,7 +1023,7 @@ export class LiveRenderer {
     const seen = pv ? 650 : reach, near = (x: number, y: number, r: number) => Math.abs(x - v.x) < seen + r + 20 && Math.abs(y - v.y) < seen + r + 20;
     const W = this.layer?.woods; W?.update(pv ? pv.e[0] : v.x, pv ? pv.e[1] : v.y, !pv, seen);
     const ps = (this.layer ? props.concat(this.layer.statics) : props).filter(p => near(p.x, p.y, p.g.radius)), carM = cars.map(q => this.carParts(q));
-    if (fr) { for (const q of cars) { const g = q.g; for (const p of [g.body, g.glass, ...(g.susp ? [g.susp.part] : []), ...(g.inner ? [g.inner.part] : []), ...(g.dials ? [g.dials.part] : []), ...g.wheels.flatMap(w => w.glass ? [w.part, w.glass] : [w.part])]) styleUp(gl, p); } if (!this.atlas && st.atlas !== false) this.setAtlas(makeAtlas(1024)); }   /* look 4: each car's style layers, made once */
+    if (fr) { for (const q of cars) { const g = q.g; for (const p of [g.body, g.glass, ...(g.panels ? [g.panels.part, ...(g.panels.glass ? [g.panels.glass] : [])] : []), ...(g.susp ? [g.susp.part] : []), ...(g.inner ? [g.inner.part] : []), ...(g.dials ? [g.dials.part] : []), ...g.wheels.flatMap(w => w.glass ? [w.part, w.glass] : [w.part])]) styleUp(gl, p); } if (!this.atlas && st.atlas !== false) this.setAtlas(makeAtlas(1024)); }   /* look 4: each car's style layers, made once */
     // the head lamps alight (review 117): each lamp's middle and beam in the world, the nearest eight
     const lmpP: number[] = [], lmpD: number[] = [], lmpK: number[] = []; cars.forEach((q, i) => { if (!q.lamps) return; const hk = Math.max(0, Math.min(1, q.high ?? 0)); const B = carM[i]!.body; for (const l of q.g.lamps) { if (l.flag !== 1 || lmpP.length >= 24) continue;
         const [x, y, z] = l.c, [a, b, c] = l.ax, wx = B[0]! * x + B[4]! * y + B[8]! * z + B[12]!, wy = B[1]! * x + B[5]! * y + B[9]! * z + B[13]!, wz = B[2]! * x + B[6]! * y + B[10]! * z + B[14]!;
@@ -1096,7 +1098,7 @@ export class LiveRenderer {
     if (fr && cars.length) this.styleInk(v, cars, carM, carIds, VP, st, ink, pv ? pv.ty : 0, eyeTo, draw);
     // glass over all, at its own strength, nothing else written
     gl.uniform1i(this.loc(this.obj, 'uMode'), 2); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);   /* premultiplied (review 116) */ gl.depthMask(false); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE, gl.NONE]);
-    gl.uniform3f(this.loc(this.obj, 'uWear'), 0, 0, 0); gl.uniform1i(this.loc(this.obj, 'uIsCar'), 0); for (const p of ps) draw(p.g.glass, (p.m ?? placeMesh(p.g.len, p.x, p.y, p.z, p.h))); gl.uniform1i(this.loc(this.obj, 'uIsCar'), 1); cars.forEach((q, i) => { gl.uniform1f(this.loc(this.obj, 'uLampOn'), q.lamps ?? 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), q.brake ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uCarH'), q.g.height); gl.uniform1f(this.loc(this.obj, 'uCarL'), q.g.len); for (const [part, M, w] of carM[i]!.glass) draw(part, M, w); }); gl.uniform1f(this.loc(this.obj, 'uLampOn'), 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), 0);
+    gl.uniform3f(this.loc(this.obj, 'uWear'), 0, 0, 0); gl.uniform1i(this.loc(this.obj, 'uIsCar'), 0); for (const p of ps) draw(p.g.glass, (p.m ?? placeMesh(p.g.len, p.x, p.y, p.z, p.h))); gl.uniform1i(this.loc(this.obj, 'uIsCar'), 1); cars.forEach((q, i) => { gl.uniform1f(this.loc(this.obj, 'uLampOn'), q.lamps ?? 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), q.brake ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uCarH'), q.g.height); gl.uniform1f(this.loc(this.obj, 'uCarL'), q.g.len); for (const [part, M, w, b] of carM[i]!.glass) draw(part, M, w, undefined, b); }); gl.uniform1f(this.loc(this.obj, 'uLampOn'), 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), 0);
     gl.disable(gl.BLEND); gl.depthMask(true);
     // ---- after the scene (review 111): occlusion, then the picture composed (reflections, occlusion, outlines), the bloom, the end ----
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(null); const rays = (look) > 0 && !toon && o.rays !== false && !pv, RT = this.rt;   /* toon: no traced reflections or occlusion (its shade is in bands) */
@@ -1171,6 +1173,7 @@ export class LiveRenderer {
     // a car with a suspension rig: the linkage solved for each wheel's travel and steer (render/car/suspension), its parts by their
     // bones in one draw, each wheel where its upright carries it (the camber and the toe are the linkage's own)
     const pose = g.susp ? poseRig(g.susp.rig, (q.travel ?? [0, 0, 0, 0]).map(t => t * 1000), q.steerL, q.steerR, q.spin) : null; if (pose) opaque.push([g.susp!.part, body, undefined, pose.bones]);
+    if (g.panels) { const b = poseHinges(g.panels.rig, q.panels, new Float32Array(BONE_SLOTS * 12)); opaque.push([g.panels.part, body, undefined, b]); if (g.panels.glass) glass.push([g.panels.glass, body, undefined, b]); }   // the doors and lids on their hinges (docs/systems/127 §6)
     if (g.inner) opaque.push([g.inner.part, body, undefined, poseInternals(g.inner.rig, q.crank ?? 0)]);   // an engine's insides at the crank's angle, on their bones in one draw
     if (g.dials) opaque.push([g.dials.part, body, undefined, q.cabin ?? poseDials(g.dials.rig, q.dials, new Float32Array(BONE_SLOTS * 12))]);   // a cabin's needles at their readings (and its steering wheel), on their bones in one draw
     for (const w of g.wheels) { const left = w.hub[1] > 0, wi = (w.front ? 0 : 2) + (left ? 0 : 1), pw = pose?.wheels[wi];

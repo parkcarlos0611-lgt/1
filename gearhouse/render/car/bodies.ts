@@ -23,6 +23,7 @@ import type { Skin } from './skin';
 import type { Mark } from './p959/sockets';
 import { interiorOfKit } from '../../core/frames';
 import { wheelDims } from './wheelsize';
+import { autoHinges, panelExtras } from './panels';
 import { n33Model, n33Skin, n33Marks, buildN33Shell, frameOf as n33FrameOf, STOCK_FRAME as N33_STOCK, DIM as N33_DIM } from './n33';
 import { addSuspension, type SuspWheel } from './suspension';
 import { suspFor } from './suspension/setup';
@@ -90,7 +91,7 @@ const P959: ModelBody = { name: CAR_599, length: DIM.length, cabin: P959_CABIN, 
     const b = new Build(), S = addSuspension(b, suspFor('p959', d.susp), p959Wheels(d, f), { detail: det, setup: d.susp, ...(o.style ? { style: o.style } : {}) });
     addPowertrain(b, fromDesign(d), siteOf(f), { detail: det, ...(o.style ? { style: o.style } : {}) });
     const mach = b.mesh(f.length), cab = interiorMesh({ ...cabinFor(d), cabin: f === STOCK_FRAME ? P959_CABIN : cabinOf(f), gauges: this.gauges(d, o.topKmh), length: f.length });
-    return { ...joinMeshes(f.length, body, mach, cab), susp: S.rig, anchors }; } };
+    return withPanels({ ...joinMeshes(f.length, body, mach, cab), susp: S.rig, anchors }, { door: ['door', 'doorGlass'], bonnet: ['bonnet'], card: s => cardsOf(s), bay: { bonnet: 200 } }); } };
 
 // ---- the N33 (docs/systems/117 R1, R2): its lump "차체 B", its glass sets and its own interior sets (right-hand drive:
 //      the stock one with four dials, the four-spoke wheel and the centre stack's three gauges; the tuned one with a dished
@@ -127,7 +128,16 @@ const N33: ModelBody = { name: CAR_N33, length: N33_DIM.length, cabin: N33_CABIN
     const b = new Build(), S = addSuspension(b, suspFor('bnr33', d.susp), n33Wheels(d, f), { detail: det, setup: d.susp, ...(o.style ? { style: o.style } : {}) });
     addPowertrain(b, fromDesign(d), n33Site(f), { detail: det, ...(o.style ? { style: o.style } : {}) });
     const mach = b.mesh(f.length), cab = interiorMesh({ ...n33CabinFor(d), cabin: f === N33_STOCK ? N33_CABIN : cabinOf(f, N33_CABIN), gauges: this.gauges(d, o.topKmh), length: f.length });
-    return { ...joinMeshes(f.length, body, mach, cab), susp: S.rig, anchors: n33Anchors(f) }; } };
+    return withPanels({ ...joinMeshes(f.length, body, mach, cab), susp: S.rig, anchors: n33Anchors(f) }, { door: ['door', 'doorGlass'], bonnet: ['bonnet'], boot: ['bootLid'], card: s => cardsOf(s) }); } };   // its own hinges once its shape agent exports them (Mesh.hinges)
+
+// ---- the opening panels (docs/systems/127 §6) ----
+/** the interior's door card parts on a side (render/car/interior/parts.ts doorCards): they swing with the door */
+const cardsOf = (s: 1 | -1) => { const n = s > 0 ? 'doorCardL' : 'doorCardR'; return [n, `${n}Roll`, `${n}Armrest`, `${n}Pocket`, `${n}Pull`]; };
+/** a whole car's mesh with its opening panels: the model's own hinges (Mesh.hinges, from its shape agent) or those its
+ *  named panels imply, finished (shut faces, inner skins, brackets: render/car/panels.ts); a car without either stays as it is */
+export function withPanels(M: Mesh, auto?: Parameters<typeof autoHinges>[1]): Mesh { const H = M.hinges?.length ? M.hinges : auto ? autoHinges(M, auto) : [];
+  if (!H.length) return M; const { extra, hinges } = panelExtras(M, H);
+  return { ...joinMeshes(M.length, M, extra), ...(M.susp ? { susp: M.susp } : {}), ...(M.anchors ? { anchors: M.anchors } : {}), hinges }; }
 
 /** the model-built bodies, by their base's id */
 export const MODEL_BODIES: Record<ModelBaseId, ModelBody> = { p959: P959, bnr33: N33 };

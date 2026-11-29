@@ -327,16 +327,19 @@ vec3 frLight3(vec3 c, vec3 n, vec3 l, vec3 v, float sh, float ao, vec3 p) { vec3
    where the surface curves across the view) with a small bright core, and a soft band of the sky's reflection on the
    faces that look up (roof, bonnet), view-dependent and kept faint on pale paint ---- */
 uniform int uSoft;
-vec3 softLight(vec3 c, vec3 n, vec3 l, float sh, float ao, vec3 p) { float nl = dot(n, l), b = smoothstep(-0.04, 0.2, nl) * mix(0.05, 1., sh);
-  vec3 sunT = mix(vec3(1., 0.62, 0.42), vec3(1., 0.985, 0.95), smoothstep(0.2, 0.8, uDay)), lit = c * sunT * (0.2 + 0.8 * uDay) * (0.97 + 0.06 * uLightK) * (0.9 + 0.12 * clamp(nl, 0., 1.));
+vec3 softLight(vec3 c, vec3 n, vec3 l, float sh, float ao, vec3 p, float hz) { float nl = dot(n, l), b = smoothstep(-0.04, 0.2, nl) * mix(0.05, 1., sh);
+  float up = smoothstep(-0.25, 0.85, n.z);   /* the sky's share: a roof or bonnet brightest, a door darker even in the sun, an under face darkest (FR Legends' sides) */
+  vec3 sunT = mix(vec3(1., 0.62, 0.42), vec3(1., 0.985, 0.95), smoothstep(0.2, 0.8, uDay)), lit = c * sunT * (0.2 + 0.8 * uDay) * (0.97 + 0.06 * uLightK) * mix(0.78, 1.04, up) * (0.9 + 0.12 * clamp(nl, 0., 1.));
   float y = dot(c, vec3(0.3, 0.59, 0.11)); vec3 cs = clamp(mix(vec3(y), c, 1.35), 0., 1.);   /* the paint's own hue carried into the shade */
-  vec3 shade = (cs * vec3(0.47, 0.5, 0.62) + vec3(0.012, 0.016, 0.034)) * (0.14 + 0.86 * uDay) * mix(0.72, 1., smoothstep(-0.7, 0.05, n.z));   /* about half the light; under faces darker */
-  return mix(shade, lit, b) * mix(0.72, 1., smoothstep(0.25, 0.7, ao)) + c * min(vec3(1.), lampsAt(p, n) * 0.12); }
+  vec3 shade = (cs * vec3(0.46, 0.48, 0.56) + vec3(0.01, 0.013, 0.024)) * (0.14 + 0.86 * uDay) * mix(0.66, 1.12, up);   /* about half the light, a side panel less, a face to the sky more; cool, not blue */
+  float low = mix(0.8, 1., smoothstep(0.12, 0.62, hz)) * mix(1., 0.94, (1. - up) * (1. - smoothstep(0.45, 0.8, hz)));   /* a side darkening toward the sill (the ground's share of the sky), as FR Legends' doors */
+  return mix(shade, lit, b) * low * mix(0.72, 1., smoothstep(0.25, 0.7, ao)) + c * min(vec3(1.), lampsAt(p, n) * 0.12); }
 vec3 softGloss(vec3 c, vec3 n, vec3 v, vec3 l, float sh, float g) { float nh = max(0., dot(n, normalize(l + v))), k = mix(0.25, 1., sh), cv = smoothstep(0.004, 0.03, length(fwidth(n)));
   float streak = smoothstep(0.962 - 0.01 * cv, 0.985, nh) * (0.12 + 0.3 * cv) + smoothstep(0.994, 0.9975, nh) * 0.5;   /* long along a shoulder, short on a flat panel */
+  float shoulder = cv * smoothstep(0.15, 0.4, n.z) * (1. - smoothstep(0.72, 0.94, n.z)) * (0.6 + 0.4 * k);   /* the sky caught along a rounded shoulder, wherever the sun is (the line FR Legends draws down the wing) */
   vec3 r = reflect(-v, n); float band = smoothstep(0.04, 0.16, r.z) * (1. - smoothstep(0.3, 0.55, r.z)) * smoothstep(0.35, 0.8, n.z);   /* the horizon's bright sky, a band across the roof and bonnet */
   float y = dot(c, vec3(0.3, 0.59, 0.11)), dim = 0.2 + 0.8 * uDay;
-  return (vec3(1.) * streak * k + vec3(0.72, 0.84, 1.) * band * (0.2 - 0.14 * y) - vec3(0.06, 0.05, 0.03) * smoothstep(0.6, 0.9, r.z) * smoothstep(0.5, 0.9, n.z) * (1. - y * 0.5)) * g * dim; }
+  return (vec3(1.) * streak * k + vec3(0.86, 0.92, 1.) * shoulder * 0.3 + vec3(0.72, 0.84, 1.) * band * (0.2 - 0.14 * y) - vec3(0.06, 0.05, 0.03) * smoothstep(0.6, 0.9, r.z) * smoothstep(0.5, 0.9, n.z) * (1. - y * 0.5)) * g * dim; }
 /** the one highlight: a small round spot where the sun mirrors, its edge a pixel */
 float frGloss(vec3 n, vec3 v, vec3 l, float sh, float g) { float nh = dot(n, normalize(l + v)), w = clamp(fwidth(nh), 0.001, 0.03), e = 0.9994 - 0.0008 * g; return smoothstep(e - w, e + w, nh) * step(0.5, sh) * (0.2 + 0.8 * uDay); }
 /** a lamp from the atlas (its face's own coordinates -1..1), lit when alight; the toon lamp where the atlas is off */
@@ -462,7 +465,7 @@ void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
       if (kind == 9 && vLamp.z > 2.5) col = turnLamp(vLamp.xy);   /* a turn signal (docs/systems/127 §4) */
       else if (kind == 9 && vLamp.z > 0.5) col = at.a > 0.5 ? frLampArt(at.rgb, vLamp.z) : frLamp(vLamp.xy, vLamp.z);   /* a lens with its own picture (render/car/lampart.ts), else the lamp drawn by rule */
       else if ((kind == 20 || metal > 0.5) && at.a < 0.5) { vec3 cn = normalize(vSN); if (dot(cn, n) < 0.) cn = -cn; col = chromeBall(base, dot(cn, uEye) > 0.02 ? cn : fs, uEye, uSun, sh, vWorld, uEyeD, 1.); }   /* chrome and all bright metal (docs/systems/127 §2): the rounded shading normal, so a bar's cross-section shows its bands */
-      else if (uSoft == 1) { col = softLight(base, fs, uSun, sh, ao, vWorld); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : kind == 0 ? 0.15 : 0.; if (g > 0.05) col += softGloss(base, fs, uEye, uSun, sh, g); }   /* the soft body shading (docs/systems/130) */
+      else if (uSoft == 1) { col = softLight(base, fs, uSun, sh, ao, vWorld, (vObj.z + uObjZ) / 1000. / max(0.8, uCarH)); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : kind == 0 ? 0.15 : 0.; if (g > 0.05) col += softGloss(base, fs, uEye, uSun, sh, g); }   /* the soft body shading (docs/systems/130) */
       else { col = kind == 0 || kind == 21 ? frLight3(base, fs, uSun, uEye, sh, ao, vWorld) : frLight(base, fs, uSun, sh, ao, vWorld); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : 0.; if (g > 0.05) col = mix(col, vec3(1.), frGloss(fs, uEye, uSun, sh, g)); }
       if (kind == 21) col = dashGlow(col, base, at);
       oCol = vec4(clamp(col, 0., 1.), 1.); oId = vec4(uObj, vPart / 255., uOutline / 8.); oN = vec4(fs * 0.5 + 0.5, 0.); oV = velo(); return; }

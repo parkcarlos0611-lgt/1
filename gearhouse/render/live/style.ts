@@ -95,5 +95,5 @@ export function setLineWeight(k: number): number { lineWeight.k = Math.max(0.75,
 export const dashGlow = { on: true };
 export function setDashGlow(on: boolean): boolean { dashGlow.on = on !== false; return dashGlow.on; }
 /** the drift look's body shading (docs/systems/130): 'toon' the two bands (the default), 'soft' the trial's gradient */
-export const bodyShade: { mode: 'toon' | 'soft' } = { mode: 'toon' };
-export function setBodyShade(m: unknown): 'toon' | 'soft' { bodyShade.mode = m === 'soft' ? 'soft' : 'toon'; return bodyShade.mode; }
+export const bodyShade: { mode: 'toon' | 'soft' } = { mode: 'soft' };   /* the soft finish is the default (docs/systems/132 §1); toon on request */
+export function setBodyShade(m: unknown): 'toon' | 'soft' { bodyShade.mode = m === 'toon' ? 'toon' : 'soft'; return bodyShade.mode; }

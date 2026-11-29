@@ -44,6 +44,13 @@ export const TYRES: Record<'crossply' | 'racing30' | 'racing50' | 'radial', Tyre
   racing30: { mu: 0.98, B: 1.7, C: 1.45, E: 0.6, loadSens: 0.09, peakSlip: 0.11, peakAngle: 0.12 },
   racing50: { mu: 1.08, B: 1.9, C: 1.45, E: 0.5, loadSens: 0.1, peakSlip: 0.1, peakAngle: 0.1 },
   radial:   { mu: 1.12, B: 2.4, C: 1.4, E: 0.3, loadSens: 0.1, peakSlip: 0.08, peakAngle: 0.08 } };
+/** where a tyre's curve peaks (docs/systems/131): the combined slip `sg` (in units of peakSlip / peakAngle) at which
+ *  sin(C atan(Bs - E(Bs - atan Bs))) tops out, and the slip angle (rad) and slip ratio there */
+export function tyrePeak(t: Tyre): { sg: number; angle: number; slip: number } { let p = PEAKS.get(t); if (p) return p;
+  const want = t.C > 1 ? Math.tan(Math.PI / (2 * t.C)) : 50; let lo = 0, hi = 60;
+  for (let k = 0; k < 60; k++) { const Bs = (lo + hi) / 2; if (Bs - t.E * (Bs - Math.atan(Bs)) < want) lo = Bs; else hi = Bs; }
+  const sg = (lo + hi) / 2 / t.B; p = { sg, angle: Math.atan(sg * t.peakAngle), slip: sg * t.peakSlip }; PEAKS.set(t, p); return p; }
+const PEAKS = new WeakMap<Tyre, { sg: number; angle: number; slip: number }>();
 
 
 export type V3 = [number, number, number];
@@ -90,7 +97,7 @@ export class Vehicle {
   /** the engine's heat and wear; the last failure that happened (for the page to tell) */
   health: Health; lastFailure: Failure | null = null;
   /** the ignition (docs/systems/110 G1): running unless the page puts the car off (the player's direct start) */ engine = new Ignition(); private engagedLast = 0;
-  /** each tyre as a ring of nodes (FL FR RL RR): how it gives under its load, the road and its forces (review 101) */ rings: TyreRing[]; tfx = [0, 0, 0, 0]; tfy = [0, 0, 0, 0];
+  /** each tyre as a ring of nodes (FL FR RL RR): how it gives under its load, the road and its forces (review 101) */ rings: TyreRing[]; tfx = [0, 0, 0, 0]; tfy = [0, 0, 0, 0]; /** each tyre's grip coefficient last step (the road's, its load's and its tread's) */ muW = [0, 0, 0, 0];
   rpm = 0; gear = 1; shift = 0; steer = 0; /** the steering wheel's angle (rad, left +): the road wheels' times the ratio */ sw = 0; ax = 0; ay = 0; tax = 0; tay = 0; brakeT = [20, 20, 20, 20]; /** each wheel's spin-up rate last step (rad/s²) */ dw = [0, 0, 0, 0]; auto = true; tilt = 0;
   /** blows the body has taken, for its structure to be bent by (review 121): where (body axes from the centre of
    *  gravity, m), which way into the car, and the energy (J); taken away by whoever bends it */
@@ -374,6 +381,7 @@ export class Vehicle {
         const patch = Math.min(1.15, this.rings[i]!.patch);
         const wr = X?.tyreWF && X.tyreWR ? (i < 2 ? X.tyreWF : X.tyreWR) / ((X.tyreWF + X.tyreWR) / 2) : 1, wide = wr ** 0.3;   /* a wider tyre more grip, and (review 147) it bears a heavier load before its grip falls off: its load sensitivity is against its own rated load */
         const mu = ty.mu * wide * (1 - ty.loadSens * (fz / (m * G / 4 * wr) - 1)) * (sf ? sf.mu : 1) * (0.85 + 0.15 * patch);
+        this.muW[i] = mu;
         const sx = kappa / ty.peakSlip, sa = tanA / ty.peakAngle, sg = Math.hypot(sx, sa);
         let fx = 0, fy = 0; if (sg > 1e-9 && fz > 0) { const Bs = ty.B * sg, f = Math.sin(ty.C * Math.atan(Bs - ty.E * (Bs - Math.atan(Bs)))); fx = mu * fz * f * sx / sg; fy = -mu * fz * f * sa / sg; }
         fy += 0.35 * this.camber[i]! * fz; { const l = Math.hypot(fx, fy), cap2 = mu * fz * 1.02; if (l > cap2) { fx *= cap2 / l; fy *= cap2 / l; } }   // camber thrust, within the grip

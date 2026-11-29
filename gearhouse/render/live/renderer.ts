@@ -662,16 +662,32 @@ precision mediump float; out vec4 o; void main() { o = vec4(1.); }`;
 //      the surface it lies on, tested against the depth so a hidden line is hidden; a line on a suspension part posed
 //      by that part's bone. The edge a pixel soft ----
 const LINE_VS = `#version 300 es
-layout(location=0) in vec3 aP; layout(location=1) in vec3 aQ; layout(location=2) in vec2 aS; layout(location=3) in float aBone;
-uniform mat4 uVP, uModel; uniform vec2 uVpx; uniform float uW, uLift; uniform int uSkin; uniform vec4 uBone[${BONE_SLOTS * 3}]; uniform vec3 uEyeD; uniform vec4 uCamP, uInkNear; out float vD; flat out float vH;
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aQ; layout(location=2) in vec2 aS; layout(location=3) in float aBone; layout(location=4) in vec4 aN;
+uniform mat4 uVP, uModel; uniform vec2 uVpx; uniform float uW, uLift; uniform int uSkin; uniform vec4 uBone[${BONE_SLOTS * 3}]; uniform vec3 uEyeD, uSunL; uniform vec4 uCamP, uInkNear;
+out float vD, vMM, vK; flat out float vH, vPmm, vGr;
 vec3 posed(vec3 p) { if (uSkin == 0) return p; int b = int(aBone + 0.5) * 3; vec4 q = vec4(p, 1.); return vec3(dot(uBone[b], q), dot(uBone[b + 1], q), dot(uBone[b + 2], q)); }
+vec3 posedN(vec3 n) { if (uSkin == 0) return n; int b = int(aBone + 0.5) * 3; return vec3(dot(uBone[b].xyz, n), dot(uBone[b + 1].xyz, n), dot(uBone[b + 2].xyz, n)); }
 void main() { vec3 wp = (uModel * vec4(posed(aP), 1.)).xyz, wq = (uModel * vec4(posed(aQ), 1.)).xyz, e = uCamP.w > 0.5 ? normalize(uCamP.xyz - wp) : uEyeD;
   vec4 cp = uVP * vec4(wp + e * uLift, 1.), cq = uVP * vec4(wq + e * uLift, 1.); vec2 d = (cq.xy / max(cq.w, 1e-4) - cp.xy / cp.w) * uVpx; float L = length(d); d = L > 1e-5 ? d / L : vec2(1., 0.);
-  float hw = uW * aS.y * 0.5 * (uInkNear.w > 0. ? clamp(length(wp - uInkNear.xyz) / uInkNear.w, 0.33, 1.) : 1.), h = hw + 0.5; vec2 off = vec2(-d.y, d.x) * aS.x * h - d * h;
-  gl_Position = cp; gl_Position.xy += off * 2. / uVpx * cp.w; vD = aS.x * h; vH = hw; }`;
+  float hw = uW * aS.y * 0.5 * (uInkNear.w > 0. ? clamp(length(wp - uInkNear.xyz) / uInkNear.w, 0.33, 1.) : 1.);
+  /* the groove (docs/systems/132 §2): the line's side on the surface (s = along x normal) and how many pixels a millimetre of it spans across the ribbon */
+  vec3 nw = normalize(mat3(uModel) * posedN(aN.xyz) + 1e-9), t = wq - wp; vec3 sw = cross(t, nw); float sl = length(sw); sw = sl > 1e-9 ? sw / sl : vec3(0.);
+  vec4 cs = uVP * vec4(wp + e * uLift + sw * 0.01, 1.); vec2 perp = vec2(-d.y, d.x); float pmm = dot((cs.xy / cs.w - cp.xy / cp.w) * uVpx * 0.5, perp) / 10.;
+  vGr = aN.w * step(0.002, abs(pmm)); vPmm = abs(pmm); float h = max(hw, vGr * 8.5 * vPmm) + 0.5;
+  vec2 off = perp * aS.x * h - d * h; gl_Position = cp; gl_Position.xy += off * 2. / uVpx * cp.w; vD = aS.x * h; vH = hw; vMM = vGr > 0.5 ? vD / pmm : 0.;
+  /* which side lies in the groove's shade: the side toward the sun (that edge rolls down away from it), the upper side when the sun runs along the line */
+  float k = dot(uSunL, sw) + 0.25 * sw.z; vK = k; }`;
 const LINE_FS = `#version 300 es
-precision highp float; in float vD; flat in float vH; uniform vec3 uInk; layout(location=0) out vec4 oCol;
-void main() { float a = clamp(vH + 0.5 - abs(vD), 0., 1.); if (a < 0.01) discard; oCol = vec4(uInk, a); }`;
+precision highp float; in float vD, vMM, vK; flat in float vH, vPmm, vGr; uniform vec3 uInk; layout(location=0) out vec4 oCol;
+void main() { if (vGr < 0.5) { float a = clamp(vH + 0.5 - abs(vD), 0., 1.); if (a < 0.01) discard; oCol = vec4(uInk, a); return; }
+  /* a shallow inset: a thin dark core (the gap, about 1.5 mm, never under three quarters of the ink line), a soft shade
+     falling off over 6 mm on one side, a 1 mm light rim on the other; each faded out as it shrinks under a pixel */
+  float px = 1. / vPmm, cH = max(0.75 * vPmm, 0.75 * vH), ac = clamp(cH + 0.5 - abs(vD), 0., 1.), cMM = cH * px, sg = vK >= 0. ? 1. : -1.;
+  float u = vMM * sg - cMM, r = -vMM * sg - cMM, side = smoothstep(0., 0.12, abs(vK) + 0.06);
+  float aS = u > 0. ? 0.42 * (1. - smoothstep(0., 6., u)) * smoothstep(0.08, 0.35, vPmm) * side : 0.;
+  float aR = r > 0. ? 0.5 * smoothstep(0., 0.25 + px * 0.5, r) * (1. - smoothstep(1., 1. + max(0.3, px), r)) * smoothstep(0.3, 1.2, vPmm) * side : 0.;
+  vec3 cB = u > 0. ? vec3(0.02, 0.03, 0.07) : vec3(1., 0.99, 0.96); float aB = max(aS, aR), a = ac + aB * (1. - ac); if (a < 0.01) discard;
+  oCol = vec4((uInk * ac + cB * aB * (1. - ac)) / a, a); }`;
 const POST_VS = `#version 300 es
 out vec2 vUv; void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUv = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
 const POST_FS = `#version 300 es
@@ -1180,14 +1196,15 @@ export class LiveRenderer {
       cars.forEach((q, i) => { const cid = carIds[i]!; gl.uniform2f(this.loc(this.obj, 'uObj'), (cid & 255) / 255, ((cid >> 8) & 255) / 255);
         for (const [part, M, w, b] of carM[i]!.opaque) { gl.cullFace(det(M) < 0 ? gl.BACK : gl.FRONT); draw(part, M, w, undefined, b); } });   /* a mirrored placing turns the winding over: cull what then faces the eye */
       gl.disable(gl.CULL_FACE); gl.uniform1f(this.loc(this.obj, 'uHull'), 0); gl.uniform1i(this.loc(this.obj, 'uMode'), 0); gl.uniform4f(this.loc(this.obj, 'uInkNear'), 0, 0, 0, 0); }
-    if (st.lines === false) return; const P = this.lineP; gl.useProgram(P); gl.uniformMatrix4fv(this.loc(P, 'uVP'), false, VP); gl.uniform2f(this.loc(P, 'uVpx'), v.W, v.H); gl.uniform3fv(this.loc(P, 'uInk'), ink); eyeTo(P); inkNear(P);
+    if (st.lines === false) return; const P = this.lineP; gl.useProgram(P); gl.uniformMatrix4fv(this.loc(P, 'uVP'), false, VP); gl.uniform2f(this.loc(P, 'uVpx'), v.W, v.H); gl.uniform3fv(this.loc(P, 'uInk'), ink); gl.uniform3fv(this.loc(P, 'uSunL'), SUN); eyeTo(P); inkNear(P);
     gl.uniform1f(this.loc(P, 'uW'), screenPx((st.linePx ?? STYLE.linePx) * lineWeight.k, v.H, dpr)); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE, gl.NONE]);
-    cars.forEach((q, i) => { const L = styleLines(gl, q.g), m = carM[i]!; if (!L.body && !L.susp && !L.cabin) return;
+    cars.forEach((q, i) => { const L = styleLines(gl, q.g), m = carM[i]!; if (!L.body && !L.susp && !L.cabin && !L.panel) return;
       const wpp = v.eye && ty ? 2 * Math.hypot(q.x - v.eye[0], q.y - v.eye[1], q.z - v.eye[2]) * ty / v.H : v.mm / 1000; gl.uniform1f(this.loc(P, 'uLift'), Math.max(STYLE.lift, Math.min(0.03, wpp * 1.5)));   /* a pixel and a half toward the eye, at least 4 mm */
       gl.uniformMatrix4fv(this.loc(P, 'uModel'), false, m.body);
       if (L.body) { gl.uniform1i(this.loc(P, 'uSkin'), 0); gl.bindVertexArray(L.body.vao); gl.drawArrays(gl.TRIANGLES, 0, L.body.n); }
       const sp = q.g.susp ? m.opaque.find(x => x[0] === q.g.susp!.part) : undefined; if (L.susp && sp?.[3]) { gl.uniform1i(this.loc(P, 'uSkin'), 1); gl.uniform4fv(this.loc(P, 'uBone'), sp[3]); gl.bindVertexArray(L.susp.vao); gl.drawArrays(gl.TRIANGLES, 0, L.susp.n); }
-      const cp = q.g.dials ? m.opaque.find(x => x[0] === q.g.dials!.part) : undefined; if (L.cabin && cp?.[3]) { gl.uniform1i(this.loc(P, 'uSkin'), 1); gl.uniform4fv(this.loc(P, 'uBone'), cp[3]); gl.bindVertexArray(L.cabin.vao); gl.drawArrays(gl.TRIANGLES, 0, L.cabin.n); } });
+      const cp = q.g.dials ? m.opaque.find(x => x[0] === q.g.dials!.part) : undefined; if (L.cabin && cp?.[3]) { gl.uniform1i(this.loc(P, 'uSkin'), 1); gl.uniform4fv(this.loc(P, 'uBone'), cp[3]); gl.bindVertexArray(L.cabin.vao); gl.drawArrays(gl.TRIANGLES, 0, L.cabin.n); }
+      const pp = q.g.panels ? m.opaque.find(x => x[0] === q.g.panels!.part) : undefined; if (L.panel && pp?.[3]) { gl.uniform1i(this.loc(P, 'uSkin'), 1); gl.uniform4fv(this.loc(P, 'uBone'), pp[3]); gl.bindVertexArray(L.panel.vao); gl.drawArrays(gl.TRIANGLES, 0, L.panel.n); }   /* the lines on the doors and lids, turned with them (docs/systems/132 §2) */ });
     gl.disable(gl.BLEND); gl.depthMask(true); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2, gl.COLOR_ATTACHMENT3]); gl.useProgram(this.obj); }
   /** a car's pieces with their matrices: the body on its springs (rolled and pitched about its middle), each wheel at its
    *  hub, turned on its axle and the front ones steered */

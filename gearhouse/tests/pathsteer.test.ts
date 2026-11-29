@@ -15,9 +15,11 @@ function slide(id: string, mode: 'path' | 'body' | 'hands-off') {
     const U = usefulLock(car.spec, car.speed, car.tyre.mu), most = car.spec.steerLock * Math.PI / 180 / U, steer = mode === 'body' ? input : pathSteer(car, input);
     const u = { throttle: thr, brake: 0, steer: Math.max(-most, Math.min(most, steer)), handbrake: hand }; car.step(dt, u); tm.record(car, t, u, input); t += dt; };
   for (; t < 1; ) go(0, 0, 0.3);
-  for (; t < 1.7; ) go(1, t > 1.25 ? 1 : 0, 0);   // flick left, then the handbrake
+  const fe = +(process.env.FE ?? 1.45), hb = +(process.env.HB ?? 1.3);
+  for (; t < fe; ) go(1, t > hb ? 1 : 0, 0);   // flick left, then the handbrake
   for (; t < 9; ) { const b = Math.atan2(car.vy, Math.max(1, Math.abs(car.vx))); maxB = Math.max(maxB, Math.abs(b));
     const want = mode === 'hands-off' ? 0 : Math.max(-1, Math.min(1, b / 0.12 - car.r * 0.25)); go(want, 0, 0.25); }
+  if (process.env.TRACE) console.log(mode, tm.last(8.5).filter((_, k) => k % 40 === 0).map(r => `${r.t.toFixed(1)}:b${(r.beta * 57.3).toFixed(0)} r${r.yawRate.toFixed(2)} in${r.input.toFixed(2)} w${(r.wheel * 57.3).toFixed(0)} bf${(r.betaF * 57.3).toFixed(0)}`).join(' | '));
   const end = tm.last(1.5), spun = car.vx < 0 || end.some(r => Math.abs(r.beta) > 1.2);
   const settled = end.every(r => Math.abs(r.beta) < 0.06 && Math.abs(r.yawRate) < 0.12);
   return { maxB: maxB * 180 / Math.PI, spun, settled, kmh: car.speed * 3.6, frontPeak: Math.max(...tm.last(7).map(r => Math.abs(r.saN0))) };

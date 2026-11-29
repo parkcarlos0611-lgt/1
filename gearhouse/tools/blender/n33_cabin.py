@@ -137,7 +137,7 @@ def wheel(cab):
     pad = rounded([(-76, 42, 16), (76, 42, 16), (102, 12, 12), (94, -50, 16), (58, -102, 20), (-58, -102, 20), (-94, -50, 16), (-102, 12, 12)], 1)
     spokes = [((sg * 96, -2), (sg * 153, 2), 70, 54, 26, (-18, -4)) for sg in (-1, 1)] + [((sg * 68, -80), (sg * 104, -131), 50, 42, 22, (-20, -4)) for sg in (-1, 1)]
     btn = [(sg * 118, 0, 36, 32, '#222326') for sg in (-1, 1)]
-    steering_wheel(cab, f, R, (17, 18.5), pad, spokes, LEATHER, buttons=btn, pad_depth=(-58, -10, 8), rim_grip=[(0, 26, 0.1), (180, 26, 0.1)],
+    steering_wheel(cab, f, R, (17, 18.5), pad, spokes, LEATHER, buttons=btn, pad_depth=(-58, -10, 8), rim_grip=[(0, 40, 0.05), (180, 40, 0.05)],
                    horn=[(46 * math.cos(i / 16 * 2 * math.pi), -8 + 46 * math.sin(i / 16 * 2 * math.pi)) for i in range(16)])
     column(cab, f, PLASTIC, r=(38, 46, 70), stalks=((-1, 160, 13), (1, 160, 13)))
     cab.anchors['wheel'] = {'centre': list(A['wheel']), 'rake': A['rake'], 'rimR': R, 'grip': 17.5, 'logo': [round(v, 1) for v in f.at((8.6, 0, -8))]}

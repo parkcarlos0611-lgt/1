@@ -273,10 +273,13 @@ export class Vehicle {
     const ex: V3 = rotQ(this.q, [1, 0, 0]), ey: V3 = rotQ(this.q, [0, 1, 0]), ez: V3 = rotQ(this.q, [0, 0, 1]);
     // ---- steering (review 100): the driver's hands turn the steering wheel, the box or rack turns the road wheels ----
     { const S = steering(c), N = S.ratio, lockR = c.steerLock * Math.PI / 180, want = Math.max(-lockR, Math.min(lockR, u.steer * usefulLock(c, this.speed, ty.mu))) * N, toCentre = Math.abs(want) < Math.abs(this.sw) && Math.sign(want - this.sw) === -Math.sign(this.sw);
+      // docs/systems/131 item 1: the caster turns the wheels toward where the front axle is going, so a move that way (a
+      // catch, or letting the wheel go in a slide) runs quicker than the hands alone could wind it, more so with speed
+      const vxB = this.vx, bfN = this.speed > 2 && vxB > 1 ? Math.atan2(this.vy + this.r * this.wheelAt(0)[0], vxB) * N : 0, toTravel = (want - this.sw) * (bfN - this.sw) > 0 && Math.abs(bfN - this.sw) > 0.02 * N;
       // the assistance (review 149): a hydraulic pump's fixed share; an electric motor's, speed-sensitive (most help
       // parking, the effort, and with it the feel, coming back as the speed rises): low + (high - low) (v/fade)^2 / (1 + (v/fade)^2)
       const P = c.tech, kmh = this.speed * 3.6, assist = P?.eps ? P.eps.high + (P.eps.low - P.eps.high) / (1 + (kmh / P.eps.fade) ** 2) : P?.power ? 0.3 : 1;
-      const effort = (m * c.frontShare / 1000) / (1 + this.speed / 1.5) * 15 / N * (S.rack ? 1.0 : 1.4) * assist, hands = HANDS / (1 + effort), rate = hands + (toCentre ? this.speed * 0.25 : 0);
+      const effort = (m * c.frontShare / 1000) / (1 + this.speed / 1.5) * 15 / N * (S.rack ? 1.0 : 1.4) * assist, hands = HANDS / (1 + effort), rate = hands + (toCentre ? this.speed * 0.25 : 0) + (toTravel ? HANDS * Math.min(1, this.speed / 20) : 0);
       this.steerEffort = effort; this.steerAssist = assist;
       this.sw += Math.max(-rate * dt, Math.min(rate * dt, want - this.sw)); this.steer = this.sw / N; }
     // ---- drive line: gear changes, the engine, the clutch, the open differential ----

@@ -15,7 +15,7 @@
 import { CHROME, type Build, type MeshLine, type V } from '../mesh';
 import { lampUV } from '../lampart';
 import { ATLAS_CELLS } from '../../live/style';
-import { noseFoot, noseLead, noseSecond, tailSkin } from './v4';
+import { mainPoint, noseFoot, noseLead, noseSecond, tailSkin } from './v4';
 import type { Frame } from './frame';
 
 export const STOCK_PARTS = ['headLamps', 'grille', 'fogLamps', 'tailLamps', 'wing', 'mirrors', 'wheels'] as const;
@@ -110,6 +110,9 @@ function tailLamps(b: Build, at: (p: V) => V, paint: string): void { const P = p
   b.name('tailGarnish').mat(paint, 0.6, 'paint'); for (const p of P) { const g = (y: number, z: number): V => { const t = tailSkin(y, z); return [t[0] + 4, y, z]; }, ys = [0, 150, 301]; for (let i = 0; i + 1 < ys.length; i++) p.quad(g(ys[i]!, 730), g(ys[i]!, 694), g(ys[i + 1]!, 694), g(ys[i + 1]!, 730)); } }
 
 // ---------------------------------------------------------------- the wing
+/** the deck's and the rear wing's shoulder's height at a place (the shell's own points behind the back window's foot: rows 37 .. 42, columns 4 .. 9) */
+function deckZ(x: number, y: number): number { const rows = [37, 38, 39, 40, 41, 42].map(i => { const P = [4, 5, 6, 7, 8, 9].map(j => mainPoint(i, j)!); let q = 0; while (q < P.length - 2 && y > P[q + 1]![1]) q++; const t = Math.max(-0.3, Math.min(1.3, (y - P[q]![1]) / ((P[q + 1]![1] - P[q]![1]) || 1))); return mix(P[q]!, P[q + 1]!, t); });
+  let i = 0; while (i < rows.length - 2 && x > rows[i + 1]![0]) i++; const t = Math.max(-0.3, Math.min(1.3, (x - rows[i]![0]) / ((rows[i + 1]![0] - rows[i]![0]) || 1))); return rows[i]![2] + (rows[i + 1]![2] - rows[i]![2]) * t; }
 function wing(b: Build, at: (p: V) => V, paint: string): void {
   // a stay (docs/systems/117 §22): a swollen form grown out of the deck's corner. Its outline in side view is the
   // blueprint's (the swept leading edge from the deck at x 4100 up to the head, the trailing edge leaning back from the
@@ -117,8 +120,8 @@ function wing(b: Build, at: (p: V) => V, paint: string): void {
   // where it flares into the deck and the wing's shoulder, a full belly, thin at the head. Levels from the foot (sunk in
   // the body) up: [front x, rear x, inner y, outer y, height at its front, at its rear]
   const LV: number[][] = [[4082, 4510, 546, 708, 968, 925], [4122, 4520, 556, 670, 1050, 1045], [4218, 4538, 567, 634, 1108, 1108], [4284, 4551, 577, 613, 1150, 1170], [4304, 4548, 584, 605, 1173, 1196]];
-  const ringOf = ([xf, xr, yi, yo, zf, zr]: number[]): V[] => { const a = (xr! - xf!) * 0.16, ym = (yi! + yo!) / 2, xm = (xf! + xr!) / 2, z = (x: number, y: number) => zf! + (zr! - zf!) * (x - xf!) / (xr! - xf!) - (zf! < 1000 ? (y - yi!) * 0.28 : 0), k = 0.72;
-    return ([[xf!, ym], [xf! + a, ym + (yo! - ym) * k], [xm, yo!], [xr! - a, ym + (yo! - ym) * k], [xr!, ym], [xr! - a, ym - (ym - yi!) * k], [xm, yi!], [xf! + a, ym - (ym - yi!) * k]] as [number, number][]).map(([x, y]): V => [x, y, z(x, y)]); };
+  const ringOf = ([xf, xr, yi, yo, zf, zr]: number[]): V[] => { const a = (xr! - xf!) * 0.16, ym = (yi! + yo!) / 2, xm = (xf! + xr!) / 2, z = (x: number, y: number) => zf! + (zr! - zf!) * (x - xf!) / (xr! - xf!) + 0 * y, k = 0.72;
+    return ([[xf!, ym], [xf! + a, ym + (yo! - ym) * k], [xm, yo!], [xr! - a, ym + (yo! - ym) * k], [xr!, ym], [xr! - a, ym - (ym - yi!) * k], [xm, yi!], [xf! + a, ym - (ym - yi!) * k]] as [number, number][]).map(([x, y]): V => [x, y, zf! < 1000 ? deckZ(x, y) - 5 : z(x, y)]); };
   for (const p of pens(b, at)) { b.name('wingStay').mat(paint, 0.6, 'paint'); const R = LV.map(ringOf), n = 8;
     for (let l = 0; l + 1 < R.length; l++) for (let i = 0; i < n; i++) { const j = (i + 1) % n; p.quad(R[l]![i]!, R[l + 1]![i]!, R[l + 1]![j]!, R[l]![j]!); }
     // the head: a round ridge along the top (the end lip standing over the blade)

@@ -13,6 +13,9 @@ export function nosePlace(x: Ctx): { W: number; rx: number; bx: number; by: numb
   const W = clamp(520 + 45 * (S.litres - 3) + 35 * S.turbos, 480, 2 * (wf.y - wf.w / 2) - 420), rx = Math.max(170, wf.x - wf.r - 230);
   return { W, rx, bx: rx + 170, by: -Math.min(W / 2 - 100, 230), bz: site.foot + 90 }; }
 
+/** the engine stands ahead of the cabin (along the car, behind the nose): its bay's fittings stay ahead of the cabin's front wall */
+const aheadOfCabin = (x: Ctx): boolean => { const cab = x.site.cabin; return !!cab && (x.eb.min[0] + x.eb.max[0]) / 2 < (cab.x[0] + cab.x[1]) / 2; };
+
 export function cooling(x: Ctx): void {
   const { g, S, site, det, E } = x, wf = site.wheels.f, cab = site.cabin;
   // ---- the radiator: leaning forward ahead of the front wheels, a tank each side, the fans behind it ----
@@ -26,10 +29,11 @@ export function cooling(x: Ctx): void {
       g.part('radiatorFan', '#17181a', 0.2).lathe(c, e1, [[0, r], [26, r]], 8, false, [0, 1, 0]); g.part('radiatorFan', '#2a2c30', 0.3).lathe(fwd(12), e1, [[0, r * 0.3], [16, r * 0.3]], 6, 'b', [0, 1, 0]);
       if (det === 2 && !g.drift) for (let q = 0; q < 5; q++) { const a = q / 5 * Math.PI * 2, rad = (b: number, k2: number, d: number): V => { const cb = Math.cos(a + b), sb = Math.sin(a + b), p = fwd(d); return [p[0] + e3[0] * sb * r * k2, p[1] + cb * r * k2, p[2] + e3[2] * sb * r * k2]; };
           g.quad(rad(-0.2, 0.3, 16), rad(0.2, 0.3, 24), rad(0.32, 0.9, 24), rad(-0.12, 0.9, 16)); } } }
-  // ---- the water: out of each tank, back under the cabin (in the tunnel) and up to the engine's ports ----
+  // ---- the water: out of each tank, back under the cabin (in the tunnel) and up to the engine's ports; an engine ahead of the cabin takes them straight ----
   const tun = cab?.tunnel, zt = cab ? cab.floor + (tun ? (tun[2] - cab.floor) * 0.3 : 40) : site.foot + 60, x1 = cab ? cab.x[0] + 60 : wf.x + wf.r + 80, x2 = cab ? cab.x[1] - 30 : x.eb.min[0] - 150, pr = det === 0 ? 20 : 15, ps = 4;
   const ports = E.water.map(x.T), back = x.U.map(v => -v) as V;
   [1, -1].forEach((s, k) => { const a = at(22, s * (W / 2 + 14), -s * H * 0.3), p1: V = [x1, s * 42, zt], p2: V = [x2, s * 42, zt], port = ports[k]!;
+    if (aheadOfCabin(x)) { g.part('coolantHose', HOSE, 0.15).tube(det === 0 ? [a, port] : bendPath(a, [1, 0, 0], add(port, [x.U[0] * 30, x.U[1] * 30, x.U[2] * 30]), back, det === 2 ? 4 : 3, 0.5), pr + 2, ps); return; }
     g.part('coolantHose', HOSE, 0.15).tube(det === 0 ? [a, p1] : bendPath(a, [1, 0, 0], p1, [1, 0, 0], det === 2 ? 4 : 3, 0.45), pr + 2, ps);
     g.part('coolantPipe', ALU, 0.65, 'metal').tube([p1, p2], pr, ps);
     g.part('coolantHose', HOSE, 0.15).tube(det === 0 ? [p2, port] : bendPath(p2, [1, 0, 0], add(port, [x.U[0] * 30, x.U[1] * 30, x.U[2] * 30]), back, det === 2 ? 4 : 3, 0.5), pr + 2, ps); });
@@ -56,11 +60,19 @@ export function fuelAndOil(x: Ctx): void {
   else for (const s of [1, -1]) { const y0 = Math.max(eh + 45, x.out.railY + 30), y1 = Math.min(bh - 15, y0 + 190); if (y1 - y0 < 60) break; const xa = x.long ? x.eb.min[0] + 10 : wall, xb = Math.min(xa + 330, wr.x - wr.r - 20), hh = 110, zs = site.foot + 60, a: V = [xa, s * (y0 + y1) / 2, zs + hh], b: V = [xb, s * (y0 + y1) / 2, zs + hh];
     g.part('fuelTank', TANK, 0.35).prism(a, b, rsec((y1 - y0) / 2, hh, det === 0 ? 6 : 8, 4), [0, 0, 1]); strap(a, b, (y1 - y0) / 2, hh, [0, 0, 1]);
     if (det === 2 && s === 1) g.part('fuelLine', '#55585d', 0.5, 'metal').tube([[xa + 30, y0 + 4, zs + 30], [xa - 14, y0 - 40, zs + 24], [xa - 14, -(y0 - 40), zs + 24], [xa + 30, -(y0 + 4), zs + 30]], 9, 4); }   // the pipe that levels the two tanks
-  // ---- the oil: a cooler standing at the bay's side behind a rear wheel's arch line, its two lines to the block; a dry sump's tank ----
-  if (det > 0) { const side = x.long ? 1 : -(Math.sign(x.U[1]) || 1), c: V = x.long ? [Math.min(x.out.gearboxEnd[0] - 60, wr.x + wr.r + 40), side * Math.min(bh - 30, eh + 120), o[2] + 40] : [o[0] + 30, clamp((x.eb.min[1] + x.eb.max[1]) / 2 + side * ((x.eb.max[1] - x.eb.min[1]) / 2 + 150), -bh + 30, bh - 30), o[2] + 120];
-    g.part('oilCooler', CORE, 0.25, 'metal').box(c[0] - 85, c[0] + 85, c[1] - 18, c[1] + 18, c[2] - 62, c[2] + 62);
-    g.part('oilCooler', ALU, 0.6, 'metal').box(c[0] - 100, c[0] - 85, c[1] - 21, c[1] + 21, c[2] - 66, c[2] + 66).box(c[0] + 85, c[0] + 100, c[1] - 21, c[1] + 21, c[2] - 66, c[2] + 66);
-    const oil = x.T(E.oil); g.part('oilLine', '#44474c', 0.55, 'metal'); for (const k of det === 2 ? [-1, 1] : [1]) g.bend([c[0] + k * 92, c[1], c[2] - 40], [oil[0] - c[0], oil[1] - c[1], 0], add(oil, [0, 0, k * 10]), [oil[0] - c[0], oil[1] - c[1], oil[2] - c[2]], 8, 4, det === 2 ? 4 : 3, 0.35); }
+  // ---- the oil: a cooler standing at the bay's side behind a rear wheel's arch line (never ahead of the cabin's rear wall),
+  //      or, for an engine ahead of the cabin, low in the nose ahead of the radiator's foot; its two lines to the block; a dry sump's tank ----
+  if (det > 0) { const nose = aheadOfCabin(x), cab = site.cabin, side = x.long ? 1 : -(Math.sign(x.U[1]) || 1);
+    let c: V, ax: 0 | 1 = 0;   // the core's long axis: along the car at the bay's side, across it in the nose
+    if (nose) { const N = nosePlace(x); c = [N.rx - 42, side * (N.W / 2 - 100), site.foot + 110]; ax = 1; }
+    else { c = x.long ? [Math.min(x.out.gearboxEnd[0] - 60, wr.x + wr.r + 40), side * Math.min(bh - 30, eh + 120), o[2] + 40] : [o[0] + 30, clamp((x.eb.min[1] + x.eb.max[1]) / 2 + side * ((x.eb.max[1] - x.eb.min[1]) / 2 + 150), -bh + 30, bh - 30), o[2] + 120];
+      if (cab && c[0] - 100 < cab.x[1] + 100) c[0] = cab.x[1] + 200; }
+    const bx = (a: number, b: number, h: number) => ax === 0 ? [c[0] - a, c[0] + a, c[1] - b, c[1] + b, c[2] - h, c[2] + h] as const : [c[0] - b, c[0] + b, c[1] - a, c[1] + a, c[2] - h, c[2] + h] as const;
+    const end = (k: number): V => ax === 0 ? [c[0] + k * 92.5, c[1], c[2]] : [c[0], c[1] + k * 92.5, c[2]];
+    g.part('oilCooler', CORE, 0.25, 'metal').box(...bx(85, 18, 62));
+    for (const k of [-1, 1]) { const e = end(k), q = ax === 0 ? [e[0] - 7.5, e[0] + 7.5, c[1] - 21, c[1] + 21] : [c[0] - 21, c[0] + 21, e[1] - 7.5, e[1] + 7.5]; g.part('oilCooler', ALU, 0.6, 'metal').box(q[0]!, q[1]!, q[2]!, q[3]!, c[2] - 66, c[2] + 66); }
+    const oil = x.T(E.oil); g.part('oilLine', '#44474c', 0.55, 'metal'); for (const k of det === 2 ? [-1, 1] : [1]) { const e = end(k), from: V = [e[0], e[1], c[2] - 40];
+      g.bend(from, nose ? [1, 0, 0] : [oil[0] - c[0], oil[1] - c[1], 0], add(oil, [0, 0, k * 10]), [oil[0] - from[0], oil[1] - from[1], oil[2] - from[2]], 8, 4, det === 2 ? 4 : 3, 0.35); } }
   if (S.sump === 'dry') { const side = x.long ? -1 : Math.sign(x.U[1]) || 1, r = 0.62 * E.B, base: V = x.long ? [o[0] + 60, side * Math.max(eh * 0.55 + 150, 104 + 2 * 56 + 48 + r), o[2] - 0.6 * E.B] : [x.eb.min[0] - 25 - r, o[1] - side * 40, o[2] - 0.6 * E.B];
     g.part('oilTank', ALU, 0.6, 'metal').lathe(base, [0, 0, 1], [[0, r * 0.8], [0.15 * E.B, r], [3.1 * E.B, r], [3.3 * E.B, r * 0.7]], det === 2 ? 8 : 6, true, [1, 0, 0]);
     if (det > 0) { g.part('oilTank', '#17171a', 0.3).cyl(add(base, [0, 0, 3.3 * E.B]), add(base, [0, 0, 3.5 * E.B]), 0.22 * E.B, 6, true, [1, 0, 0]);

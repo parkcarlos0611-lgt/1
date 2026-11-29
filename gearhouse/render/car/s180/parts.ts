@@ -68,7 +68,7 @@ export function headLamp(L: Layer): void { L.b.name('headLamp').mat('#e8ecef', 0
 /** the tail lamp in layers (the Royal's and the Athlete's rear photographs): a dark bezel standing 14 mm, the lens's floor
  *  sunk inside it with its picture, a chrome bar over the clear strip along the foot, a dark upright where the boot lid
  *  cuts it, and on each side of the cut a raised stop-lamp block (the formal trim's: the smoked lamp shows none) */
-export function tailLamp(L: Layer, trim: Trim): void { const smoke = trim === 'olympic', b = L.b; b.name('tailLamp').mat(smoke ? '#5c1012' : '#b3261e', 0.6, 'lens'); const O = patch(L, TAIL, 6, smoke ? 's180TailSmoke' : 's180Tail', 75);
+export function tailLamp(L: Layer, trim: Trim): void { const smoke = trim === 'olympic', b = L.b; b.name('tailLamp').mat(smoke ? '#5c1012' : '#b3261e', 0.6, 'lens'); const O = patch(L, TAIL, 6, smoke ? 's180TailSmoke' : 's180Tail', 95);
   b.name('tailBezel').mat('#232427', 0.3, 'plain'); rim(L, O, 7, 14, 6); bar(L, [4725, 690, 760], [4722, 690, 916], 9, 13, 2);
   b.name('tailTrim').mat(...CHROME); bar(L, [4795, 380, 734], [4745, 730, 734], 7, 12, 4); bar(L, [4745, 730, 734], [4510, 832, 732], 7, 12, 4);
   if (!smoke) { b.name('tailBlock').mat('#dc3a2c', 0.7, 'lens'); patch(L, [[4770, 620, 880], [4762, 665, 880], [4764, 665, 770], [4790, 500, 770]], 10); patch(L, [[4700, 718, 880], [4660, 770, 880], [4580, 812, 770], [4712, 722, 770]], 10); } }
@@ -77,11 +77,11 @@ export function tailLamp(L: Layer, trim: Trim): void { const smoke = trim === 'o
  *  edge, a chrome frame, four chrome bars across and fine uprights; the sporting one a slim body-colour frame over a black
  *  mesh (the mesh the grille material's own); both with the emblem's plinth in the middle */
 export function grille(b: Build, skin: Skin, f: Frame, trim: Trim, paint: string): void { const L: Layer = { b, skin, f, s: 1 }, full: Pt[] = [...GRILLE, ...GRILLE.slice(1, -1).reverse().map(p => [p[0], -p[1], p[2]] as Pt)];
-  b.name('grilleFloor').mat('#141517', 0.1, trim === 'olympic' ? 'grille' : 'plain'); const O = patch(L, full, 3);
-  if (trim === 'tsar') { b.name('grilleFrame').mat(...CHROME); rim(L, O, 16, 14, 3); bar(L, [150, -432, 796], [150, 432, 796], 44, 18, 10);
+  b.name('grilleFloor').mat('#141517', 0.1, trim === 'olympic' ? 'grille' : 'plain'); const O = patch(L, full, 6, undefined, 70);   // (it crosses the seam's dip: cut fine, and clear of the skin)
+  if (trim === 'tsar') { b.name('grilleFrame').mat(...CHROME); rim(L, O, 16, 14, 6); bar(L, [150, -432, 796], [150, 432, 796], 44, 18, 10);
     for (const z of [750, 708, 666, 624, 590]) { const w = 428 - (790 - z) * 0.38; bar(L, [0, -w + 14, z], [0, w - 14, z], 13, 11, 8); }
     b.name('grilleBars').mat('#8d9299', 0.6, 'metal'); for (const y of [-300, -180, -60, 60, 180, 300]) bar(L, [0, y, 772], [0, y * 0.84, 574], 5, 7, 3); }
-  else { b.name('grilleFrame').mat(paint, 0.6, 'paint'); rim(L, O, 12, 10, 3); b.name('grilleTrim').mat(...CHROME); bar(L, [150, -420, 792], [150, 420, 792], 10, 12, 10); }
+  else { b.name('grilleFrame').mat(paint, 0.6, 'paint'); rim(L, O, 12, 11, 6); b.name('grilleTrim').mat(...CHROME); bar(L, [150, -420, 792], [150, 420, 792], 10, 12, 10); }
   // the emblem's plinth: a small upright shield
   b.name('emblem').mat(...CHROME); const c = drop(L, [0, 0, 700]), u: V = [0, 1, 0], v = unit(cross(c.n, u)), P = (x: number, y: number, h: number): V => add(add(add(c.p, u, x), v, -y), c.n, h);
   const sh: [number, number][] = [[-30, 38], [30, 38], [34, 4], [0, -44], [-34, 4]], o = sh.map(q => P(q[0], q[1], 12)), t = sh.map(q => P(q[0] * 0.8, q[1] * 0.8, 20));
@@ -132,9 +132,9 @@ export function sideTrim(L: Layer): void { const b = L.b; for (const x of [2290,
 export interface WheelHub { o: V; tyreR: number; rimR: number; width: number; front: boolean }
 export function wheel(b: Build, h: WheelHub, trim: Trim | 'steel'): void { const s = h.o[1] > 0 ? 1 : -1, w = h.width, R = h.tyreR, rim = h.rimR, o: V = [h.o[0], h.o[1] - s * w / 2, h.o[2]], f = s * w / 2, SEG = 14;
   // about 320 triangles a wheel, the body's own density (docs/systems/119 K1b): the tyre's inner wall is left out (the well hides it)
-  b.name(h.front ? 'tyreF' : 'tyreR').mat('#1c1c1e', 0.1, 'tyre').lathe('y', o, [[-f, R - 26], [-f * 0.74, R], [f * 0.74, R], [f, R - 26], [f, rim]], SEG, false);
-  const alloy = trim === 'steel' ? '#7b7f85' : '#c9ccd0'; b.name('rim').mat(alloy, 0.6, 'metal').lathe('y', o, [[f, rim], [f - s * 10, rim - 10], [f - s * 70, rim - 20]], SEG, false);
-  b.name('wheelBack').mat('#151617', 0.05, 'plain').lathe('y', o, [[f - s * 70, rim - 20], [f - s * 70, 0.5]], SEG, false);
+  b.name(h.front ? 'tyreF' : 'tyreR').mat('#1c1c1e', 0.1, 'tyre').lathe('y', o, [[-f * 0.8, R], [f * 0.74, R], [f, R - 26], [f, rim]], SEG, false);
+  const alloy = trim === 'steel' ? '#7b7f85' : '#c9ccd0'; b.name('rim').mat(alloy, 0.6, 'metal').lathe('y', o, [[f, rim], [f - s * 70, rim - 18]], SEG, false);
+  b.name('wheelBack').mat('#151617', 0.05, 'plain').lathe('y', o, [[f - s * 70, rim - 18], [f - s * 70, 0.5]], SEG, false);
   const P = (r: number, a: number, d: number): V => [o[0] + Math.cos(a) * r, o[1] + f - s * d, o[2] + Math.sin(a) * r], out: V = [0, s, 0], q4 = (a: V, c: V, d: V, e: V) => { if (dot(cross(sub(c, a), sub(d, a)), out) >= 0) b.quad(a, c, d, e); else b.quad(a, e, d, c); };
   b.name('wheelFace').mat(alloy, 0.6, 'metal');
   if (trim === 'olympic') for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + Math.PI / 2, wa = 0.3, wb = 0.2, r0 = 52, r1 = rim - 10;

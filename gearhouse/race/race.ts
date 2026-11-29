@@ -6,10 +6,12 @@ import book from './handicaps.json';
 import { raceSpec } from './cars';
 import { Vehicle, type Controls } from './vehicle';
 import { Driver } from './driver';
+import { Pilot } from './ai/pilot';
+import { skillOf } from './ai/skill';
 import type { Track } from './track';
 
 /** trail: [clock, dist] pairs every tenth of a second from its start, for the gaps in time between cars */
-export interface Entrant { id: string; name: string; car: Vehicle; driver: Driver | null; start: number; laps: number; lapAt: number[]; finish: number; dist: number; prevS: number; stuck: number; wheelTurn: number; grid: number; trail: number[] }
+export interface Entrant { id: string; name: string; car: Vehicle; /** the opponents' hands: the race AI (race/ai, docs/systems/133) or the old test driver */ driver: Driver | Pilot | null; start: number; laps: number; lapAt: number[]; finish: number; dist: number; prevS: number; stuck: number; wheelTurn: number; grid: number; trail: number[] }
 type Book = Record<string, { standing: number; flying: number }>;
 /** the handicapper's books, one per track (by the track's id; Millbrook's the first) */
 const BOOKS = (book as unknown as { tracks: Record<string, { cars: Book }> }).tracks;
@@ -38,8 +40,10 @@ export function gapBetween(a: Pick<Entrant, 'trail' | 'dist' | 'finish'>, b: Pic
 export class Race {
   readonly cars: Entrant[] = []; clock = -5; done = false; readonly startS: number; readonly limitTime: number;
   /** mode: 'handicap' (the limit first, scratch last, by the book) or 'scratch' (all at once from a grid in pairs, the slowest at the front);
-   *  drivers: an opponent's own dare and pace (a one-make field's, race/onemake.ts), else drawn from the skill's range */
-  constructor(readonly track: Track, ids: string[], readonly laps: number, player: string | null, seed = 1, readonly mode: 'handicap' | 'scratch' = 'handicap', skill: Skill = 'normal', drivers: Record<string, { dare: number; pace: number }> = {}) {
+   *  drivers: an opponent's own dare and pace (a one-make field's, race/onemake.ts), else drawn from the skill's range;
+   *  ai: 'sim' the race AI (race/ai: a racing line and speed profile per car, a driver model with its own skill and
+   *  racecraft), 'classic' the old test driver (race/driver.ts; the handicap books were timed with it) */
+  constructor(readonly track: Track, ids: string[], readonly laps: number, player: string | null, seed = 1, readonly mode: 'handicap' | 'scratch' = 'handicap', skill: Skill = 'normal', drivers: Record<string, { dare: number; pace: number }> = {}, readonly ai: 'sim' | 'classic' = 'sim') {
     this.startS = track.spec.landmarks.find(l => l.kind === 'line')!.s; const tk = track.spec.id ?? 'millbrook', bt = (id: string) => bookTime(id, laps, tk);
     this.limitTime = Math.max(...ids.map(bt));
     // across the line, each in its own place; the start each is given
@@ -48,7 +52,10 @@ export class Race {
     ids.forEach((id, k) => { const spec = raceSpec(id), car = new Vehicle(spec, track), at = order.indexOf(id);
       const grid = mode === 'scratch' ? (at % 2 ? 5 : -5) : -10 + k * (20 / Math.max(1, ids.length - 1)), back = mode === 'scratch' ? 6 + Math.floor(at / 2) * 9 : 6;
       car.place(this.startS - back, grid, 0);
-      const driver = id === player ? null : (() => { const dare = pick(K.dare), pace = pick(K.pace), own = drivers[id]; return new Driver(track, own?.dare ?? dare, 3.0, own?.pace ?? pace); })();   // the draws in this order: 'normal' gives the field it always did
+      const driver = id === player ? null : (() => { const dare = pick(K.dare), pace = pick(K.pace), own = drivers[id], d0 = own?.dare ?? dare, p0 = own?.pace ?? pace;
+        if (ai === 'classic') return new Driver(track, d0, 3.0, p0);
+        let q = (seed * 7919 + k * 104729) % 2147483647 || 1; const r2 = () => { q = (q * 48271) % 2147483647; return q / 2147483647; };   // its own stream: the field's draws stay as they were
+        const P = new Pilot(track, skillOf(d0, p0, skill, r2), Math.floor(r2() * 2147483646) + 1); P.dare = d0; P.pace = p0; return P; })();   // the draws in this order: 'normal' gives the field it always did
       this.cars.push({ id, name: spec.name, car, driver, start: mode === 'scratch' ? 0 : this.limitTime - bt(id), laps: 0, lapAt: [], finish: 0, dist: -back, prevS: car.s, stuck: 0, wheelTurn: 0, grid, trail: [] }); }); }   /* dist from the line: a back row starts behind it */
   get player(): Entrant | undefined { return this.cars.find(c => !c.driver); }
   /** the standings: each car in order, its lap (the one it is on, or done), its gap to the leader and to the car ahead */
@@ -62,7 +69,7 @@ export class Race {
     for (const e of this.cars) { const c = e.car, waiting = this.clock < e.start, finished = e.finish > 0;
       let u: Controls = waiting ? { throttle: 0, brake: 1, steer: 0 } : e.driver ? e.driver.drive(c) : playerControls;
       if (finished && e.driver) u = { ...u, throttle: Math.min(u.throttle, 0.3) };   // a slowing-down lap
-      if (e.driver && !waiting) u = { ...u, steer: Math.max(-1, Math.min(1, u.steer + this.avoid(e))) };
+      if (e.driver instanceof Driver && !waiting) u = { ...u, steer: Math.max(-1, Math.min(1, u.steer + this.avoid(e))) };
       c.step(dt, u); e.wheelTurn += (c.w[0]! + c.w[1]!) / 2 * dt;
       // distance and laps: forward over the line
       const d = T.gap(e.prevS, c.s); e.dist += d; if (!waiting && T.gap(e.prevS, this.startS) > 0 && T.gap(c.s, this.startS) <= 0 && c.vx > 1) { e.lapAt.push(this.clock); if (e.lapAt.length > this.laps && !e.finish) e.finish = this.clock; }

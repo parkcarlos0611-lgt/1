@@ -314,7 +314,7 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
     const al = unit(sub(P(pk.frame, 6, 5), P(pk.frame, 4, 5))), hw = 20, tg: Tag = { region: 'bumperF', mat: 'paint', panel: 'pocketBar', right: sd < 0 }, put = (pts: V[]) => { const f = pts.map(p => W.P.push(p) - 1); extra.push([sd > 0 ? f : f.reverse(), tg]); };
     const fT = P(pk.frame, 5, 5), fB = P(pk.frame, 5, 9), mT = P(pk.floor, 5, 5), mB = P(pk.floor, 5, 9), o = (p: V, k: number) => add(p, mul(al, k * hw));
     put([o(fT, -1), o(fB, -1), o(fB, 1), o(fT, 1)]); put([o(fT, -1), o(mT, -1), o(mB, -1), o(fB, -1)]); put([o(fT, 1), o(fB, 1), o(mB, 1), o(mT, 1)]); }
-  for (const l of sink(W, cells(1, 3, 4, 5), 30, 2, 'ductRim', T('duct', 'dark', 'bumperF'), false, { frame: [6, 15], round: 10, seg: 1, ring: 'bumperF' }).outline) drawn.push(['ductFoot', l]);
+  for (const l of sink(W, cells(1, 3, 4, 5), 30, 2, 'ductRim', T('duct', 'dark', 'bumperF'), false, { frame: [6, 15], round: 11, ring: 'bumperF' }).outline) drawn.push(['ductFoot', l]);
   for (const l of sink(W, cells(8, 10, 5, 9), 30, 3, 'sideDuctRim', T('sideDuct', 'grille', 'bumperF'), false, { frame: [6, 20], round: 12, seg: 1, ring: 'bumperF' }).outline) drawn.push(['sideDuctFoot', l]);   // the upright duct ahead of the wheel
   // the brake duct's slot in the lip under the pocket: a flush surround, the slot's corners cut, its inside a lighter grey; a bar down its middle (a line)
   { const sl = sink(W, cells(4, 6, 9, 10), 22, 3, 'lipSlotRim', T('lipSlot', 'trim', 'bumperF'), false, { frame: [0, 27], round: 10, seg: 1, ring: 'lipF', mat: 'dark' });

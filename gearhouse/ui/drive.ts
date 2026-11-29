@@ -15,7 +15,7 @@ import { setPartStyle, partStyle, styleForLook } from '../render/car/powertrain'
 import { dialState, stepDials, inputFromVehicle, type DialState, type DialRig } from '../render/car/interior/gauges';
 import { DriverMotion, poseCabin, type CabinPose, type HeadMove } from '../render/car/interior/rig';
 import { decodeDesign, recordRun, designSig, KEYS, type KeyStore } from '../core/designstore';
-import { Vehicle, usefulLock, type Controls } from '../race/vehicle';
+import { Vehicle, usefulLock, pathSteer, type Controls } from '../race/vehicle';
 import { TeleOverlay } from './telemetry';
 import { Ignition, carStartsOff, sweepValue } from '../race/ignition';
 import { CarSprites, PropSprites } from '../race/sprites';
@@ -92,7 +92,7 @@ let fxMode = 0, fxK = 1, filmRate = true, heldAt = -1; const held = document.cre
 const lampSt = lampState(); let lampsOn = false, photoOn = true, hdriOn = true, blurOn = true, lastCamX = 0, lastCamY = 0, shake = 0;
 let SP = Math.sin(30 * Math.PI / 180), CP = Math.cos(30 * Math.PI / 180), pitchDeg = 30; const DT = 1 / 200; let START = startOf(T);
 let VW = 768, VH = 432, mm = 50;                                               // the picture's own pixels, millimetres a pixel
-const st = { auto: true, assist: false, tcs: true, pilot: false, chase: false, progressive: false, cine: false, free: false, /** docs/systems/110 G1 */ ignition: 'direct' as 'direct' | 'auto', stall: true };
+const st = { auto: true, assist: false, /** docs/systems/131 item 1: steering against the front axle's travel */ pathSteer: true, tcs: true, pilot: false, chase: false, progressive: false, cine: false, free: false, /** docs/systems/110 G1 */ ignition: 'direct' as 'direct' | 'auto', stall: true };
 const turning = () => st.chase || st.cine || st.free;
 // ---- the cameras (alpha 0.12): the perspective chase (far, the default; near), the bonnet, the driver's seat, beside the
 // orthographic views (the cinematic shots; from above, turning with the car). C or the camera button goes round them ----
@@ -642,7 +642,7 @@ function controls(dt: number): Controls { const left = down('arrowleft', 'a'), r
   const gasA = Math.max(pedal.gas, padIn.gas > 0.02 ? padIn.gas : -1), brakeA = Math.max(pedal.brake, padIn.brake > 0.02 ? padIn.brake : -1);   // the analog pedals' own amounts (-1: none)
   const ps = { throttle: input.throttle, brake: input.brake, reverse: car.reverse, revHold }, said = pedalStep(ps, { gasA, brakeA, gasKey: down('arrowup', 'w'), brakeKey: down('arrowdown', 's'), shift: down('shift'), progressive: st.progressive, speed: car.speed }, dt);   // ui/drivecam.ts
   input.throttle = ps.throttle; input.brake = ps.brake; car.reverse = ps.reverse; revHold = ps.revHold; if (said) say(said); input.hand = down(' ') ? 1 : 0;
-  let steer = input.steer; if (st.assist) { const over = car.r - car.speed * T.at(car.s).k; if (Math.abs(over) > 0.1 && Math.sign(over) === Math.sign(-car.vy)) steer += Math.atan2(car.vy, Math.max(5, car.vx)) / usefulLock(car.spec, car.speed, car.tyre.mu) * 0.7; }
+  let steer = input.steer; if (st.pathSteer) steer = pathSteer(car, steer, st.assist ? 0.5 : 0); else if (st.assist) { const over = car.r - car.speed * T.at(car.s).k; if (Math.abs(over) > 0.1 && Math.sign(over) === Math.sign(-car.vy)) steer += Math.atan2(car.vy, Math.max(5, car.vx)) / usefulLock(car.spec, car.speed, car.tyre.mu) * 0.7; }
   const most = car.spec.steerLock * Math.PI / 180 / usefulLock(car.spec, car.speed, car.tyre.mu);
   // the traction assist (review 147, for the keyboard, which cannot feather a pedal): the throttle eased while a driven wheel spins past about 10 %
   let thr = input.throttle; if (st.tcs && car.speed > 2) { const f = car.spec.tech?.drive?.front ?? 0, sx = Math.max(...[0, 1, 2, 3].filter(i => (i < 2 ? f : 1 - f) > 0).map(i => car.slipX[i]!)); if (sx > 0.08) thr *= Math.max(0.15, 1 - (sx - 0.08) / 0.12); }
@@ -774,6 +774,7 @@ $('practice').addEventListener('click', e => { stopRace(); $('race').textContent
 $<HTMLInputElement>('auto').addEventListener('change', e => { st.auto = (e.target as HTMLInputElement).checked; car.auto = st.auto; manualGear = car.gear; });
 $<HTMLInputElement>('pilot').addEventListener('change', e => { st.pilot = (e.target as HTMLInputElement).checked; if (st.pilot) { car.auto = true; } else car.auto = st.auto; });
 $<HTMLInputElement>('assist').addEventListener('change', e => { st.assist = (e.target as HTMLInputElement).checked; });
+$<HTMLInputElement>('pathSteer').addEventListener('change', e => { st.pathSteer = (e.target as HTMLInputElement).checked; });
 $<HTMLSelectElement>('ignition').addEventListener('change', e => { st.ignition = (e.target as HTMLSelectElement).value === 'auto' ? 'auto' : 'direct'; engineMode(); if (st.ignition === 'auto' && !car.engine.fuelled) car.engine.startNow(); (e.target as HTMLElement).blur(); });
 $<HTMLInputElement>('stall').addEventListener('change', e => { st.stall = (e.target as HTMLInputElement).checked; engineMode(); });
 $<HTMLSelectElement>('damper').addEventListener('change', e => { car.damperMode = (e.target as HTMLSelectElement).value as 'sport' | 'comfort'; });   /* review 158 */

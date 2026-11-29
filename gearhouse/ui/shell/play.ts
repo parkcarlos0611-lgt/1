@@ -55,12 +55,12 @@ export function driveScreen(ctx: ShellCtx): Screen<DriveParams> & { readonly api
   const R = () => page!.root;
   /** the game's settings put on the drive's own fields */
   const apply = () => { if (!page) return; const s = ctx.settings, r = R(); setField(r, 'live', s.graphics.live); setField(r, 'look', s.graphics.look); setField(r, 'photoGround', s.graphics.photoGround); setField(r, 'hdri', s.graphics.hdri); setField(r, 'blur', s.graphics.blur); setField(r, 'glassRefl', s.graphics.glassRefl); setField(r, 'smokeQ', s.graphics.smoke); setField(r, 'smokeSize', s.graphics.smokeSize);
-    setField(r, 'touch', s.controls.touch === 'auto' ? matchMedia('(pointer: coarse)').matches : s.controls.touch === 'on'); setField(r, 'auto', s.controls.auto); setField(r, 'tcs', s.controls.tcs); setField(r, 'assist', s.controls.assist); setField(r, 'progressive', s.controls.progressive); setField(r, 'ignition', s.controls.ignition); setField(r, 'stall', s.controls.stall);
+    setField(r, 'touch', s.controls.touch === 'auto' ? matchMedia('(pointer: coarse)').matches : s.controls.touch === 'on'); setField(r, 'auto', s.controls.auto); setField(r, 'tcs', s.controls.tcs); setField(r, 'assist', s.controls.assist); setField(r, 'pathSteer', s.controls.pathSteer); setField(r, 'progressive', s.controls.progressive); setField(r, 'ignition', s.controls.ignition); setField(r, 'stall', s.controls.stall);
     setField(r, 'hudSize', s.controls.hudSize); setField(r, 'hudAlpha', s.controls.hudAlpha); setField(r, 'hudLeft', s.controls.leftHand); setField(r, 'shifter', s.controls.shifter);   // docs/systems/110 G3
     setField(r, 'vol', s.sound.volume); setField(r, 'fxvol', s.sound.fx); setField(r, 'sound', s.sound.on); if (api) { api.camera = s.camera.view; api.speedFx = SPEED_FX[s.graphics.speedFx]; api.cabinFov = s.camera.fov; api.headMove = s.camera.head; api.cabinHudWheel = s.camera.hudWheel; } };
   /** the drive's drawer for the game: what the pause menu and the settings now hold taken out of it, the effects folded under 개발자 */
   const shellize = (r: HTMLElement) => { const hide = (id: string) => { const f = r.querySelector(`#${id}`); const box = f?.closest<HTMLElement>('.row, label.check'); if (box) box.style.display = 'none'; };
-    for (const id of ['auto', 'assist', 'ignition', 'stall', 'tcs', 'pilot', 'progressive', 'touch', 'hudSize', 'hudAlpha', 'hudLeft', 'shifter', 'damper', 'chase', 'cine', 'live', 'look', 'photoGround', 'hdri', 'blur', 'sound', 'vol', 'fxvol', 'smokeQ', 'smokeSize']) hide(id);
+    for (const id of ['auto', 'assist', 'pathSteer', 'ignition', 'stall', 'tcs', 'pilot', 'progressive', 'touch', 'hudSize', 'hudAlpha', 'hudLeft', 'shifter', 'damper', 'chase', 'cine', 'live', 'look', 'photoGround', 'hdri', 'blur', 'sound', 'vol', 'fxvol', 'smokeQ', 'smokeSize']) hide(id);
     const tabBar = r.querySelector('.tabs')!, dials = r.querySelector('.dials')!, dev = el('section'); dev.dataset.tab = 'dev'; dev.append(el('p', 'note', '개발자용 세부 효과입니다. 게임 설정은 타이틀의 "설정"에 있습니다.'));
     for (const [tab, name] of [['gfx', '빛과 재질, 선'], ['fx', '효과와 시대감'], ['wear', '차 상태 (녹, 바램, 먼지)']] as const) { const sec = r.querySelector<HTMLElement>(`.dials section[data-tab="${tab}"]`), b = r.querySelector<HTMLElement>(`.tabs button[data-tab="${tab}"]`); if (!sec) continue;
       const d = el('details', 'gh-dev', el('summary', '', name)); d.append(...Array.from(sec.childNodes)); dev.append(d); sec.remove(); b?.remove(); }
@@ -74,7 +74,7 @@ export function driveScreen(ctx: ShellCtx): Screen<DriveParams> & { readonly api
   const openPause = () => { if (!api || menuOn) return; api.pause(); api.drawer(false); menuOn = true; buildPause(); };
   const closePause = () => { if (!menuOn) return; menuOn = false; pause?.remove(); pause = null; api?.resume(); (document.activeElement as HTMLElement | null)?.blur(); };
   const buildPause = () => { pause?.remove(); const r = R(), f = (id: string) => r.querySelector<HTMLInputElement & HTMLSelectElement>(`#${id}`)!;
-    const keepCtl = (k: 'auto' | 'tcs' | 'assist', v: boolean) => { ctx.settings.controls[k] = v; ctx.changed(); };
+    const keepCtl = (k: 'auto' | 'tcs' | 'assist' | 'pathSteer', v: boolean) => { ctx.settings.controls[k] = v; ctx.changed(); };
     // docs/systems/110 G4: a big card, its head band; the tilted menu (계속 green, the others yellow, the settings blue, the title dark) beside the adjustments' panel
     const nav = el('nav', 'gh-menu gh-pausemenu', button('계속', closePause, { kind: 'ok', big: true, tilt: true, icon: 'play', id: 'gh-resume' }), button('다시 시작', () => { closePause(); api!.restart(); }, { kind: 'menu', tilt: true, icon: 'flag' }),
       params.design ? button('설계로 돌아가기', toDesign, { kind: 'menu', tilt: true, icon: 'wrench', sub: params.design.name }) : null, button('설정', () => void ctx.router.go('settings'), { kind: 'alt', big: true, tilt: true, icon: 'settings' }),
@@ -83,7 +83,7 @@ export function driveScreen(ctx: ShellCtx): Screen<DriveParams> & { readonly api
       chips('카메라 (C)', CAM_VIEWS.filter(c => api!.cameras.includes(c.id)).map(c => [c.id, c.name] as [CamView, string]), api!.camera, v => { api!.camera = v; }),
       chips('댐퍼 (가변 댐퍼가 있는 차)', [['sport', '스포츠'], ['comfort', '컴포트']], f('damper').value, v => setField(r, 'damper', v)),
       toggle('자동 변속 (M)', f('auto').checked, v => { setField(r, 'auto', v); keepCtl('auto', v); }), toggle('트랙션 보조', f('tcs').checked, v => { setField(r, 'tcs', v); keepCtl('tcs', v); }),
-      toggle('카운터스티어 보조', f('assist').checked, v => { setField(r, 'assist', v); keepCtl('assist', v); }), toggle('시험 운전자에게 맡기기', f('pilot').checked, v => setField(r, 'pilot', v)));
+      toggle('진행 방향 기준 조향', f('pathSteer').checked, v => { setField(r, 'pathSteer', v); keepCtl('pathSteer', v); }), toggle('카운터스티어 보조', f('assist').checked, v => { setField(r, 'assist', v); keepCtl('assist', v); }), toggle('시험 운전자에게 맡기기', f('pilot').checked, v => setField(r, 'pilot', v)));
     quick.classList.add('gh-quick'); quick.querySelector('.gh-form')?.append(el('p', 'gh-note', `엔진: ${api!.engine}`));   // docs/systems/110 G1
     pause = el('div', 'gh-pause', el('div', 'gh-panel gk-panel gh-pausebox', cardHead('일시정지', 'flag', `${trackDef(api!.track).title}${api!.raceNow ? ' · 레이스' : ' · 시험 주행'}`), el('div', 'gh-pausecols', nav, quick)));
     pause.setAttribute('role', 'dialog'); pause.setAttribute('aria-label', '일시정지'); pause.addEventListener('click', e => { if (e.target === pause) closePause(); });

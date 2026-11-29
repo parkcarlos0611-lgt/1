@@ -6,6 +6,7 @@ import { hingeRig, panelBones, type HingeRig } from '../car/hinge';
 import { KINDS, wheelsOf, type Mesh, type Decal, type V, decalPicture } from '../car/mesh';
 import { surfaceNormals, hullNormals, hardEdgeLines } from '../car/edges';
 import { outlineShare, autoAtlasUV } from './style';
+import { lineFrames } from './grooves';
 import { boneAt, type SuspRig } from '../car/suspension';
 import type { EngineRig } from '../car/powertrain/internals';
 import type { DialRig } from '../car/interior/gauges';
@@ -108,7 +109,7 @@ function splitTyres(M: Mesh, tris: number[], hub: [number, number, number]): Mes
 }
 /** a mesh on the GPU: the body, each road wheel apart (to steer and turn it about its hub), the glass apart (drawn last),
  *  and its decals as pictures */
-export interface GpuMesh { len: number; body: Part; glass: Part; /** the opening panels (docs/systems/127 §6): their triangles on their hinges' bones, the glass apart, and the rig */ panels?: { part: Part; glass: Part | null; rig: HingeRig }; wheels: { part: Part; glass: Part | null; hub: [number, number, number]; front: boolean; /** the tyre's outer and inner radius (mm) */ R: number; rim: number }[]; decals: Decal[]; decalTex: WebGLTexture | null; /** the suspension's moving parts apart, each corner with its bone, and the rig that poses them (render/car/suspension) */ susp?: { part: Part; rig: SuspRig }; /** an engine's moving insides (the workshop's cutaway), each part on its bone */ inner?: { part: Part; rig: EngineRig }; /** a cabin's needles and steering wheel (render/car/interior), each on its bone, and the rig that poses them from the drive's state */ dials?: { part: Part; rig: DialRig }; radius: number; height: number; width: number; /** its lamps (review 117) */ lamps: LampAt[]; /** the drift-game style's drawn lines, made when first drawn (styleLines) */ lines?: { body: LinePart | null; susp: LinePart | null; cabin?: LinePart | null } }
+export interface GpuMesh { len: number; body: Part; glass: Part; /** the opening panels (docs/systems/127 §6): their triangles on their hinges' bones, the glass apart, and the rig */ panels?: { part: Part; glass: Part | null; rig: HingeRig }; wheels: { part: Part; glass: Part | null; hub: [number, number, number]; front: boolean; /** the tyre's outer and inner radius (mm) */ R: number; rim: number }[]; decals: Decal[]; decalTex: WebGLTexture | null; /** the suspension's moving parts apart, each corner with its bone, and the rig that poses them (render/car/suspension) */ susp?: { part: Part; rig: SuspRig }; /** an engine's moving insides (the workshop's cutaway), each part on its bone */ inner?: { part: Part; rig: EngineRig }; /** a cabin's needles and steering wheel (render/car/interior), each on its bone, and the rig that poses them from the drive's state */ dials?: { part: Part; rig: DialRig }; radius: number; height: number; width: number; /** its lamps (review 117) */ lamps: LampAt[]; /** the drift-game style's drawn lines, made when first drawn (styleLines) */ lines?: { body: LinePart | null; susp: LinePart | null; cabin?: LinePart | null; panel?: LinePart | null } }
 const CHROME_K = KINDS.indexOf('chrome'), GLASS = KINDS.indexOf('glass'), SHINE = KINDS.indexOf('shine'), TYRE = KINDS.indexOf('tyre'), LENS = KINDS.indexOf('lens');
 export function gpuMesh(gl: WebGL2RenderingContext, M: Mesh, wheels = true): GpuMesh {
   const W = wheels ? wheelsOf(M) : [], inWheel = new Int32Array(M.n).fill(-1); W.forEach((w, k) => { for (const t of w.tris) inWheel[t] = k; });
@@ -136,7 +137,7 @@ export function gpuMesh(gl: WebGL2RenderingContext, M: Mesh, wheels = true): Gpu
 /** a mesh's GPU side freed (review 121: a car's deformed mesh replaces the last) */
 export function freeGpu(gl: WebGL2RenderingContext, g: GpuMesh): void { const parts: Part[] = [g.body, g.glass, ...(g.panels ? [g.panels.part, ...(g.panels.glass ? [g.panels.glass] : [])] : []), ...(g.susp ? [g.susp.part] : []), ...(g.inner ? [g.inner.part] : []), ...(g.dials ? [g.dials.part] : []), ...g.wheels.flatMap(w => w.glass ? [w.part, w.glass] : [w.part])];
   for (const p of parts) { gl.deleteVertexArray(p.vao); for (const b of p.bufs ?? []) gl.deleteBuffer(b); } if (g.decalTex) gl.deleteTexture(g.decalTex);
-  for (const l of [g.lines?.body, g.lines?.susp]) if (l) { gl.deleteVertexArray(l.vao); for (const b of l.bufs) gl.deleteBuffer(b); } }
+  for (const l of [g.lines?.body, g.lines?.susp, g.lines?.cabin, g.lines?.panel]) if (l) { gl.deleteVertexArray(l.vao); for (const b of l.bufs) gl.deleteBuffer(b); } }
 
 // ---- the drift-game style's layers (docs/systems/109 §5), made the first time a piece is drawn in that look, so the
 //      other looks cost nothing: the hull's normals and widths, the surface's normals, the atlas's coordinates ----
@@ -155,21 +156,26 @@ export function styleUp(gl: WebGL2RenderingContext, p: Part): void { if (p.style
 export interface LinePart { vao: WebGLVertexArrayObject; n: number; bufs: WebGLBuffer[] }
 /** the ribbons' corners for polylines (mm, the mesh's axes): each segment two triangles, each corner its own end, the
  *  segment's other end and which side of the line it stands (the shader turns that into pixels on the screen) */
-export function lineQuads(lines: { pts: V[]; closed?: boolean; w?: number; bone?: number }[]): { P: Float32Array; Q: Float32Array; S: Float32Array; B: Float32Array; n: number } {
-  const P: number[] = [], Q: number[] = [], S: number[] = [], B: number[] = [];
-  for (const l of lines) { const pts = l.closed && l.pts.length > 2 && Math.hypot(l.pts[0]![0] - l.pts[l.pts.length - 1]![0], l.pts[0]![1] - l.pts[l.pts.length - 1]![1], l.pts[0]![2] - l.pts[l.pts.length - 1]![2]) > 0.5 ? [...l.pts, l.pts[0]!] : l.pts;
-    for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i]!, b = pts[i + 1]!; if (Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) < 0.01) continue;
-      for (const [p, q, s] of [[a, b, 1], [a, b, -1], [b, a, 1], [a, b, 1], [b, a, 1], [b, a, -1]] as [V, V, number][]) { P.push(...p); Q.push(...q); S.push(s, l.w ?? 1); B.push(l.bone ?? 0); } } }
-  return { P: new Float32Array(P), Q: new Float32Array(Q), S: new Float32Array(S), B: new Float32Array(B), n: S.length / 2 }; }
-function linePart(gl: WebGL2RenderingContext, lines: { pts: V[]; closed?: boolean; w?: number; bone?: number }[]): LinePart | null { const L = lineQuads(lines); if (!L.n) return null;
+export type LineIn = { pts: V[]; closed?: boolean; w?: number; bone?: number; /** the surface's normal at each point and whether the line is a groove (docs/systems/132 §2) */ nrm?: V[]; groove?: boolean };
+export function lineQuads(lines: LineIn[]): { P: Float32Array; Q: Float32Array; S: Float32Array; B: Float32Array; N: Float32Array; n: number } {
+  const P: number[] = [], Q: number[] = [], S: number[] = [], B: number[] = [], N: number[] = [];
+  for (const l of lines) { const shut = l.closed && l.pts.length > 2 && Math.hypot(l.pts[0]![0] - l.pts[l.pts.length - 1]![0], l.pts[0]![1] - l.pts[l.pts.length - 1]![1], l.pts[0]![2] - l.pts[l.pts.length - 1]![2]) > 0.5, pts = shut ? [...l.pts, l.pts[0]!] : l.pts, nr = l.nrm ? (shut ? [...l.nrm, l.nrm[0]!] : l.nrm) : null, g = l.groove ? 1 : 0;
+    for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i]!, b = pts[i + 1]!, na = nr?.[i] ?? [0, 0, 1], nb = nr?.[i + 1] ?? [0, 0, 1]; if (Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) < 0.01) continue;
+      for (const [p, q, s, nn] of [[a, b, 1, na], [a, b, -1, na], [b, a, 1, nb], [a, b, 1, na], [b, a, 1, nb], [b, a, -1, nb]] as [V, V, number, V][]) { P.push(...p); Q.push(...q); S.push(s, l.w ?? 1); B.push(l.bone ?? 0); N.push(nn[0], nn[1], nn[2], g); } } }
+  return { P: new Float32Array(P), Q: new Float32Array(Q), S: new Float32Array(S), B: new Float32Array(B), N: new Float32Array(N), n: S.length / 2 }; }
+function linePart(gl: WebGL2RenderingContext, lines: LineIn[]): LinePart | null { const L = lineQuads(lines); if (!L.n) return null;
   const vao = gl.createVertexArray()!, bufs: WebGLBuffer[] = []; gl.bindVertexArray(vao);
-  ([[0, L.P, 3], [1, L.Q, 3], [2, L.S, 2], [3, L.B, 1]] as const).forEach(([loc, d, size]) => { const b = gl.createBuffer()!; bufs.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); });
+  ([[0, L.P, 3], [1, L.Q, 3], [2, L.S, 2], [3, L.B, 1], [4, L.N, 4]] as const).forEach(([loc, d, size]) => { const b = gl.createBuffer()!; bufs.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); });
   gl.bindVertexArray(null); return { vao, n: L.n, bufs }; }
 /** a mesh's drawn lines on the GPU (made once): its own (Mesh.lines) or, without them, those found at its body's hard
  *  edges; a line on a suspension part on that part's bone (the wheels carry none) */
-export function styleLines(gl: WebGL2RenderingContext, g: GpuMesh): { body: LinePart | null; susp: LinePart | null; cabin?: LinePart | null } {
+export function styleLines(gl: WebGL2RenderingContext, g: GpuMesh): { body: LinePart | null; susp: LinePart | null; cabin?: LinePart | null; panel?: LinePart | null } {
   if (g.lines) return g.lines; const M = g.body.src?.M; if (!M) return g.lines = { body: null, susp: null };
-  const own = [...(M.lines?.length ? M.lines : hardEdgeLines(M, { tris: g.body.src!.tris })), ...(M.partLines ?? [])], rig = g.susp?.rig, body: typeof own = [], susp: (typeof own[number] & { bone: number })[] = [], cabin: (typeof own[number] & { bone: number })[] = [];
-  for (const l of own) { if (l.bone && g.dials) { cabin.push({ ...l, bone: l.bone }); continue; }   /* a line on a cabin's bone (the driver's helmet: docs/systems/118) */
-    const m = l.pts[Math.floor(l.pts.length / 2)]!, b = rig && l.part ? boneAt(rig, l.part, m[0], m[1]) : -1; if (b > 0) susp.push({ ...l, bone: b }); else body.push(l); }
-  return g.lines = { body: linePart(gl, body), susp: linePart(gl, susp), cabin: linePart(gl, cabin) }; }
+  const own = [...(M.lines?.length ? M.lines : hardEdgeLines(M, { tris: g.body.src!.tris })), ...(M.partLines ?? [])], rig = g.susp?.rig, body: LineIn[] = [], susp: LineIn[] = [], cabin: LineIn[] = [], panel: LineIn[] = [];
+  /* each line's surface normal (for the groove's sides) and the opening panel it rides (docs/systems/132 §2) */
+  const PB = g.panels && M.hinges?.length ? panelBones(M, M.hinges) : undefined, F = lineFrames(M, own, PB ? { panelBone: PB } : {});
+  own.forEach((l, k) => { const f = F[k]!, L: LineIn = { ...l, nrm: f.nrm, groove: f.groove };
+    if (l.bone && g.dials) { cabin.push({ ...L, bone: l.bone }); return; }   /* a line on a cabin's bone (the driver's helmet: docs/systems/118) */
+    if (f.bone > 0) { panel.push({ ...L, bone: f.bone }); return; }   /* a door's, bonnet's or boot's outline turns with it */
+    const m = l.pts[Math.floor(l.pts.length / 2)]!, b = rig && l.part ? boneAt(rig, l.part, m[0], m[1]) : -1; if (b > 0) susp.push({ ...L, bone: b }); else body.push(L); });
+  return g.lines = { body: linePart(gl, body), susp: linePart(gl, susp), cabin: linePart(gl, cabin), panel: linePart(gl, panel) }; }

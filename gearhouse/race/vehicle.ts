@@ -51,6 +51,22 @@ export function tyrePeak(t: Tyre): { sg: number; angle: number; slip: number } {
   for (let k = 0; k < 60; k++) { const Bs = (lo + hi) / 2; if (Bs - t.E * (Bs - Math.atan(Bs)) < want) lo = Bs; else hi = Bs; }
   const sg = (lo + hi) / 2 / t.B; p = { sg, angle: Math.atan(sg * t.peakAngle), slip: sg * t.peakSlip }; PEAKS.set(t, p); return p; }
 const PEAKS = new WeakMap<Tyre, { sg: number; angle: number; slip: number }>();
+/** steering against the front axle's way of travel (docs/systems/131 item 1): the player's input (-1 right .. 1 left)
+ *  as the share of the useful lock the controls carry. Above about 55 km/h the input sets the front tyres' slip angle
+ *  against where the front axle is going, β_f = atan2(vy + r a, vx): 0 points the wheels along it (hands off, a slide
+ *  finds its own counter), ±1 to just past the tyre's peak either side, so a slide can be caught however far the body
+ *  has turned (up to the lock). Under about 20 km/h the old mapping, the input a share of the useful lock against the
+ *  body (at a crawl β_f follows the wheels themselves and the mapping would wind on lock by itself); between, a blend.
+ *  `catchK` (the countersteer assist, 0 off): with the hands off in a slide, the wheels turned that share of the peak
+ *  further toward the catch */
+export function pathSteer(c: { spec: RaceSpec; tyre: Tyre; speed: number; vx: number; vy: number; r: number; airborne: boolean[]; wheelAt(i: number): [number, number] }, input: number, catchK = 0): number {
+  const U = usefulLock(c.spec, c.speed, c.tyre.mu), kmh = c.speed * 3.6, lock = c.spec.steerLock * Math.PI / 180;
+  const x = Math.max(0, Math.min(1, (kmh - 20) / 35)), w = c.vx > 2 && !(c.airborne[0] && c.airborne[1]) ? x * x * (3 - 2 * x) : 0;
+  if (w === 0) return input;
+  const bF = Math.atan2(c.vy + c.r * c.wheelAt(0)[0], c.vx), aS = tyrePeak(c.tyre).angle * 1.1;
+  let d = w * bF + input * ((1 - w) * U + w * aS);
+  if (catchK > 0 && Math.abs(input) < 0.15 && Math.abs(bF) > aS) d += w * catchK * aS * Math.sign(bF) * (1 - Math.abs(input) / 0.15);
+  return Math.max(-lock, Math.min(lock, d)) / U; }
 
 
 export type V3 = [number, number, number];

@@ -241,7 +241,7 @@ export function buildShellV4(o: V4Opts = {}): Shell959 { const fr = frameOf(o.di
     L('glass', 'sideGlass', [...col(7, 14, 31), ...col(9, 14, 31).reverse()], 1.7), L('glass', 'pillarB', row(26, 7, 9)), L('glass', 'pillarB2', row(27, 7, 9)),
     L('crease', 'waist', col(11, 0, 42), 0.6), L('crease', 'lowerCrease', col(16, 8, 31), 0.5), L('crease', 'bonnetRise', col(2, 1, 12), 0.5),
     L('panel', 'wingDoor', row(12, 6, 9)), L('panel', 'sillTop', col(17, 8, 12)), L('panel', 'sillTopR', col(17, 27, 31)),
-    ...bumperF.lines.map(([n, g]) => L('bumper', n, g)), ...bumperR.lines.map(([n, g]) => L('bumper', n, g))];
+    ...bumperF.lines.map(([n, g]) => L('bumper', n, g)), ...(bumperF.drawn ?? []).map(([name, pts]): ShellLine => ({ kind: 'bumper', name, pts })), ...bumperR.lines.map(([n, g]) => L('bumper', n, g))];
 
   // ---- as a shell of the shared kind: the "cage" is the cells two by two, the "fine" mesh is the points as placed
   const M: number[][] = Array.from({ length: NR / 2 + 1 }, (_, a) => Array.from({ length: NC / 2 + 1 }, (_, b) => { const v = MI[0]![a * 2]![b * 2]!; return v < 0 ? -1 : W.vp.indexOf(v); }));
@@ -271,17 +271,21 @@ export function frontGrid(): V[][] {
   // stand on their sides (y 172 and 378 the small duct and the intake's side, 410, 600 and 757 the pocket's surround and
   // its bar, x 403 the corner duct's surround), the columns on their tops and feet.
   const seam = [mainPoint(0, 13)!, mainPoint(1, 13)!, mainPoint(2, 13)!];
-  const FY = [0, 172, 260, 378, 410, 600, 757, 800, 824], FX = [10, 10, 12, 27, 33, 88, 222, 296, 403];
+  const FY = [0, 160, 336, 378, 410, 600, 757, 800, 824], FX = [10, 10, 21, 27, 33, 88, 222, 296, 403];
   // above the bar's foot the pocket's rows stand where the lamps' foot has them (shorter cells along the ledge's narrow roll)
-  const FYU = [0, 172, 260, 378, 470, 610, 735, 800, 824], FXU = [10, 10, 12, 27, 45, 92, 190, 296, 403];
+  const FYU = [0, 160, 336, 378, 470, 610, 735, 800, 824], FXU = [10, 10, 21, 27, 45, 92, 190, 296, 403];
   /** a row's heights down the section (columns 1 .. 11) */
-  const ZF = [590, 579, 558, 526, 462, 410, 360, 310, 265, 172, 160], ZP = [590, 579, 558, 526, 444, 400, 355, 310, 265, 172, 160], SIDE_Z = [590, 572, 552, 530, 500, 465, 415, 365, 315, 265, 174, 160];
+  const ZF = [590, 579, 558, 534, 462, 420, 360, 310, 265, 172, 160], ZP = [590, 579, 558, 534, 444, 388, 355, 321, 265, 172, 160], SIDE_Z = [590, 572, 552, 530, 500, 465, 415, 365, 315, 265, 174, 160];
   const rowZ = (s: number, c: number): number => { if (c <= 4) return s <= 5 ? ZF[c - 1]! : lerp(ZF[c - 1]!, SIDE_Z[c]!, (s - 5) / 4); if (c >= 9) return s <= 6 ? ZF[c - 1]! : lerp(ZF[c - 1]!, SIDE_Z[c]!, (s - 6) / 3);
     return s <= 3 ? ZF[c - 1]! : s <= 6 ? ZP[c - 1]! : s === 7 ? lerp(ZP[c - 1]!, SIDE_Z[c]!, 0.4) : SIDE_Z[c]!; };
   /** how far back of the face's front a point stands: the ledge and its roll, the face leaning back under the bar, the lip */
   const back = (c: number, z: number) => c === 1 ? 36 : c === 2 ? 17 : c <= 4 ? 5 : c === 10 ? 28 : c === 11 ? 70 : 5 + Math.max(0, 462 - z) * 0.33;
   const front: V[][] = Array.from({ length: 12 }, (_, s) => Array.from({ length: 12 }, (_, c): V => {
-    if (s < 9) { if (c === 0) return [TOPX[s]!, TOPY[s]!, 590]; const z = rowZ(s, c), dx = back(c, z), turn = Math.min(1, s / 7), lean = c <= 4 || c >= 10 ? 1 - 0.35 * turn : s <= 4 ? 1 - 0.35 * turn : 0.8 * (8 - s) / 4; return [(c <= 4 ? FXU : FX)[s]! + dx * lean, (c <= 4 ? FYU : FY)[s]! + (c >= 5 ? -dx * 0.15 * turn : 0), z]; }   // (the face under the bar leans back, and in a little at the corner: 10 mm at its foot in the blueprint's front view)
+    if (s < 9) { if (c === 0) return [TOPX[s]!, TOPY[s]!, 590];
+      // the intake's top corner is round (two facets): the grid's point inside the corner stands on its arc, and the cell
+      // in the corner stays the bumper's skin. The intake's side splays out a little toward its foot (the blueprint's front view)
+      if (s === 2 && c === 6) return [25.5 + back(6, 450) * 0.9, 366, 450];
+      const z = rowZ(s, c), dx = back(c, z), turn = Math.min(1, s / 7), lean = c <= 4 || c >= 10 ? 1 - 0.35 * turn : s <= 4 ? 1 - 0.35 * turn : 0.8 * (8 - s) / 4, splay = s === 3 && c >= 5 ? Math.min(12, 12 * (462 - z) / 197) : 0; return [(c <= 4 ? FXU : FX)[s]! + dx * lean, (c <= 4 ? FYU : FY)[s]! + splay + (c >= 5 ? -dx * 0.15 * turn : 0), z]; }   // (the face under the bar leans back, and in a little at the corner: 10 mm at its foot in the blueprint's front view)
     const top = seam[s - 9]!, th = 43 + c * 6.67, lipP: V = [AF - R * Math.sin(th * RAD), 889, HZ + R * Math.cos(th * RAD)];
     if (s === 11) return c === 0 ? top : lipP;
     if (c === 0) return top; const z = SIDE_Z[c]!, bulge = [0, 4, 7, 9, 10, 10, 10, 8, 6, 5, 18, 2][c]! - (c >= 6 && c <= 9 ? 12 * (462 - z) / 197 : 0);
@@ -289,7 +293,7 @@ export function frontGrid(): V[][] {
     const x8 = seam[0]![0] + (c >= 6 ? 6 : 0) - (c === 10 ? 10 : 0), y8 = seam[0]![1] + bulge - (c >= 9 ? 4 : 0), t = c >= 5 && c <= 9 ? 0.72 : 0.5; return [lerp(x8, lipP[0], t), lerp(y8, lipP[1], Math.min(1, t + 0.12)), c >= 5 && c <= 9 ? z : lerp(z, lipP[2], t)]; }));   // (the corner duct's rear side upright: the columns keep their heights to it)
   return front; }
 // ================================================================== the bumpers
-interface Bumper { hard: (V | null)[][]; lines: [string, (V | null)[]][]; /** the top inner edge across the nose, centre to the lamp's tip */ top: V[]; /** faces that are no part of the skin (laid in after it) */ extra?: [number[], Tag][] }
+interface Bumper { hard: (V | null)[][]; lines: [string, (V | null)[]][]; /** the top inner edge across the nose, centre to the lamp's tip */ top: V[]; /** faces that are no part of the skin (laid in after it) */ extra?: [number[], Tag][]; /** lines given as laid (not put through the frame again) */ drawn?: [string, V[]][] }
 function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper } {
   // ---- the front bumper (its grid: frontGrid)
   const seam = [main[0]![13]!, main[1]![13]!, main[2]![13]!], front: G = frontGrid();
@@ -297,59 +301,67 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
   // its openings, sunk: the middle intake, the pockets beside it, the small ducts in the bar
   const cells = (s0: number, s1: number, c0: number, c1: number) => { const out: V[][] = []; for (let s = s0; s < s1; s++) for (let c = c0; c < c1; c++) out.push([front[s]![c]!, front[s + 1]![c]!, front[s + 1]![c + 1]!, front[s]![c + 1]!]); return out; };
   const idxOf = (cs: V[][]) => { const S = new Set<number>(); for (const sd of [1, -1]) { const ix = cs.map(c => c.map(p => W.has([p[0], sd * p[1], p[2]])!)); W.F.forEach((f, k) => { if (f.length === 4 && ix.some(c => c.every(v => f.includes(v)))) S.add(k); }); } return S; };
-  sink(W, cells(0, 3, 5, 9), 48, 6, 'intakeRim', T('intake', 'grille', 'bumperF'), true);
+  sink(W, cells(0, 3, 5, 9).filter((_, i) => i !== 8), 48, 6, 'intakeRim', T('intake', 'grille', 'bumperF'), true);   // (but the cell in its top corner)
   // the pocket: a surround standing proud, a bar across its middle; mesh in its inner half, the fog lamp's dark recess in its outer
-  const meshHalf = idxOf(cells(4, 5, 5, 9)), pk = sink(W, cells(4, 6, 5, 9), 55, 3, 'pocketRim', T('pocket', 'dark', 'bumperF'), false, { frame: [7, 24] });
+  const meshHalf = idxOf(cells(4, 5, 5, 9)), pk = sink(W, cells(4, 6, 5, 9), 55, 3, 'pocketRim', T('pocket', 'dark', 'bumperF'), false, { frame: [7, 24], round: 22, ring: 'bumperF' }), drawn: [string, V[]][] = pk.outline.map(l => ['pocketFoot', l]);
   for (const k of meshHalf) W.tag[k] = { ...W.tag[k]!, mat: 'grille', panel: 'pocketMesh' };
   const extra: [number[], Tag][] = [];
   for (const sd of [1, -1]) { const v = (s: number, c: number) => W.has([front[s]![c]![0], sd * front[s]![c]![1], front[s]![c]![2]])!, P = (m: Map<number, number>, s: number, c: number) => W.P[m.get(v(s, c))!]!;
     const al = unit(sub(P(pk.frame, 6, 5), P(pk.frame, 4, 5))), hw = 20, tg: Tag = { region: 'bumperF', mat: 'paint', panel: 'pocketBar', right: sd < 0 }, put = (pts: V[]) => { const f = pts.map(p => W.P.push(p) - 1); extra.push([sd > 0 ? f : f.reverse(), tg]); };
     const fT = P(pk.frame, 5, 5), fB = P(pk.frame, 5, 9), mT = P(pk.floor, 5, 5), mB = P(pk.floor, 5, 9), o = (p: V, k: number) => add(p, mul(al, k * hw));
     put([o(fT, -1), o(fB, -1), o(fB, 1), o(fT, 1)]); put([o(fT, -1), o(mT, -1), o(mB, -1), o(fB, -1)]); put([o(fT, 1), o(fB, 1), o(mB, 1), o(mT, 1)]); }
-  sink(W, cells(1, 3, 4, 5), 30, 2, 'ductRim', T('duct', 'dark', 'bumperF'), false, { frame: [6, 9] });
-  sink(W, cells(8, 10, 5, 9), 30, 3, 'sideDuctRim', T('sideDuct', 'grille', 'bumperF'), false, { frame: [6, 30] });   // the upright duct ahead of the wheel
+  for (const l of sink(W, cells(1, 3, 4, 5), 30, 2, 'ductRim', T('duct', 'dark', 'bumperF'), false, { frame: [6, 15], round: 10, seg: 1, ring: 'bumperF' }).outline) drawn.push(['ductFoot', l]);
+  for (const l of sink(W, cells(8, 10, 5, 9), 30, 3, 'sideDuctRim', T('sideDuct', 'grille', 'bumperF'), false, { frame: [6, 20], round: 12, seg: 1, ring: 'bumperF' }).outline) drawn.push(['sideDuctFoot', l]);   // the upright duct ahead of the wheel
   const bumperF: Bumper = { hard: [front.map(r => r[9]!), front.map(r => r[10]!), front.slice(3, 9).map(r => r[5]!), front.slice(0, 10).map(r => r[1]!), front[9]!.slice(0, 6), front[8]!.slice(0, 2)],
-    lines: [['bumperFSeam', seam], ['lipTop', front.map(r => r[9]!)]], top: front.slice(0, 10).map(r => r[0]!), extra };
+    lines: [['bumperFSeam', seam], ['lipTop', front.map(r => r[9]!)]], top: front.slice(0, 10).map(r => r[0]!), extra, drawn };
 
-  // ---- the rear bumper (docs/systems/117 §22), read off the blue car's photograph through its camera. Rows from the
-  //      centre line: 1 the plate's recess's side, 2 .. 4 the exhaust's pocket, 5 where the corner starts,
-  //      6, 7 round the corner, 8 the upright seam, 9 .. 12 along the side to the arch. Columns down the section: 0 the
-  //      seam under the tail panel, 1 the ledge's edge, 2 its roll, 3 the face's top, 4 its fullest line, 5 the recess's top,
-  //      6 the valance's break (a crease), 7, 8 the valance tucked under, 9 the lip's foot
-  const RY = [0, 190, 215, 330, 445, 574], rx = pc([[0, 4656], [230, 4655], [300, 4653], [455, 4638], [574, 4602]]);
-  const RSEC: [number, number][] = [[0, 690], [-38, 689], [-16, 674], [-2, 640], [2, 592], [-3, 540], [-14, 450], [-42, 375], [-74, 320], [-77, 298]], NCR = RSEC.length;
+  // ---- the rear bumper (docs/systems/117 §22): its section from the blueprint's side view, its openings and its corner
+  //      from the blue car's photograph through its camera. Rows from the centre line: 1 the plate's recess's side,
+  //      2 .. 4 the exhaust's pocket, 5 where the corner starts, 6 .. 8 round the corner, 9 the upright seam, 10 .. 13
+  //      along the side to the arch. Columns down the section: 0 the seam under the tail panel, 1 the ledge's edge, 2 its
+  //      roll, 3 the face's top, 4 the upright face, 5 its foot (the fullest line: the side's seam carried round), 6, 7 the
+  //      valance tucking under from it, 8 where it turns under, 9 its foot
+  const RY = [0, 200, 270, 395, 520, 574], rx = pc([[0, 4656], [230, 4655], [300, 4653], [455, 4638], [574, 4602]]);
+  const RSEC: [number, number][] = [[0, 690], [-38, 689], [-16, 674], [-2, 640], [2, 575], [2, 510], [-20, 458], [-40, 395], [-62, 338], [-90, 312]], NCR = RSEC.length;
   const side = [41, 40, 39, 38, 37].map(i => main[i]!), upright = [12, 13, 14, 15].map(j => main[41]![j]!);
-  /** the seam's point a column ends on (the upright seam has the side's four lines) */
-  const SEAM = [0, 0, 1, 1, 2, 3], LOWZ8 = [440, 372, 314, 294], LOWY8 = [812, 816, 808, 806], LIPTH = [75.7, 85.7, 93, 96.5];
+  /** the seam's point a column ends on (the upright seam has the side's four lines); under it the bumper's side stands out of the body's */
+  const SEAM = [0, 0, 0, 1, 2, 3], LOWZ8 = [460, 395, 334, 302], LOWY8 = [792, 800, 795, 780], LIPTH = [71, 80, 90, 96.5];
   const at8 = (c: number): V => c <= 5 ? upright[SEAM[c]!]! : [4410, LOWY8[c - 6]!, LOWZ8[c - 6]!];
-  /** round the corner in plan: from a column's point at row 5 to its point at the seam, the upper columns by the body's
-   *  corner, the lower ones squarer (the bumper's foot stands wider than the body over it) */
-  const turn = (c: number, t: number): V => { const a: V = [rx(574) + RSEC[c]![0], 574, RSEC[c]![1]], e = at8(c), low = c >= 6, k = low ? [[0.3, 0.52], [0.66, 0.87]] : [[0.3, 0.58], [0.62, 0.87]], [kx, ky] = k[t - 1] as [number, number];
-    return [lerp(a[0], e[0], kx), lerp(a[1], e[1], ky), lerp(a[2], e[2], t / 3)]; };
-  const rear: G = Array.from({ length: 13 }, (_, s) => Array.from({ length: NCR }, (_, c): V | null => {
+  /** round the corner in plan, from a column's point at row 5 to its point at the seam, three rows between. Over the
+   *  fullest line every column turns at the same rate into the seam (the heading from 15 to 80 degrees off straight
+   *  across); under it the corner is squarer and tight: an edge down the valance (row 7) */
+  const TH0 = 15 * RAD, TH1 = 80 * RAD, SQ: [number, number][] = [[0.05, 0.45], [0.2, 0.85], [0.55, 0.97]];
+  const turn = (c: number, t: number): V => { const a: V = [rx(574) + RSEC[c]![0], 574, RSEC[c]![1]], e = at8(c), th = lerp(TH0, TH1, t / 4);
+    const rnd = [(Math.cos(TH0) - Math.cos(th)) / (Math.cos(TH0) - Math.cos(TH1)), (Math.sin(th) - Math.sin(TH0)) / (Math.sin(TH1) - Math.sin(TH0))], w = Math.max(0, Math.min(1, (c - 5) / 3)), kx = lerp(rnd[0]!, SQ[t - 1]![0], w), ky = lerp(rnd[1]!, SQ[t - 1]![1], w);
+    return [lerp(a[0], e[0], kx), lerp(a[1], e[1], ky), lerp(a[2], e[2], t / 4)]; };
+  const rear: G = Array.from({ length: 14 }, (_, s) => Array.from({ length: NCR }, (_, c): V | null => {
     if (s < 6) { if (c === 0) return tail[6]![s]!; const [dx, z] = RSEC[c]!, ys = tail[6]![s]![1], y = c >= 4 ? RY[s]! : lerp(ys, RY[s]!, c / 4); return [rx(y) + dx, y, z]; }
-    if (s === 6) return c === 0 ? tail[6]![6]! : c === 1 ? [tail[6]![6]![0] + 20, tail[6]![6]![1] + 8, 688] : turn(c, 1);
-    if (s === 7) return c <= 1 ? upright[0]! : turn(c, 2);
-    if (s === 8) return at8(c);
-    if (c < 5) return null; const top = side[s - 8]![15]!; if (c === 5) return top;
-    const th = LIPTH[c - 6]!, lipP: V = [AR + R * Math.sin(th * RAD), 889, HZ + R * Math.cos(th * RAD)], t = (s - 8) / 4, e = at8(c);
-    return s === 12 ? lipP : [lerp(e[0], lipP[0], t), lerp(e[1], lipP[1], Math.sqrt(t)), lerp(e[2], lipP[2], t * t)]; }));
+    // round the corner the ledge fades: the top is laid straight from the seam to the face's top (a fan from the seam's end)
+    if (s === 6) { const c0 = tail[6]![6]!, c3 = turn(3, 1); return c === 0 ? c0 : c === 1 ? mixv(mixv(c0, c3, 1 / 3), [c0[0] + 20, c0[1] + 8, 688], 0.5) : c === 2 ? mixv(mixv(c0, c3, 2 / 3), turn(2, 1), 0.5) : turn(c, 1); }
+    if (s === 7 || s === 8) return c <= 2 ? upright[0]! : turn(c, s - 5);
+    if (s === 9) return at8(c);
+    if (c < 5) return null; const top = side[s - 9]![15]!; if (c === 5) return top;
+    const th = LIPTH[c - 6]!, lipP: V = [AR + R * Math.sin(th * RAD), 889, HZ + R * Math.cos(th * RAD)], t = (s - 9) / 4, e = at8(c);
+    return s === 13 ? lipP : [lerp(e[0], lipP[0], t), lerp(e[1], lipP[1], Math.sqrt(t)), lerp(e[2], lipP[2], t * t)]; }));
   // laid with its columns as the patch's rows, so that it faces out
   const rearT: G = rear[0]!.map((_, c) => rear.map(r => r[c] ?? null));
-  W.patch(rearT, () => T('bumperR', 'paint', 'bumperR'), { rows: [8] });
-  // the plate's recess across the middle, from under the fullest line down to the foot: its floor flat, so the plate stands on it
-  if (PLATE_STEP) sink(W, [5, 6, 7, 8].map(c => [rear[0]![c]!, rear[1]![c]!, rear[1]![c + 1]!, rear[0]![c + 1]!]), 24, 3, 'plateRim', T('bumperR', 'paint', 'bumperR'), true);
-  // the exhaust's pocket in the valance, on the left (the twin tips stand in it: render/car/attach/stock.ts): its top
-  // edge lifted along the skin to where the photograph has it, a dark floor set in
-  for (const q of [2, 3, 4]) { const i = W.has(rear[q]![7]!); if (i !== undefined) W.P[i] = W.at([rx(RY[q]!) - 23, RY[q]!, 425]); }
-  sink(W, [2, 3].flatMap(q => [7, 8].map(c => [rear[q]![c]!, rear[q + 1]![c]!, rear[q + 1]![c + 1]!, rear[q]![c + 1]!])), 70, 3, 'exhaustRim', T('exhaustBay', 'dark', 'bumperR'), true, { across: false, only: 1 });
-  const bumperR: Bumper = { hard: [rear.map(r => r[NCR - 1]!), rear.map(r => r[NCR - 2]!), rear.map(r => r[6]!), rear.slice(8).map(r => r[5]!), rear.slice(0, 8).map(r => r[1]!)], lines: [['bumperRSeam', [...tail[6]!, ...upright, ...side.slice(1).map(r => r[15]!)]]], top: [] };
+  W.patch(rearT, () => T('bumperR', 'paint', 'bumperR'));
+  // the plate's recess across the middle: a notch through the step, its floor the valance's own plane carried up (the plate stands on it)
+  if (PLATE_STEP) { const mv = sink(W, [5, 6, 7].map(c => [rear[0]![c]!, rear[1]![c]!, rear[1]![c + 1]!, rear[0]![c + 1]!]), 12, 3, 'plateRim', T('bumperR', 'paint', 'bumperR'), false, { across: true });
+    for (const sd of [1, -1]) for (const q of [0, 1]) for (const c of [5, 6, 7, 8]) { const o = rear[q]![c]!, v = W.has([o[0], sd * o[1], o[2]])!, y = q ? o[1] - 3 : 0, z = c === 5 ? o[2] - 3 : o[2];
+      W.P[mv.floor.get(v) ?? v] = W.at([rx(y) - 62 - (395 - z) * 0.35, sd * y, z]); } }
+  // the exhaust's pocket in the valance's foot, on the left (the twin tips stand in it: render/car/attach/stock.ts): a dark floor set in
+  for (const q of [2, 3, 4]) { const i = W.has(rear[q]![7]!); if (i !== undefined) W.P[i] = W.at([rx(RY[q]!) - 33, RY[q]!, 414]); }   // (its top edge lifted along the skin)
+  sink(W, [2, 3].flatMap(q => [7, 8].map(c => [rear[q]![c]!, rear[q + 1]![c]!, rear[q + 1]![c + 1]!, rear[q]![c + 1]!])), 48, 3, 'exhaustRim', T('exhaustBay', 'dark', 'bumperR'), false, { only: 1 });
+  const bumperR: Bumper = { hard: [rear.map(r => r[NCR - 1]!), rear.map(r => r[8]!), rear.map(r => r[7]!), rear.map(r => r[6]!), rear.map(r => r[5]!), rear.slice(0, 7).map(r => r[1]!), rear[7]!.slice(6), rear.slice(6, 10).map(r => r[3]!), rear[6]!.slice(0, 4), rear[8]!.slice(0, 4), rear[7]!.slice(0, 4)], lines: [['bumperRSeam', [...tail[6]!, ...upright, ...side.slice(1).map(r => r[15]!)]]], top: [] };
   return { bumperF, bumperR }; }
 
 /** an opening sunk in a set of cells (given as their corner points): the loop round them stays, a wall steps in and
  *  the floor lies `depth` behind the skin; `flat`: the floor is made flat across (an intake's mesh); `across`: one
- *  opening over the centre line (else one a side); `frame`: a surround standing proud of the skin round it. Returns the border's points' copies on the floor */
-function sink(W: Work, cells: V[][], depth: number, inset: number, rim: string, floor: Tag, flat: boolean, x: { across?: boolean; /** one side of the car alone */ only?: 1 | -1; /** a surround standing proud round the opening (a ramp up from the skin to the opening's edge): how far it stands, how broad it is */ frame?: [number, number] } = {}): { floor: Map<number, number>; frame: Map<number, number> } { const copies = new Map<number, number>(), frames = new Map<number, number>(), across = x.across ?? flat, [proud, broad] = x.frame ?? [0, 0];
+ *  opening over the centre line (else one a side); `frame`: a surround standing proud of the skin round it; `round`: the surround's opening has rounded corners
+ *  (a radius, `seg` facets a corner: 2); `ring`: the surround's ramp is named so (the skin's own name: no line is drawn round
+ *  its foot). Returns the border's points' copies on the floor */
+function sink(W: Work, cells: V[][], depth: number, inset: number, rim: string, floor: Tag, flat: boolean, x: { across?: boolean; /** one side of the car alone */ only?: 1 | -1; /** a surround standing proud round the opening (a ramp up from the skin to the opening's edge): how far it stands, how broad it is */ frame?: [number, number]; round?: number; seg?: number; ring?: string } = {}): { floor: Map<number, number>; frame: Map<number, number>; outline: V[][] } { const copies = new Map<number, number>(), frames = new Map<number, number>(), outline: V[][] = [], across = x.across ?? flat, [proud, broad] = x.frame ?? [0, 0];
   // an opening across the centre line (`flat`) is sunk as one, the others a side at a time
   for (const sides of x.only ? [[x.only]] : across ? [[1, -1]] : [[1], [-1]]) { const side = sides[0]!, idx = sides.flatMap(sd => cells.map(c => c.map(p => W.has([p[0], sd * p[1], p[2]])!))), S = new Set<number>();
     W.F.forEach((f, k) => { if (f.length === 4 && idx.some(c => c.every(v => f.includes(v)))) S.add(k); }); if (!S.size) continue;
@@ -367,10 +379,32 @@ function sink(W: Work, cells: V[][], depth: number, inset: number, rim: string, 
       if (!border.has(v)) { W.P[v] = add(base, down); continue; }
       const fl = mitre(v); moved.set(v, W.P.push(add(add(base, down), mul(fl, inset + broad))) - 1);
       if (proud) f2.set(v, W.P.push(add(add(base, mul(n, proud)), mul(fl, broad))) - 1); }
-    for (const k of S) { W.F[k] = W.F[k]!.map(v => moved.get(v) ?? v); W.tag[k] = { ...floor, ...(W.tag[k]!.right ? { right: true } : {}) }; }
     const rt: Tag = { region: floor.region, mat: 'paint', panel: rim, right: side < 0 };
+    if (proud && x.round) {
+      // a rounded opening: at each corner the surround's inner edge and the wall's foot are an arc (of `seg` facets,
+      // from the side of the edge before to the side of the edge after). The floor's corner is cut to a point of the
+      // arc, and the floor is filled out to the wall's foot beside it. The surround's foot is a drawn line (`outline`),
+      // rounded too: along the opening's border on the skin, across each corner on the ramp
+      const nxt = new Map(edges.map(([a, b]) => [a, b])), prv = new Map(edges.map(([a, b]) => [b, a])), A1 = new Map<number, number[]>(), A2 = new Map<number, number[]>(), sharp = new Map(moved), ringT: Tag = { ...rt, panel: x.ring ?? rim }, n = x.seg ?? 2;
+      const corner = (v: number) => { const m = ins.get(v)!; return prv.has(v) && nxt.has(v) && m.length > 1 && Math.abs(m[0]![0] * m[1]![0] + m[0]![1] * m[1]![1] + m[0]![2] * m[1]![2]) < 0.7; }, loop: V[] = [];
+      for (const v of border) { const s1 = f2.get(v)!, s2 = sharp.get(v)!; let l1 = [s1], l2 = [s2];
+        if (corner(v)) { const p = prv.get(v)!, u = nxt.get(v)!, S1 = W.P[s1]!, ep = sub(W.P[f2.get(p)!]!, S1), en = sub(W.P[f2.get(u)!]!, S1), dp = unit(ep), dn = unit(en), d = sub(W.P[s2]!, S1), r = Math.min(x.round, len(ep) * (corner(p) ? 0.4 : 0.7), len(en) * (corner(u) ? 0.4 : 0.7));
+          const arc = Array.from({ length: n + 1 }, (_, i) => { const th = i / n * Math.PI / 2; return add(S1, add(mul(dp, r * (1 - Math.sin(th))), mul(dn, r * (1 - Math.cos(th))))); });
+          l1 = arc.map(q => W.P.push(q) - 1); l2 = arc.map(q => W.P.push(add(q, d)) - 1); moved.set(v, l2[n >> 1]!); }
+        A1.set(v, l1); A2.set(v, l2); }
+      for (const k of S) { W.F[k] = W.F[k]!.map(v => moved.get(v) ?? v); W.tag[k] = { ...floor, ...(W.tag[k]!.right ? { right: true } : {}) }; }
+      const fl: Tag = { ...floor, ...(side < 0 ? { right: true } : {}) }, hard = (p: number, q: number) => W.crease.add(ekey(p, q));
+      for (const [a, b] of edges) { const a1 = A1.get(a)!, b1 = A1.get(b)!, a2 = A2.get(a)!, b2 = A2.get(b)!, p = a1[a1.length - 1]!, q = b1[0]!, p2 = a2[a2.length - 1]!, q2 = b2[0]!;
+        W.lone([a, b, q, p], ringT); hard(a, b); W.lone([p, q, q2, p2], rt); hard(p, q); hard(p2, q2);
+        W.lone([...a2.slice(a2.indexOf(moved.get(a)!)), ...b2.slice(0, b2.indexOf(moved.get(b)!) + 1)], fl); }   // the floor between its cut corners and the wall's foot
+      for (const v of border) { const l1 = A1.get(v)!, l2 = A2.get(v)!; for (let i = 0; i + 1 < l1.length; i++) { W.lone([v, l1[i + 1]!, l1[i]!], ringT); W.lone([l1[i]!, l1[i + 1]!, l2[i + 1]!, l2[i]!], rt); hard(l1[i]!, l1[i + 1]!); hard(l2[i]!, l2[i + 1]!); } }
+      { const v0 = edges[0]![0]; let v = v0; do { const l1 = A1.get(v)!, o = W.P[v]!;
+          if (l1.length > 1) { const mid = n === 1 ? mixv(W.P[l1[0]!]!, W.P[l1[1]!]!, 0.5) : W.P[l1[n >> 1]!]!, R = 0.6 * len(sub(mid, o)) / 0.414, dp = unit(sub(W.P[prv.get(v)!]!, o)), dn = unit(sub(W.P[nxt.get(v)!]!, o)); loop.push(add(o, mul(dp, R)), mixv(o, mid, 0.6), add(o, mul(dn, R))); } else loop.push(o);
+          v = nxt.get(v)!; } while (v !== v0 && loop.length < 400); loop.push(loop[0]!); outline.push(loop); }
+      for (const [k, v] of moved) copies.set(k, v); for (const [k, v] of f2) frames.set(k, v); continue; }
+    for (const k of S) { W.F[k] = W.F[k]!.map(v => moved.get(v) ?? v); W.tag[k] = { ...floor, ...(W.tag[k]!.right ? { right: true } : {}) }; }
     for (const [a, b] of edges) { let p = a, q = b; for (const m of proud ? [f2, moved] : [moved]) { W.lone([p, q, m.get(b)!, m.get(a)!], rt); W.crease.add(ekey(p, q)); p = m.get(a)!; q = m.get(b)!; } W.crease.add(ekey(p, q)); } for (const [k, v] of moved) copies.set(k, v); for (const [k, v] of f2) frames.set(k, v); }
-  return { floor: copies, frame: frames }; }
+  return { floor: copies, frame: frames, outline }; }
 
 // ================================================================== the inside
 /** the nose's inner wall in plan (docs/systems/117 §21): two flat upright sheets a side, set back behind the grille and
@@ -400,7 +434,7 @@ function inner(W: Work, main: G, tail: G, top: V[], kY: number): Set<number> { v
     // behind the rear bumper: a wall under the tail panel's seam and round the corner to the upright seam. It leans in
     // toward its foot, clear of the bumper's tuck and the plate's recess (straight down it stood through them: a plate's
     // probes found it there and the place was refused)
-    { const t6 = tail[6]! as V[], tg2: Tag = { ...tg, panel: 'tailInner' }, top6 = t6.map(p => W.pt(m(p))), low6 = t6.map(p => W.P.push(at([p[0] - 8 - 90 * (1 - (p[1] / 705) ** 2), p[1], 300])) - 1), put = (f: number[]) => { W.F.push(s > 0 ? f : f.slice().reverse()); W.tag.push(tg2); };
+    { const t6 = tail[6]! as V[], tg2: Tag = { ...tg, panel: 'tailInner' }, top6 = t6.map(p => W.pt(m(p))), low6 = t6.map(p => W.P.push(at([p[0] - 8 - 170 * (1 - (p[1] / 705) ** 2), p[1], 300])) - 1), put = (f: number[]) => { W.F.push(s > 0 ? f : f.slice().reverse()); W.tag.push(tg2); };
       for (let q = 0; q + 1 < t6.length; q++) put([top6[q + 1]!, top6[q]!, low6[q]!, low6[q + 1]!]);
       const u0 = main[41]![12]!, u3 = main[41]![15]!; const u3l = W.P.push(at([u3[0], u3[1], 300])) - 1; put([W.pt(m(u0)), top6[6]!, low6[6]!, u3l]);
       // and along the side to the arch, so that the well's liner is not seen beside it

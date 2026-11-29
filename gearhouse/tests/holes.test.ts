@@ -96,6 +96,6 @@ describe('the stock sets', () => {
     for (const [k, n] of now.holes!) expect(n, k).toBeLessThan(k === 'tailBand' ? 260 : 180); });
   it('the N33\'s stock set cuts no hole: its lamps, grille and intakes are its own parts and its bumper\'s own openings (docs/systems/117 §18)', () => {
     const nk = n33Skin(buildN33Shell({ glass: 'stock' })), ps = stockParts('bnr33', nk), M = n33Model({ glass: 'stock', placed: ps, plateF: true, plateR: true, stock: ['all'] });
-    expect(M.holes).toBeUndefined(); expect(ps.map(p => p.id).sort()).toEqual(['exhaust1', 'fuelLid', 'handle', 'marker']); });
+    expect(M.holes).toBeUndefined(); expect(ps.map(p => p.id).sort()).toEqual(['exhaust2', 'fuelLid', 'handle', 'marker']); });
 
 });

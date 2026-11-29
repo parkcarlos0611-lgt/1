@@ -150,6 +150,7 @@ export function bumperFront(b: Build, skin: Skin, f: Frame, trim: Trim, paint: s
         b.name('bumperSlat').mat(paint, 0.6, 'paint'); for (let q = 0; q + 1 < ys.length; q++) { const a = ys[q]!, c = ys[q + 1]!, A = (dz: number, dx: number) => P(a, z + dz * t(a), set(a) + dx), B = (dz: number, dx: number) => P(c, z + dz * t(c), set(c) + dx);
           quad(L, A(T, C), B(T, C), B(T - C, 0), A(T - C, 0), [-1, 0, 1]); quad(L, A(T - C, 0), B(T - C, 0), B(C - T, 0), A(C - T, 0), [-1, 0, 0]); quad(L, A(C - T, 0), B(C - T, 0), B(-T, C), A(-T, C), [-1, 0, -1]); }
         b.name('bumperSlatIn').mat(DARK, 0.05, 'plain'); for (let q = 1; q + 1 < ys.length; q++) { const a = ys[q]!, c = ys[q + 1]!; for (const sg of [1, -1]) quad(L, P(a, z + sg * T, SET + C), P(c, z + sg * T, SET + C), P(c, z + sg * T, SET + 40), P(a, z + sg * T, SET + 40), [0, 0, sg]); } }
+    if (trim === 'olympic') { frontLip(L, paint); sensors(L); }
     // the post between the slots
     { const y = I.post, w = trim === 'tsar' ? 12 : 7, back = trim === 'tsar' ? 10 : 16, z0 = I.foot + 2, z1 = I.top - 2; b.name('bumperPost').mat(paint, 0.6, 'paint'); quad(L, P(y - w / 2, z0, back), P(y + w / 2, z0, back), P(y + w / 2, z1, back), P(y - w / 2, z1, back), [-1, 0, 0]);
       b.name('bumperPostIn').mat(DARK, 0.05, 'plain'); for (const sg of [-1, 1]) quad(L, P(y + sg * w / 2, z0, back), P(y + sg * w / 2, z1, back), P(y + sg * w / 2, z1, back + 34), P(y + sg * w / 2, z0, back + 34), [0, sg * s, 0]); }
@@ -162,6 +163,16 @@ export function bumperFront(b: Build, skin: Skin, f: Frame, trim: Trim, paint: s
     const out: [number, number][] = [...F.st.map(q => [q[0], q[1]] as [number, number]), F.tip, ...F.st.map(q => [q[0], q[2]] as [number, number]).reverse()];
     b.name('fogBezel').mat('#232427', 0.3, 'plain'); if (trim === 'tsar') rim(L, out.map(q => on(...q)), 4, 3, 3, true);
     else for (let i = 0; i < out.length; i++) { const a = out[i]!, c = out[(i + 1) % out.length]!, A = at(...a), B = at(...c), m = mix(A, B, 0.5), o: V = [0, (m[1] - side(L, f.at([0, 760, 0]))[1]), m[2] - 352]; quad(L, A, B, add(B, [34, 0, 0]), add(A, [34, 0, 0]), unit(o)); } } }
+
+/** the sporting trim's front lip (its front photograph, traced): a shelf standing 20 mm out of the bumper's face from the opening's foot
+ *  (z 299) round the corner to the arch, its top a clean flat band, its face upright down to z 250, turned under to the skin; laid on the
+ *  skin (the bumper's own piece: off with it), each station read on the bumper's face along the line out from the car's axis */
+const LIP_AT: [number, number][] = [[14, 0], [22, 220], [48, 430], [90, 560], [138, 670], [185, 740], [244, 800], [300, 838], [368, 868], [410, 880], [446, 884]];
+function frontLip(L: Layer, paint: string): void { const OUT = 20, S = LIP_AT.map(([x, y]) => { const a = drop(L, [x, y, 299]), c = drop(L, [x, y, 286]), d = drop(L, [x, y, 238]), n = unit([c.n[0], c.n[1], 0]), crest = add(c.p, n, OUT), foot: V = [crest[0], crest[1], L.f.at([0, 0, 250])[2]]; return { top: up(a, 1), crest, foot, under: up(d, 1), n }; });
+  L.b.name('bumperLip').mat(paint, 0.6, 'paint'); for (let i = 0; i + 1 < S.length; i++) { const a = S[i]!, c = S[i + 1]!; quad(L, a.top, c.top, c.crest, a.crest, [0, 0, 1]); quad(L, a.crest, c.crest, c.foot, a.foot, a.n); quad(L, a.foot, c.foot, c.under, a.under, [0, 0, -1]); }
+  const e = S[S.length - 1]!; quad(L, e.top, e.crest, e.foot, e.under, [1, 0, 0]); }
+/** the sporting trim's parking sensors: four small dark discs on the bumper's face at the plate's top (its front photograph) */
+function sensors(L: Layer): void { L.b.name('parkSensor').mat('#8d9197', 0.3, 'plain'); for (const y of [255, 772]) { const c = L.skin.hit(side(L, L.f.at([-600, y, 478])), [1, 0, 0], 2400); if (!c) continue; const o: On = { p: c.p, n: c.n[0] > 0 ? [-c.n[0], -c.n[1], -c.n[2]] : c.n }, R = ringOn(o, 10, 1.5, 6); cap(L, R, up(o, 2.5), o); } }
 
 /** the rear bumper's exhaust cut-outs with a chrome oval tip in each (both trims; the formal one's stand a little proud) */
 export function bumperRear(b: Build, skin: Skin, f: Frame, trim: Trim): void { for (const s of [1, -1] as const) { const L: Layer = { b, skin, f, s }, cy = 600, cz = 326, N = 12;

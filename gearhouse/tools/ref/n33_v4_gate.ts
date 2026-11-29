@@ -41,7 +41,7 @@ const PARTS = drawStock(b, PICK, '#b9bdc3', OFF, undefined, HUBS);
 // `plates`: the car's two plates at their own places, as the game fits them (render/car/n33/index.ts)
 if (process.argv.includes('plates')) { const skin = n33Skin(S); for (const m of n33Marks()) { const at = stockPlace(skin, m), f = at ? fitPlate(skin, { id: m.name as 'plateF' | 'plateR', at, rot: 0, tilt: 0, scale: 1 }) : null; console.log(`plate ${m.name}: ${f ? (f.ok ? 'fits' : f.why) + `, lift ${f.lift.toFixed(1)} mm, bracket ${f.gap.toFixed(1)} mm` : 'no place'}`); if (f?.ok) drawPlate(b, f); }
   // and the stock set's surface parts (the tips, the markers, the handles: render/car/attach/stock.ts)
-  const fits = drawPlaced(b, skin, stockParts('bnr33', skin, undefined, false), '#b9bdc3').fits; for (const f of fits) if (!f.ok) console.log(`stock part ${f.p.id}: ${f.why}`); }
+  const SP = stockParts('bnr33', skin, undefined, false), fits = drawPlaced(b, skin, SP, '#b9bdc3').fits; console.log('stock parts', SP.map(q => q.id).join(' ')); for (const f of fits) if (!f.ok) console.log(`stock part ${f.p.id}: ${f.why}`); }
 const M: Mesh = b.mesh(DIM.length), NN = new Float32Array(nn);
 M.lines = [...(p959Lines(S, false) as MeshLine[]).filter(l => !(OFF.has('bumperF') && /bumperF|lipTop/.test((l as { name?: string }).name ?? '')) && !(OFF.has('bumperR') && /bumperR/.test((l as { name?: string }).name ?? ''))), ...PARTS.lines];
 void wheel; void V4; void makeAtlas;

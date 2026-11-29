@@ -77,7 +77,7 @@ export type BumperForm = 'blank' | 'tsar' | 'olympic';
  *  end), the slots' outer end, the opening's outer end; `depth`: how far the floor stands behind the face at the last three. The sporting
  *  trim's opening runs on round the corner as the fog lamp's pod (shallower, its end a bevel); the formal trim's ends in a wall by its lamp */
 const INTAKE: Record<'tsar' | 'olympic', { y: [number, number, number, number]; depth: [number, number, number]; top: number; foot: number; /** the corner's column */ end: number }> = { olympic: { y: [200, 275, 686, 836], depth: [50, 50, 16], top: 407, foot: 297, end: 850 }, tsar: { y: [198, 266, 670, 680], depth: [46, 46, 0], top: 418, foot: 302, end: 868 } };
-function frontLines(form: BumperForm): { rows: (V | null)[][]; sunk: [number, number] | null } { const I = form === 'blank' ? null : INTAKE[form], sunk: [number, number] | null = I ? [2, I.depth[2] > 0 ? 4 : 3] : null, chin = form === 'olympic' ? 30 : 0;
+function frontLines(form: BumperForm): { rows: (V | null)[][]; sunk: [number, number] | null } { const I = form === 'blank' ? null : INTAKE[form], sunk: [number, number] | null = I ? [2, I.depth[2] > 0 ? 4 : 3] : null, chin = form === 'olympic' ? 30 : 0, tuck = form === 'tsar' ? 34 : 0;   // (the formal trim's valance turns under from the crease at the opening's foot: its foot higher and further back, as its photograph has it)
   // the columns' places across: the plain bumper's own; with an intake, its four
   const YS = I ? [0, ...I.y, I.end] : FACE_Y, dep = I ? [0, 0, ...I.depth, 0] : [0, 0, 0, 0, 0, 0];
   const xRow = (i: number, y: number) => { let k = 0; while (k < 4 && y > FACE_Y[k + 1]!) k++; const t = (y - FACE_Y[k]!) / (FACE_Y[k + 1]! - FACE_Y[k]!); return FACE_X[i]![k]! + (FACE_X[i]![k + 1]! - FACE_X[i]![k]!) * t; };
@@ -85,9 +85,9 @@ function frontLines(form: BumperForm): { rows: (V | null)[][]; sunk: [number, nu
   const onLip = (z: number): V => { const a = 180 - Math.asin((z - DIM.hubZ) / DIM.archR) * 180 / Math.PI; return ring(true, a, z < 230 ? 866 : z < 300 ? 884 : 888); };
   /** a line of the face: its height by the intake (`z`) and, two columns or more clear of the intake, spread out (`far`); `back`: the sunk line (each column its own depth); the crease's own line keeps the seam's columns */
   const line = (z: number, far: number, back: boolean, foot = false, ys = YS): (V | null)[] => [...ys.map((y, k) => { const near = !sunk || (k >= sunk[0] - 1 && k <= sunk[1] + 1), zz = near ? z : far;
-    return [xAt(y, zz) + (back ? dep[k]! : 0) - (foot ? chin * 0.5 * (k < 4 ? 1 : 0.4) : 0), foot && k === 5 ? 852 : y, zz - (foot && k < 5 ? chin : 0)] as V; }), onLip(foot ? 215 : far)];
+    return [xAt(y, zz) + (back ? dep[k]! : 0) - (foot ? chin * 0.5 * (k < 4 ? 1 : 0.4) : 0) + (foot ? tuck * (k < 5 ? 1 : 0.5) : 0), foot && k === 5 ? 852 : y, zz - (foot && k < 5 ? chin : 0) + (foot && k < 5 ? tuck * 0.5 : 0)] as V; }), onLip(foot ? 215 : far)];
   // (the intake's roof and floor are level: each is the face's line and the sunk line at one height, one point where nothing is sunk)
-  const zs: [number, number, boolean][] = I ? [[I.top, 440, false], [I.top, 440, true], [I.foot, 290, true], [I.foot, 290, false]] : [[440, 440, false], [290, 290, false]];
+  const zs: [number, number, boolean][] = I ? [[I.top, 440, false], [I.top, 440, true], [I.foot, I.foot, true], [I.foot, I.foot, false]] : [[440, 440, false], [290, 290, false]];
   return { rows: [line(548, 548, false, false, FACE_Y), ...zs.map(([z, far, d]) => line(z, far, d)), line(215, 215, false, true)], sunk }; }
 /** the rear bumper's lines: from the rear arch's lip (the first: the seam's is row 15's ring point), a station along
  *  the side, the corner under the tail lamp's end, then round the back under row 17's columns 4 .. 0 */
@@ -157,7 +157,8 @@ export function buildCage(o: CageOpts = {}): Cage959 {
   path(seamF, 1, true); path(seamR, 1, true);
   path(BF[0]!, 0.75, true); path(BR[1]!, 0.75, true);
   if (FL.sunk) { const k0 = Math.max(0, FL.sunk[0] - 1), k1 = FL.sunk[1] + 1; for (const m of [1, 2, 3, 4]) path(BF[m]!.slice(k0, k1 + 1), 1, true);   // the intake's lips and its floor's edges
-    for (const k of [FL.sunk[0] - 1, FL.sunk[0], FL.sunk[1], FL.sunk[1] + 1]) if (k > 0) path([BF[2]![k]!, BF[3]![k]!], 1, true); }                                     // the bumpers' edges
+    for (const k of [FL.sunk[0] - 1, FL.sunk[0], FL.sunk[1], FL.sunk[1] + 1]) if (k > 0) path([BF[2]![k]!, BF[3]![k]!], 1, true);
+    if (o.bumper === 'tsar') path(BF[4]!, 0.7, true); }   // the formal trim's crease along the opening's foot, across the face and round to the arch                                     // the bumpers' edges
   if (o.grille) { path([MA[0]!, MA[1]!, MA[2]!, M[0]![2]!], 1, true); path([GT[0]!, GT[1]!, GT[2]!, GB[2]!, GB[1]!, GB[0]!], 1, true); path([MA[2]!, GT[2]!], 1, true); path([M[0]![2]!, GB[2]!], 1, true); }   // the opening's outline, its floor's edges, the side wall's corners
   path(rowPath(1, 0, 5), 0.7, true);                                                // the bonnet's leading edge over the grille and the lamps
   path(colPath(2, 1, 6), 0.5);                                                // the bonnet's crease

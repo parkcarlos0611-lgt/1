@@ -68,7 +68,7 @@ def s01():
     v.leader(4050, 1024, -40, -95, 'ga.backFoot.x', prefix='뒤 유리 발 x '); v.leader(4472, 994, 70, -150, 'ga.deckEnd.x', prefix='데크 뒤끝 x '); v.leader(123, 700, -40, -80, 'ga.bonnetLead.x', prefix='보닛 앞끝 x ')
     v.leader(1517, 600, -90, 30, 'ga.doorF.x', prefix='문 앞선 x '); v.leader(2861, 600, 60, 40, 'ga.doorR.x', prefix='문 뒷선 x '); v.dimh(1517, 2861, 480, 'ga.door.len', off=0)
     v.leader(2240, 1100, 30, -20, 'ga.dlo.door', prefix='문 유리 x '); v.leader(3090, 1120, 40, 60, 'ga.dlo.q', prefix='쿼터 유리 x '); v.dimv(916, 1288, 2400, 'ga.glass.top', off=40, text='1288')
-    v.leader(2619, 815, -150, -40, 'ga.handle.x', prefix='손잡이 x '); v.leader(2760, 815, 80, -30, 'ga.handle.z', prefix='z '); v.leader(1868, 1029, 40, -50, 'ga.mirror.x', prefix='미러 x '); v.leader(1932, 973, 90, 6, 'ga.mirror.z', prefix='z ')
+    v.leader(2619, 815, -150, -40, 'ga.handle.x', prefix='손잡이 x '); v.leader(2760, 815, 80, -30, 'ga.handle.z', prefix='z '); v.leader(1868, 1043, 40, -50, 'ga.mirror.x', prefix='미러 x '); v.leader(1932, 980, 90, 6, 'ga.mirror.z', prefix='z ')
     v.leader(1452, 619, -100, -40, 'ga.rep.x', prefix='리피터 x '); v.leader(1487, 619, 40, 30, 'ga.rep.z', prefix='z ')
     v.leader(300, 577, -120, -30, 'ga.seamF.z', prefix='범퍼 이음 z '); v.leader(4500, 687, 60, 200, 'ga.seamR.z', prefix='범퍼 이음 z '); v.leader(4200, 500, -70, 60, 'ga.seamRs.z', prefix='옆 이음 z '); v.leader(4405, 400, 60, 80, 'ga.seamR.x', prefix='세로 이음 x ')
     v.leader(60, 162, -60, 40, 'ga.lipZ', prefix='립 z '); v.dimv(0, 688, 950, 'ga.archF.top', off=110); v.dimv(0, 694, 3678, 'ga.archR.top', off=-90)
@@ -165,8 +165,8 @@ def s04():
     s.dimh(124, 451, 640, 'hl.x1', off=-150, text='x 124 → 451'); s.leader(124, 640, -50, 60, 'hl.x0', prefix='x '); s.leader(125, 650, -30, -110, 'hl.rake', prefix='앞면 기울기 ', text=None); s.dimv(590, 700, 500, 'hl.h', off=20)
     t = View(S, M, (900, 720, 0, 0), (0, 540, 230, 900), '평면 (위 = 바깥)', 'plan', grid=50, under=150, scale=1.0)
     t.leader(105, 305, -40, 60, 'hl.xin', prefix='안쪽 끝 x '); t.leader(300, 600, 70, 30, 'hl.crown', prefix='렌즈 볼록 ')
-    photo(S, 'photo_front34_silver_museum.jpg', (350, 335, 650, 440), 900, 1420, w=560, cap='박물관 차(기준). 구획: 그을린 끝 → 상향등 → 프로젝터 → 코너등')
-    photo(S, 'photo_front_straight_red.jpg', (370, 195, 505, 255), 90, 1420, w=560, cap='빨간 차 정면(모양·상대 크기만. 속 구성은 다른 변형)')
+    photo(S, 'photo_front34_silver_museum.jpg', (350, 335, 650, 440), 900, 1420, w=540, cap='박물관 차(기준). 구획: 그을린 끝 → 상향등 → 프로젝터 → 코너등')
+    photo(S, 'photo_front_straight_red.jpg', (370, 195, 505, 255), 90, 1420, w=440, cap='빨간 차 정면(모양·상대 크기만. 속 구성은 다른 변형)')
     table(S, 1560, 110, 'hl.', 800); done(S)
 
 # ============================================================================================ 05 grille
@@ -176,10 +176,10 @@ def s05():
     v.centre((0, 560), (0, 760)); v.line([(-298, 692), (298, 692), (255, 607), (-255, 607)], INK, 2.2, True); v.line([(298, 692), (340, 700), (297, 590), (255, 607)], INK, 1.4); v.line([(-298, 692), (-340, 700), (-297, 590), (-255, 607)], INK, 1.4)
     v.line([(-340, 700), (340, 700)], INK, 1.4); v.rrect(-50, 612, 50, 670, 4, RED, 1.2, dash=True); v.note(0, 641, '엠블럼 자리', 11, GREY, 'mm')
     v.dimh(-298, 298, 692, 'gr.wTop', off=46); v.dimh(-255, 255, 607, 'gr.wBot', off=-34); v.dimv(607, 692, -298, 'gr.h', off=-90); v.dimh(298, 340, 700, 'gr.pillar', off=20); v.dimh(-50, 50, 612, 'gr.emW', off=-16)
-    v.dimv(560, 692, 400, 'gr.zTop', off=-22, frm=(298, 400), text='z 692'); v.dimv(560, 607, 372, 'gr.zBot', off=-80, frm=(255, 372), text='z 607'); v.leader(0, 641, 150, 20, 'gr.emZ', prefix='중심 z '); v.leader(50, 665, 120, -30, 'gr.emH', prefix='높이 ')
+    v.leader(200, 692, 60, -70, 'gr.zTop', prefix='윗변 z '); v.leader(200, 607, 90, 80, 'gr.zBot', prefix='아랫변 z '); v.leader(0, 641, 150, 20, 'gr.emZ', prefix='중심 z '); v.leader(50, 665, 120, -30, 'gr.emH', prefix='높이 ')
     v.leader(276, 650, 120, 70, 'gr.rake', prefix='기둥 기울기 '); v.leader(-150, 650, -40, 90, 'gr.pitch', prefix='그물 간격 '); v.leader(-200, 696, -60, -40, 'gr.bar', prefix='윗막대 ')
     s = View(S, M, (110, 640, 0, 0), (0, 400, 520, 780), '측면(중심선 부근)', 'side', grid=50, under=140, scale=1.7); s.leader(130, 650, 90, -40, 'gr.depth', prefix='그물이 물러난 깊이 '); s.dimv(607, 692, 120, 'gr.h', off=-50)
-    t = View(S, M, (860, 640, 0, 0), (0, 400, -400, 400), '평면', 'plan', grid=50, under=140, scale=0.9); t.centre((0, 0), (400, 0))
+    t = View(S, M, (860, 640, 0, 0), (0, 400, -400, 400), '평면', 'plan', grid=50, under=140, scale=0.6); t.centre((0, 0), (400, 0))
     photo(S, 'photo_front34_silver_museum.jpg', (190, 325, 420, 420), 110, 1180, w=640, cap='박물관 차: 마름모 그물, 낮고 깊은 아래 턱, 기운 기둥')
     photo(S, 'photo_front_straight_red.jpg', (205, 205, 385, 245), 800, 1180, w=640, cap='빨간 차 정면: 사다리꼴의 폭 비율')
     table(S, 1560, 110, 'gr.', 800); done(S)
@@ -270,13 +270,13 @@ def s09():
 
 # ============================================================================================ 10 mirror
 def s10():
-    S = sheet(10, 'mirror', '도어 미러 (정면 · 측면 · 평면)', '파일럿 미러는 작고 각지고 낮았다: 하우징 200 × 110, 아랫변이 벨트 높이(916), 둥근 달걀꼴. 리피터 슬롯은 어느 자료에도 없다.')
+    S = sheet(10, 'mirror', '도어 미러 (정면 · 측면 · 평면)', '파일럿 미러는 작고 각지고 낮았다: 하우징 200 × 128, 아랫변이 벨트 높이(916), 둥근 달걀꼴(파일럿은 높이 90, 반폭 842~1030). 리피터 슬롯은 어느 자료에도 없다.')
     f = View(S, M, (110, 180, 0, 0), (640, 1020, 870, 1090), '정면 (왼쪽 미러, 그림 오른쪽이 바깥)', 'front', grid=50, under=170, scale=2.0)
-    f.rrect(764, 916, 964, 1026, 40, INK, 2.4); f.line([(700, 945), (764, 950)], INK, 1.6); f.line([(700, 965), (764, 962)], INK, 1.6)
-    f.dimh(764, 964, 1026, 'mr.w', off=70); f.dimv(916, 1026, 964, 'mr.h', off=40); f.dimh(700, 764, 916, 'mr.stalk', off=-40); f.dimh(640, 764, 916, 'mr.y0', off=-74, text='|y| 764'); f.dimh(640, 964, 916, 'mr.y1', off=-104, text='|y| 964')
-    f.leader(935, 1014, 60, -90, 'mr.r'); f.dimv(870, 916, 640, 'mr.z0', off=30, frm=(640, 764), text='z 916'); f.leader(730, 955, -40, 90, 'mr.stalkZ', prefix='목 z '); f.note(770, 1045, '도면 정면의 윤곽(회색)은 높이 131: 버림(C6)', 11, GREY)
+    f.rrect(764, 916, 964, 1044, 40, INK, 2.4); f.line([(700, 945), (764, 950)], INK, 1.6); f.line([(700, 965), (764, 962)], INK, 1.6)
+    f.dimh(764, 964, 1044, 'mr.w', off=50); f.dimv(916, 1044, 964, 'mr.h', off=40); f.dimh(700, 764, 916, 'mr.stalk', off=-40); f.dimh(640, 764, 916, 'mr.y0', off=-74, text='|y| 764'); f.dimh(640, 964, 916, 'mr.y1', off=-104, text='|y| 964')
+    f.leader(948, 1036, 60, -50, 'mr.r'); f.dimv(870, 916, 640, 'mr.z0', off=30, frm=(640, 764), text='z 916'); f.leader(730, 955, -40, 90, 'mr.stalkZ', prefix='목 z '); f.note(770, 890, '박물관 사진 판독 108은 버림(C6)', 11, GREY)
     s = View(S, M, (110, 720, 0, 0), (1730, 2010, 870, 1090), '측면', 'side', grid=50, under=150, scale=2.0)
-    s.rrect(1804, 916, 1932, 1026, 30, INK, 2.0, dash=True); s.dimh(1804, 1932, 1026, 'mr.d', off=50); s.dimv(916, 1026, 1804, 'mr.h', off=-40); s.leader(1916, 1000, 70, -30, 'mr.faceRake', prefix='거울면 기울기 '); s.leader(1868, 916, 60, 60, 'ga.mirror.x', prefix='중심 x ')
+    s.rrect(1804, 916, 1932, 1044, 30, INK, 2.0, dash=True); s.dimh(1804, 1932, 1044, 'mr.d', off=30); s.dimv(916, 1044, 1804, 'mr.h', off=-40); s.leader(1916, 1000, 70, -30, 'mr.faceRake', prefix='거울면 기울기 '); s.leader(1868, 916, 60, 60, 'ga.mirror.x', prefix='중심 x ')
     t = View(S, M, (760, 720, 0, 0), (1700, 1980, 690, 1010), '평면 (위 = 바깥)', 'plan', grid=50, under=150, scale=2.0); t.leader(1830, 870, 70, 60, 'mr.sweep', prefix='평면 모양·젖힘 '); t.note(1705, 700, '평면도의 미러는 측면도보다 약 45 mm 앞(C6)', 11, GREY)
     photo(S, 'photo_front34_silver_museum.jpg', (860, 190, 1060, 300), 110, 1250, w=600, cap='박물관 차(왼쪽 미러, 앞에서 봄): 둥근 하우징, 슬롯 없음')
     b = Image.open(REF + 'bp_line_4view_hires.png').convert('RGB').crop((500, 380, 560, 430)); S.paste(b, 760, 1410, w=260, cap='도면 후면: 거울면 쪽')
@@ -376,7 +376,9 @@ def s16():
         return s
     rows = [(k, clip(a, 170), (clip(b[0], 880), BLUE), (clip(c[0], 1160), GREY)) for k, a, b, c in rows]
     S.table(40, y + 46, [('#', 46), ('무엇', 180), ('값', 890), ('결정 규칙', 1180)], rows, 12, 24)
-    for k in [k for k, e in M.items() if e['v'] is None]: S.dims.append(k)
+    ks = [k for k, e in M.items() if e['v'] is None]; S.text(40, 1090, 'MISSING으로 둔 치수 %d개' % len(ks), 18); h = (len(ks) + 1) // 2
+    for j, part in enumerate((ks[:h], ks[h:])): S.table(40 + j * 1170, 1120, [('id', 120), ('치수', 300), ('메모', 730)], [((k, RED), M[k]['label'], (clip(M[k]['note'], 720), GREY)) for k in part], 12, 22)
+    for k in ks: S.dims.append(k)
     done(S)
 
 ALL = [s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, s11, s12, s13, s14, s15, s16]
@@ -386,7 +388,12 @@ if __name__ == '__main__':
         if not pick or i in pick: f()
     if not pick:
         # the numbers, and the contact sheet
-        def kind(s): return 'MISSING' if s == 'MISSING' else ('SPEC' if s.startswith('SPEC') else ('mixed' if '+' in s and s.split('+')[0][:2] != s.split('+')[1][:2] else ('photo' if s.startswith('PH') else s.split('+')[0])))
+        def kind(s):
+            t = s.split('+')
+            if s in ('MISSING', 'SPEC', 'SPEC~'): return s
+            if all(x.startswith('PH') for x in t): return 'photo'
+            if all(x.startswith('BP') for x in t): return t[0] if len(t) == 1 else 'BP (two views)'
+            return 'BP + photo'
         cnt = {}; det = {}
         for e in M.values(): cnt[kind(e['src'])] = cnt.get(kind(e['src']), 0) + 1; det[e['src']] = det.get(e['src'], 0) + 1
         json.dump(dict(frame='mm; x from the nose back (front wheel centre 950), y from the centre line (+y = the car\'s left), z up', sources='see tools/drawings/n33/data.py', counts=cnt, counts_by_tag=det,

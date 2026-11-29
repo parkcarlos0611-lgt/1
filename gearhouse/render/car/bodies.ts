@@ -28,6 +28,7 @@ import type { LogoSlot } from '../../core/logos';
 import { autoHinges, panelExtras } from './panels';
 import { s180Model, s180Skin, s180Marks, s180Hubs, buildS180Shell, frameOf as s180FrameOf, STOCK_FRAME as S180_STOCK, DIM as S180_DIM } from './s180';
 import { S180_CABIN, kremlinCabin } from './s180/cabin';
+import { n33Cabin } from './n33/cabin';
 import { n33Model, n33Skin, n33Marks, n33Hubs, buildN33Shell, frameOf as n33FrameOf, STOCK_FRAME as N33_STOCK, DIM as N33_DIM } from './n33';
 import { addSuspension, type SuspWheel } from './suspension';
 import { suspFor } from './suspension/setup';
@@ -135,9 +136,11 @@ const N33: ModelBody = { name: CAR_N33, length: N33_DIM.length, cabin: N33_CABIN
     if (o.bare) return body;
     const b = new Build(), S = addSuspension(b, suspFor('bnr33', d.susp), n33Wheels(d, f), { detail: det, setup: d.susp, ...(o.style ? { style: o.style } : {}) });
     addPowertrain(b, fromDesign(d), n33Site(f), { detail: det, ...(o.style ? { style: o.style } : {}) });
-    const mach = b.mesh(f.length), cab = interiorMesh({ ...n33CabinFor(d), cabin: f === N33_STOCK ? N33_CABIN : cabinOf(f, N33_CABIN), gauges: this.gauges(d, o.topKmh), length: f.length });
-    const whole = (bd: Mesh) => withPanels({ ...joinMeshes(f.length, bd, mach, cab), susp: S.rig, anchors: n33Anchors(f) }, { door: ['door', 'doorGlass'], bonnet: ['bonnet'], boot: ['bootLid'], card: s => cardsOf(s) });
-    const race = whole(body), ext = f === N33_STOCK ? coupeBumperF(body) : null; return ext ? { ...race, close: whole(ext) } : race; } };   // behind a flag: the close-up model with the bumper made in Blender (docs/systems/132 §3)   // its own hinges once its shape agent exports them (Mesh.hinges)
+    // its interior made in Blender (docs/systems/119 section 15: render/car/n33/cabin.ts), the race model's and the close-up one's
+    const cabOf = (lod: 'close' | 'race') => n33Cabin({ ...n33CabinFor(d), cabin: f === N33_STOCK ? N33_CABIN : cabinOf(f, N33_CABIN), gauges: this.gauges(d, o.topKmh), length: f.length, lod, ...(f === N33_STOCK ? {} : { at: (p: V) => f.at(p) }) });
+    const mach = b.mesh(f.length);
+    const whole = (bd: Mesh, cab: Mesh) => withPanels({ ...joinMeshes(f.length, bd, mach, cab), susp: S.rig, anchors: n33Anchors(f) }, { door: ['door', 'doorGlass'], bonnet: ['bonnet'], boot: ['bootLid'], card: s => cardsOf(s) });
+    const race = whole(body, cabOf('race')), ext = f === N33_STOCK ? coupeBumperF(body) : null; return { ...race, close: whole(ext ?? body, cabOf('close')) }; } };   // behind a flag: the close-up model with the bumper made in Blender (docs/systems/132 §3)   // its own hinges once its shape agent exports them (Mesh.hinges)
 
 // ---- the large saloon (docs/systems/119 K1): the body alone so far. Its cabin's places are a first reading of the
 //      shell [~] for the logo slots and the figures; its interior sets (K2), its suspension's hard points and its
@@ -155,8 +158,9 @@ const S180: ModelBody = { name: CAR_KREMLIN, length: S180_DIM.length, cabin: S18
     const P = KINDS.indexOf('paint'); for (let t = 0; t < body.n; t++) if (body.kind[t] === P) body.gloss[t] = d.body.gloss;
     if (o.bare) return body;
     // its own interior (docs/systems/119 K2: render/car/s180/cabin.ts) in the cabin, in the trim's finish and the design's leather
-    const cab = kremlinCabin({ cabin: f === S180_STOCK ? S180_CABIN : cabinOf(f, S180_CABIN), trim: m.trim === 'olympic' ? 'olympic' : 'tsar', colour: d.interior?.trim ?? 'black', gauges: this.gauges(d, o.topKmh), length: f.length });   // black leather unless the design names another
-    return withPanels({ ...joinMeshes(f.length, body, cab), ...(body.hinges ? { hinges: body.hinges } : {}), anchors: s180Anchors(f) }); } };
+    const cabOf = (lod: 'close' | 'race') => kremlinCabin({ cabin: f === S180_STOCK ? S180_CABIN : cabinOf(f, S180_CABIN), trim: m.trim === 'olympic' ? 'olympic' : 'tsar', colour: d.interior?.trim ?? 'black', gauges: this.gauges(d, o.topKmh), length: f.length, lod, ...(f === S180_STOCK ? {} : { at: (p: V) => f.at(p) }) });   // black leather unless the design names another
+    const whole = (cab: Mesh) => withPanels({ ...joinMeshes(f.length, body, cab), ...(body.hinges ? { hinges: body.hinges } : {}), anchors: s180Anchors(f) });
+    return { ...whole(cabOf('race')), close: whole(cabOf('close')) }; } };   // the race model, the close-up one riding on it (docs/systems/132 §3)
 
 // ---- the logo slots (docs/systems/127 §7) ----
 /** a body's logo slots from its places: the nose's and the tail's emblems (middle, facing, size), the wheels' outer faces (a

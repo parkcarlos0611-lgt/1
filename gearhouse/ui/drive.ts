@@ -669,7 +669,7 @@ function frame(now: number) { const el = Math.min(0.1, (now - last) / 1000); las
     if (dirtGrows && car.speed > 1) { const grass = car.onGrass.filter(Boolean).length / 4; myWear[2] = Math.min(1, myWear[2] + DT * car.speed * (grass * 0.0012 + 0.000004)); }   /* mud off the grass quickly, road dust slowly */
     if (car.over) { say('뱅크 꼭대기를 넘어갔습니다 — 트랙으로 복귀'); car.over = false; car.place(car.s, 0, 0); } if (car.upset && car.speed < 3) { say('차가 뒤집혔습니다 — 트랙으로 복귀'); car.place(car.s, 0, 0); } }
   designRun();
-  interp.apply(drawn, acc / DT); const wheelTurnNow = wheelTurn; wheelTurn = wheelTurnPrev + (wheelTurn - wheelTurnPrev) * Math.min(1, acc / DT);   // drawn between the steps; the physics' own pose put back below
+  interp.apply(drawn, acc / DT); const wheelTurnNow = wheelTurn; if (Math.abs(wheelTurn - wheelTurnPrev) < 5) wheelTurn = wheelTurnPrev + (wheelTurn - wheelTurnPrev) * Math.min(1, acc / DT);   // drawn between the steps; the physics' own pose put back below
   for (const p of puffs) { p.x += p.vx * el; p.y += p.vy * el; p.z += 0.4 * el; p.r += 0.9 * el; p.a -= 0.4 * el; } while (puffs.length && puffs[0]!.a <= 0) puffs.shift(); for (let i = puffs.length - 1; i >= 0; i--) if (puffs[i]!.a <= 0) puffs.splice(i, 1);
   // the camera: on the car, a little ahead of where it is going
   const lead = Math.min(10, car.speed * 0.2), tx = car.x + Math.cos(car.yaw) * lead, ty = car.y + Math.sin(car.yaw) * lead, tz = T.height(car.s, car.off);

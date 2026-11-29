@@ -22,14 +22,14 @@ import { InteriorBuild, leaning, at, add, sub, mul, unit, cross, dir, ring, type
 import { SEGS, CONTROLS, HAND_HOME, type CabinRig, type Control } from '../interior/rig';
 import { TRIMS, type CabinAnchors, type Trim, type TrimName } from '../interior/anchors';
 import { gaugeSet, DASH_GLOW, type DialBone, type DialRig, type GaugeCar, type GaugeFace } from '../interior/gauges';
-import { handbrake, pedals, driver } from '../interior/parts';
+import { driver, type PedalRest } from '../interior/parts';
 
 /** the cabin read off the shell (render/car/s180/cage.ts): the screen's foot at x 1285 on the centre line and 1345 at the
  *  glass's corner (z 1010 .. 1030), its top at 2000 .. 2078, 1396; the doors' skin 890 from the middle at the elbow (the
  *  body's own card stands 40 inside it), the belt at 1000; the front door 1355 .. 2490, the rear door to the rear arch;
  *  the back window's foot at 4270, 1105; the sill's foot at 210 */
 export const S180_CABIN: CabinAnchors = { side: -1, floorZ: 265, dashX: 1730, dashTopZ: 985, screenFoot: [1345, 1010], screenTop: [2078, 1392], screenHalf: [700, 545], wheel: [1930, -380, 900], rake: 22,
-  hip: [2330, -380, 560], recline: 23, half: 838, doorX: [1360, 2490], sillZ: 420, beltZ: 1000, tunnelHalf: 130, tunnelZ: 400, rearX: 3320, shelfZ: 1000, roofZ: 1420, roofHalf: 545,
+  hip: [2330, -380, 560], recline: 23, half: 838, doorX: [1360, 2490], sillZ: 420, beltZ: 1000, tunnelHalf: 140, tunnelZ: 400, rearX: 3320, shelfZ: 1000, roofZ: 1420, roofHalf: 545,
   doorIn: [[420, 838], [520, 842], [690, 841], [850, 832], [940, 796], [1000, 760]], doorLean: 30, wellX: 3300, rearHalf: 640,
   cowl: [[0, 1292], [340, 1298], [545, 1324], [700, 1352], [760, 1368]],
   rear: { seatX: [2880, 3360], backTop: [3600, 1010], shelf: [4230, 1095, 600] } };
@@ -140,26 +140,54 @@ function floor(b: InteriorBuild, A: CabinAnchors, T: Trim): void { const x0 = A.
   for (const sg of [-1, 1]) { b.part(sg > 0 ? 'cabinSillL' : 'cabinSillR', T.carpet, 0.05).box(x0, A.wellX ?? xr, sg * (h - 34), sg * h, A.floorZ, A.sillZ);
     const hr = A.rearHalf ?? h, [bx] = A.rear!.backTop; b.part(sg > 0 ? 'cabinQuarterL' : 'cabinQuarterR', T.door, 0.15, 'leather').panel([[[A.wellX ?? xr, sg * h, A.sillZ], [A.wellX ?? xr, sg * (h - 8), A.beltZ - 40]], [[bx + 60, sg * hr, A.sillZ], [bx + 60, sg * (hr - 40), A.beltZ]]], [0, -sg, 0]); } }
 
-/** the centre (the doors-open picture): the stack standing proud of the dash's face, the display high in it between two
- *  bright uprights, the heater's and the radio's panels under it; the wide console from its foot back between the
- *  seats, the selector's plate, the box with its lid at the elbow's height, the panel on its rear end */
-function centre(b: InteriorBuild, A: CabinAnchors, T: Trim, bone: number): { pivot: V; knob: V } { const f: Frame = { o: [A.dashX, 0, A.dashTopZ], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, sw = 150, sx = 60, R: V = [0, -1, 0], Uz: V = [0, 0, 1], N: V = [1, 0, 0];
-  const th = A.tunnelHalf, cz = A.tunnelZ + 70, kx = A.hip[0] - 360, bx0 = A.hip[0] - 150, bx1 = A.rear!.seatX[0] - 150, lid = A.hip[2] + 150, foot = A.dashTopZ - 318;
-  b.frame(f).onBone(0).part('dashStack', '#1c1c1f', 0.15).loft([-sw, sw].map(y => ([[12, -26], [sx - 6, -30], [sx, -42], [sx + 26, -318], [12, -330]] as const).map(([x, z]) => [x, y, z] as V)));
-  b.part('dashStackTrim', '#b9bcc1', 0.6, 'metal'); for (const sg of [-1, 1]) b.box(sx - 1, sx + 5, sg * 96 - 14, sg * 96 + 14, -140, -50);
-  b.part('dashRadio', '#1d5c48', 0.5).box(sx - 1, sx + 4, -78, 78, -138, -52);                       // the display (it glows at night in its own green)
-  b.part('dashClimate', '#141416', 0.2).plate([sx + 12, 0, -186], R, Uz, unit([1, 0, 0.09]), 232, 62, 4, 'climate');
-  b.part('dashRadio', '#141416', 0.2).plate([sx + 19, 0, -258], R, Uz, unit([1, 0, 0.09]), 232, 60, 4, 'radio');
-  // the tunnel under it all, then the console: wide, level, its top the finish panel
-  const sec = (x: number, top: number, hw: number): V[] => [[x, -hw, A.floorZ], [x, -hw + 14, top], [x, hw - 14, top], [x, hw, A.floorZ]];
-  b.frame(WORLD).part('tunnel', T.tunnel, 0.12).loft([sec(A.screenFoot[0] + 30, foot + 30, th), sec(A.dashX + sx + 20, foot + 14, th), sec(kx - 110, cz, th), sec(bx0, cz, th), sec(bx1 + 60, A.tunnelZ, th - 20), sec(A.rear!.seatX[0] + 30, A.tunnelZ - 60, th - 30)]);
-  b.part('consoleBox', T.seat2, 0.2, 'leather').loft([[bx0, cz, th - 6], [bx0 + 30, lid, th - 10], [bx1 - 20, lid, th - 10], [bx1, cz - 40, th - 6]].map(([x, z, hw]) => [[x!, -hw!, cz - 60], [x!, -hw!, z!], [x!, hw!, z!], [x!, hw!, cz - 60]] as V[]));
-  b.line('trim', [[bx0 + 34, -th + 12, lid + 1], [bx1 - 24, -th + 12, lid + 1], [bx1 - 24, th - 12, lid + 1], [bx0 + 34, th - 12, lid + 1]], { closed: true, w: 0.7 });
-  b.part('dashVent', '#141416', 0.2).plate([bx1 + 2, 0, cz + 30], [0, 1, 0], Uz, unit([1, 0, 0.3]), 150, 60, 4, 'vent');   // the rear passengers' vents on the box's end
-  // the selector: a dark plate on the console, a short lever with a grip (on its bone)
-  b.frame({ ...WORLD, o: [kx, 0, cz] }).part('shifterBase', '#141416', 0.3).box(-70, 70, -52, 52, 0, 5);
-  const top: V = [16, 0, 96], ax = unit(sub(top, [0, 0, 6])); b.onBone(bone).part('shifterLever', T.metal, 0.6).tube([[2, 0, 6], top], 7, 6); b.part('shifterKnob', '#1b1b1d', 0.35).turn(top, ax, [[-12, 10], [0, 18], [20, 22], [36, 17], [42, 0]], 8); b.onBone(0);
-  return { pivot: [kx + 2, 0, cz + 6], knob: add([kx, 0, cz], add(top, mul(ax, 20))) }; }
+/** the centre (the front cabin's photograph, top to bottom): in the pad's face two vents with the clock and the
+ *  hazard switch between them; a frame standing proud with the display in its middle and a column of seven buttons
+ *  each side under a small readout, a row of buttons and a plain lid under the display; the finish panel sloping down
+ *  with the two players' slots; then the wide console: the finish carried back round the selector's bright gate plate
+ *  (a staggered gate, drawn), the switches behind it, the box with its leather lid at the elbow's height, the rear
+ *  passengers' vents on its end (the rear seat photographs). The selector's lever is on its bone */
+function centre(b: InteriorBuild, A: CabinAnchors, T: Trim, trim: 'tsar' | 'olympic', bone: number): { pivot: V; knob: V } { const f: Frame = { o: [A.dashX, 0, A.dashTopZ], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, sw = 128, R: V = [0, -1, 0], Uz: V = [0, 0, 1], F = finish(trim), FRAME = '#2e2f34';
+  const lean = unit([1, 0, 0.036] as V), fx = (z: number) => 38 + (-58 - z) * 0.036;                      // the frame's face leans a little back to its top
+  b.frame(f).onBone(0).part('dashStack', FRAME, 0.2).loft([-sw, sw].map(y => ([[-10, -2], [16, -4], [18, -54], [fx(-58), -58], [fx(-224), -224], [60, -234], [104, -366], [104, -420], [-10, -420]] as const).map(([x, z]) => [x, y, z] as V)));
+  b.part('dashVent', DARK, 0.2); for (const sg of [-1, 1]) b.plate([19, sg * 76, -30], R, Uz, [1, 0, 0], 92, 40, 3, 'vent');
+  b.part('dashClimate', '#20362f', 0.4).box(17, 20, -24, 24, -26, -10); b.part('dashHazard', '#b3261e', 0.4).box(17, 21, -15, 15, -48, -32);
+  b.part('dashRadio', '#151d27', 0.55).box(fx(-128), fx(-128) + 4, -76, 76, -176, -82);                 // the display (dark as the photograph's, lit at night)
+  for (const sg of [-1, 1]) { b.part('dashStackButtons', DARK, 0.3).box(fx(-128), fx(-128) + 3, sg * 100 - 16, sg * 100 + 16, -200, -84); b.part('dashClimate', '#20362f', 0.4).box(fx(-70), fx(-70) + 4, sg * 100 - 14, sg * 100 + 14, -80, -66);
+    for (let k = 1; k < 7; k++) b.line('trim', [[fx(-128) + 3.5, sg * 100 - 16, -84 - k * 116 / 7], [fx(-128) + 3.5, sg * 100 + 16, -84 - k * 116 / 7]], { w: 0.6 }); }
+  b.part('dashStackButtons', DARK, 0.3).box(fx(-190), fx(-190) + 3, -78, 78, -198, -182); for (let k = -3; k <= 3; k++) b.line('trim', [[fx(-190) + 3.5, k * 22, -198], [fx(-190) + 3.5, k * 22, -182]], { w: 0.6 });
+  b.part('dashStackLid', T.plastic, 0.3).box(fx(-212), fx(-212) + 3, -98, 98, -222, -202);
+  // the finish panel sloping down to the console, the two slots in it
+  const p0: V = [60, 0, -234], p1: V = [104, 0, -366], sl = unit(sub(p1, p0)), sn = unit([sl[2], 0, -sl[0]] as V), on = (t: number, y: number, d: number): V => add(add(p0, mul(sub(p1, p0), t)), add([0, y, 0], mul(sn, -d)));
+  b.part('dashStackTrim', ...F).loft([0.03, 0.97].map(t => [on(t, -110, 0), on(t, 110, 0), on(t, 110, 4), on(t, -110, 4)]));
+  b.part('dashSlot', '#0a0a0b', 0.4); for (const [t, w] of [[0.3, 150], [0.68, 132]] as const) b.loft([t - 0.03, t + 0.03].map(u => [on(u, -w / 2, 3), on(u, w / 2, 3), on(u, w / 2, 6), on(u, -w / 2, 6)]));
+  void lean;
+  // ---- the console (car mm): from the stack's foot down to the selector's level, back to the box
+  const th = 140, x0 = A.dashX + 104, zs = A.dashTopZ - 366, cz = A.hip[2] - 10, kx = A.hip[0] - 300, bx0 = A.hip[0] - 110, bx1 = A.rear!.seatX[0] - 190, lid = A.hip[2] + 135;
+  const sec = (x: number, top: number, hw: number): V[] => [[x, -hw, A.floorZ], [x, -hw + 10, top], [x, hw - 10, top], [x, hw, A.floorZ]];
+  b.frame(WORLD).part('tunnel', T.tunnel, 0.12).loft([sec(A.screenFoot[0] + 60, zs + 60, th), sec(x0 - 2, zs - 54, th), sec(x0 + 8, zs - 54, th), sec(kx - 120, cz, th), sec(bx0, cz, th), sec(bx1 + 70, A.tunnelZ, th - 20), sec(A.rear!.seatX[0] + 30, A.tunnelZ - 60, th - 40)]);
+  // the finish on its top: the slope from the stack's foot, then level round the gate and the switches
+  const q0: V = [x0 + 6, 0, zs - 50], q1: V = [kx - 120, 0, cz + 1], top = (pts: [V, V], hw: number, name: string, mat: [string, number, 'wood' | 'metal']) => { const d = unit(sub(pts[1], pts[0])), n: V = [-d[2], 0, d[0]]; b.part(name, ...mat).loft(pts.map(q => [add(q, [0, -hw, 0]), add(q, [0, hw, 0]), add(add(q, [0, hw, 0]), mul(n, 5)), add(add(q, [0, -hw, 0]), mul(n, 5))])); };
+  top([q0, q1], 122, 'consoleTrim', F); top([q1, [bx0 - 4, 0, cz + 1]], 122, 'consoleTrim', F);
+  // the gate: a bright plate, its staggered slot drawn; the lever standing in P at its front, a leather grip
+  b.part('shifterGate', '#c9ccd1', 0.9, 'chrome').box(kx - 78, kx + 78, -52, 52, cz + 6, cz + 9); b.part('shifterBase', '#8d9096', 0.6, 'metal').box(kx - 70, kx + 70, -44, 44, cz + 9, cz + 10.5);
+  b.line('trim', [[kx - 52, 14, cz + 11], [kx - 30, 14, cz + 11], [kx - 30, -4, cz + 11], [kx - 4, -4, cz + 11], [kx - 4, 12, cz + 11], [kx + 22, 12, cz + 11], [kx + 22, -8, cz + 11], [kx + 52, -8, cz + 11]], { w: 1.8 });
+  b.part('dashSwitches', DARK, 0.3).plate([(kx + 78 + bx0) / 2 + 4, 0, cz + 6], [0, -1, 0], [-1, 0, 0], [0, 0, 1], 150, Math.max(40, bx0 - kx - 100), 3, 'console');
+  const foot: V = [kx - 50, 14, cz + 8], tip: V = [kx - 74, 14, cz + 104], ax = unit(sub(tip, foot));
+  b.onBone(bone).part('shifterLever', '#c9ccd1', 0.9, 'chrome').tube([foot, tip], 6, 6); b.part('shifterKnob', T.wheel, 0.3, 'leather').turn(tip, ax, [[-22, 12], [-6, 21], [24, 25], [44, 19], [50, 0]], 8); b.onBone(0);
+  // the box between the seats: its leather lid, the seam round it, the rear passengers' vents on its end
+  b.part('consoleBox', T.seat2, 0.2, 'leather').loft([[bx0, cz + 30, th - 8], [bx0 + 40, lid, th - 12], [bx1 - 20, lid, th - 12], [bx1, cz - 30, th - 8]].map(([x, z, hw]) => [[x!, -hw!, cz - 60], [x!, -hw!, z!], [x!, hw!, z!], [x!, hw!, cz - 60]] as V[]));
+  b.line('trim', [[bx0 + 44, -th + 16, lid + 1], [bx1 - 24, -th + 16, lid + 1], [bx1 - 24, th - 16, lid + 1], [bx0 + 44, th - 16, lid + 1]], { closed: true, w: 0.7 });
+  b.part('dashVent', DARK, 0.2).plate([bx1 + 6, 0, cz + 50], [0, 1, 0], Uz, unit([1, 0, 0.3]), 150, 60, 4, 'vent');
+  return { pivot: foot, knob: add(tip, mul(ax, 22)) }; }
+
+/** the pedals (the photograph: no clutch): the wide brake, the long throttle hinged at the floor, and at the left of the
+ *  foot well the parking brake's pedal (the car has no hand lever; it takes the clutch's bone and rest, where the left
+ *  foot waits). Each one's hinge and the foot's place, as the system's own (render/car/interior/parts.ts pedals) */
+function saloonPedals(b: InteriorBuild, o: V, T: Trim, bones: [number, number, number]): { clutch: V; throttle: V; rest: Record<'clutch' | 'brake' | 'throttle', PedalRest> } { const f: Frame = { o, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, n = unit([0.85, 0, 0.52]), up = unit([-0.52, 0, 0.85]), Rt: V = [0, -1, 0], rest = {} as Record<'clutch' | 'brake' | 'throttle', PedalRest>;
+  b.frame(f); ([['Park', 'clutch', 150, 170, 62, 70, 0], ['Brake', 'brake', 18, 150, 104, 62, 0.3], ['Throttle', 'throttle', -98, 100, 50, 190, 0.26]] as const).forEach(([nm, id, y, z, w, h, max], i) => { const c: V = [0, y, z];
+    b.onBone(bones[i]!).part(`pedal${nm}`, '#18181a', 0.2).plate(c, Rt, up, n, w, h, 10, 'pedal'); if (nm !== 'Throttle') b.part(`pedalArm${nm}`, T.metal, 0.5).slab(add(c, mul(n, -10)), [-60, y, z + 150], [0, 1, 0], 16, 9);
+    rest[id] = { pivot: at(f, nm === 'Throttle' ? [28, y, 0] : [-60, y, z + 150]), axis: nm === 'Throttle' ? [0, -1, 0] : [0, 1, 0], max, foot: at(f, [30, y, nm === 'Throttle' ? 120 : z]) }; });
+  b.onBone(0); return { clutch: at(f, [30, 150, 170]), throttle: at(f, [30, -98, 120]), rest }; }
 
 /** the wheel (the frame's origin its centre; x up the column toward the driver): a leather rim, a round boss (the logo's
  *  slot is its face), two spokes across and two down (the doors-open picture), the column and its stalks */
@@ -197,8 +225,9 @@ export function kremlinCabin(o: KremlinCabinOpts = {}): Mesh { const A = o.cabin
   seat(b, hipF(A.side), A.side > 0 ? 'seatL' : 'seatR', T, A.recline, floorDz); seat(b, hipF(-A.side), A.side > 0 ? 'seatR' : 'seatL', T, A.recline, floorDz);
   // the bones as the other cabins' (render/car/interior/index.ts): the needles, the wheel, the driver's pieces, the lever, the handbrake, the pedals
   const first = D.dials.length + 2, ctl = first + SEGS.length, cb = (c: Control) => ctl + CONTROLS.indexOf(c);
-  const lever = centre(b, A, T, cb('lever')), hb = handbrake(b, [A.hip[0] - 190, A.side * (A.tunnelHalf - 34), A.tunnelZ + 70], T, 'lever', cb('handbrake'));
-  const feet = pedals(b, [A.dashX - 200, A.wheel[1], A.floorZ], T, [cb('clutch'), cb('brake'), cb('throttle')]);
+  // no hand lever in this car (the parking brake is a pedal): the handbrake's bone carries nothing and the hand that pulls it goes to the selector
+  const lever = centre(b, A, T, trim, cb('lever')), hb = { pivot: lever.pivot, axis: [0, 1, 0] as V, max: 0, grip: lever.knob };
+  const feet = saloonPedals(b, [A.dashX - 250, A.wheel[1], A.floorZ], T, [cb('clutch'), cb('brake'), cb('throttle')]);
   const drv = o.driver !== false ? driver(b, hipF(A.side), { recline: A.recline, wheel: W.f, rimR: W.rimR, feet, suit: o.suit ?? '#c9302c', helmet: o.helmet ?? '#ece9e2', gloves: o.gloves ?? '#1b1b1d', bone: s => first + SEGS.indexOf(s) }) : null;
   const cabin: CabinRig | undefined = drv ? { first, ctl, side: A.side, driver: drv, controls: { lever, handbrake: hb, pedals: feet.rest, key: at(W.f, [-140, -70, -20]) },
     wheel: { centre: W.f.o, axis: W.f.x, y: W.f.y, z: W.f.z, rimR: W.rimR, grip: 10, home: { L: HAND_HOME, R: Math.PI - HAND_HOME } } } : undefined;

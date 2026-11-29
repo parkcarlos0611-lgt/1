@@ -693,10 +693,10 @@ precision highp float; in float vD, vMM, vK; flat in float vH, vPmm, vGr; unifor
 void main() { bool tone = uTone == 1 && vGr > 0.5;
   if (vGr < 1.5) { float hh = tone ? 0.75 * vH : vH, a = clamp(hh + 0.5 - abs(vD), 0., 1.) * (tone ? 0.15 : 1.); if (a < 0.004) discard; oCol = vec4(tone ? vec3(0.) : uInk, a); return; }
   /* a shallow inset: a thin dark core (the gap, about 1.5 mm, never under three quarters of the ink line), a soft shade
-     falling off over 6 mm on one side, a 1 mm light rim on the other; each faded out as it shrinks under a pixel */
+     falling off over 6 mm on one side (0.42 deep with the ink core, 0.3 as tone only: docs/systems/132 §2), a 1 mm light rim on the other; each faded out as it shrinks under a pixel */
   float px = 1. / vPmm, cH = max(0.75 * vPmm, 0.75 * vH), ac = clamp(cH + 0.5 - abs(vD), 0., 1.) * (tone ? mix(0.15, 0.3, smoothstep(0.25, 1., vPmm)) : 1.), cMM = cH * px, sg = vK >= 0. ? 1. : -1.;
   float u = vMM * sg - cMM, r = -vMM * sg - cMM, side = smoothstep(0., 0.12, abs(vK) + 0.06);
-  float aS = u > 0. ? 0.42 * (1. - smoothstep(0., 6., u)) * (tone ? smoothstep(0.25, 0.6, vPmm) : smoothstep(0.08, 0.35, vPmm)) * side : 0.;
+  float aS = u > 0. ? (tone ? 0.3 : 0.42) * (1. - smoothstep(0., 6., u)) * (tone ? smoothstep(0.25, 0.6, vPmm) : smoothstep(0.08, 0.35, vPmm)) * side : 0.;
   float aR = r > 0. ? 0.5 * smoothstep(0., 0.25 + px * 0.5, r) * (1. - smoothstep(1., 1. + max(0.3, px), r)) * smoothstep(0.3, 1.2, vPmm) * side : 0.;
   vec3 cC = tone ? vec3(0.) : uInk, cB = u > 0. ? (tone ? vec3(0.) : vec3(0.02, 0.03, 0.07)) : vec3(1., 0.99, 0.96); float aB = max(aS, aR), a = ac + aB * (1. - ac); if (a < 0.004) discard;
   oCol = vec4((cC * ac + cB * aB * (1. - ac)) / a, a); }`;

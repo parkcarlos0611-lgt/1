@@ -14,6 +14,8 @@ import { stockN33 } from '../../core/bodies';
 export interface StyleCar { id: string; name: string; mesh: () => Mesh; /** not a whole car (an interior on its own): it has no body panels to find lines on */ part?: boolean }
 export const STYLE_CARS: StyleCar[] = [
   { id: 'p959', name: '1987 Porsche 959', mesh: () => p959Mesh() },
+  // the lump with its stock set's surface parts but no head lamps (docs/systems/127 §1: the empty socket shades as the pod)
+  { id: 'p959nolamp', name: '599 덩어리: 헤드램프 뗌', mesh: () => p959Mesh({ bumperF: 'std', bumperR: 'std', lamp: 'none', smalls: false, openings: false, glass: 'stock' }) },
   // the game's 959 (S5): its design's car, with the suspension rigged at the hubs, the powertrain and the cabin (render/car/bodies.ts)
   { id: 'p959game', name: '959: 게임의 차 (서스펜션·엔진·실내)', mesh: () => designMesh(DESIGN_P959, 0, 0, 0, 1) },
   // the game's 959 (S5): its design's car, with the suspension rigged at the hubs, the powertrain and the cabin (render/car/bodies.ts)

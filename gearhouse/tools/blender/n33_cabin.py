@@ -28,7 +28,7 @@ def door_face(z):
 D = Frame((A['dashX'], 0, A['dashTopZ'])); WY = A['wheel'][1]
 POCKET = dict(half=196, foot=-104, back=-78)
 # the cameras fitted to the photographs (the wheel's rim as an ellipse, the vents', the gauges' and the radio's corners)
-CAMS = {'front': ({'eye': [2826, -340, 1018], 'at': [1888, -213, 810], 'fov': 40}, 'dash_driver_front_whitegauges.jpg', 640, 480),
+CAMS = {'front': ({'eye': [2826, -340, 1018], 'at': [1888, -213, 810], 'fov': 40, 'hide': '^seat[LR]'}, 'dash_driver_front_whitegauges.jpg', 640, 480),
         '34': ({'eye': [2720, -590, 1047], 'at': [1947, -228, 712], 'fov': 42, 'roll': -0.5}, 'dash_driver_34_black.jpg', 1280, 853)}
 def interp(tab, y):
     for i in range(1, len(tab)):

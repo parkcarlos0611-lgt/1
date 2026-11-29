@@ -137,19 +137,24 @@ class Cabin:
         for o in s.objs: o.data.calc_loop_triangles(); by[o['group']] = by.get(o['group'], 0) + len(o.data.loop_triangles)
         return by
     def export(s, path):
-        """parts: name, colour, gloss, kind, bone, and its triangles' corners (p: 9 numbers a triangle, n: its corner normals), in the car's axes"""
+        """the cabin as a file for the game (render/car/interior/blender.ts): parts (name, colour, gloss, kind, bone) each
+        with its corners once (v: x, y, z in tenths of a mm; n: the corner's normal in 127ths) and its triangles' corner
+        indices (i), in the car's axes; the drawn seams; the anchors (the dials' places, the wheel, the levers)"""
         parts = {}
         for o in s.objs:
             me = o.data; me.calc_loop_triangles(); cn = me.corner_normals; slots = json.loads(o['slots'])
             for t in me.loop_triangles:
                 nm, col, gloss, kind = slots[min(t.material_index, len(slots) - 1)]; key = (nm, col, gloss, kind, o['bone'])
-                P = parts.setdefault(key, {'name': nm, 'col': col, 'gloss': gloss, 'kind': kind, 'bone': o['bone'], 'p': [], 'n': []})
+                P = parts.setdefault(key, {'name': nm, 'col': col, 'gloss': gloss, 'kind': kind, 'bone': o['bone'], 'v': [], 'n': [], 'i': [], '_': {}})
                 ls = list(t.loops); ls = [ls[0], ls[2], ls[1]]                                  # the mirror in y turns the winding
                 for l in ls:
                     v = me.vertices[me.loops[l].vertex_index].co; nn = cn[l].vector
-                    P['p'] += [round(v.x, 1), round(-v.y, 1), round(v.z, 1)]; P['n'] += [round(nn.x, 3), round(-nn.y, 3), round(nn.z, 3)]
+                    k = (round(v.x * 10), round(-v.y * 10), round(v.z * 10), round(nn.x * 127), round(-nn.y * 127), round(nn.z * 127))
+                    if k not in P['_']: P['_'][k] = len(P['v']) // 3; P['v'] += k[:3]; P['n'] += k[3:]
+                    P['i'].append(P['_'][k])
+        for P in parts.values(): del P['_']
         out = {'car': s.name, 'lod': 'race' if RACE['on'] else 'close', 'parts': list(parts.values()), 'lines': s.lines, 'anchors': s.anchors}
-        json.dump(out, open(path, 'w'), separators=(',', ':')); n = sum(len(p['p']) // 9 for p in out['parts']); print('export', path, 'triangles', n, 'parts', len(out['parts'])); return n
+        json.dump(out, open(path, 'w'), separators=(',', ':')); n = sum(len(p['i']) // 3 for p in out['parts']); print('export', path, 'triangles', n, 'parts', len(out['parts']), 'bytes', os.path.getsize(path)); return n
 
 # ---- parts ------------------------------------------------------------------------------------------------------------
 def steering_wheel(cab, f, rim_r, tube, pad, spokes, col, pad_col=None, name='steerWheel', pad_depth=(-52, -6, 6), buttons=(), spoke_cols=None, rim_grip=None, horn=None):
@@ -343,7 +348,7 @@ def render(cab, cam, out, W, H, samples=24, exposure=0.0, hide=None, only=None, 
     for o in cab.objs:
         o.data.materials.clear()
         for nm, col, gloss, kind in json.loads(o['slots']): o.data.materials.append(mat(col, gloss, kind))
-        nm = json.loads(o['slots'])[0][0]; o.hide_render = bool((hide and re.search(hide, nm)) or (only and not re.search(only, nm)))
+        nm = json.loads(o['slots'])[0][0]; o.hide_render = bool((hide and re.search(hide, nm)) or (only and not re.search(only, nm)) or (cam.get('hide') and re.search(cam['hide'], nm)))
         if 'cut_y' in cam and all((-v.co.y < cam['cut_y']) == (cam['cut_y'] < 0) for v in o.data.vertices): o.hide_render = True          # the near side's trim out of the way (a photograph through an open door)
     if lines:
         lm = bpy.data.materials.new('line'); lm.use_nodes = True; lm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.004, 0.004, 0.005, 1)

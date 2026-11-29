@@ -79,7 +79,7 @@ export class Sound {
   close(): void { void this.ctx.close(); }
 }
 /** a skid: 0..1 (as the marks), how: sliding sideways (a high squeal), locked under brakes (a low groan), spinning (rough) */
-export interface Skid { amount: number; kind: 'side' | 'lock' | 'spin'; load: number; /** the scrub below the squeal, 0..1 (the slip from about half its peak up to it) */ scrub?: number }
+export interface Skid { amount: number; kind: 'side' | 'lock' | 'spin'; load: number; /** the scrub below the squeal, 0..1 (the slip from 0.6 of its tyre's peak up to it, ui/gripcue.ts) */ scrub?: number; /** a front wheel's (docs/systems/131: a lower, duller scrub and squeal than the rear's) */ front?: boolean }
 /** what a wheel runs on (docs/systems/128): the track's own surface (concrete with its joints, or asphalt), the kerb, gravel, grass; or nothing (in the air) */
 export type RoadKind = 'concrete' | 'asphalt' | 'kerb' | 'gravel' | 'grass' | 'air';
 export interface DriveSound { wheels: { skid: Skid; surface: RoadKind }[]; others: number; speed: number; /** heard from the cabin */ inside: boolean;
@@ -118,12 +118,12 @@ class Squeal { private o: OscillatorNode; private bp: BiquadFilterNode; private 
     this.wob = c.createOscillator(); this.wob.frequency.value = 9; this.wobD = c.createGain(); this.wobD.gain.value = 60; this.wob.connect(this.wobD).connect(this.o.frequency);   // the squeal wavers
     this.n = snd.band(1500, 2, 'bandpass', p); this.scrub = snd.band(900, 1.2, 'bandpass', p); this.o.start(); this.wob.start(); }
   private scrub: { g: GainNode; f: BiquadFilterNode };
-  set(k: Skid): void { const t = this.snd.ctx.currentTime, a = Math.min(1, k.amount), f = k.kind === 'lock' ? 520 + 180 * k.load : k.kind === 'spin' ? 850 : 1350 + 450 * a + 150 * k.load;
+  set(k: Skid): void { const t = this.snd.ctx.currentTime, a = Math.min(1, k.amount), tone = k.front === undefined ? 1 : k.front ? 0.8 : 1.1, f = (k.kind === 'lock' ? 520 + 180 * k.load : k.kind === 'spin' ? 850 : 1350 + 450 * a + 150 * k.load) * tone;
     this.o.frequency.setTargetAtTime(f, t, 0.05); this.bp.frequency.setTargetAtTime(f * 1.2, t, 0.05); this.wob.frequency.setTargetAtTime(k.kind === 'lock' ? 5 : 9 + a * 6, t, 0.1);
     const up = a > 0.01 ? 0.03 : 0.08;   // in with the marks, out a moment after them
     this.g.gain.setTargetAtTime(a * (k.kind === 'spin' ? 0.1 : 0.22), t, up); this.n.g.gain.setTargetAtTime(a * (k.kind === 'spin' ? 0.25 : 0.1), t, up); this.n.f.frequency.setTargetAtTime(k.kind === 'lock' ? 700 : 1600, t, 0.05);
     // the scrub: the rubber working near its limit, before it squeals (a soft hiss rising with the slip, its pitch with the load)
-    this.scrub.g.gain.setTargetAtTime(Math.min(0.06, (k.scrub ?? 0) * 0.06), t, 0.06); this.scrub.f.frequency.setTargetAtTime(700 + 300 * k.load, t, 0.1); } }
+    this.scrub.g.gain.setTargetAtTime(Math.min(0.08, (k.scrub ?? 0) * (k.front ? 0.075 : 0.06)), t, 0.06); this.scrub.f.frequency.setTargetAtTime((k.front ? 520 + 220 * k.load : 700 + 300 * k.load) * (k.front === false ? 1.1 : 1), t, 0.1); } }   // the front's push: lower, a little louder
 /** one engine */
 export class Voice {
   private osc: OscillatorNode; private sub: OscillatorNode; private lp: BiquadFilterNode; private g: GainNode; private pan: StereoPannerNode; private tick: { g: GainNode; f: BiquadFilterNode }; private tickLfo: OscillatorNode; private tickDepth: GainNode;

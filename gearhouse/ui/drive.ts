@@ -18,6 +18,7 @@ import { decodeDesign, recordRun, designSig, KEYS, type KeyStore } from '../core
 import { Vehicle, usefulLock, pathSteer, type Controls } from '../race/vehicle';
 import { TeleOverlay } from './telemetry';
 import { Interp } from './interp';
+import { gripCue, rumbleOf, Rumble } from './gripcue';
 import { Ignition, carStartsOff, sweepValue } from '../race/ignition';
 import { CarSprites, PropSprites } from '../race/sprites';
 import type { Placed, Scenery } from '../race/scenery';
@@ -377,9 +378,9 @@ function sounds() { if (!snd) return; const me = race?.player, keep = new Set<un
  *  surface off it (race/collide.ts: kerb, painted line, gravel, grass) */
 function roadOf(c: Vehicle, i: number): RoadKind { if (c.airborne[i]) return 'air'; const k = (c.offSurf[i] as { kind?: string } | null)?.kind, own: RoadKind = T.spec.joints > 0 ? 'concrete' : 'asphalt';
   return !c.onGrass[i] || k === 'paint' ? own : k === 'kerb' ? 'kerb' : k === 'gravel' ? 'gravel' : 'grass'; }
-/** how hard a wheel skids, 0..1: what lays its mark and sounds its squeal; and how (sideways, locked, spinning) */
-function skidOf(c: Vehicle, i: number): Skid { if (c.airborne[i] || c.onGrass[i]) return { amount: 0, kind: 'side', load: 0 }; const sx = c.slipX[i]!, sa = Math.abs(c.slipA[i]!), sl = Math.max(Math.abs(sx) / 0.15, sa / 0.12), a = Math.max(0, Math.min(1, (sl - 1) / 0.6));
-  return { amount: a, scrub: Math.max(0, Math.min(1, (sl - 0.5) / 0.5)) * (1 - a), kind: sx < -0.3 ? 'lock' : sx > 0.3 ? 'spin' : 'side', load: Math.min(1.5, c.load[i]! / (c.spec.mass * 9.81 / 4)) }; }
+/** how hard a wheel skids, 0..1: what lays its mark and sounds its squeal; and how (sideways, locked, spinning): read
+ *  against its own tyre's peak (docs/systems/131 item 3, ui/gripcue.ts) */
+function skidOf(c: Vehicle, i: number): Skid { return gripCue(c, i); }
 /** the exhaust's tips in the world, where the body is drawn now, and the way each points (unit): found on the car's own
  *  mesh (render/live/exhaust.ts: twin, quad, side exits each theirs); a mesh without an exhaust part, the old guess (the
  *  tail's middle, low) */
@@ -623,6 +624,7 @@ $<HTMLInputElement>('touch').addEventListener('change', e => document.body.class
 const down = (...ks: string[]) => ks.some(k => keys.has(k));
 // the touch pedals (alpha 0.12): upright throttles, pressed and slid; the finger's height on a pedal is its opening (the
 // bottom closed, the top wide open), its fill showing how far; let go, it closes. -1: no finger on it
+/** the pad read this frame, and its rumble (docs/systems/131 item 3) */ let pad: Gamepad | null | undefined = null; const rumble = new Rumble();
 const pedal = { gas: -1, brake: -1 }, padIn = { gas: 0, brake: 0, steer: 0, start: false, clutch: 0 };   /* padIn: a gamepad's triggers and stick, read each frame */
 for (const b of Array.from(R.querySelectorAll<HTMLElement>('#pad .pedal'))) { const which = b.classList.contains('gas') ? 'gas' : 'brake';
   const show = () => { b.setAttribute('aria-valuenow', Math.max(0, pedal[which]).toFixed(2)); };   /* the plate and its bar drawn by the HUD each frame (ui/hud) */
@@ -632,7 +634,7 @@ for (const b of Array.from(R.querySelectorAll<HTMLElement>('#pad .pedal'))) { co
   const off = () => { b.classList.remove('on'); pedal[which] = -1; show(); };
   b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off); b.addEventListener('contextmenu', e => e.preventDefault()); }
 /** a gamepad's right and left triggers (throttle and brake, as far as pressed) and left stick (steering), where the browser has one */
-function readPad() { padIn.gas = 0; padIn.brake = 0; padIn.steer = 0; padIn.start = false; padIn.clutch = 0; let g: Gamepad | null | undefined; try { g = Array.from(navigator.getGamepads?.() ?? []).find(q => q?.connected); } catch { g = null; } if (!g) return;
+function readPad() { padIn.gas = 0; padIn.brake = 0; padIn.steer = 0; padIn.start = false; padIn.clutch = 0; let g: Gamepad | null | undefined; try { g = Array.from(navigator.getGamepads?.() ?? []).find(q => q?.connected); } catch { g = null; } pad = g; if (!g) return;
   if (g.buttons.some(b => b.pressed) || g.axes.some(a => Math.abs(a) > 0.3)) HUD.keysUsed();   /* docs/systems/110 G3 */
   padIn.gas = g.buttons[7]?.value ?? 0; padIn.brake = g.buttons[6]?.value ?? 0; padIn.start = !!g.buttons[3]?.pressed; padIn.clutch = g.buttons[4]?.value ?? 0;   /* Y: the start (held), LB: the clutch */ const a = g.axes[0] ?? 0; padIn.steer = Math.abs(a) > 0.08 ? -a : 0; }
 function controls(dt: number): Controls { const left = down('arrowleft', 'a'), right = down('arrowright', 'd'), want = left === right ? 0 : left ? 1 : -1;
@@ -699,7 +701,7 @@ function frame(now: number) { const el = Math.min(0.1, (now - last) / 1000); las
   { const R = SCN.railway; let len = 0; for (let k = 0; k + 1 < R.length; k++) len += Math.hypot(R[k + 1]![0] - R[k]![0], R[k + 1]![1] - R[k]![1]);   // the train: now and then along the line
     if (train.d < 0) { train.wait -= el; if (train.wait <= 0) train.d = 0; } else { train.d += 24 * el; if (train.d > len + 80) { train.d = -1; train.wait = 70 + Math.random() * 120; } }
     if (snd) { const q = trainCars()[0]; snd.train = q ? Math.max(0, 1 - Math.hypot(q.x - car.x, q.y - car.y) / 400) : 0; } }
-  stepLamps(lampSt, el, car.sw ?? 0); drawWorld(el); drawPuffs(); drawSteam(el); if (st.cine) letterbox(); else dials(); hud(); mini(); sounds(); tele.draw(car, input.steer); (live ? 0 : sprites.work(5)); if (!live) for (const sp of others.values()) sp.work(2); interp.restore(); wheelTurn = wheelTurnNow; if (running) requestAnimationFrame(frame); else looping = false; }
+  stepLamps(lampSt, el, car.sw ?? 0); drawWorld(el); drawPuffs(); drawSteam(el); if (st.cine) letterbox(); else dials(); hud(); mini(); sounds(); tele.draw(car, input.steer); if (pad && !st.pilot) rumble.feel(pad, rumbleOf({ cues: [0, 1, 2, 3].map(i => skidOf(car, i)), kerb: [0, 1, 2, 3].map(i => roadOf(car, i) === 'kerb'), speed: car.speed, abs: car.absOn, t: clock }), clock); else rumble.feel(pad, { strong: 0, weak: 0 }, clock); (live ? 0 : sprites.work(5)); if (!live) for (const sp of others.values()) sp.work(2); interp.restore(); wheelTurn = wheelTurnNow; if (running) requestAnimationFrame(frame); else looping = false; }
 // ---- page ----
 const pick = $<HTMLSelectElement>('car'); if (!H.oneMake) { for (const id of RACE_CARS) pick.add(new Option(raceSpec(id).name, id));   // the game's page: the design alone (docs/systems/113 V0)
 { const g = document.createElement('optgroup'); g.label = '새 3D 차 (레퍼런스 시트로 제작)'; for (const id of NEW_CARS) g.append(new Option(raceSpec(id).name, id)); pick.append(g); }
@@ -781,6 +783,7 @@ $<HTMLInputElement>('auto').addEventListener('change', e => { st.auto = (e.targe
 $<HTMLInputElement>('pilot').addEventListener('change', e => { st.pilot = (e.target as HTMLInputElement).checked; if (st.pilot) { car.auto = true; } else car.auto = st.auto; });
 $<HTMLInputElement>('assist').addEventListener('change', e => { st.assist = (e.target as HTMLInputElement).checked; });
 $<HTMLInputElement>('pathSteer').addEventListener('change', e => { st.pathSteer = (e.target as HTMLInputElement).checked; });
+$<HTMLInputElement>('rumble').addEventListener('change', e => { rumble.on = (e.target as HTMLInputElement).checked; });
 $<HTMLSelectElement>('ignition').addEventListener('change', e => { st.ignition = (e.target as HTMLSelectElement).value === 'auto' ? 'auto' : 'direct'; engineMode(); if (st.ignition === 'auto' && !car.engine.fuelled) car.engine.startNow(); (e.target as HTMLElement).blur(); });
 $<HTMLInputElement>('stall').addEventListener('change', e => { st.stall = (e.target as HTMLInputElement).checked; engineMode(); });
 $<HTMLSelectElement>('damper').addEventListener('change', e => { car.damperMode = (e.target as HTMLSelectElement).value as 'sport' | 'comfort'; });   /* review 158 */

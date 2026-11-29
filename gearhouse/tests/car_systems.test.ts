@@ -5,6 +5,10 @@ import { p959Model, buildShell, shellSkin } from '../render/car/p959';
 import { KINDS, CHROME } from '../render/car/mesh';
 import { stockParts } from '../render/car/attach/stock';
 import { readFileSync } from 'node:fs';
+import { wheelDims, sidewall } from '../render/car/wheelsize';
+import { MODEL_BODIES } from '../render/car/bodies';
+import { DESIGN_P959, DESIGN_BNR33 } from '../core/design';
+import { tyreR } from '../race/designparts';
 
 const LUMP = { bumperF: 'std', bumperR: 'std', lamp: 'none', smalls: false, openings: false, glass: 'stock' } as const;
 const near = (M: { pos: Float32Array }, t: number, c: number[], r: number) => { const q = t * 9; return Math.hypot((M.pos[q]! + M.pos[q + 3]! + M.pos[q + 6]!) / 3 - c[0]!, (M.pos[q + 1]! + M.pos[q + 4]! + M.pos[q + 7]!) / 3 - c[1]!, (M.pos[q + 2]! + M.pos[q + 5]! + M.pos[q + 8]!) / 3 - c[2]!) < r; };
@@ -29,4 +33,20 @@ describe('127 §2: real chrome', () => {
     const S = buildShell({ ...LUMP, lamps: false }), M = p959Model({ ...LUMP, placed: stockParts('p959', shellSkin(S)) }).mesh, C = KINDS.indexOf('chrome');
     const names = new Set<string>(); for (let t = 0; t < M.n; t++) if (M.kind[t] === C) names.add(M.names![M.part[t]!]!);
     expect([...names]).toContain('exhaustTip'); });
+});
+
+describe('127 §3: the wheel size builds the wheel', () => {
+  // the front left tyre's outer radius and inner (bead) radius about its hub, from the drawn mesh
+  const radii = (M: { n: number; pos: Float32Array; part: Int16Array; names?: string[] }, hub: number[]) => { let R = 0, r = 1e9;
+    for (let t = 0; t < M.n; t++) { if (M.names![M.part[t]!] !== 'tyreF') continue; for (let k = 0; k < 3; k++) { const q = t * 9 + k * 3; if (M.pos[q + 1]! < 0) continue; const d = Math.hypot(M.pos[q]! - hub[0]!, M.pos[q + 2]! - hub[2]!); R = Math.max(R, d); r = Math.min(r, d); } } return { R, r }; };
+  it('the stock size draws as before; a bigger rim a bigger wheel with a lower sidewall, and the physics take the same radius', () => {
+    const st = { tyreR: 330, rimR: 222, width: 235, rim: 17 as const };
+    expect(wheelDims(st, 235, 17)).toEqual({ tyreR: 330, rimR: 222, width: 235 });
+    const a = wheelDims(st, 235, 16), b = wheelDims(st, 235, 18);
+    expect(b.tyreR - a.tyreR).toBeCloseTo((tyreR(235, 18) - tyreR(235, 16)) * 1000, 1); expect(sidewall(b).h).toBeLessThan(sidewall(a).h);
+    for (const D of [DESIGN_P959, DESIGN_BNR33]) { const body = MODEL_BODIES[D.body.base as 'p959' | 'bnr33'], w0 = body.wheels(D).f, hub = [w0.x, 0, 0];
+      const zOf = (M: { n: number; pos: Float32Array; part: Int16Array; names?: string[] }) => { let lo = 1e9, hi = -1e9; for (let t = 0; t < M.n; t++) if (M.names![M.part[t]!] === 'tyreF') for (let k = 0; k < 3; k++) { const z = M.pos[t * 9 + k * 3 + 2]!; lo = Math.min(lo, z); hi = Math.max(hi, z); } return (lo + hi) / 2; };
+      const d18 = { ...D, kit: { ...D.kit, rim: 18 as const } }, M17 = body.mesh(D, { bare: true }), M18 = body.mesh(d18, { bare: true }); hub[2] = zOf(M17);
+      const r17 = radii(M17, hub), r18 = radii(M18, hub), w18 = body.wheels(d18).f;
+      expect(r18.r - r17.r).toBeCloseTo(12.7, 0); expect(r18.R - r17.R).toBeCloseTo(w18.r - w0.r, 0); expect(w18.r).toBeGreaterThan(w0.r); expect(w18.rim).toBeGreaterThan(w0.rim!); } });
 });

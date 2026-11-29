@@ -8,6 +8,7 @@ import { Vehicle, type Controls } from './vehicle';
 import { Driver } from './driver';
 import { Pilot } from './ai/pilot';
 import { skillOf } from './ai/skill';
+import { racecraft, type Other } from './ai/craft';
 import type { Track } from './track';
 
 /** trail: [clock, dist] pairs every tenth of a second from its start, for the gaps in time between cars */
@@ -66,6 +67,9 @@ export class Race {
   order(): Entrant[] { return [...this.cars].sort((a, b) => (a.finish && b.finish ? a.finish - b.finish : a.finish ? -1 : b.finish ? 1 : b.dist - a.dist)); }
   step(dt: number, playerControls: Controls): void {
     const T = this.track, L = T.length; this.clock += dt;
+    // the race AI's racecraft (race/ai/craft.ts): each opponent's view of the field, then its wishes for this step
+    const field: Other[] = this.cars.map(e => ({ s: e.car.s, off: e.car.off, v: e.car.speed, hl: e.car.box.hl, hw: e.car.box.hw, dist: e.dist }));
+    this.cars.forEach((e, i) => { if (e.driver instanceof Pilot && this.clock >= e.start) racecraft(T, e.driver, field[i]!, field.filter((_, j) => j !== i)); });
     for (const e of this.cars) { const c = e.car, waiting = this.clock < e.start, finished = e.finish > 0;
       let u: Controls = waiting ? { throttle: 0, brake: 1, steer: 0 } : e.driver ? e.driver.drive(c) : playerControls;
       if (finished && e.driver) u = { ...u, throttle: Math.min(u.throttle, 0.3) };   // a slowing-down lap

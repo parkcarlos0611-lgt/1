@@ -27,14 +27,15 @@ export class Pilot {
   /** the offset the racecraft asks for on top of the line (m), as it is now and as wanted */ dev = 0; devWant = 0;
   /** a speed the racecraft caps it at (m/s; Infinity none) */ cap = Infinity;
   private prevGear = 1; private lastT = 0; private lastB = 0; private thrK = 1; private brkK = 1; private dwell = 0; private gearUp: number[] = []; private gearWant = 1;
-  readonly skill: AiSkill; private rnd: () => number;
+  readonly skill: AiSkill; readonly rnd: () => number = Math.random;
+  /** the side of the next bend it is covering (race/ai/craft.ts; 0 none) */ defending = 0;
   /** the race's draws this driver came from (race/race.ts SKILL), kept for the standings and the tests */ dare = 0.7; pace = 1;
   /** the bends it overcooked (stations), one entry a mistake */ readonly mistakesMade: number[] = [];
   /** skill: race/ai/skill.ts (pace the share of grip planned; by default a steady, quick driver who makes no mistakes);
    *  trail: the share of the grip left in a bend it plans to brake with */
   constructor(readonly track: Track, skill: Partial<AiSkill> = {}, seed = 1, public trail = 0.35) {
     this.skill = { pace: 0.88, brake: 0.9, consistency: 1, mistakes: 0, aggression: 0.5, defence: 0.5, ...skill };
-    let r = (seed >>> 0) % 2147483647 || 1; this.rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; }; }
+    let r = (seed >>> 0) % 2147483647 || 1; (this as { rnd: () => number }).rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; }; }
   get grip(): number { return this.skill.pace; }
   /** the profile again: the learned grip times this lap's own variation (race/ai/skill.ts); the first lap is driven at
    *  95 % of the plan (the tyres and the driver warming to the track) */
@@ -58,7 +59,7 @@ export class Pilot {
       this.wide.fill(0); this.plan(g); }
     this.lastS = car.s; }
   /** the line's offset with the racecraft's, at track distance s */
-  offAt(s: number): number { return lineAt(this.L!, this.L!.off, s) + this.dev; }
+  offAt(s: number): number { const W2 = this.track.spec.width / 2 - 1.2; return Math.max(-W2, Math.min(W2, lineAt(this.L!, this.L!.off, s) + this.dev)); }
   drive(car: Vehicle): Controls {
     if (!this.P) this.prepare(car); const T = this.track, L = this.L!, P = this.P!, C = this.C!, v = car.speed, s = car.s;
     // the racecraft's offset, moved toward at most 2.5 m/s across (a car's width in under a second)

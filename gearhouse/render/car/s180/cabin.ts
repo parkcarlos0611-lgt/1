@@ -29,7 +29,7 @@ import { driver, type PedalRest } from '../interior/parts';
  *  body's own card stands 40 inside it), the belt at 1000; the front door 1355 .. 2490, the rear door to the rear arch;
  *  the back window's foot at 4270, 1105; the sill's foot at 210 */
 export const S180_CABIN: CabinAnchors = { side: -1, floorZ: 265, dashX: 1730, dashTopZ: 985, screenFoot: [1345, 1010], screenTop: [2078, 1392], screenHalf: [700, 545], wheel: [1930, -380, 900], rake: 22,
-  hip: [2330, -380, 560], recline: 23, half: 838, doorX: [1360, 2490], sillZ: 420, beltZ: 1000, tunnelHalf: 140, tunnelZ: 400, rearX: 3320, shelfZ: 1000, roofZ: 1420, roofHalf: 545,
+  hip: [2330, -380, 560], recline: 23, half: 838, doorX: [1360, 2490], sillZ: 420, beltZ: 1000, tunnelHalf: 122, tunnelZ: 400, rearX: 3320, shelfZ: 1000, roofZ: 1420, roofHalf: 545,
   doorIn: [[420, 838], [520, 842], [690, 841], [850, 832], [940, 796], [1000, 760]], doorLean: 30, wellX: 3300, rearHalf: 640,
   cowl: [[0, 1292], [340, 1298], [545, 1324], [700, 1352], [760, 1368]],
   rear: { seatX: [2880, 3360], backTop: [3600, 1010], shelf: [4230, 1095, 600] } };
@@ -146,7 +146,7 @@ function floor(b: InteriorBuild, A: CabinAnchors, T: Trim): void { const x0 = A.
  *  with the two players' slots; then the wide console: the finish carried back round the selector's bright gate plate
  *  (a staggered gate, drawn), the switches behind it, the box with its leather lid at the elbow's height, the rear
  *  passengers' vents on its end (the rear seat photographs). The selector's lever is on its bone */
-function centre(b: InteriorBuild, A: CabinAnchors, T: Trim, trim: 'tsar' | 'olympic', bone: number): { pivot: V; knob: V } { const f: Frame = { o: [A.dashX, 0, A.dashTopZ], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, sw = 128, R: V = [0, -1, 0], Uz: V = [0, 0, 1], F = finish(trim), FRAME = '#2e2f34';
+function centre(b: InteriorBuild, A: CabinAnchors, T: Trim, trim: 'tsar' | 'olympic', bone: number): { pivot: V; knob: V } { const UPS = 16, f: Frame = { o: [A.dashX, 0, A.dashTopZ + UPS], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, sw = 124, R: V = [0, -1, 0], Uz: V = [0, 0, 1], F = finish(trim), FRAME = '#2e2f34';
   const lean = unit([1, 0, 0.036] as V), fx = (z: number) => 38 + (-58 - z) * 0.036;                      // the frame's face leans a little back to its top
   b.frame(f).onBone(0).part('dashStack', FRAME, 0.2).loft([-sw, sw].map(y => ([[-10, -2], [16, -4], [18, -54], [fx(-58), -58], [fx(-224), -224], [60, -234], [104, -366], [104, -420], [-10, -420]] as const).map(([x, z]) => [x, y, z] as V)));
   b.part('dashVent', DARK, 0.2); for (const sg of [-1, 1]) b.plate([19, sg * 76, -30], R, Uz, [1, 0, 0], 92, 40, 3, 'vent');
@@ -158,21 +158,21 @@ function centre(b: InteriorBuild, A: CabinAnchors, T: Trim, trim: 'tsar' | 'olym
   b.part('dashStackLid', T.plastic, 0.3).box(fx(-212), fx(-212) + 3, -98, 98, -222, -202);
   // the finish panel sloping down to the console, the two slots in it
   const p0: V = [60, 0, -234], p1: V = [104, 0, -366], sl = unit(sub(p1, p0)), sn = unit([sl[2], 0, -sl[0]] as V), on = (t: number, y: number, d: number): V => add(add(p0, mul(sub(p1, p0), t)), add([0, y, 0], mul(sn, -d)));
-  b.part('dashStackTrim', ...F).loft([0.03, 0.97].map(t => [on(t, -110, 0), on(t, 110, 0), on(t, 110, 4), on(t, -110, 4)]));
+  b.part('dashStackTrim', ...F).loft([0.03, 0.97].map(t => [on(t, -106, 0), on(t, 106, 0), on(t, 106, 4), on(t, -106, 4)]));
   b.part('dashSlot', '#0a0a0b', 0.4); for (const [t, w] of [[0.3, 150], [0.68, 132]] as const) b.loft([t - 0.03, t + 0.03].map(u => [on(u, -w / 2, 3), on(u, w / 2, 3), on(u, w / 2, 6), on(u, -w / 2, 6)]));
   void lean;
   // ---- the console (car mm): from the stack's foot down to the selector's level, back to the box
-  const th = 140, x0 = A.dashX + 104, zs = A.dashTopZ - 366, cz = A.hip[2] - 10, kx = A.hip[0] - 300, bx0 = A.hip[0] - 110, bx1 = A.rear!.seatX[0] - 190, lid = A.hip[2] + 135;
+  const th = 122, x0 = A.dashX + 104, zs = A.dashTopZ + UPS - 366, cz = A.hip[2] - 10, kx = A.hip[0] - 350, bx0 = A.hip[0] - 110, bx1 = A.rear!.seatX[0] - 190, lid = A.hip[2] + 135;
   const sec = (x: number, top: number, hw: number): V[] => [[x, -hw, A.floorZ], [x, -hw + 10, top], [x, hw - 10, top], [x, hw, A.floorZ]];
   b.frame(WORLD).part('tunnel', T.tunnel, 0.12).loft([sec(A.screenFoot[0] + 60, zs + 60, th), sec(x0 - 2, zs - 54, th), sec(x0 + 8, zs - 54, th), sec(kx - 120, cz, th), sec(bx0, cz, th), sec(bx1 + 70, A.tunnelZ, th - 20), sec(A.rear!.seatX[0] + 30, A.tunnelZ - 60, th - 40)]);
   // the finish on its top: the slope from the stack's foot, then level round the gate and the switches
   const q0: V = [x0 + 6, 0, zs - 50], q1: V = [kx - 120, 0, cz + 1], top = (pts: [V, V], hw: number, name: string, mat: [string, number, 'wood' | 'metal']) => { const d = unit(sub(pts[1], pts[0])), n: V = [-d[2], 0, d[0]]; b.part(name, ...mat).loft(pts.map(q => [add(q, [0, -hw, 0]), add(q, [0, hw, 0]), add(add(q, [0, hw, 0]), mul(n, 5)), add(add(q, [0, -hw, 0]), mul(n, 5))])); };
-  top([q0, q1], 122, 'consoleTrim', F); top([q1, [bx0 - 4, 0, cz + 1]], 122, 'consoleTrim', F);
+  top([q0, q1], 106, 'consoleTrim', F); top([q1, [bx0 - 4, 0, cz + 1]], 106, 'consoleTrim', F);
   // the gate: a bright plate, its staggered slot drawn; the lever standing in P at its front, a leather grip
-  b.part('shifterGate', '#c9ccd1', 0.9, 'chrome').box(kx - 78, kx + 78, -52, 52, cz + 6, cz + 9); b.part('shifterBase', '#8d9096', 0.6, 'metal').box(kx - 70, kx + 70, -44, 44, cz + 9, cz + 10.5);
-  b.line('trim', [[kx - 52, 14, cz + 11], [kx - 30, 14, cz + 11], [kx - 30, -4, cz + 11], [kx - 4, -4, cz + 11], [kx - 4, 12, cz + 11], [kx + 22, 12, cz + 11], [kx + 22, -8, cz + 11], [kx + 52, -8, cz + 11]], { w: 1.8 });
-  b.part('dashSwitches', DARK, 0.3).plate([(kx + 78 + bx0) / 2 + 4, 0, cz + 6], [0, -1, 0], [-1, 0, 0], [0, 0, 1], 150, Math.max(40, bx0 - kx - 100), 3, 'console');
-  const foot: V = [kx - 50, 14, cz + 8], tip: V = [kx - 74, 14, cz + 104], ax = unit(sub(tip, foot));
+  b.part('shifterGate', '#c9ccd1', 0.9, 'chrome').box(kx - 66, kx + 66, -44, 44, cz + 6, cz + 9); b.part('shifterBase', '#8d9096', 0.6, 'metal').box(kx - 59, kx + 59, -37, 37, cz + 9, cz + 10.5);
+  b.line('trim', [[kx - 46, 14, cz + 11], [kx - 26, 14, cz + 11], [kx - 26, -4, cz + 11], [kx - 4, -4, cz + 11], [kx - 4, 12, cz + 11], [kx + 20, 12, cz + 11], [kx + 20, -8, cz + 11], [kx + 46, -8, cz + 11]], { w: 1.8 });
+  b.part('dashSwitches', DARK, 0.3).plate([(kx + 66 + bx0) / 2 + 2, 0, cz + 6], [0, -1, 0], [-1, 0, 0], [0, 0, 1], 104, 44, 3, 'console');
+  const foot: V = [kx - 44, 14, cz + 8], tip: V = [kx - 66, 14, cz + 104], ax = unit(sub(tip, foot));
   b.onBone(bone).part('shifterLever', '#c9ccd1', 0.9, 'chrome').tube([foot, tip], 6, 6); b.part('shifterKnob', T.wheel, 0.3, 'leather').turn(tip, ax, [[-22, 12], [-6, 21], [24, 25], [44, 19], [50, 0]], 8); b.onBone(0);
   // the box between the seats: its leather lid, the seam round it, the rear passengers' vents on its end
   b.part('consoleBox', T.seat2, 0.2, 'leather').loft([[bx0, cz + 30, th - 8], [bx0 + 40, lid, th - 12], [bx1 - 20, lid, th - 12], [bx1, cz - 30, th - 8]].map(([x, z, hw]) => [[x!, -hw!, cz - 60], [x!, -hw!, z!], [x!, hw!, z!], [x!, hw!, cz - 60]] as V[]));

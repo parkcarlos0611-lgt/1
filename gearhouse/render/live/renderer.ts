@@ -173,15 +173,18 @@ vec3 toonLight(vec3 c, vec3 n, vec3 l, float sh, float ao, vec3 p) {
  *  cool), a broad white horizon glare, a black band right under it, then the ground in dark and mid greys; the sun a
  *  crisp white star with a softer halo. A box bar's corners are rounded in its shading normals (render/live/gpu.ts), so
  *  across even a 5 mm bar the ray sweeps sky, glare, black core, ground: the bar reads as chrome. A flat face mirrors one
- *  band all over, so there the ray's height is swept across the face (amp > 0) along the eye's direction and the up laid
- *  on it, a triangle wave in world metres; the sweep fades where the face already curves (its normal turning from pixel
- *  to pixel) and where it would run finer than a few pixels. The base colour only tints it a little (a gold chrome); a
+ *  band all over, so there the ray's height is bent once across the face (amp > 0): one slow, smooth wave (about 70 cm)
+ *  along the eye's direction laid on the face, never a short repeating ramp (that striped small parts, the wheels' spokes,
+ *  a grille's slats, into zebra bands). It gives a big flat face one soft dark band and one glare, and is turned off from
+ *  the screen derivatives wherever it would show more than that: where a pixel spans much of the wave (far, edge-on),
+ *  where the face is seen obliquely, and where the normal already turns (a curved or rounded part has its own bands).
+ *  The band edges are as soft as the ray's change over a pixel or two, so they neither crawl nor alias. The base colour only tints it a little (a gold chrome); a
  *  dark base smokes it (a dark metal). All bright metal is drawn by this one rule. Night dims it */
 vec3 chromeBall(vec3 base, vec3 n, vec3 v, vec3 l, float sh, vec3 p, vec3 vd, float amp) { vec3 r = reflect(-v, n);
   vec3 t = vd - n * dot(vd, n) + 0.6 * (vec3(0., 0., 1.) - n * n.z); t = dot(t, t) > 1e-6 ? normalize(t) : normalize(cross(n, abs(n.z) < 0.9 ? vec3(0., 0., 1.) : vec3(1., 0., 0.)));   /* the frame's eye direction, so the bands run straight */
-  float s = dot(p, t) / 0.09 + dot(p, cross(n, t)) * 0.25, curv = length(fwidth(n));
-  amp *= (1. - smoothstep(0.12, 0.3, fwidth(s))) * (1. - smoothstep(0.03, 0.12, curv));   /* no sweep edge-on (moire) nor on a rounded bar (its own bands) */
-  float z = r.z * 0.85 - 0.14 + 0.95 * amp * (abs(fract(s) - 0.5) * 2. - 0.5), w = clamp(fwidth(z), 0.003, 0.08);
+  float s = dot(p, t) / 0.7 + dot(p, cross(n, t)) * 0.15, curv = length(fwidth(n));
+  amp *= (1. - smoothstep(0.015, 0.04, fwidth(s))) * (1. - smoothstep(0.01, 0.05, curv)) * smoothstep(0.25, 0.55, dot(n, v));   /* the sweep only on a big face seen square on: none far or edge-on, none where the normal turns */
+  float z = r.z * 0.85 - 0.14 + 0.42 * amp * sin(6.2832 * s), w = clamp(1.5 * fwidth(z), 0.008, 0.1);   /* one smooth wave, never a repeating ramp; the edges a pixel or two soft */
   float lm = dot(base, vec3(0.3, 0.59, 0.11)); vec3 tint = mix(vec3(1.), base / max(1e-3, max(base.r, max(base.g, base.b))), 0.25) * mix(0.3, 1., smoothstep(0.12, 0.55, lm));
   vec3 zen = vec3(0.66, 0.69, 0.74), sky = vec3(0.84, 0.86, 0.90), hor = vec3(1.), dark = vec3(0.02, 0.022, 0.028), grd = vec3(0.24, 0.24, 0.25), near = vec3(0.52, 0.51, 0.50);
   vec3 c = mix(dark, grd, smoothstep(0.36 - w, 0.36 + w, -z));             /* below the horizon: the black band, then the ground */

@@ -31,7 +31,7 @@ export interface Settings {
     /** 속도 효과: the wing tips' air streaks and the tail lamps' light trails at speed (docs/systems/114) */ speedFx: SpeedFx;
     /** 선 굵기: the drift-game style's lines (the outline, the character lines, the panel lines) scaled together (docs/systems/109 §5) */ lineWeight: LineWeight;
     /** 계기판 야간 조명: the instruments and dash lights glowing at night (docs/systems/127 §5) */ dashGlow: boolean };
-  sound: { /** the engine and the place in the drive */ on: boolean; volume: number; /** the menus' short sounds */ ui: boolean };
+  sound: { /** the engine and the place in the drive */ on: boolean; volume: number; /** 효과음: the drive's road, kerbs, wind, tyres and brakes against the engine (docs/systems/128) */ fx: number; /** the menus' short sounds */ ui: boolean };
   controls: { /** the drive's screen buttons: by the screen's kind (a touch screen shows them), always, never */ touch: 'auto' | 'on' | 'off'; auto: boolean; tcs: boolean; assist: boolean; progressive: boolean;
     /** the ignition (docs/systems/110 G1): 직접 시동 (held start control, the default) or 자동 시동 (running at once, as before); stalling a manual box (off: it never stalls) */ ignition: 'direct' | 'auto'; stall: boolean;
     /** the driving HUD (docs/systems/110 G3): the touch controls' size (0.7..1.4) and opacity (0.35..1), the left-handed layout, the manual box's lever or +/- buttons */ hudSize: number; hudAlpha: number; leftHand: boolean; shifter: 'lever' | 'buttons' };
@@ -50,7 +50,7 @@ export interface Settings {
 export const SETTINGS_KEY = 'gearhouse.settings.v1';
 export const DEFAULTS: Settings = {
   graphics: { live: true, look: 'drift', photoGround: true, hdri: true, blur: true, scenery: 'mid', glassRefl: 'mid', smoke: 'mid', smokeSize: 'big', speedFx: 'mid', lineWeight: 'normal', dashGlow: true },
-  sound: { on: false, volume: 0.7, ui: false },
+  sound: { on: false, volume: 0.7, fx: 0.8, ui: false },
   controls: { touch: 'auto', auto: true, tcs: true, assist: false, progressive: false, ignition: 'direct', stall: true, hudSize: 1, hudAlpha: 0.92, leftHand: false, shifter: 'lever' },
   screen: { theme: 'auto', calm: false, palette: DEFAULT_PALETTE },
   sandbox: { eraLimit: false, eraOpen: false, physics: 'kinematic' },
@@ -66,7 +66,7 @@ const within = (v: unknown, lo: number, hi: number, d: number) => typeof v === '
 export function asSettings(v: unknown): Settings { const o = obj(v), g = obj(o.graphics), s = obj(o.sound), c = obj(o.controls), sc = obj(o.screen), sb = obj(o.sandbox), cm = obj(o.camera), D = DEFAULTS;
   return {
     graphics: { live: bool(g.live, D.graphics.live), look: one(g.look, LOOKS_ON, D.graphics.look), photoGround: bool(g.photoGround, D.graphics.photoGround), hdri: bool(g.hdri, D.graphics.hdri), blur: bool(g.blur, D.graphics.blur), scenery: one(g.scenery, ['low', 'mid', 'high'] as const, D.graphics.scenery), glassRefl: one(g.glassRefl, ['off', 'weak', 'mid'] as const, D.graphics.glassRefl), smoke: one(g.smoke, ['off', 'parcels', 'mid', 'high'] as const, D.graphics.smoke), smokeSize: one(g.smokeSize, ['normal', 'big'] as const, D.graphics.smokeSize), speedFx: one(g.speedFx, ['off', 'weak', 'mid'] as const, D.graphics.speedFx), lineWeight: one(g.lineWeight, ['thin', 'normal', 'bold', 'heavy'] as const, D.graphics.lineWeight), dashGlow: bool(g.dashGlow, D.graphics.dashGlow) },
-    sound: { on: bool(s.on, D.sound.on), volume: unit(s.volume, D.sound.volume), ui: bool(s.ui, D.sound.ui) },
+    sound: { on: bool(s.on, D.sound.on), volume: unit(s.volume, D.sound.volume), fx: unit(s.fx, D.sound.fx), ui: bool(s.ui, D.sound.ui) },
     controls: { touch: one(c.touch, ['auto', 'on', 'off'] as const, D.controls.touch), auto: bool(c.auto, D.controls.auto), tcs: bool(c.tcs, D.controls.tcs), assist: bool(c.assist, D.controls.assist), progressive: bool(c.progressive, D.controls.progressive),
       ignition: one(c.ignition, ['direct', 'auto'] as const, D.controls.ignition), stall: bool(c.stall, D.controls.stall),
       hudSize: within(c.hudSize, 0.7, 1.4, D.controls.hudSize), hudAlpha: within(c.hudAlpha, 0.35, 1, D.controls.hudAlpha), leftHand: bool(c.leftHand, D.controls.leftHand), shifter: one(c.shifter, ['lever', 'buttons'] as const, D.controls.shifter) },

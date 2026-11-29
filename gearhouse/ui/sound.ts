@@ -37,30 +37,38 @@ export function voiceCharacter(s: EngineVoiceSpec): VoiceCharacter {
   return { ...c, bright: c.bright * (boosted ? 0.8 : 1), whoosh: boosted * Math.min(1, 0.5 + 0.15 * t), whistle: boosted * (t >= 3 ? 0.7 : 1), roar: s.itb ? 1 : 0 }; }
 export class Sound {
   ctx: AudioContext; master: GainNode; private noise: AudioBuffer; private voices = new Map<unknown, Voice>(); private amb: Ambience;
-  private squeal: Squeal[]; private wind: { g: GainNode; f: BiquadFilterNode }; private grass: { g: GainNode; f: BiquadFilterNode }; private others: Squeal;
+  private squeal: Squeal[]; private wind: { g: GainNode; f: BiquadFilterNode }; private cabinWind: { g: GainNode; f: BiquadFilterNode }; private others: Squeal; private road: Road; private brakes: Brakes;
+  /** the drive's effects (the road, the kerbs, the wind, the tyres, the brakes: docs/systems/128) on their own level under the master */
+  fx: GainNode;
   /** `scene` false: no surroundings (the engine designer's stand: no breeze under the engine) */
   constructor(o: { scene?: boolean } = {}) { this.ctx = new AudioContext(); this.master = this.ctx.createGain(); this.master.gain.value = 0.7; this.master.connect(this.ctx.destination);
     const n = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noise = n;
-    this.squeal = [new Squeal(this, -0.5), new Squeal(this, 0.5)]; this.others = new Squeal(this, 0); this.wind = this.band(420, 0.7, 'lowpass'); this.grass = this.band(110, 0.8, 'lowpass'); this.amb = new Ambience(this); if (o.scene === false) this.amb.quiet(); }
+    this.fx = this.ctx.createGain(); this.fx.gain.value = 0.8; this.fx.connect(this.master);
+    this.squeal = [new Squeal(this, -0.6), new Squeal(this, 0.6), new Squeal(this, -0.4), new Squeal(this, 0.4)]; this.others = new Squeal(this, 0); this.wind = this.band(420, 0.7, 'lowpass', this.fx); this.cabinWind = this.band(1900, 6, 'bandpass', this.fx);
+    this.road = new Road(this); this.brakes = new Brakes(this); this.amb = new Ambience(this); if (o.scene === false) this.amb.quiet(); }
   /** a looping noise through a filter, silent until set */
   band(freq: number, q: number, type: BiquadFilterType, out: AudioNode = this.master): { g: GainNode; f: BiquadFilterNode } { const s = this.ctx.createBufferSource(); s.buffer = this.noise; s.loop = true; s.playbackRate.value = 0.8 + Math.random() * 0.4;
     const f = this.ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = this.ctx.createGain(); g.gain.value = 0; s.connect(f).connect(g).connect(out); s.start(); return { g, f }; }
   get noiseBuffer(): AudioBuffer { return this.noise; }
   voice(key: unknown, spec: EngineVoiceSpec): Voice { let v = this.voices.get(key); if (!v) { v = new Voice(this, spec); this.voices.set(key, v); } return v; }
   dropVoices(keep: Set<unknown>): void { for (const [k, v] of this.voices) if (!keep.has(k)) { v.stop(); this.voices.delete(k); } }
-  /** the player's car each frame: tyres and wind; and the surroundings by where on the track */
-  /** skid: each side's tyres (left, right), the same strength that lays the marks, and how they slide (sideways, locked, spinning) */
-  update(skid: { left: Skid; right: Skid; others: number }, grass: number, speed: number, where: { piece: string; s: number; startDist: number }): void { const t = this.ctx.currentTime;
-    this.squeal[0]!.set(skid.left); this.squeal[1]!.set(skid.right); this.others.set({ amount: skid.others, kind: 'side', load: 1 });
-    this.grass.g.gain.setTargetAtTime(Math.min(0.4, grass * speed / 30 * 0.4), t, 0.05);
-    this.wind.g.gain.setTargetAtTime(Math.min(0.45, (speed / 60) ** 2 * 0.45), t, 0.2); this.wind.f.frequency.setTargetAtTime(300 + speed * 6, t, 0.2);
-    this.amb.update(where, speed); }
+  /** the player's car each frame (docs/systems/128): each wheel's tyre (fl, fr, rl, rr) and what it runs on, the wind
+   *  (inside the cabin: duller, quieter, a seal's whistle), the brakes; and the surroundings by where on the track */
+  update(o: DriveSound): void { const t = this.ctx.currentTime, v = o.speed;
+    o.wheels.forEach((w, i) => this.squeal[i]?.set(w.skid)); this.others.set({ amount: o.others, kind: 'side', load: 1 });
+    this.road.update(o.wheels.map(w => w.surface), v);
+    const w = Math.min(0.45, (v / 60) ** 2 * 0.45) * (o.inside ? 0.5 : 1); this.wind.g.gain.setTargetAtTime(w, t, 0.2); this.wind.f.frequency.setTargetAtTime((300 + v * 6) * (o.inside ? 0.55 : 1), t, 0.2);
+    this.cabinWind.g.gain.setTargetAtTime(o.inside ? Math.min(0.035, Math.max(0, (v - 20) / 40) ** 2 * 0.035) : 0, t, 0.3); this.cabinWind.f.frequency.setTargetAtTime(1500 + v * 12, t, 0.3);
+    this.brakes.update(o.brake, v, o.abs);
+    this.amb.update(o.where, v); }
+  /** the effects' level (the settings' 효과음), 0..1 */
+  set fxVolume(v: number) { this.fx.gain.value = Math.max(0, Math.min(1, v)); }
   /** the train's nearness, 0..1 */
   set train(v: number) { this.amb.trainNear = v; }
   /** one-off: a knock, a gear change, a bang */
   hit(kind: 'knock' | 'shift' | 'bang' | 'thud' | 'joint' | 'catch', strength = 1): void { const c = this.ctx, t = c.currentTime, s = c.createBufferSource(); s.buffer = this.noise; s.playbackRate.value = kind === 'bang' ? 0.5 : 1;
     const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = kind === 'shift' ? 1800 : kind === 'bang' ? 900 : kind === 'joint' ? 260 : kind === 'catch' ? 320 : 400; const g = c.createGain(); const dur = kind === 'bang' ? 0.9 : kind === 'shift' ? 0.06 : kind === 'joint' ? 0.05 : kind === 'catch' ? 0.3 : 0.18;   /* catch: the engine's first firing (docs/systems/110 G1), a soft low cough */
-    g.gain.setValueAtTime(Math.min(1, (kind === 'bang' ? 0.9 : kind === 'shift' ? 0.25 : kind === 'joint' ? 0.12 : kind === 'catch' ? 0.45 : 0.6) * strength), t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f).connect(g).connect(this.master); s.start(t); s.stop(t + dur + 0.05); }
+    g.gain.setValueAtTime(Math.min(1, (kind === 'bang' ? 0.9 : kind === 'shift' ? 0.25 : kind === 'joint' ? 0.12 : kind === 'catch' ? 0.45 : 0.6) * strength), t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f).connect(g).connect(kind === 'joint' || kind === 'thud' ? this.fx : this.master); s.start(t); s.stop(t + dur + 0.05); }
   /** timber breaking: a thump, then a run of cracks and splinters, the bits landing */
   crash(strength = 1): void { const c = this.ctx, t = c.currentTime, burst = (at: number, f: number, q: number, dur: number, vol: number, type: BiquadFilterType = 'bandpass') => { const s = c.createBufferSource(); s.buffer = this.noise; s.playbackRate.value = 0.7 + Math.random() * 0.6;
       const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.setValueAtTime(0, t + at); g.gain.linearRampToValueAtTime(vol, t + at + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + at + dur); s.connect(fl).connect(g).connect(this.master); s.start(t + at); s.stop(t + at + dur + 0.05); };
@@ -71,17 +79,51 @@ export class Sound {
   close(): void { void this.ctx.close(); }
 }
 /** a skid: 0..1 (as the marks), how: sliding sideways (a high squeal), locked under brakes (a low groan), spinning (rough) */
-export interface Skid { amount: number; kind: 'side' | 'lock' | 'spin'; load: number }
+export interface Skid { amount: number; kind: 'side' | 'lock' | 'spin'; load: number; /** the scrub below the squeal, 0..1 (the slip from about half its peak up to it) */ scrub?: number }
+/** what a wheel runs on (docs/systems/128): the track's own surface (concrete with its joints, or asphalt), the kerb, gravel, grass; or nothing (in the air) */
+export type RoadKind = 'concrete' | 'asphalt' | 'kerb' | 'gravel' | 'grass' | 'air';
+export interface DriveSound { wheels: { skid: Skid; surface: RoadKind }[]; others: number; speed: number; /** heard from the cabin */ inside: boolean;
+  /** the brake pedal 0..1, the ABS working now */ brake: number; abs: boolean; where: { piece: string; s: number; startDist: number } }
+/** the mix of each surface's noise for the wheels on it at a speed (pure: the tests read it): 0..1 each */
+export function roadMix(wheels: readonly RoadKind[], speed: number): Record<Exclude<RoadKind, 'air'>, number> & { kerbL: number; kerbR: number } {
+  const n = (k: RoadKind) => wheels.filter(w => w === k).length / 4, v = Math.min(1, speed / 40), lo = Math.min(1, speed / 3);
+  const side = (a: number, b: number) => ((wheels[a] === 'kerb' ? 1 : 0) + (wheels[b] === 'kerb' ? 1 : 0)) / 2;
+  return { concrete: n('concrete') * v * lo, asphalt: n('asphalt') * v * lo, gravel: n('gravel') * Math.min(1, speed / 15), grass: n('grass') * Math.min(1, speed / 25), kerb: n('kerb') * lo, kerbL: side(0, 2) * lo, kerbR: side(1, 3) * lo }; }
+/** the road under the car (docs/systems/128): a looped noise a surface, each as loud as its wheels' share and the speed;
+ *  the kerbs a rumble each side, beating at the speed over the kerb's stripes (a metre a stripe) */
+class Road { private b: Record<'concrete' | 'concreteLo' | 'asphalt' | 'gravel' | 'grass', { g: GainNode; f: BiquadFilterNode }>; private kerb: { g: GainNode; lfo: OscillatorNode; d: GainNode }[]; private grainAt = 0;
+  constructor(readonly snd: Sound) { const B = (f: number, q: number, t: BiquadFilterType) => snd.band(f, q, t, snd.fx);
+    this.b = { concrete: B(650, 0.7, 'lowpass'), concreteLo: B(140, 0.9, 'lowpass'), asphalt: B(380, 0.6, 'lowpass'), gravel: B(2400, 0.9, 'bandpass'), grass: B(110, 0.8, 'lowpass') };
+    this.kerb = [-0.5, 0.5].map(pan => { const c = snd.ctx, p = c.createStereoPanner(); p.pan.value = pan; p.connect(snd.fx); const n = snd.band(260, 1, 'lowpass', p), lfo = c.createOscillator(), d = c.createGain(); lfo.type = 'square'; d.gain.value = 0; lfo.connect(d).connect(n.g.gain); lfo.start(); return { g: n.g, lfo, d }; }); }
+  update(w: readonly RoadKind[], speed: number): void { const t = this.snd.ctx.currentTime, m = roadMix(w, speed), set = (k: keyof Road['b'], v: number) => this.b[k].g.gain.setTargetAtTime(v, t, 0.08);
+    set('concrete', m.concrete * 0.12); set('concreteLo', m.concrete * 0.1); set('asphalt', m.asphalt * 0.08); set('gravel', m.gravel * 0.16); set('grass', Math.min(0.4, m.grass * 0.4));
+    this.b.concrete.f.frequency.setTargetAtTime(400 + speed * 8, t, 0.2); this.b.gravel.f.frequency.setTargetAtTime(1600 + speed * 40, t, 0.2);
+    // gravel's stones: grains flicked against the floor, as many as the speed
+    if (m.gravel > 0.05 && t > this.grainAt) { this.grainAt = t + 0.02 + Math.random() * 0.12 / (0.2 + m.gravel); this.snd.hit('joint', 0.3 + 0.5 * m.gravel); }
+    // the kerbs: each side's rumble half on, half off, at the stripes' rate
+    [m.kerbL, m.kerbR].forEach((k, i) => { const K = this.kerb[i]!, a = k * 0.22; K.lfo.frequency.setTargetAtTime(Math.max(2, speed / 1.0), t, 0.05); K.g.gain.setTargetAtTime(a / 2, t, 0.03); K.d.gain.setTargetAtTime(a / 2, t, 0.03); }); } }
+/** the brakes (docs/systems/128): a pad's thin squeal braking gently to a stop at walking speed; the ABS's pump chattering
+ *  while it works (the locked wheel itself is the tyre's groan, Squeal's 'lock') */
+class Brakes { private o: OscillatorNode; private g: GainNode; private wob: OscillatorNode; private wobD: GainNode; private abs: { g: GainNode; lfo: OscillatorNode; d: GainNode };
+  constructor(readonly snd: Sound) { const c = snd.ctx; this.g = c.createGain(); this.g.gain.value = 0; this.g.connect(snd.fx); this.o = c.createOscillator(); this.o.type = 'sine'; this.o.frequency.value = 3300; this.o.connect(this.g);
+    this.wob = c.createOscillator(); this.wob.frequency.value = 6; this.wobD = c.createGain(); this.wobD.gain.value = 40; this.wob.connect(this.wobD).connect(this.o.frequency); this.o.start(); this.wob.start();
+    const n = snd.band(170, 1.5, 'bandpass', snd.fx), lfo = c.createOscillator(), d = c.createGain(); lfo.type = 'square'; lfo.frequency.value = 14; d.gain.value = 0; lfo.connect(d).connect(n.g.gain); lfo.start(); this.abs = { g: n.g, lfo, d }; }
+  update(brake: number, speed: number, abs: boolean): void { const t = this.snd.ctx.currentTime, sq = brake > 0.12 && speed > 0.3 && speed < 5 ? 0.025 * Math.min(1, brake * 2) * (1 - speed / 5) : 0;
+    this.g.gain.setTargetAtTime(sq, t, 0.08); this.o.frequency.setTargetAtTime(3100 + speed * 120, t, 0.1);
+    const a = abs && speed > 2 ? 0.07 : 0; this.abs.g.gain.setTargetAtTime(a / 2, t, 0.02); this.abs.d.gain.setTargetAtTime(a / 2, t, 0.02); } }
 /** one side's tyre noise: a tone that wavers with the slide over a rasp of noise, panned to its side */
 class Squeal { private o: OscillatorNode; private bp: BiquadFilterNode; private g: GainNode; private n: { g: GainNode; f: BiquadFilterNode }; private wob: OscillatorNode; private wobD: GainNode;
-  constructor(readonly snd: Sound, pan: number) { const c = snd.ctx, p = c.createStereoPanner(); p.pan.value = pan; p.connect(snd.master);
+  constructor(readonly snd: Sound, pan: number) { const c = snd.ctx, p = c.createStereoPanner(); p.pan.value = pan; p.connect(snd.fx);
     this.g = c.createGain(); this.g.gain.value = 0; this.g.connect(p); this.o = c.createOscillator(); this.o.type = 'sawtooth'; this.bp = c.createBiquadFilter(); this.bp.type = 'bandpass'; this.bp.Q.value = 6; this.o.connect(this.bp).connect(this.g);
     this.wob = c.createOscillator(); this.wob.frequency.value = 9; this.wobD = c.createGain(); this.wobD.gain.value = 60; this.wob.connect(this.wobD).connect(this.o.frequency);   // the squeal wavers
-    this.n = snd.band(1500, 2, 'bandpass', p); this.o.start(); this.wob.start(); }
+    this.n = snd.band(1500, 2, 'bandpass', p); this.scrub = snd.band(900, 1.2, 'bandpass', p); this.o.start(); this.wob.start(); }
+  private scrub: { g: GainNode; f: BiquadFilterNode };
   set(k: Skid): void { const t = this.snd.ctx.currentTime, a = Math.min(1, k.amount), f = k.kind === 'lock' ? 520 + 180 * k.load : k.kind === 'spin' ? 850 : 1350 + 450 * a + 150 * k.load;
     this.o.frequency.setTargetAtTime(f, t, 0.05); this.bp.frequency.setTargetAtTime(f * 1.2, t, 0.05); this.wob.frequency.setTargetAtTime(k.kind === 'lock' ? 5 : 9 + a * 6, t, 0.1);
     const up = a > 0.01 ? 0.03 : 0.08;   // in with the marks, out a moment after them
-    this.g.gain.setTargetAtTime(a * (k.kind === 'spin' ? 0.1 : 0.22), t, up); this.n.g.gain.setTargetAtTime(a * (k.kind === 'spin' ? 0.25 : 0.1), t, up); this.n.f.frequency.setTargetAtTime(k.kind === 'lock' ? 700 : 1600, t, 0.05); } }
+    this.g.gain.setTargetAtTime(a * (k.kind === 'spin' ? 0.1 : 0.22), t, up); this.n.g.gain.setTargetAtTime(a * (k.kind === 'spin' ? 0.25 : 0.1), t, up); this.n.f.frequency.setTargetAtTime(k.kind === 'lock' ? 700 : 1600, t, 0.05);
+    // the scrub: the rubber working near its limit, before it squeals (a soft hiss rising with the slip, its pitch with the load)
+    this.scrub.g.gain.setTargetAtTime(Math.min(0.06, (k.scrub ?? 0) * 0.06), t, 0.06); this.scrub.f.frequency.setTargetAtTime(700 + 300 * k.load, t, 0.1); } }
 /** one engine */
 export class Voice {
   private osc: OscillatorNode; private sub: OscillatorNode; private lp: BiquadFilterNode; private g: GainNode; private pan: StereoPannerNode; private tick: { g: GainNode; f: BiquadFilterNode }; private tickLfo: OscillatorNode; private tickDepth: GainNode;

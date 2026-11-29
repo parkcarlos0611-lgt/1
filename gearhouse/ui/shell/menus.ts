@@ -146,6 +146,7 @@ export function settingsScreen(ctx: ShellCtx): Screen<never> {
         el('p', 'gh-note', '빛 세기, 반사, 블룸, 선, 시대감 같은 세부 효과는 주행 화면의 ⚙ 서랍 "개발자" 탭에 있습니다.')));
     const snd = pane(group('소리', 'play', toggle('주행 소리 (엔진, 타이어, 바람, 주변음)', S().sound.on, v => set(s => { s.sound.on = v; })),
       slider('음량', [0, 1, 0.05], S().sound.volume, v => set(s => { s.sound.volume = v; }), v => `${Math.round(v * 100)} %`),
+      slider('효과음 (노면, 연석, 바람, 타이어, 브레이크)', [0, 1, 0.05], S().sound.fx, v => set(s => { s.sound.fx = v; }), v => `${Math.round(v * 100)} %`),
       toggle('메뉴 소리 (버튼, 이동)', S().sound.ui, v => set(s => { s.sound.ui = v; }))));
     const ctl = pane(
       // docs/systems/110 G3: the driving HUD's touch controls

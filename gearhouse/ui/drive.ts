@@ -48,7 +48,7 @@ import { oneMakeField } from '../race/onemake';
 import { fieldMesh } from '../render/car/fieldmesh';
 import { stockP959 } from '../core/bodies';
 import { Health, WARN } from '../race/health';
-import { Sound, designVoice, type Skid, type EngineVoiceSpec } from './sound';
+import { Sound, designVoice, type Skid, type EngineVoiceSpec, type RoadKind } from './sound';
 import { backfire, backfireState } from '../race/backfire';
 import { exhaustTips, type ExhaustTip } from '../render/live/exhaust';
 import specsData from '../data/cars/specs.json';
@@ -362,17 +362,21 @@ function sounds() { if (!snd) return; const me = race?.player, keep = new Set<un
   if (race) for (const e of race.cars) { if (e === me) continue; const d = Math.hypot(e.car.x - car.x, e.car.y - car.y); if (d > 220) continue; keep.add(e); const [X] = P(e.car.x, e.car.y, 0);
     snd.voice(e, voiceOf(e.id)).set(e.car.rpm, 0.8, 1 / (1 + (d / 30) ** 2), (X - VW / 2) / (VW / 2), e.car.health.running); }
   snd.dropVoices(keep);
-  const sk = [0, 1, 2, 3].map(i => skidOf(car, i)), side = (a: Skid, b: Skid): Skid => (a.amount >= b.amount ? { ...a, amount: Math.max(a.amount, b.amount) } : { ...b });
   let others = 0; if (race) for (const e of race.cars) { if (!e.driver) continue; const d = Math.hypot(e.car.x - car.x, e.car.y - car.y); if (d < 120) for (let i = 0; i < 4; i++) others = Math.max(others, skidOf(e.car, i).amount / (1 + (d / 20) ** 2)); }
-  snd.update({ left: side(sk[0]!, sk[2]!), right: side(sk[1]!, sk[3]!), others }, car.onGrass.filter(Boolean).length / 4, car.speed, { piece: T.pieceAt(car.s), s: car.s, startDist: Math.abs(T.gap(START, car.s)) });
+  snd.update({ wheels: [0, 1, 2, 3].map(i => ({ skid: skidOf(car, i), surface: roadOf(car, i) })), others, speed: car.speed, inside: camView === 'cabin', brake: st.pilot ? 0 : input.brake, abs: car.absOn,
+    where: { piece: T.pieceAt(car.s), s: car.s, startDist: Math.abs(T.gap(START, car.s)) } });
   // the concrete's joints under the front and then the rear wheels
   { const J = T.spec.joints, a = Math.floor(car.s / J), b = Math.floor(lastS / J); if (a !== b && car.speed > 4 && !car.onGrass[0]) { snd.hit('joint', Math.min(1, car.speed / 30)); const delay = car.spec.wheelbase / car.speed * 1000; if (delay < 400) setTimeout(() => snd?.hit('joint', Math.min(1, car.speed / 30) * 0.8), delay); } lastS = car.s; }
   if (car.gear !== lastGear) { snd.hit('shift'); lastGear = car.gear; }
   if (Math.abs(car.speed - lastV) > 2.5) snd.hit('knock', Math.min(1.5, Math.abs(car.speed - lastV) / 4)); lastV = car.speed;
   const air = car.airborne.filter(Boolean).length >= 2; if (wasAir && !air && car.speed > 20) snd.hit('thud'); wasAir = air; }
+/** what a wheel runs on, for its sound (docs/systems/128): the track's concrete (asphalt where it has no joints), or the
+ *  surface off it (race/collide.ts: kerb, painted line, gravel, grass) */
+function roadOf(c: Vehicle, i: number): RoadKind { if (c.airborne[i]) return 'air'; const k = (c.offSurf[i] as { kind?: string } | null)?.kind, own: RoadKind = T.spec.joints > 0 ? 'concrete' : 'asphalt';
+  return !c.onGrass[i] || k === 'paint' ? own : k === 'kerb' ? 'kerb' : k === 'gravel' ? 'gravel' : 'grass'; }
 /** how hard a wheel skids, 0..1: what lays its mark and sounds its squeal; and how (sideways, locked, spinning) */
 function skidOf(c: Vehicle, i: number): Skid { if (c.airborne[i] || c.onGrass[i]) return { amount: 0, kind: 'side', load: 0 }; const sx = c.slipX[i]!, sa = Math.abs(c.slipA[i]!), sl = Math.max(Math.abs(sx) / 0.15, sa / 0.12), a = Math.max(0, Math.min(1, (sl - 1) / 0.6));
-  return { amount: a, kind: sx < -0.3 ? 'lock' : sx > 0.3 ? 'spin' : 'side', load: Math.min(1.5, c.load[i]! / (c.spec.mass * 9.81 / 4)) }; }
+  return { amount: a, scrub: Math.max(0, Math.min(1, (sl - 0.5) / 0.5)) * (1 - a), kind: sx < -0.3 ? 'lock' : sx > 0.3 ? 'spin' : 'side', load: Math.min(1.5, c.load[i]! / (c.spec.mass * 9.81 / 4)) }; }
 /** the exhaust's tips in the world, where the body is drawn now, and the way each points (unit): found on the car's own
  *  mesh (render/live/exhaust.ts: twin, quad, side exits each theirs); a mesh without an exhaust part, the old guess (the
  *  tail's middle, low) */
@@ -732,8 +736,9 @@ $<HTMLInputElement>('filmRate').addEventListener('change', e => { filmRate = (e.
 $<HTMLInputElement>('photoGround').addEventListener('change', e => { photoOn = (e.target as HTMLInputElement).checked; });   /* review 124 */
 $<HTMLInputElement>('hdri').addEventListener('change', e => { hdriOn = (e.target as HTMLInputElement).checked; });
 $<HTMLInputElement>('progressive').addEventListener('change', e => { st.progressive = (e.target as HTMLInputElement).checked; document.body.classList.toggle('progressive', st.progressive); });
-$<HTMLInputElement>('sound').addEventListener('change', e => { if ((e.target as HTMLInputElement).checked) { snd = new Sound(); snd.volume = +$<HTMLInputElement>('vol').value; } else { snd?.close(); snd = null; } });
+$<HTMLInputElement>('sound').addEventListener('change', e => { if ((e.target as HTMLInputElement).checked) { snd = new Sound(); snd.volume = +$<HTMLInputElement>('vol').value; snd.fxVolume = +$<HTMLInputElement>('fxvol').value; } else { snd?.close(); snd = null; } });
 $<HTMLInputElement>('vol').addEventListener('input', e => { if (snd) snd.volume = +(e.target as HTMLInputElement).value; });
+$<HTMLInputElement>('fxvol').addEventListener('input', e => { if (snd) snd.fxVolume = +(e.target as HTMLInputElement).value; });
 $('repair').addEventListener('click', e => { car.health = new Health(car.spec.hp, car.spec.cooling, Math.floor(Math.random() * 1e9)); say('엔진을 새것처럼 고쳤습니다'); (e.target as HTMLElement).blur(); });
 // full screen: the picture alone; where the browser cannot (an iPhone), the page itself fills the screen
 $('fs').addEventListener('click', () => { const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };   /* the whole page, so the settings drawer comes along (review 145) */

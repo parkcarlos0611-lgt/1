@@ -19,7 +19,7 @@
 //   louvre     a stick-on louvre panel: a dark frame and slats raised toward its top edge (on a bonnet: the rear)
 // Each fit also keeps what P3 will read (the kind, the place, the frontal and plan areas, a wing's span and chord and
 // angle, a mass): the figures are not in the physics yet.
-import { Build, KINDS, type Kind, type Mesh, type V } from '../mesh';
+import { Build, CHROME, KINDS, type Kind, type Mesh, type V } from '../mesh';
 import { partFrame, framePt, probe, rectPoints, footprintsMeet, vdot, vsub, vmadd, vunit, vcross, type Skin, type PartFrame, type SkinPoint, type SkinTag } from '../skin';
 import { PART_KINDS, placedKey, isPlate, isHole, type Placed, type FreeId, type SurfId, type HoleId, type PartKind } from '../../../core/placed';
 import { CREST_BOX, CREST_OUTLINE, CREST_COLOURS } from '../../live/crest.gen';
@@ -214,7 +214,7 @@ const aim = (rot: number, tilt: number): V => { const r = rot * Math.PI / 180, t
 function exhaust(b: Build, skin: Skin, F: PartFrame, r: number, two: boolean, reach: number, rot: number, tilt: number): string | null { const a = aim(rot, tilt), across = vunit([F.u[0], F.u[1], 0]);
   for (const off of two ? [-r * 1.1, r * 1.1] : [0]) { const c = vmadd(F.o, across, off), h = skin.hit(vmadd(c, a, 300), neg(a), 700); if (!h) return '배기구가 차체 밖으로 나갑니다';
     const s = h.p, p0 = vmadd(s, a, -45), p1 = vmadd(s, a, reach), lip = vmadd(p1, a, 1.5), inner = vmadd(p1, a, -70);
-    b.name('exhaustTip').mat('#c4c7cb', 0.8, 'metal'); tube(b, p0, p1, r, r, a); tube(b, p1, lip, r, r - 3, a); tube(b, lip, p1, r - 3, r - 5.5, a);
+    b.name('exhaustTip').mat(...CHROME); tube(b, p0, p1, r, r, a); tube(b, p1, lip, r, r - 3, a); tube(b, lip, p1, r - 3, r - 5.5, a);
     b.name('exhaustInner').mat('#141516', 0.05, 'plain'); tube(b, p1, inner, r - 5.5, r - 5.5, a, true); disc(b, inner, r - 5.5, a, a); }
   return null; }
 
@@ -335,7 +335,7 @@ function garnish(b: Build, S: Surf, hw: number, hh: number, d: number): void { c
   b.name('garnishPanel').mat(PAINT, 0.6, 'paint'); slab(b, S, -hw * 0.47, hw * 0.47, -hh * 0.7, hh * 0.7, d, d + 0.8, Math.ceil(m / 2));
   b.name('garnishLamp').mat('#d5d9dd', 0.7, 'lens'); for (const g of [-1, 1]) for (const [x0, x1, h] of [[0.5, 0.735, 1.4], [0.75, 0.97, 1]] as const) slab(b, S, g * hw * x0, g * hw * x1, -hh * 0.7, hh * 0.7, d, d + h, 3);
   const r = hh * 1.15, cy = hh + r * 2.6, N = 14, ring = (k: number, h: number) => Array.from({ length: N }, (_, i) => { const t = i / N * Math.PI * 2; return S.at(Math.cos(t) * r * k, cy + Math.sin(t) * r * k, h); }), nn = S.under(0, cy)?.n ?? [1, 0, 0] as V;
-  b.name('emblemRim').mat('#c4c7cb', 0.7, 'metal'); { const A = ring(1, -1), B = ring(0.86, 2.2); for (let i = 0; i < N; i++) { const j = (i + 1) % N; quad(b, A[i]!, A[j]!, B[j]!, B[i]!, nn); } }
+  b.name('emblemRim').mat(...CHROME); { const A = ring(1, -1), B = ring(0.86, 2.2); for (let i = 0; i < N; i++) { const j = (i + 1) % N; quad(b, A[i]!, A[j]!, B[j]!, B[i]!, nn); } }
   b.name('emblemPlace').mat('#34363a', 0.3, 'plain'); { const B = ring(0.86, 2.2), c = S.at(0, cy, 2.2); for (let i = 0; i < N; i++) tri(b, c, B[i]!, B[(i + 1) % N]!, nn); } }
 
 /** a flap door handle: a dark recess plate and, over its upper part, the body-coloured flap `d` proud */

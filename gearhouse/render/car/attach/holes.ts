@@ -16,7 +16,7 @@
 //     insides lifted to it (the builder's phones stay smooth: the shell is cut once, on release)
 //   - refused: a footprint off the body, over glass, a lamp, a grille, a wheel arch or the floor, across a door's gap,
 //     across the centre line (a pair), or within 40 mm of another hole (merging holes is P4)
-import { Build, KINDS, type Kind, type Mesh, type MeshLine, type V } from '../mesh';
+import { Build, CHROME, KINDS, type Kind, type Mesh, type MeshLine, type V } from '../mesh';
 import { partFrame, vdot, vsub, vmadd, vunit, vcross, type Skin, type PartFrame, type SkinPoint, type SkinTag } from '../skin';
 import { PART_KINDS, placedKey, type HoleId, type Placed, type PartKind } from '../../../core/placed';
 import type { Shell959 } from '../p959/shell';
@@ -169,7 +169,7 @@ function insides(b: Build, id: HoleId, F: PartFrame, at: At, hw: number, hh: num
       // the rim is a part (crisp against the body); the lens a shallow dome whose rings and grooves are its picture (render/car/lampart.ts)
       if (id === 'fogLamp') { b.name('fogBezel').mat('#2a2b2d', 0.4, 'plain'); band(b, F, ring(0.98, -Math.min(depth, 3)), ring(0.8, -depth * 0.45));
         b.name('fogLamp').mat('#e0961d', 0.6, 'lens'); artDome(b, 'fogAmber', F, at, 0, 0, hw * 0.8, hh * 0.8, [[1, -depth * 0.45], [0.55, -depth * 0.45 + 5]], -depth * 0.45 + 7); return; }
-      b.name('tailLampBezel').mat('#c4c7cb', 0.7, 'metal'); band(b, F, ring(0.985, -Math.min(depth, 4)), ring(0.9, -1.5));
+      b.name('tailLampBezel').mat(...CHROME); band(b, F, ring(0.985, -Math.min(depth, 4)), ring(0.9, -1.5));
       b.name('tailLamp').mat('#b3261e', 0.5, 'lens'); artDome(b, 'tailRings', F, at, 0, 0, hw * 0.9, hh * 0.9, [[1, -1.5], [0.62, 1.2], [0.3, 2.6]], 3.2); return; }
     case 'lampSlant': { // the clear cover a few mm under the rim, following the wrapped skin, inside the outline; the units behind it
       // (a small inner lamp, the projector, the big reflector, the corner lamp) are its picture (render/car/lampart.ts)
@@ -182,7 +182,7 @@ function insides(b: Build, id: HoleId, F: PartFrame, at: At, hw: number, hh: num
       for (const y of [-hh * 0.36, hh * 0.36]) { const w = spanAt(false, hw, hh, r, y) - 2; bar(b, at, F, -w, -ew - 4, y, 4, hf, -depth + 2); bar(b, at, F, ew + 4, w, y, 4, hf, -depth + 2); }
       const nv = clamp(Math.round(2 * hw / 46), 4, 24); for (let k = 1; k <= nv; k++) { const x = -hw + 2 * hw * k / (nv + 1); if (Math.abs(x) < ew + 6) continue; const hy = spanAt(false, hh, hw, r, x) - 2; bar(b, at, F, -hy, hy, x, 3, hf - 1.5, -depth + 2, true); }
       const N = 14, ring = (k: number, h: number) => Array.from({ length: N }, (_, i) => { const t = i / N * Math.PI * 2; return at(Math.cos(t) * ew * k, Math.sin(t) * eh * k, h); });
-      b.name('emblemRim').mat('#c4c7cb', 0.7, 'metal'); { const A = ring(1, -depth + 2), B = ring(1, -1.5), c0 = at(0, 0, -1.5); for (let i = 0; i < N; i++) { const j = (i + 1) % N; quadOut(b, A[i]!, A[j]!, B[j]!, B[i]!, vsub(B[i]!, c0)); } band(b, F, B, ring(0.86, -0.5)); }
+      b.name('emblemRim').mat(...CHROME); { const A = ring(1, -depth + 2), B = ring(1, -1.5), c0 = at(0, 0, -1.5); for (let i = 0; i < N; i++) { const j = (i + 1) % N; quadOut(b, A[i]!, A[j]!, B[j]!, B[i]!, vsub(B[i]!, c0)); } band(b, F, B, ring(0.86, -0.5)); }
       b.name('emblemPlace').mat('#34363a', 0.3, 'plain'); cap(b, F, ring(0.86, -0.5), at(0, 0, -0.5));
       return; }
     case 'intakeOpen': { // a core set deep in the opening (a lighter panel with fins across it) behind two uprights

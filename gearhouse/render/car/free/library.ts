@@ -7,7 +7,7 @@
 //   NSX_DUCT         the NSX's side intake: a pocket in the flank that deepens rearward to a dark grille, fins across
 //                    it (cut-in)
 //   REAR_WING        a rear wing on two stands: the stands' feet laid on the deck, the blade straight across (surface)
-import type { Build } from '../mesh';
+import { CHROME, type Build } from '../mesh';
 import { sm, type V } from '../kit/geom';
 import { circle, rounded, zip, type FixCtx, type FixtureDef } from './fixture';
 
@@ -22,7 +22,7 @@ const EB_FP = rounded([[-215, -80], [-240, 88], [205, 70], [190, -38]], 48, 4), 
 export const EB110_LAMP: FixtureDef = { id: 'eb110Lamp', name: 'EB110 헤드램프 포켓', source: 'EB110', category: '헤드램프', kind: 'cut', defaults: { s: 0.46, a: 0.25, scale: 1.3, mirror: true },
   cuts: () => [{ footprint: EB_FP, depth: p => ebDepth(p), taper: 0.07, wall: ['#161616', 0.1], back: ['#232628', 0.2] }],
   parts: (c, b) => { const d = (p: number) => -ebDepth(p) * c.depth;
-    for (const [p, r] of [[-115, 60], [55, 52]] as const) { b.name('lampF').mat('#cfd3d6', 0.85, 'metal'); band(b, c, p, 8, r + 10, d(p) + 2, r, d(p) + 16);
+    for (const [p, r] of [[-115, 60], [55, 52]] as const) { b.name('lampF').mat(...CHROME); band(b, c, p, 8, r + 10, d(p) + 2, r, d(p) + 16);
       b.name('lens').mat('#f4f3ea', 0.7, 'lens'); disc(b, c, p, 8, d(p) + 16, r); b.mat('#fffbe8', 0.9, 'lens'); disc(b, c, p, 8, d(p) + 19, r * 0.32, 10); }
     b.name('indicatorF').mat('#e2901e', 0.6, 'lens'); const q4: P2[] = [[150, 42], [188, 30], [180, -22], [146, -14]]; b.quad(...q4.map(([p, q]) => c.at(p, q, d(p) + 4)) as [V, V, V, V]);
     b.name('lampCover').mat('#d8e4ea', 0.9, 'glass'); const o = c.at(-10, 10, 1.5); for (let k = 0; k < EB_FP.length; k++) { const A = EB_FP[k]!, B = EB_FP[(k + 1) % EB_FP.length]!; b.tri(o, c.at(A[0], A[1], 1.5), c.at(B[0], B[1], 1.5)); } } };
@@ -45,7 +45,7 @@ export const F355_TAIL_LAMPS: FixtureDef = { id: 'f355TailLamps', name: 'F355 �
       const deep = C.map(([p, q]) => c.vtx(h.cx + (p - h.cx) * 0.94, q * 0.94, w0 - TL.well * c.depth)); for (let i = 0; i < C.length; i++) { const j = (i + 1) % C.length; c.tri(top[i]!, top[j]!, deep[j]!, dark); c.tri(top[i]!, deep[j]!, deep[i]!, dark); }
       const mid = c.vtx(h.cx, 0, w0 - TL.well * c.depth + 6); for (let i = 0; i < C.length; i++) c.tri(mid, deep[i]!, deep[(i + 1) % C.length]!, lens); } } }],
   parts: (c, b) => { const w0 = -TL.podDepth * c.depth;
-    for (const cx of [TL.cx, -TL.cx]) { b.name('tailLampRim').mat('#cfd2d4', 0.85, 'metal'); band(b, c, cx, 0, TL.r + 9, w0 + 1.5, TL.r - 1, w0 + 1.5, 18);
+    for (const cx of [TL.cx, -TL.cx]) { b.name('tailLampRim').mat(...CHROME); band(b, c, cx, 0, TL.r + 9, w0 + 1.5, TL.r - 1, w0 + 1.5, 18);
       b.name('lensR').mat('#d22a26', 0.7, 'lens'); band(b, c, cx, 0, TL.r * 0.62, w0 - TL.well * c.depth + 9, TL.r * 0.5, w0 - TL.well * c.depth + 9, 14); }
     b.name('reverse').mat('#f2f2ee', 0.7, 'lens'); disc(b, c, -TL.cx, 0, w0 - TL.well * c.depth + 10, 20, 10); } };
 

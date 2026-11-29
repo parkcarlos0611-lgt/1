@@ -13,8 +13,12 @@ import type { DialRig } from './interior/gauges';
 import type { PanelHinge } from './hinge';
 export const KINDS = ['plain', 'paint', 'metal', 'glass', 'shine', 'tyre', 'wood', 'canvas', 'leather', 'lens', 'grille',
   /* the buildings' photographed materials (review 148), in the order of assets/textures/buildings: the live renderer lays each one's pictures on the faces by their own axes; elsewhere they are plain colour */
-  'brick', 'boards', 'timber', 'corrugated', 'tile', 'slate', 'render', 'concrete', 'sheet'] as const;
+  'brick', 'boards', 'timber', 'corrugated', 'tile', 'slate', 'render', 'concrete', 'sheet',
+  /* real chrome (docs/systems/127 §2): a mirror of the world drawn as a chrome ball is, sky over a dark horizon over the ground, hard edged, with the sun's star; a part opts in with Build.mat(colour, gloss, 'chrome') */
+  'chrome'] as const;
 export type Kind = typeof KINDS[number];
+/** the chrome material (docs/systems/127 §2) as Build.mat's arguments: a grille's bars, a bumper's blade, a lamp's bezel, a trim strip, an exhaust's tip */
+export const CHROME: readonly [string, number, Kind] = ['#d4d8dc', 0.95, 'chrome'];
 /** `kind` per triangle (KINDS index); `tex` per triangle: 1 or 2 on a tyre's tread, alternate blocks round the wheel */
 /** a decal (review 95): a picture laid on the skin, not a part. It is projected along `n` (the way it faces, out of the
  *  surface) onto whatever painted face lies within its reach, round its centre `o` (file frame, mm): a disc of radius
@@ -349,7 +353,7 @@ export function meshImage(M: Mesh, view: MeshView, mm: number, o: { outline?: nu
   const p = drawMesh(M, yaw, top ? 89.9 : 0, mm, w, h, { outline: o.outline ?? 2, wear: o.wear, glass: o.glass ?? 0.75, shadow: false, cy: gy / h, studio: true, smooth: true });
   const names = M.names ?? [], ids: string[] = [], idOf = new Map<string, number>(), N = w * h, owner = new Int16Array(N).fill(-1), mat: (Material | null)[] = new Array(N).fill(null);
   const matOf = (t: number): Material => { const k = KINDS[M.kind[t]!], nm = names[M.part[t]!] ?? '', c = M.col[t * 3]! + M.col[t * 3 + 1]! + M.col[t * 3 + 2]!;
-    return k === 'paint' ? (/^fender/.test(nm) ? 'paint2' : 'paint') : k === 'metal' ? 'chrome' : k === 'glass' || k === 'shine' ? 'glass' : k === 'tyre' ? 'rubber' : k === 'wood' ? 'wood' : k === 'canvas' || k === 'leather' ? 'canvas' : k === 'lens' ? (M.col[t * 3]! > 180 && M.col[t * 3 + 1]! < 90 ? 'lensR' : 'lens') : c > 600 ? 'white' : 'black'; };
+    return k === 'paint' ? (/^fender/.test(nm) ? 'paint2' : 'paint') : k === 'metal' || k === 'chrome' ? 'chrome' : k === 'glass' || k === 'shine' ? 'glass' : k === 'tyre' ? 'rubber' : k === 'wood' ? 'wood' : k === 'canvas' || k === 'leather' ? 'canvas' : k === 'lens' ? (M.col[t * 3]! > 180 && M.col[t * 3 + 1]! < 90 ? 'lensR' : 'lens') : c > 600 ? 'white' : 'black'; };
   for (let i = 0; i < N; i++) { const t = p.tri?.[i] ?? -1; if (t < 0) continue; const nm = names[M.part[t]!] || `part${M.part[t]}`; let id = idOf.get(nm); if (id === undefined) { id = ids.length; ids.push(nm); idOf.set(nm, id); } owner[i] = id; mat[i] = matOf(t); }
   const cx = w / 2, X = (x: number) => cx + (x - M.length / 2) / mm * (view === 'right' ? -1 : 1), Y = (z: number) => gy - z / mm;
   return { w, h, rgba: p.rgba, owner, ms: performance.now() - t0, groundY: gy, X, Y, mat, ids }; }

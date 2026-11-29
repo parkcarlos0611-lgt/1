@@ -320,17 +320,23 @@ vec3 frLight(vec3 c, vec3 n, vec3 l, float sh, float ao, vec3 p) { float t = max
 vec3 frLight3(vec3 c, vec3 n, vec3 l, vec3 v, float sh, float ao, vec3 p) { vec3 col = frLight(c, n, l, sh, ao, p); float t = max(0., dot(n, l)) * sh, w = clamp(fwidth(t), 0.004, 0.08) + 0.03, hi = smoothstep(0.74 - w, 0.74 + w, t);
   float rim = (1. - smoothstep(0.12, 0.42, abs(dot(n, v)))) * (0.45 + 0.55 * clamp(n.z, 0., 1.)); return col * (1. + 0.14 * hi) + (c * 0.45 + 0.1) * 0.3 * rim * (0.2 + 0.8 * uDay); }
 /* ---- the soft body shading (docs/systems/130, look 4 with LiveStyle.shade 'soft'): in place of the two bands, a
-   wrapped (half-Lambert) gradient of the sun from the lit colour down to the same cool shade, the cast shadow and the
-   occlusion folded in softly; a sky-over-ground ambient on top; and a broad, gentle highlight with a small brighter core
-   in place of the crisp spot, so a rounded shoulder reads as a smooth ramp, not a jagged band edge ---- */
+   short, smooth terminator (a narrow smoothstep of the sun, so the edge is clean but not a hard step) from the lit
+   colour down to a deep shade about half the light, the shade tinted from the paint itself (its saturation kept, a
+   little cooler) rather than grey; faces turned to the ground darker still; a slight ramp inside the lit side; the cast
+   shadow and occlusion folded in. The gloss: a long, crisp streak where the sun mirrors on a rounded shoulder (strongest
+   where the surface curves across the view) with a small bright core, and a soft band of the sky's reflection on the
+   faces that look up (roof, bonnet), view-dependent and kept faint on pale paint ---- */
 uniform int uSoft;
-vec3 softLight(vec3 c, vec3 n, vec3 l, float sh, float ao, vec3 p) { float w = clamp((dot(n, l) + 0.45) / 1.45, 0., 1.), d = w * w * (3. - 2. * w) * mix(0.32, 1., sh) * mix(0.7, 1., smoothstep(0.25, 0.7, ao));
-  vec3 sunT = mix(vec3(1., 0.62, 0.42), vec3(1., 0.985, 0.95), smoothstep(0.2, 0.8, uDay)), lit = c * sunT * (0.2 + 0.8 * uDay) * (0.97 + 0.06 * uLightK);
-  vec3 shade = (c * vec3(0.56, 0.6, 0.74) + vec3(0.01, 0.014, 0.03)) * (0.14 + 0.86 * uDay);
-  vec3 amb = mix(vec3(0.94, 0.93, 0.9), vec3(1.03, 1.04, 1.08), 0.5 + 0.5 * n.z);   /* the sky's cool from above, the ground's warmth from below */
-  return mix(shade, lit, d) * amb + c * min(vec3(1.), lampsAt(p, n) * 0.12); }
-float softGloss(vec3 n, vec3 v, vec3 l, float sh, float g) { float nh = max(0., dot(n, normalize(l + v))), k = mix(0.4, 1., sh);
-  return (pow(nh, 18. + 30. * g) * 0.16 + pow(nh, 160. + 300. * g) * 0.45) * g * k * (0.2 + 0.8 * uDay); }
+vec3 softLight(vec3 c, vec3 n, vec3 l, float sh, float ao, vec3 p) { float nl = dot(n, l), b = smoothstep(-0.04, 0.2, nl) * mix(0.05, 1., sh);
+  vec3 sunT = mix(vec3(1., 0.62, 0.42), vec3(1., 0.985, 0.95), smoothstep(0.2, 0.8, uDay)), lit = c * sunT * (0.2 + 0.8 * uDay) * (0.97 + 0.06 * uLightK) * (0.9 + 0.12 * clamp(nl, 0., 1.));
+  float y = dot(c, vec3(0.3, 0.59, 0.11)); vec3 cs = clamp(mix(vec3(y), c, 1.35), 0., 1.);   /* the paint's own hue carried into the shade */
+  vec3 shade = (cs * vec3(0.47, 0.5, 0.62) + vec3(0.012, 0.016, 0.034)) * (0.14 + 0.86 * uDay) * mix(0.72, 1., smoothstep(-0.7, 0.05, n.z));   /* about half the light; under faces darker */
+  return mix(shade, lit, b) * mix(0.72, 1., smoothstep(0.25, 0.7, ao)) + c * min(vec3(1.), lampsAt(p, n) * 0.12); }
+vec3 softGloss(vec3 c, vec3 n, vec3 v, vec3 l, float sh, float g) { float nh = max(0., dot(n, normalize(l + v))), k = mix(0.25, 1., sh), cv = smoothstep(0.004, 0.03, length(fwidth(n)));
+  float streak = smoothstep(0.962 - 0.01 * cv, 0.985, nh) * (0.12 + 0.3 * cv) + smoothstep(0.994, 0.9975, nh) * 0.5;   /* long along a shoulder, short on a flat panel */
+  vec3 r = reflect(-v, n); float band = smoothstep(0.04, 0.16, r.z) * (1. - smoothstep(0.3, 0.55, r.z)) * smoothstep(0.35, 0.8, n.z);   /* the horizon's bright sky, a band across the roof and bonnet */
+  float y = dot(c, vec3(0.3, 0.59, 0.11)), dim = 0.2 + 0.8 * uDay;
+  return (vec3(1.) * streak * k + vec3(0.72, 0.84, 1.) * band * (0.2 - 0.14 * y) - vec3(0.06, 0.05, 0.03) * smoothstep(0.6, 0.9, r.z) * smoothstep(0.5, 0.9, n.z) * (1. - y * 0.5)) * g * dim; }
 /** the one highlight: a small round spot where the sun mirrors, its edge a pixel */
 float frGloss(vec3 n, vec3 v, vec3 l, float sh, float g) { float nh = dot(n, normalize(l + v)), w = clamp(fwidth(nh), 0.001, 0.03), e = 0.9994 - 0.0008 * g; return smoothstep(e - w, e + w, nh) * step(0.5, sh) * (0.2 + 0.8 * uDay); }
 /** a lamp from the atlas (its face's own coordinates -1..1), lit when alight; the toon lamp where the atlas is off */
@@ -456,7 +462,7 @@ void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
       if (kind == 9 && vLamp.z > 2.5) col = turnLamp(vLamp.xy);   /* a turn signal (docs/systems/127 §4) */
       else if (kind == 9 && vLamp.z > 0.5) col = at.a > 0.5 ? frLampArt(at.rgb, vLamp.z) : frLamp(vLamp.xy, vLamp.z);   /* a lens with its own picture (render/car/lampart.ts), else the lamp drawn by rule */
       else if ((kind == 20 || metal > 0.5) && at.a < 0.5) { vec3 cn = normalize(vSN); if (dot(cn, n) < 0.) cn = -cn; col = chromeBall(base, dot(cn, uEye) > 0.02 ? cn : fs, uEye, uSun, sh, vWorld, uEyeD, 1.); }   /* chrome and all bright metal (docs/systems/127 §2): the rounded shading normal, so a bar's cross-section shows its bands */
-      else if (uSoft == 1) { col = softLight(base, fs, uSun, sh, ao, vWorld); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : kind == 0 ? 0.15 : 0.; if (g > 0.05) col += vec3(1.) * softGloss(fs, uEye, uSun, sh, g); }   /* the soft body shading (docs/systems/130) */
+      else if (uSoft == 1) { col = softLight(base, fs, uSun, sh, ao, vWorld); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : kind == 0 ? 0.15 : 0.; if (g > 0.05) col += softGloss(base, fs, uEye, uSun, sh, g); }   /* the soft body shading (docs/systems/130) */
       else { col = kind == 0 || kind == 21 ? frLight3(base, fs, uSun, uEye, sh, ao, vWorld) : frLight(base, fs, uSun, sh, ao, vWorld); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : 0.; if (g > 0.05) col = mix(col, vec3(1.), frGloss(fs, uEye, uSun, sh, g)); }
       if (kind == 21) col = dashGlow(col, base, at);
       oCol = vec4(clamp(col, 0., 1.), 1.); oId = vec4(uObj, vPart / 255., uOutline / 8.); oN = vec4(fs * 0.5 + 0.5, 0.); oV = velo(); return; }

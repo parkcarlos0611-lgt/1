@@ -63,7 +63,7 @@ if (process.argv.includes('plates')) { const skin = n33Skin(S); for (const m of 
   // and the stock set's surface parts (the tips, the markers, the handles: render/car/attach/stock.ts)
   const SP = stockParts('bnr33', skin, undefined, false), fits = drawPlaced(b, skin, SP, '#b9bdc3').fits; console.log('stock parts', SP.map(q => q.id).join(' ')); for (const f of fits) if (!f.ok) console.log(`stock part ${f.p.id}: ${f.why}`); }
 const M: Mesh = b.mesh(DIM.length), NN = new Float32Array(nn);
-M.lines = [...(p959Lines(S, false) as MeshLine[]).filter(l => !(BLENDER && (l as { kind?: string }).kind === 'bumper' && !/bumperR/.test((l as { name?: string }).name ?? '')) && !(OFF.has('bumperF') && /bumperF|lipTop/.test((l as { name?: string }).name ?? '')) && !(OFF.has('bumperR') && /bumperR/.test((l as { name?: string }).name ?? ''))), ...PARTS.lines];
+M.lines = [...(p959Lines(S, false) as MeshLine[]).filter(l => !(BLENDER && (l as { kind?: string }).kind === 'bumper' && !/bumperR/.test((l as { name?: string }).name ?? '')) && !((l as { kind?: string }).kind === 'bumper' && OFF.has(/^bumperR/.test((l as { name?: string }).name ?? '') ? 'bumperR' : 'bumperF'))), ...PARTS.lines];
 void wheel; void V4; void makeAtlas;
 // the bumper's typed triangles the Blender zone replaces: not drawn; the zone's own bumper triangles join the bumper's part (no outline between them)
 const HIDE = new Uint8Array(M.n); if (ZN) { const pb = M.names!.indexOf('bumperF'); let n = 0; for (let t = 0; t < shellTris; t++) { const c = [0, 1, 2].map(k => (M.pos[t * 9 + k]! + M.pos[t * 9 + 3 + k]! + M.pos[t * 9 + 6 + k]!) / 3); if (ZN.cut.some(q => Math.abs(q[0]! - c[0]!) + Math.abs(q[1]! - c[1]!) + Math.abs(q[2]! - c[2]!) < 0.4)) { HIDE[t] = 1; n++; } }

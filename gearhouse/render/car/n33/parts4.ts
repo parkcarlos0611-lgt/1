@@ -97,7 +97,7 @@ function roundLamp(b: Build, p: Pen, o: V, n0: V, r: number, o2: { bezel: [strin
   b.name(o2.lens[0]).mat(o2.lens[1], 0.6, 'lens');
   for (let i = 0; i < SEG; i++) { const j = (i + 1) % SEG; p.tri(R1[i]!, R1[j]!, top, [...uvAt(1, i), ...uvAt(1, i + 1), ...uvAt(0, 0)]); } }
 function fogLamps(b: Build, at: (p: V) => V): void { for (const p of pens(b, at)) roundLamp(b, p, [212, 690, 366], [-1, 0.35, 0], 32, { bezel: ['fogLampRim', '#1b1c1e'], lens: ['turnF', '#d9861c', 'fogAmber'], h: 3, seg: 10 }); }
-function tailLamps(b: Build, at: (p: V) => V, paint: string): void { const P = pens(b, at);
+function tailLamps(b: Build, at: (p: V) => V, paint: string, lid = true): void { const P = pens(b, at);
   for (const p of P) {
     // each a disc on the panel's mean plane where it stands (v4.ts tailSkin: the outer one reaches the start of the corner's radius), 6 mm proud
     for (const y of [432, 602]) { const z = 810, e = 55, s = (dy: number, dz: number) => tailSkin(y + dy, z + dz), n = unit(cross(sub(s(0, e), s(0, -e)), sub(s(-e, 0), s(e, 0)))), o = mul(add(add(s(e, 0), s(-e, 0)), add(s(0, e), s(0, -e))), 0.25);
@@ -107,7 +107,7 @@ function tailLamps(b: Build, at: (p: V) => V, paint: string): void { const P = p
     const W = [301, 455, 574, 650, 742], q = (w: number, z: number): V => { const g = tailSkin(w, z), g2 = tailSkin(w + 6, z), g0 = tailSkin(w - 6, z), nn = unit(cross([0, 0, 1], sub(g2, g0))); return add(g, mul(nn[0] < 0 ? mul(nn, -1) : nn, 5)); };
     for (let i = 0; i + 1 < W.length; i++) { if (i === 0) b.name('reverseLamp').mat('#c9c4c0', 0.6, 'plain'); if (i === 2) b.name('turnR').mat('#d9861c', 0.6, 'lens'); p.quad(q(W[i]!, 730), q(W[i]!, 694), q(W[i + 1]!, 694), q(W[i + 1]!, 730)); } }
   // the garnish across the lid between the strips (the real one carries the model's name: left blank), body colour, one part
-  b.name('tailGarnish').mat(paint, 0.6, 'paint'); for (const p of P) { const g = (y: number, z: number): V => { const t = tailSkin(y, z); return [t[0] + 4, y, z]; }, ys = [0, 150, 301]; for (let i = 0; i + 1 < ys.length; i++) p.quad(g(ys[i]!, 730), g(ys[i]!, 694), g(ys[i + 1]!, 694), g(ys[i + 1]!, 730)); } }
+  if (lid) b.name('tailGarnish').mat(paint, 0.6, 'paint'); if (lid) for (const p of P) { const g = (y: number, z: number): V => { const t = tailSkin(y, z); return [t[0] + 4, y, z]; }, ys = [0, 150, 301]; for (let i = 0; i + 1 < ys.length; i++) p.quad(g(ys[i]!, 730), g(ys[i]!, 694), g(ys[i + 1]!, 694), g(ys[i + 1]!, 730)); } }
 
 // ---------------------------------------------------------------- the wing
 /** the deck's and the rear wing's shoulder's height at a place (the shell's own points behind the back window's foot: rows 37 .. 42, columns 4 .. 9) */
@@ -175,6 +175,6 @@ function stockWheel(b: Build, h: StockHub): void { const s = h.o[1] > 0 ? 1 : -1
 export function drawStock(b: Build, pick: readonly StockPick[], paint: string, off: ReadonlySet<string> = new Set(), fr?: Frame, hubs?: readonly StockHub[]): StockDrawn { const at = fr ? fr.at : (p: V) => p, tris: Record<string, number> = {};
   const has = (k: StockPart) => pick.includes('all') || pick.includes(k), count = (k: StockPart, f: () => void) => { if (!has(k)) return; const n0 = b.mark(); f(); tris[k] = (b.mark() - n0) / 9; };
   count('headLamps', () => headLamps(b, at, paint)); count('grille', () => { if (!off.has('bumperF')) grille(b, at, paint); }); count('fogLamps', () => { if (!off.has('bumperF')) fogLamps(b, at); });
-  count('tailLamps', () => tailLamps(b, at, paint)); count('wing', () => wing(b, at, paint)); count('mirrors', () => mirrors(b, at, paint));
+  count('tailLamps', () => tailLamps(b, at, paint, !off.has('bootLid'))); count('wing', () => wing(b, at, paint)); count('mirrors', () => mirrors(b, at, paint));
   count('wheels', () => { for (const h of hubs ?? []) stockWheel(b, h); });
   return { tris, lines: [] }; }

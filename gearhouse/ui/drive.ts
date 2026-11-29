@@ -49,6 +49,7 @@ import { fieldMesh } from '../render/car/fieldmesh';
 import { stockP959 } from '../core/bodies';
 import { Health, WARN } from '../race/health';
 import { Sound, designVoice, type Skid, type EngineVoiceSpec } from './sound';
+import { backfire, backfireState } from '../race/backfire';
 import specsData from '../data/cars/specs.json';
 import { GLASS_REFL, type GlassRefl } from './shell/settings';
 import { smokeTier, gpuCaps, type SmokeSetting, type GpuCaps } from '../render/live/volume/caps';
@@ -242,8 +243,14 @@ function drawLive(el: number) { const L = live!; cabinAtlas(L);
   // the smoke: exhaust from the tail when the throttle is opened hard low in the revs (rich old engines); then a step
   list.forEach(({ c }, k) => { const q = cars[k]!; tyreAt.set(c, [0, 1, 2, 3].map(i => { const w = q.g.wheels.find(w => w.front === i < 2 && (w.hub[1] > 0) === (i % 2 === 0)); return w ? [(q.g.len / 2 - w.hub[0]) / 1000, w.hub[1] / 1000, q.x - c.x, q.y - c.y] : null; })); });   /* where the tyres are drawn: the smoke starts there */
   const vc: VolCar[] = list.map(({ c }, k) => ({ x: cars[k]!.x, y: cars[k]!.y, z: cars[k]!.z, yaw: c.yaw, vx: c.v[0], vy: c.v[1], len: cars[k]!.g.len / 1000, width: cars[k]!.g.width, height: cars[k]!.g.height }));   /* the cars as the smoke sees them: they bore through it */
-  { const ex = (c0: Vehicle) => { const L = c0.spec.wheelbase * c0.spec.frontShare + 0.9, z = T.height(c0.s, c0.off); smoke.emit('exhaust', c0.x - Math.cos(c0.yaw) * L, c0.y - Math.sin(c0.yaw) * L, z + 0.35, -Math.cos(c0.yaw) * 2 + c0.vx * Math.cos(c0.yaw) * 0.6, -Math.sin(c0.yaw) * 2 + c0.vx * Math.sin(c0.yaw) * 0.6, 0.3, 1, z); };
-    if (input.throttle > 0.7 && car.rpm < car.spec.hpRpm * 0.6 && Math.random() < 0.25) ex(car); smoke.cars = vc; smoke.step(Math.min(0.05, el)); }
+  // the exhaust (docs/systems/128): the rich smoke when the throttle is opened hard low in the revs (old engines), and the
+  // backfire's flames on their real triggers (race/backfire.ts); both only from a running engine, at the exhaust's tips
+  { const run = car.health.running && car.engine.fuelled, k0 = Math.max(0, list.findIndex(e => e.c === car)), tips = tipsOf(car, cars[k0]!);
+    if (run && input.throttle > 0.7 && car.rpm < car.spec.hpRpm * 0.6 && Math.random() < 0.25) for (const p of tips) { const z = T.height(car.s, car.off); smoke.emit('exhaust', p.x, p.y, p.z, p.d[0] * 2 + car.v[0] * 0.6, p.d[1] * 2 + car.v[1] * 0.6, 0.3 / Math.sqrt(tips.length), 1, z); }
+    const pop = backfire(bfState, { running: run, rpm: car.rpm, redline: car.spec.redline, throttle: st.pilot ? 0.7 : input.throttle, gear: car.gear, dt: el });
+    if (pop > 0) { flameLeft = 0.04 + 0.05 * pop; snd?.voice('me', voiceOf(carId)).pop(pop); }
+    if (flameLeft > 0) { flameLeft -= el; for (const p of tips) live?.vol?.flame(p.x + p.d[0] * 0.06, p.y + p.d[1] * 0.06, p.z + p.d[2] * 0.06); }   /* each frame at the tips where the body is now: the flame rides with the car */
+    smoke.cars = vc; smoke.step(Math.min(0.05, el)); }
   // the speed effects: each car's anchors recorded where it is drawn, the ribbons through their recent places
   fxClock += el; trailOut.length = 0;
   if (speedFxK > 0) list.forEach(({ c, sp }, k) => { const q = cars[k]!; let r = trailsOf.get(c); if (!r || r.m !== sp.mesh) { r = { m: sp.mesh, t: new CarTrails(anchorsOf(sp.mesh, q.g.lamps.filter(l => l.flag === 2).map(l => l.c))), smoke: 0 }; trailsOf.set(c, r); }
@@ -365,6 +372,10 @@ function sounds() { if (!snd) return; const me = race?.player, keep = new Set<un
 /** how hard a wheel skids, 0..1: what lays its mark and sounds its squeal; and how (sideways, locked, spinning) */
 function skidOf(c: Vehicle, i: number): Skid { if (c.airborne[i] || c.onGrass[i]) return { amount: 0, kind: 'side', load: 0 }; const sx = c.slipX[i]!, sa = Math.abs(c.slipA[i]!), sl = Math.max(Math.abs(sx) / 0.15, sa / 0.12), a = Math.max(0, Math.min(1, (sl - 1) / 0.6));
   return { amount: a, kind: sx < -0.3 ? 'lock' : sx > 0.3 ? 'spin' : 'side', load: Math.min(1.5, c.load[i]! / (c.spec.mass * 9.81 / 4)) }; }
+/** the exhaust's tips in the world (where the body is drawn now) and the way each points (unit) */
+function tipsOf(c: Vehicle, q: { x: number; y: number; z: number; yaw: number }): { x: number; y: number; z: number; d: [number, number, number] }[] {
+  const L = c.spec.wheelbase * c.spec.frontShare + 0.9, cy = Math.cos(q.yaw), sy = Math.sin(q.yaw); return [{ x: c.x - cy * L, y: c.y - sy * L, z: T.height(c.s, c.off) + 0.35, d: [-cy, -sy, 0] }]; }
+const bfState = backfireState(); let flameLeft = 0;
 let markTick = 0;
 /** each car's drawn tyres (along the heading and to the left of the middle, m; the drawn middle less the physics' x, y),
  *  from the last frame; and each wheel's share of a puff owed (the smoke's rate ramps with the slip, no bursts) */

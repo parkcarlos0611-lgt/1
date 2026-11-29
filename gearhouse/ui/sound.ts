@@ -113,7 +113,7 @@ export class Voice {
     this.osc.frequency.setTargetAtTime(fire, t, 0.03); this.sub.frequency.setTargetAtTime(fire / 2, t, 0.03); this.rough.frequency.setTargetAtTime(rpm / 120, t, 0.05); this.tickLfo.frequency.setTargetAtTime(rpm / 120 * 2, t, 0.05);
     this.lp.frequency.setTargetAtTime(Math.min(5000, (250 + fire * (1.5 + throttle * 4) * (this.spec.kind === 'sleeve' ? 0.6 : 1)) * ch.bright), t, 0.05);
     const base = running ? (0.12 + throttle * 0.22 + Math.min(0.15, rpm / 6000 * 0.15)) * loud : 0; this.g.gain.setTargetAtTime(base, t, 0.04);
-    this.crackle.g.gain.setTargetAtTime(running && throttle < 0.1 && rpm > 1800 ? 0.08 * loud * Math.random() : 0, t, 0.02);   // popping on the overrun
+    if (!this.popped) this.crackle.g.gain.setTargetAtTime(running && throttle < 0.1 && rpm > 1800 ? 0.08 * loud * Math.random() : 0, t, 0.02);   // popping on the overrun (a voice the page pops itself: only then, below)
     if (this.whine && this.whineG) { this.whine.frequency.setTargetAtTime(rpm / 60 * 5, t, 0.05); this.whineG.gain.setTargetAtTime(running ? Math.min(0.12, (rpm / 4500) ** 2 * 0.1 * (0.4 + throttle)) * loud : 0, t, 0.05); }
     // the turbos spool up with the revs under throttle (about half a second), down when it shuts; shut at speed, the
     // blow-off valve dumps the charge (a hiss)
@@ -133,6 +133,12 @@ export class Voice {
     const S = this.st, pulse = Math.max(1, rpm / 60 * this.spec.cylinders / 2), a = on ? 0.09 * loud : 0;
     S.o.frequency.setTargetAtTime(160 + rpm * 0.9, t, 0.06); S.lfo.frequency.setTargetAtTime(pulse, t, 0.05); S.g.gain.setTargetAtTime(a, t, on ? 0.03 : 0.06); S.d.gain.setTargetAtTime(a * 0.8, t, 0.05); }
   private st: { o: OscillatorNode; g: GainNode; lfo: OscillatorNode; d: GainNode } | null = null;
+  /** a backfire's bang (docs/systems/128, race/backfire.ts: the page calls it on the same frame as the flame): a sharp
+   *  low crack through the exhaust's band, strength 0..1; once called, the voice's own random overrun crackle is off */
+  pop(k: number): void { this.popped = true; const c = this.snd.ctx, t = c.currentTime, s = c.createBufferSource(); s.buffer = this.snd.noiseBuffer; s.playbackRate.value = 0.6 + Math.random() * 0.3;
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + 700 * k; const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5 * k, t + 0.003); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07 + 0.06 * k);
+    s.connect(f).connect(g).connect(this.pan); s.start(t); s.stop(t + 0.2); }
+  private popped = false;
   /** the blow-off valve's hiss */
   private blowOff(k: number): void { const c = this.snd.ctx, t = c.currentTime, s = c.createBufferSource(); s.buffer = this.snd.noiseBuffer; const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500; const g = c.createGain();
     g.gain.setValueAtTime(0.22 * k, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.45); s.connect(f).connect(g).connect(this.pan); s.start(t); s.stop(t + 0.5); }

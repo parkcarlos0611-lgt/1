@@ -37,8 +37,11 @@ export class VolumeSmoke {
   /** a puff from race/smoke.ts's emit: taken (true) when it is inside the grid (a metre in from its sides), else left a parcel */
   take(kind: SmokeKind, x: number, y: number, z: number, vx: number, vy: number, vz: number, amount = 1): boolean { const b = this.box(); if (!b || this.topAt === null) return false;
     if (x < b[0] + 1 || y < b[1] + 1 || x > b[3] - 1 || y > b[4] - 1 || z < b[2] || z > b[5] - 1) return false; const K = VOL_KIND[kind], a = Math.min(1, amount), r = K.r * this.size * (0.75 + 0.35 * a);
-    this.pending.push({ x, y, z: z + r * 0.35, r,   /* a big puff's middle a little up, not half in the ground */ smoke: K.smoke * a, dust: K.dust * a, T: K.T * (0.7 + 0.3 * a), vx, vy, vz }); if (kind === 'exhaust') this.flames.push([x, y, z]);
+    this.pending.push({ x, y, z: z + r * 0.35, r,   /* a big puff's middle a little up, not half in the ground */ smoke: K.smoke * a, dust: K.dust * a, T: K.T * (0.7 + 0.3 * a), vx, vy, vz });
     this.lastPuff = this.time; if (this.idle) { this.sim!.clear(); this.idle = false; } return true; }
+  /** a backfire's flame this frame (docs/systems/128: race/backfire.ts sets when, the page where, at an exhaust tip); not
+   *  tied to the exhaust's smoke any more, which a running engine also makes without a flame */
+  flame(x: number, y: number, z: number): void { if (!this.sim || this.topAt === null) return; this.flames.push([x, y, z]); this.lastPuff = this.time; if (this.idle) { this.sim.clear(); this.idle = false; } }
   /** one frame: the grid kept about `at` (the player's car; `floor` the ground there), the steps run with the puffs and the cars */
   step(dt: number, at: readonly [number, number, number], cars: readonly VolCar[], ground: (x: number, y: number) => number): void { const S = this.sim; if (!S) return; this.time += dt; this.frame++;
     const P = S.P, h = P.h, cx = S.origin[0] + P.nx * h / 2, cy = S.origin[1] + P.ny * h / 2, oz = Math.floor((at[2] - 1.2) / h) * h;

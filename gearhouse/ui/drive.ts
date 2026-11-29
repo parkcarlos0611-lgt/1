@@ -173,6 +173,8 @@ function guideNow(): { v: Float32Array; n: number } | undefined { const who = [T
   const G = guideG, mode = guideMode(guideSet, $<HTMLSelectElement>('skill').value as 'easy' | 'normal' | 'hard'); if (!G || mode === 'off' || st.pilot) return undefined;
   const len = G.L.n * G.L.ds, s = ((car.s % len) + len) % len; guideSt.step(G, Math.floor(s / G.L.ds) % G.L.n, car.speed, car.off - lineAt(G.L, G.L.off, s));
   guideOut.length = 0; const n = guideVerts(G, T, car.s, car.speed, mode, guideSt, guideOut); if (guideV.length < guideOut.length) guideV = new Float32Array(guideOut.length * 2); guideV.set(guideOut); return { v: guideV, n: n }; }
+/** for the pictures (tools/ref/guideshot.mjs): the car put down at track distance s, offset off, speed v; the guideline's data */
+(globalThis as { __guide?: unknown }).__guide = { place(s: number, off: number, v: number) { car.place(s, off, v); }, get G() { return guideG; } };
 let speedFxK = 1, fxClock = 0; const trailsOf = new WeakMap<Vehicle, { m: Mesh; t: CarTrails; smoke: number }>(); let trailV = new Float32Array(0); const trailOut: number[] = [];
 let toonB = 3, toonS = 0.55, glassRefl = 1;   /* the toon look (review 92): its bands, how far its shade's hue moves; its glass's reflection (doc 104 A) */
 function artFor(L: LiveRenderer, g: ReturnType<LiveRenderer['car']>, id: string, M: import('../render/car/mesh').Mesh) { if (artAsked.has(g) || !ART[id] || !M.names?.some(Boolean)) return; artAsked.add(g);   // only a mesh with its parts named can take it

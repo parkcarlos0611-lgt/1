@@ -272,17 +272,19 @@ export function frontGrid(): V[][] {
   // its bar, x 403 the corner duct's surround), the columns on their tops and feet.
   const seam = [mainPoint(0, 13)!, mainPoint(1, 13)!, mainPoint(2, 13)!];
   const FY = [0, 172, 260, 378, 410, 600, 757, 800, 824], FX = [10, 10, 12, 27, 33, 88, 222, 296, 403];
+  // above the bar's foot the pocket's rows stand where the lamps' foot has them (shorter cells along the ledge's narrow roll)
+  const FYU = [0, 172, 260, 378, 470, 610, 735, 800, 824], FXU = [10, 10, 12, 27, 45, 92, 190, 296, 403];
   /** a row's heights down the section (columns 1 .. 11) */
-  const ZF = [590, 578, 558, 526, 462, 410, 360, 310, 265, 172, 160], ZP = [590, 578, 558, 526, 444, 395, 345, 300, 265, 172, 160], SIDE_Z = [590, 572, 552, 530, 500, 465, 415, 365, 315, 265, 174, 160];
+  const ZF = [590, 579, 558, 526, 462, 410, 360, 310, 265, 172, 160], ZP = [590, 579, 558, 526, 444, 400, 355, 310, 265, 172, 160], SIDE_Z = [590, 572, 552, 530, 500, 465, 415, 365, 315, 265, 174, 160];
   const rowZ = (s: number, c: number): number => { if (c <= 4) return s <= 5 ? ZF[c - 1]! : lerp(ZF[c - 1]!, SIDE_Z[c]!, (s - 5) / 4); if (c >= 9) return s <= 6 ? ZF[c - 1]! : lerp(ZF[c - 1]!, SIDE_Z[c]!, (s - 6) / 3);
     return s <= 3 ? ZF[c - 1]! : s <= 6 ? ZP[c - 1]! : s === 7 ? lerp(ZP[c - 1]!, SIDE_Z[c]!, 0.4) : SIDE_Z[c]!; };
   /** how far back of the face's front a point stands: the ledge and its roll, the face leaning back under the bar, the lip */
-  const back = (c: number, z: number) => c === 1 ? 36 : c === 2 ? 15 : c <= 4 ? 5 : c === 10 ? 28 : c === 11 ? 70 : 5 + Math.max(0, 462 - z) * 0.33;
+  const back = (c: number, z: number) => c === 1 ? 36 : c === 2 ? 17 : c <= 4 ? 5 : c === 10 ? 28 : c === 11 ? 70 : 5 + Math.max(0, 462 - z) * 0.33;
   const front: V[][] = Array.from({ length: 12 }, (_, s) => Array.from({ length: 12 }, (_, c): V => {
-    if (s < 9) { if (c === 0) return [TOPX[s]!, TOPY[s]!, 590]; const z = rowZ(s, c), dx = back(c, z), turn = Math.min(1, s / 7); return [FX[s]! + dx * (1 - 0.35 * turn), FY[s]! + (c >= 5 ? -dx * 0.45 * turn : 0), z]; }
+    if (s < 9) { if (c === 0) return [TOPX[s]!, TOPY[s]!, 590]; const z = rowZ(s, c), dx = back(c, z), turn = Math.min(1, s / 7), lean = c <= 4 || c >= 10 ? 1 - 0.35 * turn : s <= 4 ? 1 - 0.35 * turn : 0.8 * (8 - s) / 4; return [(c <= 4 ? FXU : FX)[s]! + dx * lean, (c <= 4 ? FYU : FY)[s]! + (c >= 5 ? -dx * 0.15 * turn : 0), z]; }   // (the face under the bar leans back, and in a little at the corner: 10 mm at its foot in the blueprint's front view)
     const top = seam[s - 9]!, th = 43 + c * 6.67, lipP: V = [AF - R * Math.sin(th * RAD), 889, HZ + R * Math.cos(th * RAD)];
     if (s === 11) return c === 0 ? top : lipP;
-    if (c === 0) return top; const bulge = [0, 4, 7, 9, 10, 10, 10, 8, 6, 5, 18, 2][c]!, z = SIDE_Z[c]!;
+    if (c === 0) return top; const z = SIDE_Z[c]!, bulge = [0, 4, 7, 9, 10, 10, 10, 8, 6, 5, 18, 2][c]! - (c >= 6 && c <= 9 ? 12 * (462 - z) / 197 : 0);
     if (s === 9) return [top[0] + (c >= 6 ? 6 : 0) - (c === 10 ? 10 : 0), top[1] + bulge - (c >= 9 ? 4 : 0), z];
     const x8 = seam[0]![0] + (c >= 6 ? 6 : 0) - (c === 10 ? 10 : 0), y8 = seam[0]![1] + bulge - (c >= 9 ? 4 : 0), t = c >= 5 && c <= 9 ? 0.72 : 0.5; return [lerp(x8, lipP[0], t), lerp(y8, lipP[1], Math.min(1, t + 0.12)), lerp(z, lipP[2], t)]; }));
   return front; }

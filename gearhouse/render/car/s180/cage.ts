@@ -13,7 +13,8 @@
 //             5 the shoulder crease, from the head lamp's tip through the door handles to the tail lamp's top
 //             6 the side at its widest; over an arch the lip's ring      7 the rubbing strip's line
 //             8 the doors' foot (down an arch's end the lip)             9 the sill's foot
-//   rows      0 the head lamps' foot: the front bumper's seam, across the nose and round to the front arch
+//   rows      0 the head lamps' foot: the front bumper's seam, across the nose and round to the front arch (between the
+//               lamps it dips: the grille's foot stands lower than the lamps', on the bumper's shelf)
 //             1 the bonnet's leading edge and the lamps' top           2 .. 4 the bonnet, the front arch's spokes
 //             5 the front arch's rear end (the lip down columns 6 .. 9)
 //             6 the cowl (the bonnet's trailing edge, the screen's foot) and the front door's leading cut
@@ -38,7 +39,7 @@ const rf = (deg: number, y = 888): string => ring(true, deg, y).map(v => v.toFix
 
 /** the main grid: each row's points at columns 0 .. 9 (- none) */
 const ROWS: string[] = [
-  /* 0 */ `78 0 588; 84 220 589; 100 430 591; 158 640 597; 262 790 601; 400 866 604; ${rf(131, 884)}`,
+  /* 0 */ `66 0 556; 72 220 557; 100 430 591; 158 640 597; 262 790 601; 400 866 604; ${rf(131, 884)}`,
   /* 1 */ `150 0 796; 154 220 796; 172 440 793; 250 640 790; 345 775 803; 440 842 808; ${rf(108, 886)}`,
   /* 2 */ `300 0 866; 302 236 864; 305 472 858; 400 712 872; 470 790 850; 560 862 812; ${rf(90, 887)}`,
   /* 3 */ `540 0 922; 541 265 920; 545 530 914; 640 740 916; 720 806 893; 800 874 828; ${rf(68)}`,

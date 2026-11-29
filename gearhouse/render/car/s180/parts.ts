@@ -57,8 +57,8 @@ function bar(L: Layer, a0: V, b0: V, w: number, h: number, seg = 4): void { for 
 /** the head lamp: its inner point low by the grille, its inner edge leaning out to the bonnet's edge, the top along the
  *  bonnet's edge and round the corner to the tip on the wing, the trailing edge down to the bumper's seam, the foot */
 const HEAD: Pt[] = [[108, 476, 603, 0, 0.98], [118, 520, 668, 0.08, 0.6], [140, 590, 770, 0.22, 0.1], [200, 700, 790, 0.48, 0.03], [318, 790, 803, 0.74, 0], [452, 846, 800, 1, 0.06], [395, 852, 700, 0.95, 0.55], [320, 836, 613, 0.84, 0.98], [185, 700, 604, 0.46, 1]];
-/** the grille: under the bonnet's edge, its sides drawn in to a narrower foot on the bumper's seam */
-const GRILLE: [number, number, number][] = [[150, 0, 790], [156, 300, 790], [170, 428, 786], [140, 408, 700], [110, 380, 630], [96, 340, 598], [88, 200, 596], [84, 0, 595]];
+/** the grille: under the bonnet's edge, its sides drawn in to a narrower foot below the lamps' (the seam dips there: cage.ts row 0) */
+const GRILLE: [number, number, number][] = [[150, 0, 790], [156, 300, 790], [170, 428, 786], [140, 408, 700], [112, 385, 630], [86, 345, 572], [72, 200, 563], [68, 0, 562]];
 /** the tail lamp: its inner end on the boot lid (the inner edge leaning in to a wider foot), round the corner to the
  *  wing, where its leading edge leans forward to a point at the foot */
 const TAIL: Pt[] = [[4736, 560, 922, 0.2, 0], [4722, 690, 922, 0.42, 0], [4670, 772, 918, 0.64, 0.02], [4560, 822, 800, 0.9, 0.5], [4478, 838, 708, 1, 0.98], [4640, 806, 706, 0.8, 1], [4742, 730, 706, 0.6, 1], [4788, 560, 706, 0.3, 1], [4795, 352, 706, 0, 1], [4770, 470, 810, 0.1, 0.52]];
@@ -79,8 +79,8 @@ export function tailLamp(L: Layer, trim: Trim): void { const smoke = trim === 'o
 export function grille(b: Build, skin: Skin, f: Frame, trim: Trim, paint: string): void { const L: Layer = { b, skin, f, s: 1 }, full: Pt[] = [...GRILLE, ...GRILLE.slice(1, -1).reverse().map(p => [p[0], -p[1], p[2]] as Pt)];
   b.name('grilleFloor').mat('#141517', 0.1, trim === 'olympic' ? 'grille' : 'plain'); const O = patch(L, full, 3);
   if (trim === 'tsar') { b.name('grilleFrame').mat(...CHROME); rim(L, O, 16, 14, 3); bar(L, [150, -432, 796], [150, 432, 796], 44, 18, 10);
-    for (const z of [752, 714, 676, 638]) { const w = 428 - (790 - z) * 0.46; bar(L, [0, -w + 14, z], [0, w - 14, z], 13, 11, 8); }
-    b.name('grilleBars').mat('#8d9299', 0.6, 'metal'); for (const y of [-300, -180, -60, 60, 180, 300]) bar(L, [0, y, 772], [0, y * 0.86, 606], 5, 7, 3); }
+    for (const z of [750, 708, 666, 624, 590]) { const w = 428 - (790 - z) * 0.38; bar(L, [0, -w + 14, z], [0, w - 14, z], 13, 11, 8); }
+    b.name('grilleBars').mat('#8d9299', 0.6, 'metal'); for (const y of [-300, -180, -60, 60, 180, 300]) bar(L, [0, y, 772], [0, y * 0.84, 574], 5, 7, 3); }
   else { b.name('grilleFrame').mat(paint, 0.6, 'paint'); rim(L, O, 12, 10, 3); b.name('grilleTrim').mat(...CHROME); bar(L, [150, -420, 792], [150, 420, 792], 10, 12, 10); }
   // the emblem's plinth: a small upright shield
   b.name('emblem').mat(...CHROME); const c = drop(L, [0, 0, 700]), u: V = [0, 1, 0], v = unit(cross(c.n, u)), P = (x: number, y: number, h: number): V => add(add(add(c.p, u, x), v, -y), c.n, h);

@@ -211,10 +211,10 @@ export function buildShellV4(o: V4Opts = {}): Shell959 { const fr = frameOf(o.di
     const hub = W.P.push([ax, y1, hz]) - 1, t: Tag = { region, mat: 'dark', panel: 'wheelWell', right: s < 0 };
     for (let q = 0; q < n; q++) { const f = [A[q]!, A[q + 1]!, B[q + 1]!, B[q]!], g = [B[q]!, B[q + 1]!, hub]; W.F.push(s > 0 ? f : f.reverse()); W.tag.push(t); W.F.push(s > 0 ? g : g.reverse()); W.tag.push(t); } };
   for (const s of [1, -1]) { well(hubs[0]![0], hubs[0]![1], s, 'shell'); well(hubs[1]![0], hubs[1]![1], s, 'shell'); }
-  inner(W, main, tail, bumperF.top, fr.kY);
+  const noseLeadIdx = inner(W, main, tail, bumperF.top, fr.kY);
   // the openings' insides: the lids' undersides, the shuts round each opening, the engine bay's and the boot's tubs
   const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), z0 = fr.ride;
-  opening(W, nSub, t => t.panel === 'bonnet', 'bonnet', { thick: 22, jamb: 26, skin: false, tub: p => [cl(p[0], fr.x(190), fr.x(1392)), cl(p[1], -560 * fr.kY, 560 * fr.kY), 330 + z0] });
+  opening(W, nSub, t => t.panel === 'bonnet', 'bonnet', { thick: 22, jamb: 26, skin: false, noWall: noseLeadIdx, tub: p => { const y = cl(p[1], -560 * fr.kY, 560 * fr.kY); return [cl(p[0], fr.x(noseWallX(y / fr.kY)), fr.x(1392)), y, 330 + z0]; } });
   opening(W, nSub, t => t.panel === 'bootLid', 'bootLid', { thick: 20, jamb: 24, skin: true, tub: p => [cl(p[0], fr.x(4078), fr.x(4545)), cl(p[1], -540 * fr.kY, 540 * fr.kY), 600 + z0] });
   for (const right of [false, true]) opening(W, nSub, t => (t.panel === 'door' || t.panel === 'doorGlass') && !!t.right === right, 'door', { thick: 0, jamb: 48, skin: false, right });
   // the underside: every open edge low on the car is on the floor's outline; each is joined to the centre line
@@ -322,25 +322,37 @@ function sink(W: Work, cells: V[][], depth: number, inset: number, rim: string, 
     for (const [a, b] of edges) { W.lone([a, b, moved.get(b)!, moved.get(a)!], { region: floor.region, mat: 'paint', panel: rim, right: side < 0 }); W.crease.add(ekey(a, b)); W.crease.add(ekey(moved.get(a)!, moved.get(b)!)); } } }
 
 // ================================================================== the inside
-/** the body's inner finish (docs/systems/117 §18): what shows where a part is taken off. The nose's panel behind the
- *  lamps, the grille and the bumper (a return from the leading edge, a flat wall); more is added with the parts */
-function inner(W: Work, main: G, tail: G, top: V[], kY: number): void { void tail; void kY;
-  const lead = main[0]!.slice(0, 14) as V[], back = 70;
-  for (const s of [1, -1]) { const m = (p: V): V => [p[0], s * p[1], p[2]], at = (p: V) => W.at(m(p)), up = lead.map(p => W.pt(m(p))), lo = top.map(p => W.has(m(p)) ?? W.P.push(at(p)) - 1);
-    const upB = lead.map(p => W.P.push(at([p[0] + back, p[1] * 0.985, p[2] - 6])) - 1), loB = top.map(p => W.P.push(at([p[0] + back + 6, p[1] * 0.985, p[2] + 4])) - 1), tg: Tag = { region: 'shell', mat: 'paint', panel: 'noseInner', right: s < 0 };
-    const face = (f: number[]) => { W.F.push(s > 0 ? f : f.slice().reverse()); W.tag.push(tg); };
-    for (let q = 0; q + 1 < up.length; q++) { face([up[q]!, up[q + 1]!, upB[q + 1]!, upB[q]!]); if (q < 5) W.tag[W.tag.length - 1] = { ...tg, panel: 'bonnetInner' }; }
-    for (let q = 0; q + 1 < lo.length; q++) face([lo[q + 1]!, lo[q]!, loB[q]!, loB[q + 1]!]);
-    // the wall between the two returns, zipped by the distance along each
-    for (let i = 0, j = 0; i + 1 < upB.length || j + 1 < loB.length;) { const ti = (i + 1) / (upB.length - 1), tj = (j + 1) / (loB.length - 1); if (j + 1 >= loB.length || (i + 1 < upB.length && ti <= tj)) { face([upB[i]!, upB[i + 1]!, loB[j]!]); i++; } else { face([upB[i]!, loB[j + 1]!, loB[j]!]); j++; } }
-    // behind the bumper: the wall carried down to the valance's height
+/** the nose's inner wall in plan (docs/systems/117 §21): two flat upright sheets a side, set back behind the grille and
+ *  the lamps' units. From the centre line to the fold, and from the fold out to its end inside the wing (x, y) */
+const NOSE_A = 175, NOSE_FOLD: [number, number] = [370, 660], NOSE_END: [number, number] = [585, 838], NOSE_FOOT = 196;
+export const noseWallX = (y: number) => { const a = Math.abs(y); return a <= NOSE_FOLD[1] ? lerp(NOSE_A, NOSE_FOLD[0], a / NOSE_FOLD[1]) : lerp(NOSE_FOLD[0], NOSE_END[0], (a - NOSE_FOLD[1]) / (NOSE_END[1] - NOSE_FOLD[1])); };
+/** the body's inner finish (docs/systems/117 §18): what shows where a part is taken off. The nose behind the lamps,
+ *  the grille and the bumper: a roof straight back from the leading edge, a floor straight back from the bumper's top,
+ *  the two sheets between and on down behind the bumper; the wall behind the rear bumper. Returns the leading edge's points */
+function inner(W: Work, main: G, tail: G, top: V[], kY: number): Set<number> { void kY;
+  const lead = main[0]!.slice(0, 14) as V[], leadIdx = new Set<number>();
+  for (const s of [1, -1]) { const m = (p: V): V => [p[0], s * p[1], p[2]], at = (p: V) => W.at(m(p)), tg: Tag = { region: 'shell', mat: 'paint', panel: 'noseInner', right: s < 0 };
+    let tag = tg; const face = (f: number[]) => { const g = f.filter((v, i) => v !== f[(i + 1) % f.length]); if (new Set(g).size < 3) return; W.F.push(s > 0 ? g : g.slice().reverse()); W.tag.push(tag); };
+    // a chain's points carried straight back to the sheets (a point more where it crosses the fold): the strip between is flat piece by piece
+    const back = (ch: V[], tagOf: (q: number) => Tag): [number, number][] => { const e = ch.map(p => W.has(m(p)) ?? W.P.push(at(p)) - 1), B: [number, number][] = [], put = (p: V) => W.P.push(at([noseWallX(p[1]), p[1], p[2]])) - 1; let prev = put(ch[0]!); B.push([prev, ch[0]![1]]);
+      for (let q = 0; q + 1 < ch.length; q++) { const a = ch[q]!, c = ch[q + 1]!, nb = put(c); tag = tagOf(q);
+        if ((a[1] - NOSE_FOLD[1]) * (c[1] - NOSE_FOLD[1]) < -1) { const h = put(mixv(a, c, (NOSE_FOLD[1] - a[1]) / (c[1] - a[1]))); face([e[q]!, e[q + 1]!, h]); face([e[q + 1]!, nb, h]); face([h, prev, e[q]!]); B.push([h, NOSE_FOLD[1]]); } else face([e[q]!, e[q + 1]!, nb, prev]);
+        B.push([nb, c[1]]); prev = nb; } return B; };
+    // the roof under the leading edge (the bonnet's part of it turns with the bonnet), the floor behind the bumper's top (taken off with the bumper)
+    const upB = back(lead, q => q < 5 ? { ...tg, panel: 'bonnetInner' } : tg); lead.forEach(p => leadIdx.add(W.has(m(p))!));
+    const floorTag: Tag = { region: 'bumperF', mat: 'paint', panel: 'noseFloorInner', right: s < 0 }, _lo = back(top.slice().reverse(), () => floorTag); void _lo;
+    // the two sheets, each a fan from its foot (z 196, behind the bumper) to the roof's back edge
+    tag = tg; const foot = (x: number, y: number) => W.P.push(at([x, y, NOSE_FOOT])) - 1, f0 = foot(NOSE_A, 0), f1 = foot(NOSE_FOLD[0], NOSE_FOLD[1]), f2 = foot(NOSE_END[0], NOSE_END[1]);
+    const A = upB.filter(v => v[1] <= NOSE_FOLD[1] + 0.5).map(v => v[0]), C = upB.filter(v => v[1] >= NOSE_FOLD[1] - 0.5).map(v => v[0]);
+    for (let q = 0; q + 1 < A.length; q++) face([A[q]!, A[q + 1]!, f0]); face([A[A.length - 1]!, f1, f0]);
+    for (let q = 0; q + 1 < C.length; q++) face([C[q]!, C[q + 1]!, f1]); face([C[C.length - 1]!, f2, f1]);
     // behind the rear bumper: a wall under the tail panel's seam and round the corner to the upright seam
     { const t6 = tail[6]! as V[], tg2: Tag = { ...tg, panel: 'tailInner' }, top6 = t6.map(p => W.pt(m(p))), low6 = t6.map(p => W.P.push(at([p[0] - 8, p[1], 300])) - 1), put = (f: number[]) => { W.F.push(s > 0 ? f : f.slice().reverse()); W.tag.push(tg2); };
       for (let q = 0; q + 1 < t6.length; q++) put([top6[q + 1]!, top6[q]!, low6[q]!, low6[q + 1]!]);
       const u0 = main[41]![12]!, u3 = main[41]![15]!; const u3l = W.P.push(at([u3[0], u3[1], 300])) - 1; put([W.pt(m(u0)), top6[6]!, low6[6]!, u3l]);
       // and along the side to the arch, so that the well's liner is not seen beside it
-      put([W.pt(m(main[37]![15]!)), W.pt(m(u3)), u3l, W.P.push(at([AR + R * Math.sin(95.7 * RAD), 889, HZ + R * Math.cos(95.7 * RAD)])) - 1]); }
-    const dn = top.map(p => W.P.push(at([p[0] + back + 6, p[1] * 0.985, 196])) - 1); for (let q = 0; q + 1 < lo.length; q++) face([loB[q]!, loB[q + 1]!, dn[q + 1]!, dn[q]!]); } }
+      put([W.pt(m(main[37]![15]!)), W.pt(m(u3)), u3l, W.P.push(at([AR + R * Math.sin(95.7 * RAD), 889, HZ + R * Math.cos(95.7 * RAD)])) - 1]); } }
+  return leadIdx; }
 
 // ================================================================== the drawn mesh
 import { Build } from '../mesh';
@@ -367,7 +379,7 @@ export function emitShellV4(b: Build, S: Shell959, paint: string, normals?: numb
 /** an opening panel's inside (docs/systems/117 §18). The panel's own: its edge's wall and its underside (a copy of its
  *  faces set in, `skin`, or a fan across, for a flat one), named `<panel>Inner` so that it turns with the panel. The
  *  body's: a shut wall round the opening (`<panel>Shut`), and under a lid a tub (`<panel>Wall`: walls down to a floor) */
-function opening(W: Work, nSub: number, pick: (t: Tag) => boolean, name: string, o: { thick: number; jamb: number; skin: boolean; right?: boolean; tub?: (p: V) => V }): void {
+function opening(W: Work, nSub: number, pick: (t: Tag) => boolean, name: string, o: { thick: number; jamb: number; skin: boolean; right?: boolean; tub?: (p: V) => V; /** no tub wall under an edge between two of these points */ noWall?: Set<number> }): void {
   const S: number[] = []; for (let k = 0; k < nSub; k++) if (pick(W.tag[k]!)) S.push(k); if (!S.length) return;
   const use = new Map<string, number>(), vn = new Map<number, V>();
   for (const k of S) { const f = W.F[k]!, n = unit(faceNormal(W.P, f)); f.forEach((v, q) => { const key = ekey(v, f[(q + 1) % f.length]!); use.set(key, (use.get(key) ?? 0) + 1); vn.set(v, add(vn.get(v) ?? [0, 0, 0], n)); }); }
@@ -381,5 +393,5 @@ function opening(W: Work, nSub: number, pick: (t: Tag) => boolean, name: string,
   const j = o.tub ? (v: number) => v : made(o.jamb), tS = tag(name + 'Shut');
   if (!o.tub) for (const [a, b] of edges) face([b, j(b), j(a), a], tS);
   if (o.tub) { const m = new Map<number, number>(), t = (v: number) => { let i = m.get(v); if (i === undefined) { i = W.P.push(o.tub!(W.P[j(v)]!)) - 1; m.set(v, i); } return i; }, tW = tag(name + 'Wall');
-    for (const [a, b] of edges) face([j(b), t(b), t(a), j(a)], tW);
+    for (const [a, b] of edges) if (!(o.noWall?.has(a) && o.noWall.has(b))) face([j(b), t(b), t(a), j(a)], tW);
     const c = centre([...new Set(edges.flat())].map(t)); for (const [a, b] of edges) face([t(a), t(b), c], tag(name + 'Wall', 'dark')); } }

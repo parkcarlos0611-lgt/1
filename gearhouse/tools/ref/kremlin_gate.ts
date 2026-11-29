@@ -35,16 +35,26 @@ else { S = buildS180Shell({ glass: 'stock' }); const b = new Build(), nn: number
     wheel(b, { name: 'hub', o: [x, s * (tr / 2 + 107.5), DIM.hubZ], tyreR: DIM.tyreR, rimR: DIM.rimR, width: 215, archR: DIM.archR, front }, 'n5', true);
   M = b.mesh(DIM.length); NN = new Float32Array(nn); shellTris = nn.length / 9; M.lines = p959Lines(S, false) as MeshLine[]; }
 const UV = M.uv && M.uv.length === M.n * 9 ? M.uv : null, ATLAS = makeAtlas(2048), KIND_LENS = KINDS.indexOf('lens');
+const KIND_CHROME = KINDS.indexOf('chrome'), CLEAR = (t: number) => M.kind[t] === KINDS.indexOf('glass') && /Lens$/.test(M.names?.[M.part[t]!] ?? '');
+// the parts' corners' normals as the game finds them (render/live/gpu.ts smoothNormals): averaged over the faces of the same part that meet there within 40 degrees
+const SMOOTH = (() => { const S = new Float32Array(M.n * 9), at = new Map<string, number[]>(), fn = (t: number): V3d => { const q = [0, 1, 2].map(k => [M.pos[t * 9 + k * 3]!, M.pos[t * 9 + k * 3 + 1]!, M.pos[t * 9 + k * 3 + 2]!] as V3d); return un(crs([q[1]![0] - q[0]![0], q[1]![1] - q[0]![1], q[1]![2] - q[0]![2]], [q[2]![0] - q[0]![0], q[2]![1] - q[0]![1], q[2]![2] - q[0]![2]])); }, FN: V3d[] = [];
+  for (let t = 0; t < M.n; t++) { FN.push(fn(t)); if (M.kind[t] !== KIND_CHROME) continue; for (let k = 0; k < 3; k++) { const key = `${Math.round(M.pos[t * 9 + k * 3]! * 2)},${Math.round(M.pos[t * 9 + k * 3 + 1]! * 2)},${Math.round(M.pos[t * 9 + k * 3 + 2]! * 2)},${M.part[t]}`, l = at.get(key); if (l) l.push(t); else at.set(key, [t]); S.set(FN[t]!, t * 9 + k * 3); } }
+  for (const l of at.values()) for (const t of l) { let n: V3d = [0, 0, 0]; for (const u of l) if (dot(FN[t]!, FN[u]!) > 0.766) n = [n[0] + FN[u]![0], n[1] + FN[u]![1], n[2] + FN[u]![2]]; n = un(n); for (let k = 0; k < 3; k++) { const key = `${Math.round(M.pos[t * 9 + k * 3]! * 2)},${Math.round(M.pos[t * 9 + k * 3 + 1]! * 2)},${Math.round(M.pos[t * 9 + k * 3 + 2]! * 2)},${M.part[t]}`; if (at.get(key) === l) S.set(n, t * 9 + k * 3); } }
+  return S; })();
+/** the game's chrome (render/live/renderer.ts chromeBall): the mirrored ray's height picks a band of the sky, the horizon's glare, the dark far ground or the near ground; the sun a white star */
+function chromeBall(base: V3d, n: V3d, v: V3d, l: V3d): V3d { const d = dot(n, v), r: V3d = [2 * d * n[0] - v[0], 2 * d * n[1] - v[1], 2 * d * n[2] - v[2]], z = r[2], mx = Math.max(1e-3, base[0], base[1], base[2]), tint = base.map(c => 1 + (c / mx - 1) * 0.25);
+  let c: V3d = z > 0.42 ? [0.30, 0.47, 0.78] : z > 0.08 ? [0.62, 0.76, 0.93] : z > -0.005 ? [0.97, 0.98, 1] : z > -0.10 ? [0.06, 0.06, 0.07] : z > -0.55 ? [0.36, 0.29, 0.22] : [0.52, 0.44, 0.34]; const rl = dot(r, l); if (rl > 0.992) c = [1, 1, 1]; else if (rl > 0.95) c = [c[0] + (1 - c[0]) * 0.35, c[1] + (1 - c[1]) * 0.35, c[2] + (1 - c[2]) * 0.35];
+  return [Math.min(255, 255 * c[0] * tint[0]!), Math.min(255, 255 * c[1] * tint[1]!), Math.min(255, 255 * c[2] * tint[2]!)]; }
 const KIND_PAINT = KINDS.indexOf('paint'), KIND_GLASS = KINDS.indexOf('glass'), KIND_TYRE = KINDS.indexOf('tyre'), BG = [206, 202, 192];
 
 // ---- cameras. A photograph's: the eye, the way it looks (yaw from the car's axis, pitch down, roll), the focal
 //      length in the photograph's pixels. The car's visible side is -y in a photograph with its nose on the left.
-interface Cam { w: number; h: number; pr: (p: V3d) => V3d; fwd: V3d }
+interface Cam { w: number; h: number; pr: (p: V3d) => V3d; fwd: V3d; /** a perspective camera's eye (the chrome's mirror needs the way to it) */ eye?: V3d }
 interface Shot { name: string; w: number; h: number; p: number[]; marks: [V3d, [number, number]][]; /** taken from behind the car */ rear?: boolean }
 const persp = (w: number, h: number, q: number[], k = 1): Cam => { const [ex, ey, ez, yaw, pitch, roll, lf] = q as [number, number, number, number, number, number, number], f = Math.exp(lf) * k;
   const fwd: V3d = [Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), -Math.sin(pitch)], r0 = un(crs(fwd, [0, 0, 1])), u0 = crs(r0, fwd), cr = Math.cos(roll), sr = Math.sin(roll);
   const right: V3d = [r0[0] * cr + u0[0] * sr, r0[1] * cr + u0[1] * sr, r0[2] * cr + u0[2] * sr], up: V3d = [u0[0] * cr - r0[0] * sr, u0[1] * cr - r0[1] * sr, u0[2] * cr - r0[2] * sr];
-  return { w: w * k, h: h * k, fwd, pr: p => { const d: V3d = [p[0] - ex, p[1] - ey, p[2] - ez], z = Math.max(1, dot(d, fwd)); return [w * k / 2 + f * dot(d, right) / z, h * k / 2 - f * dot(d, up) / z, z]; } }; };
+  return { w: w * k, h: h * k, fwd, eye: [ex, ey, ez], pr: p => { const d: V3d = [p[0] - ex, p[1] - ey, p[2] - ez], z = Math.max(1, dot(d, fwd)); return [w * k / 2 + f * dot(d, right) / z, h * k / 2 - f * dot(d, up) / z, z]; } }; };
 /** square on: the blueprint's views at k pixels a millimetre */
 const ortho = (w: number, h: number, fwd: V3d, at: V3d, k: number): Cam => { const right = un(crs(fwd, [0, 0, 1])), up = crs(right, fwd); return { w, h, fwd, pr: p => { const d: V3d = [p[0] - at[0], p[1] - at[1], p[2] - at[2]]; return [w / 2 + dot(d, right) * k, h / 2 - dot(d, up) * k, dot(d, fwd) + 1e5]; } }; };
 // the marks: a point of the car and where the photograph shows it (the photograph's pixels)
@@ -80,9 +90,10 @@ if (process.argv.includes('fit')) for (const s of SHOTS) { if (process.argv.incl
 function draw(c: Cam, lines = true): Uint8Array { const SS = 2, w = Math.round(c.w), h = Math.round(c.h), W = w / SS | 0, H = h / SS | 0, fwd = c.fwd, right = un(crs(fwd, [0, 0, 1])), up = crs(right, fwd);
   const zb = new Float32Array(w * h).fill(Infinity), id = new Int16Array(w * h).fill(-1), img = new Float32Array(w * h * 3);
   const LK = [-0.5, 0.62, 0.5], light = un([right[0] * LK[0]! + up[0] * LK[1]! - fwd[0] * LK[2]!, right[1] * LK[0]! + up[1] * LK[1]! - fwd[1] * LK[2]!, right[2] * LK[0]! + up[2] * LK[1]! - fwd[2] * LK[2]!]);
-  for (let t = 0; t < M.n; t++) { const q = [0, 1, 2].map(k => [M.pos[t * 9 + k * 3]!, M.pos[t * 9 + k * 3 + 1]!, M.pos[t * 9 + k * 3 + 2]!] as V3d), sc = q.map(c.pr), fnm = un(crs([q[1]![0] - q[0]![0], q[1]![1] - q[0]![1], q[1]![2] - q[0]![2]], [q[2]![0] - q[0]![0], q[2]![1] - q[0]![1], q[2]![2] - q[0]![2]]));
+  const clear: number[] = [];
+  for (let t = 0; t < M.n; t++) { if (CLEAR(t)) { clear.push(t); continue; } const q = [0, 1, 2].map(k => [M.pos[t * 9 + k * 3]!, M.pos[t * 9 + k * 3 + 1]!, M.pos[t * 9 + k * 3 + 2]!] as V3d), sc = q.map(c.pr), fnm = un(crs([q[1]![0] - q[0]![0], q[1]![1] - q[0]![1], q[1]![2] - q[0]![2]], [q[2]![0] - q[0]![0], q[2]![1] - q[0]![1], q[2]![2] - q[0]![2]]));
     const [A, B, C] = sc as [V3d, V3d, V3d], den = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]); if (Math.abs(den) < 1e-9) continue;
-    const ff: V3d = dot(fnm, fwd) > 0 ? [-fnm[0], -fnm[1], -fnm[2]] : fnm, ns = t < shellTris ? [0, 1, 2].map(k => [NN[t * 9 + k * 3]!, NN[t * 9 + k * 3 + 1]!, NN[t * 9 + k * 3 + 2]!] as V3d) : [ff, ff, ff], kind = M.kind[t]!, base: V3d = [M.col[t * 3]!, M.col[t * 3 + 1]!, M.col[t * 3 + 2]!];
+    const ff: V3d = dot(fnm, fwd) > 0 ? [-fnm[0], -fnm[1], -fnm[2]] : fnm, kind = M.kind[t]!, flip = dot(fnm, fwd) > 0 ? -1 : 1, ns = t < shellTris ? [0, 1, 2].map(k => [NN[t * 9 + k * 3]!, NN[t * 9 + k * 3 + 1]!, NN[t * 9 + k * 3 + 2]!] as V3d) : kind === KIND_CHROME ? [0, 1, 2].map(k => [SMOOTH[t * 9 + k * 3]! * flip, SMOOTH[t * 9 + k * 3 + 1]! * flip, SMOOTH[t * 9 + k * 3 + 2]! * flip] as V3d) : [ff, ff, ff], base: V3d = [M.col[t * 3]!, M.col[t * 3 + 1]!, M.col[t * 3 + 2]!];
     const x0 = Math.max(0, Math.floor(Math.min(A[0], B[0], C[0]))), x1 = Math.min(w - 1, Math.ceil(Math.max(A[0], B[0], C[0]))), y0 = Math.max(0, Math.floor(Math.min(A[1], B[1], C[1]))), y1 = Math.min(h - 1, Math.ceil(Math.max(A[1], B[1], C[1])));
     for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) { const X = px + 0.5, Y = py + 0.5, l0 = ((B[1] - C[1]) * (X - C[0]) + (C[0] - B[0]) * (Y - C[1])) / den, l1 = ((C[1] - A[1]) * (X - C[0]) + (A[0] - C[0]) * (Y - C[1])) / den, l2 = 1 - l0 - l1; if (l0 < -1e-5 || l1 < -1e-5 || l2 < -1e-5) continue;
       const d = 1 / (l0 / A[2] + l1 / B[2] + l2 / C[2]), zi = py * w + px; if (d >= zb[zi]!) continue; zb[zi] = d; id[zi] = M.part[t]!;
@@ -93,7 +104,15 @@ function draw(c: Cam, lines = true): Uint8Array { const SS = 2, w = Math.round(c
       let bc = base, own = false; if (UV && UV[t * 9 + 2]! > 0.5) { const u = UV[t * 9]! * l0 + UV[t * 9 + 3]! * l1 + UV[t * 9 + 6]! * l2, v = UV[t * 9 + 1]! * l0 + UV[t * 9 + 4]! * l1 + UV[t * 9 + 7]! * l2, ci = Math.round(UV[t * 9 + 2]!) - 1, R = ATLAS.rects.subarray(ci * 4, ci * 4 + 4);
         const fx = (R[0]! + (0.004 + (u - Math.floor(u)) * 0.992) * R[2]!) * ATLAS.S, fy = (R[1]! + (0.004 + (v - Math.floor(v)) * 0.992) * R[3]!) * ATLAS.S, ao = (Math.min(ATLAS.S - 1, Math.floor(fy)) * ATLAS.S + Math.min(ATLAS.S - 1, Math.floor(fx))) * 4, al = ATLAS.data[ao + 3]! / 255;
         bc = [base[0] * (1 - al) + ATLAS.data[ao]! * al, base[1] * (1 - al) + ATLAS.data[ao + 1]! * al, base[2] * (1 - al) + ATLAS.data[ao + 2]! * al]; own = al > 0.5 && kind === KIND_LENS; }
+      if (kind === KIND_CHROME && !FORM) { const w0 = l0 / A[2] * d, w1 = l1 / B[2] * d, w2 = l2 / C[2] * d, P: V3d = [q[0]![0] * w0 + q[1]![0] * w1 + q[2]![0] * w2, q[0]![1] * w0 + q[1]![1] * w1 + q[2]![1] * w2, q[0]![2] * w0 + q[1]![2] * w1 + q[2]![2] * w2];
+        const v = c.eye ? un([c.eye[0] - P[0], c.eye[1] - P[1], c.eye[2] - P[2]]) : [-fwd[0], -fwd[1], -fwd[2]] as V3d, cc = chromeBall(base, n, v, light); img[zi * 3] = cc[0]; img[zi * 3 + 1] = cc[1]; img[zi * 3 + 2] = cc[2]; continue; }
       for (let k = 0; k < 3; k++) img[zi * 3 + k] = own ? bc[k]! : Math.min(255, bc[k]! * sh[k]! * g); } }
+  // a lamp's clear cover (glass in a part named ...Lens, as the game draws it see-through): a faint pale wash over what stands behind it, a white streak where it mirrors the light
+  for (const t of clear) { const q = [0, 1, 2].map(k => [M.pos[t * 9 + k * 3]!, M.pos[t * 9 + k * 3 + 1]!, M.pos[t * 9 + k * 3 + 2]!] as V3d), sc = q.map(c.pr), fnm = un(crs([q[1]![0] - q[0]![0], q[1]![1] - q[0]![1], q[1]![2] - q[0]![2]], [q[2]![0] - q[0]![0], q[2]![1] - q[0]![1], q[2]![2] - q[0]![2]])); if (dot(fnm, fwd) > 0) continue;
+    const [A, B, C] = sc as [V3d, V3d, V3d], den = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]); if (Math.abs(den) < 1e-9) continue; const hl = dot(fnm, un([light[0] - fwd[0], light[1] - fwd[1], light[2] - fwd[2]])) > 0.93 ? 0.5 : 0.12;
+    const x0 = Math.max(0, Math.floor(Math.min(A[0], B[0], C[0]))), x1 = Math.min(w - 1, Math.ceil(Math.max(A[0], B[0], C[0]))), y0 = Math.max(0, Math.floor(Math.min(A[1], B[1], C[1]))), y1 = Math.min(h - 1, Math.ceil(Math.max(A[1], B[1], C[1])));
+    for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) { const X = px + 0.5, Y = py + 0.5, l0 = ((B[1] - C[1]) * (X - C[0]) + (C[0] - B[0]) * (Y - C[1])) / den, l1 = ((C[1] - A[1]) * (X - C[0]) + (A[0] - C[0]) * (Y - C[1])) / den, l2 = 1 - l0 - l1; if (l0 < -1e-5 || l1 < -1e-5 || l2 < -1e-5) continue;
+      const d = 1 / (l0 / A[2] + l1 / B[2] + l2 / C[2]), zi = py * w + px; if (d >= zb[zi]!) continue; img[zi * 3] = img[zi * 3]! * (1 - hl) + 236 * hl; img[zi * 3 + 1] = img[zi * 3 + 1]! * (1 - hl) + 244 * hl; img[zi * 3 + 2] = img[zi * 3 + 2]! * (1 - hl) + 255 * hl; } }
   const ink = (zi: number, a = 1) => { for (let k = 0; k < 3; k++) img[zi * 3 + k] = img[zi * 3 + k]! * (1 - a) + 22 * a; };
   for (let i = 0; i < w * h; i++) if (!Number.isFinite(zb[i]!)) { img[i * 3] = BG[0]!; img[i * 3 + 1] = BG[1]!; img[i * 3 + 2] = BG[2]!; }
   const mark = new Uint8Array(w * h);
@@ -109,6 +128,10 @@ function draw(c: Cam, lines = true): Uint8Array { const SS = 2, w = Math.round(c
 
 
 const tagName = STOCK ? `stock_${TRIM}${OFF ? '_off' : ''}${FORM ? 'form' : ''}` : FORM ? 'form' : 'shell';
+// close: a window of a photograph (its pixels) drawn four times the size, for one part's same-angle picture (tools/ref/kremlin_gate.py close)
+const WINDOWS: Record<string, [string, number, number, number, number][]> = { front_silver: [['head', 450, 440, 700, 580]], front_pearl: [['head', 250, 280, 500, 420]], rear_white: [['tail', 190, 300, 400, 420]] };
+if (process.argv.includes('close')) { for (const s of SHOTS) for (const [nm, x0, y0, x1, y1] of WINDOWS[s.name] ?? []) { const c0 = persp(s.w, s.h, s.p, 1), Z = 8, c: Cam = { ...c0, w: (x1 - x0) * Z, h: (y1 - y0) * Z, pr: p => { const a = c0.pr(p); return [(a[0] - x0) * Z, (a[1] - y0) * Z, a[2]]; } };
+    png(`${out}/${tagName}_${s.name}_${nm}.png`, (x1 - x0) * Z / 2, (y1 - y0) * Z / 2, draw(c)); } process.exit(0); }
 for (const s of SHOTS) { const k = 2 * Math.min(1, 1300 / s.w), c = persp(s.w, s.h, s.p, k); png(`${out}/${tagName}_${s.name}.png`, Math.round(c.w) / 2 | 0, Math.round(c.h) / 2 | 0, draw(c)); }
 // square on, for the line drawing (9.34 mm a pixel there; here four times that size, drawn at eight times and halved):
 // the picture's centre on the car's middle (x 2420, z 700) for the side and the plan, on the centre line for the ends

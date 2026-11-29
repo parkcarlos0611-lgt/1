@@ -24,7 +24,7 @@ export const within = (f: Frame, g: Frame): Frame => ({ o: at(f, g.o), x: dir(f,
 /** a frame mirrored across the car's centre plane */
 export const mirrored = (f: Frame): Frame => ({ o: [f.o[0], -f.o[1], f.o[2]], x: [f.x[0], -f.x[1], f.x[2]], y: [f.y[0], -f.y[1], f.y[2]], z: [f.z[0], -f.z[1], f.z[2]] });
 
-interface Tri { p: [V, V, V]; uv: number[] | null; /** its own corner normals (a part made elsewhere: docs/systems/132 §3) */ n?: [V, V, V] }
+interface Tri { p: [V, V, V]; uv: number[] | null; /** its own corner normals (a part made elsewhere: docs/systems/132 §3) */ n?: [V, V, V]; /** its corners on the car's own picture (u, v up: Mesh.skinUV) */ s?: number[] }
 /** a ring of `n` points round an axis: `r` from the centre `c`, in the plane of the unit vectors u and v */
 export const ring = (c: V, u: V, v: V, r: number, n: number, r2 = r, turn = 0): V[] => Array.from({ length: n }, (_, i) => { const t = (i + turn) / n * Math.PI * 2; return add(c, add(mul(u, Math.cos(t) * r), mul(v, Math.sin(t) * r2))); });
 /** two unit vectors square to `d` */
@@ -45,7 +45,8 @@ export class InteriorBuild {
   onBone(k: number): this { this.flush(); this.bone = k; return this; }
   private flush(): void { if (!this.pend.length) return; const f = this.f, flip = dot(cross(f.x, f.y), f.z) < 0;
     for (const t of this.pend) { const [a, b, c] = t.p, A = at(f, a), B = at(f, flip ? c : b), C = at(f, flip ? b : c); this.b.tri(A, B, C); this.n++;
-      if (t.n) { const [na, nb, nc] = t.n; this.b.normals([...unit(dir(f, na)), ...unit(dir(f, flip ? nc : nb)), ...unit(dir(f, flip ? nb : nc))]); } this.count[this.nm] = (this.count[this.nm] ?? 0) + 1; this.dial.push(this.bone);
+      if (t.n) { const [na, nb, nc] = t.n; this.b.normals([...unit(dir(f, na)), ...unit(dir(f, flip ? nc : nb)), ...unit(dir(f, flip ? nb : nc))]); }
+      if (t.s) { const q = t.s; this.b.skinUV(flip ? [q[0]!, q[1]!, q[4]!, q[5]!, q[2]!, q[3]!] : q); } this.count[this.nm] = (this.count[this.nm] ?? 0) + 1; this.dial.push(this.bone);
       const u = t.uv; if (u) this.uv.push(u[0]!, u[1]!, this.cell, ...(flip ? [u[4]!, u[5]!, this.cell, u[2]!, u[3]!, this.cell] : [u[2]!, u[3]!, this.cell, u[4]!, u[5]!, this.cell])); else this.uv.push(0, 0, 0, 0, 0, 0, 0, 0, 0); }
     this.pend = []; }
   /** triangles as one closed solid: wound outward by their volume */
@@ -58,7 +59,7 @@ export class InteriorBuild {
     if (o.caps !== false && !o.loop && !o.open) for (const [k, C] of [[0, R[0]!], [1, R[R.length - 1]!]] as const) { if (C.length < 3) continue; const m = mul(C.reduce((s, p) => add(s, p), [0, 0, 0] as V), 1 / C.length); for (let i = 0; i < C.length; i++) ts.push(k ? [m, C[i]!, C[(i + 1) % C.length]!] : [m, C[(i + 1) % C.length]!, C[i]!]); }
     return ts; }
   /** triangles made elsewhere (tools/blender; docs/systems/132 §3), as they are wound, each corner with its own normal */
-  ext(ts: { p: [V, V, V]; n: [V, V, V] }[]): this { this.flush(); this.pend = ts.map(t => ({ p: t.p, uv: null, n: t.n })); return this; }
+  ext(ts: { p: [V, V, V]; n: [V, V, V]; s?: number[] }[]): this { this.flush(); this.pend = ts.map(t => ({ p: t.p, uv: null, n: t.n, ...(t.s ? { s: t.s } : {}) })); return this; }
   /** rings of points joined into a closed skin: its ends capped, or the last ring joined to the first (`loop`: a rim, a
    *  bezel). A ring of one point is a tip */
   loft(rings: V[][], o: { caps?: boolean; loop?: boolean } = {}): this { return this.solid(InteriorBuild.skin(rings, o)); }

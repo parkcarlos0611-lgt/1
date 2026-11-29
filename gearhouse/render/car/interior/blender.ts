@@ -6,7 +6,7 @@ import type { Kind, LineKind, V } from '../mesh';
 import { InteriorBuild, WORLD, add, mul, unit, ring, type Frame } from './build';
 import type { DialBone, GaugeFace } from './gauges';
 
-export interface BlPart { name: string; col: string; gloss: number; kind: string; /** '' | 'wheel' | 'lever' | 'handbrake' */ bone: string; /** corners: x, y, z in tenths of a mm */ v: number[]; /** the corners' normals in 127ths */ n: number[]; /** triangles' corner indices */ i: number[] }
+export interface BlPart { name: string; col: string; gloss: number; kind: string; /** '' | 'wheel' | 'lever' | 'handbrake' */ bone: string; /** corners: x, y, z in tenths of a mm */ v: number[]; /** the corners' normals in 127ths */ n: number[]; /** triangles' corner indices */ i: number[]; /** the corners on the cabin's own picture (u, v up, in 8192nds), in a part that takes it (tools/blender/cabin_paint.py) */ t?: number[] }
 export interface BlDial { c: number[]; n: number[]; up: number[]; R: number }
 export interface BlCabin { car: string; lod: string; parts: BlPart[]; lines: { kind: string; pts: number[][]; w: number; closed: boolean; bone: string; part: string }[];
   anchors: { dials: BlDial[]; stackDials?: BlDial[]; wheel: { centre: number[]; rake: number; rimR: number; grip: number; logo: number[] }; lever: { pivot: number[]; knob: number[] }; handbrake?: { pivot: number[]; grip: number[]; max: number } } }
@@ -17,7 +17,8 @@ export interface LayOpts { /** the bone a part's label stands for */ bone: (labe
 export function layCabin(b: InteriorBuild, cab: BlCabin, o: LayOpts): void { b.frame(WORLD);
   for (const P of cab.parts) { if (o.skip?.(P.name)) continue; const t = o.tint?.(P) ?? [P.col, P.gloss, (P.kind === 'finish' ? 'wood' : P.kind) as Kind];
     const pt = (k: number): V => { const q: V = [P.v[k * 3]! / 10, P.v[k * 3 + 1]! / 10, P.v[k * 3 + 2]! / 10]; return o.at ? o.at(q) : q; }, nm = (k: number): V => [P.n[k * 3]! / 127, P.n[k * 3 + 1]! / 127, P.n[k * 3 + 2]! / 127];
-    const ts: { p: [V, V, V]; n: [V, V, V] }[] = []; for (let k = 0; k + 2 < P.i.length; k += 3) { const a = P.i[k]!, c = P.i[k + 1]!, d = P.i[k + 2]!; ts.push({ p: [pt(a), pt(c), pt(d)], n: [nm(a), nm(c), nm(d)] }); }
+    const ts: { p: [V, V, V]; n: [V, V, V]; s?: number[] }[] = [], T = P.t; for (let k = 0; k + 2 < P.i.length; k += 3) { const a = P.i[k]!, c = P.i[k + 1]!, d = P.i[k + 2]!;
+      ts.push({ p: [pt(a), pt(c), pt(d)], n: [nm(a), nm(c), nm(d)], ...(T ? { s: [a, c, d].flatMap(q => [T[q * 2]! / 8192, T[q * 2 + 1]! / 8192]) } : {}) }); }
     b.onBone(P.bone ? o.bone(P.bone) : 0).part(P.name, t[0], t[1], t[2]).ext(ts); }
   for (const L of cab.lines) { if (L.part && o.skip?.(L.part)) continue; b.onBone(L.bone ? o.bone(L.bone) : 0).line(L.kind as LineKind, L.pts.map(p => (o.at ? o.at(p as V) : p as V)), { closed: L.closed, w: L.w }); }
   b.onBone(0); }

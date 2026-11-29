@@ -56,7 +56,7 @@ export class Race {
       const driver = id === player ? null : (() => { const dare = pick(K.dare), pace = pick(K.pace), own = drivers[id], d0 = own?.dare ?? dare, p0 = own?.pace ?? pace;
         if (ai === 'classic') return new Driver(track, d0, 3.0, p0);
         let q = (seed * 7919 + k * 104729) % 2147483647 || 1; const r2 = () => { q = (q * 48271) % 2147483647; return q / 2147483647; };   // its own stream: the field's draws stay as they were
-        const P = new Pilot(track, skillOf(d0, p0, skill, r2), Math.floor(r2() * 2147483646) + 1); P.dare = d0; P.pace = p0; return P; })();   // the draws in this order: 'normal' gives the field it always did
+        const P = new Pilot(track, skillOf(d0, p0, skill, r2), Math.floor(r2() * 2147483646) + 1); P.dare = d0; P.pace = p0; P.ready(car); return P; })();   // the draws in this order: 'normal' gives the field it always did
       this.cars.push({ id, name: spec.name, car, driver, start: mode === 'scratch' ? 0 : this.limitTime - bt(id), laps: 0, lapAt: [], finish: 0, dist: -back, prevS: car.s, stuck: 0, wheelTurn: 0, grid, trail: [] }); }); }   /* dist from the line: a back row starts behind it */
   get player(): Entrant | undefined { return this.cars.find(c => !c.driver); }
   /** the standings: each car in order, its lap (the one it is on, or done), its gap to the leader and to the car ahead */

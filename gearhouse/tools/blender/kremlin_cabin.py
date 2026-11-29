@@ -6,6 +6,7 @@
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from interior_lib import *
+from cabin_paint import *
 
 ARGS = [a for a in sys.argv[1:] if '=' not in a]; OPT = dict(a.split('=', 1) for a in sys.argv[1:] if '=' in a)
 OUT = ARGS[0] if ARGS else '.'; RACE['on'] = 'race' in ARGS; ITEMS = OPT.get('items', 'dash,wheel,seats,doors').split(',')
@@ -33,96 +34,167 @@ POCKET = dict(half=222, foot=-140, back=-70)
 CAMS = {'rear': ({'eye': [2900, -760, 1080], 'at': [3480, 60, 620], 'fov': 58, 'cut_y': -700}, 'rear_seat_beige.webp', 800, 536), 'black': ({'eye': [2812, -195, 1228], 'at': [1981, -275, 858], 'fov': 38}, 'dash_black_driver_front.jpg', 736, 552),
         'grey': ({'eye': [2610, -740, 1024], 'at': [1960, -349, 815], 'fov': 46, 'roll': 7.9}, 'dash_royal_grey_rhd.jpg', 798, 600)}
 
+# ---- the cabin's picture (tools/blender/cabin_paint.py): the regions this cabin's parts take ---------------------------
+def paint_sheet(cab):
+    S = Sheet(1024, 1024); cab.sheet = S; R = {}
+    # the finish band across the dash (a modulation: the trim's veneer or metal shows through), its vents painted in place
+    hw = A['doorIn'][-1][1] - 18; b = R['band'] = S.region('band', 2 * hw + 16, 76, 0.62); wood(S, b, burr=1.2)
+    a = lambda y: -y                                                                            # the eye's right is the car's right
+    for y0, y1 in ((-150, -34), (34, 150)): slats(b, y0, -22, y1, 24, 4, rad=3)                 # the two middle vents either side of the clock
+    b.rect(-30, -24, 30, 26, '#0a0a0c', 3)                                                      # the clock's and the hazard switch's surround (their faces are plates of their own)
+    slats(b, a(hw - 30) , -18, a(hw - 154), 22, 4, rad=3); slats(b, a(-(hw - 150)), -20, a(-(hw - 24)), 24, 4, rad=3)   # the passenger's end vent, the driver's
+    for x in (a(hw - 166), a(-(hw - 162))): b.rect(x - 5, -12, x + 5, 16, '#141416', 2)          # their thumb wheels
+    b.soften(0.7)
+    c = R['clock'] = S.region('clock', 52, 44, 1.6); c.fill('#0a0a0c').rect(-22, 4, 22, 20, '#102a26', 2).rect(-9, 9, 9, 15, '#4fd0a8', 1).rect(-18, -18, 18, -3, '#b02a22', 2).poly([(-4, -13), (4, -13), (0, -6)], '#f0d8d0').soften(0.5)
+    # the centre stack and the console unrolled down their middle line (a: to the eye's right, b: up the line)
+    st = R['stack'] = S.region('stack', 2 * 184, STACK['len'], 1.12); st.fill('#131315'); sz = STACK['sz']; top = STACK['len'] / 2; B = lambda z: top - sz(z)
+    st.rect(-94, B(-166), 94, B(-46), '#070708', 5).rect(-85, B(-154), 85, B(-58), '#0d3a35', 2)                       # the display in its frame
+    st.disc(0, B(-104), 60, '#1d6a5c', 34).rect(-12, B(-112), 12, B(-88), '#9fd6c4', 5).soften(5)                          # a soft glow and a pale mark in its middle (no emblem)
+    st.rect(-94, B(-166), 94, B(-46), None, 5, outline='#232427', width=2.2); keys(st, -90, B(-187), 90, B(-170), 7, 1, '#26272b')
+    st.rect(-92, B(-212), 92, B(-192), '#0b0b0d', 2).rect(-22, B(-205), 22, B(-200), '#8a6a4a', 1)                       # the lid under the keys, a small bright bar where the name stood
+    for sg in (-1, 1):
+        x0, x1 = sorted((sg * 104, sg * 146)); st.rect(x0 - 3, B(-200), x1 + 3, B(-50), '#0b0b0d', 6).rect(x0 + 2, B(-76), x1 - 2, B(-58), '#16301c', 2).rect(x0 + 8, B(-70), x1 - 8, B(-64), '#8be06a', 1)   # a column of keys under a small green readout
+        keys(st, x0, B(-100), x1, B(-80), 1, 1); keys(st, x0, B(-140), x1, B(-102), 2, 2); keys(st, x0, B(-178), x1, B(-142), 1, 2)
+        if sg > 0: st.disc((x0 + x1) / 2, B(-186), 12, '#2e2f33').disc((x0 + x1) / 2, B(-186), 7, '#18181a')              # the volume's knob (the eye's right)
+        else: keys(st, x0, B(-198), x1, B(-180), 1, 1)
+    # the finish panel sloping to the console, the tray's lid, the console's top (modulations: the part is the trim's finish)
+    s0, s1, s2 = STACK['slope0'], STACK['slope1'], STACK['len']; wood_box(S, st, -96, top - s2, 96, top - s0 + 2)
+    L = s1 - s0
+    for t, w in ((0.24, 150), (0.56, 128)): st.rect(-w / 2 - 3, top - s0 - t * L - 8, w / 2 + 3, top - s0 - t * L + 8, '#8f959c', 2).rect(-w / 2, top - s0 - t * L - 5, w / 2, top - s0 - t * L + 5, '#050506', 1.5).rect(w / 2 - 18, top - s0 - t * L - 4, w / 2 - 4, top - s0 - t * L + 4, '#3a3b40', 1)
+    for i in range(4): st.rect(-70 + i * 18, top - s0 - 0.74 * L - 3, -58 + i * 18, top - s0 - 0.74 * L + 3, '#9aa0a6', 1)
+    st.rect(-78, top - s1 - 62, 78, top - s1 - 8, None, 5, outline='#06070a', width=2.2).rect(-30, top - s1 - 22, 30, top - s1 - 18, '#c0c4c8', 1)    # the tray's lid and its pull
+    g = STACK['gate']; st.rect(26 - 50, top - g - 74, 26 + 50, top - g + 74, '#030304', 12)                               # the selector's well (its bright plate is a part of its own)
+    st.rect(-104, top - g - 150, -8, top - g - 20, None, 5, outline='#06070a', width=2.0)                                  # a lid beside it
+    for i in range(3): st.rect(-88 + i * 26, top - g - 190, -68 + i * 26, top - g - 172, '#0c0c0e', 2)                     # the seat heaters' switches behind it
+    st.soften(0.55)
+    gt = R['gate'] = S.region('gate', 96, 144, 1.5); gt.fill('#e6e8ea').rect(-44, -68, 44, 68, None, 9, outline='#9aa0a6', width=3)
+    gt.line([(14, 46), (14, 26), (-4, 26), (-4, 4), (12, 4), (12, -20), (-8, -20), (-8, -46)], 9, '#050506').soften(0.5)
+    # the instruments' panel: black, a pale blue ring's glow where each dial stands, a few soft tell-tales (the dials themselves are the game's)
+    cl = R['cluster'] = S.region('cluster', 460, 240, 0.9); cl.fill('#060608')
+    for dy, z, r in CLUSTER: cl.disc(-dy, z, r + 5, '#1d2a3a').disc(-dy, z, r + 1.5, '#9fc4e6').disc(-dy, z, r - 1, '#08080a')
+    for x, z, c in ((-58, 60, '#3fae4a'), (58, 60, '#3fae4a'), (-20, 52, '#c8a030'), (22, 52, '#b03a2a'), (150, 30, '#3fae4a'), (160, 6, '#c8a030')): cl.disc(x, z - 92, 4.5, c)
+    cl.soften(1.2)
+    # the wheel's keys, the pad's pressed line; the seats' and the cards' leather; the doors' cards
+    k = R['wkeys'] = S.region('wkeys', 34, 44, 2.2); k.fill('#0d0d0f'); keys(k, -14, -19, 14, 19, 1, 3, '#26272b', mark='#a8acb2').soften(0.35)
+    sp = R['seatpad'] = S.region('seatpad', 380, 520, 0.42); cloth(S, sp, pleats=5, seam=24, depth=0.2, weave=0.03)
+    dv = R['defrost'] = S.region('defrost', 128, 46, 1.2); dv.fill('#18181b'); slats(dv, -58, -18, 58, 18, 7, vertical=True, ground='#040405', slat='#202124', rad=9, tab=False).soften(0.5)
+    for nm, L in (('doorF', A['doorX'][1] - A['doorX'][0]), ('doorR', A['rearX'] + 10 - A['doorX'][1])):
+        d = R[nm] = S.region(nm, L, A['beltZ'] - A['sillZ'], 0.36); door_picture(S, d, nm == 'doorF')
+    S.pack(); S.save(os.path.join(OUT, 'cabin_skin.png'), os.path.join(OUT, 'cabin_skin.json')); cab.sheet_png = os.path.join(OUT, 'cabin_skin.png'); cab.R = R; return R
+def wood_box(S, r, a0, b0, a1, b1):
+    """a veneer's figure within a box of a region that holds other things"""
+    t = Region(S, 'tmp', 0, 0, max(4, round((a1 - a0) * r.sx / r.k)), max(4, round((b1 - b0) * r.sy / r.k)), a1 - a0, b1 - b0); wood(S, t); r.im.paste(t.im.resize((round((a1 - a0) * r.sx), round((b1 - b0) * r.sy))), (round(r.X(a0)), round(r.Y(b1)))); r.d = ImageDraw.Draw(r.im)
+def door_picture(S, d, front):
+    """a door's card as a modulation of the trim's leather (a: toward the car's nose is the left on the car's left door; b: up from the sill):
+    the finish strip under the glass, the handle's dark recess with its bright pull, a leather insert with its seam, the speaker's grille low at the front"""
+    L, Hh = d.w, d.h; d.fill((255, 255, 255)); n = S.noise((d.im.height, d.im.width), 12 * d.k); d.shade(lambda Aa, Bb: 0.97 - 0.06 * (n - 0.5))
+    zt = Hh / 2 - 50; x0 = -L / 2 + (150 if front else 50); x1 = L / 2 - 60
+    d.rect(x0, zt - 19, x1, zt + 19, '#5a6068', 6); d.rect(x0 + 3, zt - 16, x1 - 3, zt + 16, '#8e959d', 5)                 # the finish strip: paler here, the veneer's own figure is its part's (a plate on the card)
+    d.rect(x0 + 10, -Hh / 2 + 150, x1 - 40, zt - 120, None, 30, outline='#9a9a9a', width=3)                                # the insert's seam
+    hx = -L / 2 + (350 if front else 130); d.rect(hx - 62, zt - 106, hx + 62, zt - 54, '#101012', 8).rect(hx - 34, zt - 88, hx + 34, zt - 72, '#f4f6f8', 4)
+    if front: d.disc(-L / 2 + 150, -Hh / 2 + 150, 62, '#6a6a6c').disc(-L / 2 + 150, -Hh / 2 + 150, 54, '#3c3c3e').disc(-L / 2 + 150, -Hh / 2 + 150, 20, '#555557')
+    d.soften(1.4)
+
+STACK = {}
+def stack_line():
+    """the centre stack's and the console's middle line in the dash's frame (x toward the seats, z up): from under the finish band down
+    the fascia (leaning back a little to its top), round into the sloping finish panel, round again into the console's top"""
+    sf = lambda z: 36 + (-z) * 0.05; cz = 560 - A['dashTopZ']; end = 2130 - 34 - A['dashX']
+    ctl = [(8, -62), (30, -72), (sf(-80), -80, 5), (sf(-222), -222, 26), (150, -410, 60), (176, cz + 1, 40), (end, cz + 1)]
+    pts = fillet(ctl, deg=lod(12, 24)); U = Unroll(pts); STACK.update(sf=sf, pts=pts, U=U, len=U.s[-1], sz=lambda z: U.along((sf(z), z)), slope0=U.along((sf(-222) + 14, -236)), slope1=U.along((140, -392)), gate=U.along((1915 - A['dashX'], cz)), cz=cz)
+    return pts, U
+CLUSTER = [(116, -76, 50), (0, -64, 62), (-108, -78, 42)]                                       # the rev counter at the left, the large speedometer, the fuel and the water (across from the wheel's line, up, radius)
+
 def dash(cab):
-    hw = A['doorIn'][-1][1] - 18; cz = A['screenFootZ'] - A['dashTopZ']; K = POCKET; s = -1
-    # ---- the pad and the lower face: one loft across the car. Before the driver the band gives way to the instruments' pocket
-    ys = sorted([-hw, WY - K['half'] - 12, WY - K['half'], WY, WY + K['half'], WY + K['half'] + 12, -SW - 2, 0, SW + 2, 420, hw])
-    def prof(y):
-        cx = cowl_x(y) - A['dashX']; pk = abs(y - WY) <= K['half'] + 1; top = cz + 7 * (1 - (y / hw) ** 2)
-        P = [(cx, top), (-70, 12), (K['back'], 6), (K['back'], -14), (K['back'], -44), (K['back'], -50), (K['back'], K['foot']), (8, K['foot'] - 8), (20, -225), (-4, -310), (-130, -340), (cx, -340)] if pk else \
-            [(cx, top), (-70, 12), (-8, 5), (8, -12), (6, -32), (-8, -40), (-8, -102), (10, -110), (20, -225), (-4, -310), (-130, -340), (cx, -340)]
-        return [D.at((x, y, z)) for x, z in P]
-    bm = bmesh.new(); loft(bm, [prof(y) for y in ys]); cab.add(bm, 'dash', DASHC, 0.18, 'leather', bevel=7, segs=1, group='dash')
-    # ---- the brow over the instruments: the pad swelling up over the cluster in one smooth piece, its rear edge bowed to the driver
+    hw = A['doorIn'][-1][1] - 18; cz = A['screenFootZ'] - A['dashTopZ']; K = POCKET; R = cab.R
+    # ---- the pad, the finish band and the lower face: ONE section swept across the car. The section is read from the photographs: the pad
+    #      falls to the seats over a soft round edge, the finish band leans under it facing up and back, the lower face bulges and tucks under
+    def sect(y, pocket=False):
+        cx = cowl_x(y) - A['dashX']; top = cz + 7 * (1 - (y / hw) ** 2)
+        if pocket: return fillet([(cx, top), (-150, 17), (K['back'] - 30, 10, 20), (K['back'], -6, 6), (K['back'], K['foot'], 5), (22, K['foot'] - 6, 6), (30, -168, 18), (36, -200, 60), (14, -300, 44), (-120, -338)])
+        return fillet([(cx, top), (-130, 17), (-22, 12, 46), (12, -8, 7), (34, -74, 4), (27, -80, 3), (28, -108, 12), (36, -190, 80), (14, -300, 44), (-120, -338)])
+    P = sect(0); band = [(-76 <= P[i][1] <= -7 and -76 <= P[i + 1][1] <= -7 and P[i][0] > 10) for i in range(len(P) - 1)]
+    yl = [y for y in (hw, 700, 545, 340, 170, 0, -150) if y > WY + K['half']] + [WY + K['half']]; yr = [WY - K['half'], -hw]
+    bm = bmesh.new(); at = lambda y, pk=False: [D.at((x, y, z)) for x, z in sect(y, pk)]
+    for ys in (yl, yr): grid(bm, [at(y) for y in ys], mat=lambda k, i: 1 if band[i] else 0)
+    grid(bm, [at(WY + K['half'], True), at(WY - K['half'], True)])
+    for y, sg in ((WY + K['half'], 1), (WY - K['half'], -1)):                                    # the pocket's side walls
+        f = bm.faces.new([bm.verts.new(C(p)) for p in at(y)[1:-1]]); f.material_index = 0
+    bc = D.at((23, 0, -41)); bu = unit((-22, 0, 66)); bn = unit((66, 0, 22))
+    cab.add(bm, 'dash', DASHC, 0.18, 'leather', toward=(0.5, 0, 0.6), sharp=40, group='dash', recalc=True, slots=[('dashBand', *FIN)],
+            paint=[planar(R['band'], bc, (0, -1, 0), bu, bn, 0.5, slot=1)])
+    # the clock and the hazard switch in the band's middle (faces of their own: they glow)
+    cf = Frame(vadd(bc, vmul(bn, 0.8)), bn, (0, 1, 0), bu); bm = bmesh.new(); bm.faces.new([bm.verts.new(C(cf.at((0, y, z)))) for y, z in ((-26, -21), (26, -21), (26, 23), (-26, 23))])
+    cab.add(bm, 'dashClimate', '#ffffff', 0.4, 'glow', toward=bn, group='dash', paint=[planar(R['clock'], cf.at((0, 0, 1)), (0, -1, 0), bu)])
+    # ---- the brow over the instruments: the pad swelling up over the cluster, its rear edge a round roll bowed toward the driver
     def brow(t): return 60 * (1 - t * t) ** 0.8, 14 + 80 * (1 - t * t)
-    bm = bmesh.new(); BW = 262; rings = []
-    for t in (-1, -0.8, -0.45, 0, 0.45, 0.8, 1):
-        h, xr = brow(t); y = WY + t * BW
-        rings.append([D.at((x, y, z)) for x, z in [(-330, 10), (-240, 14 + h * 0.35), (xr - 80, 14 + h * 0.92), (xr - 22, 12 + h), (xr, 3 + h), (xr - 6, h - 9), (K['back'] - 2, h - 13), (K['back'] - 2, min(2, h - 15))]])
-    loft(bm, rings); cab.add(bm, 'dashBinnacle', DASHC, 0.18, 'leather', sub=1, crease=62, bevel=0, sharp=42, group='dash')
-    # ---- the instruments' panel, tipped to the eyes, and the three dials' tunnels on it
+    bm = bmesh.new(); BW = 262; rows = []
+    for t in lod((-1, -0.92, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 0.92, 1), (-1, -0.85, -0.5, 0, 0.5, 0.85, 1)):
+        h, xr = brow(t); y = WY + t * BW; e = min(1.0, h / 14 + 0.02)
+        rows.append([D.at((x, y, z)) for x, z in fillet([(-340, 12), (-230, 15 + h * 0.42, 260), (xr - 64, 15 + h * 1.0, 90), (xr, 6 + h * 0.86, 22 * e), (xr - 5, h - 12, 9 * e), (K['back'] - 2, h - 16, 3), (K['back'] - 2, min(0, h - 20))], deg=lod(15, 30) if e > 0.5 else 400)])
+    n = max(len(r) for r in rows); rows = [r if len(r) == n else [r[round(i * (len(r) - 1) / (n - 1))] for i in range(n)] for r in rows]
+    grid(bm, rows); cab.add(bm, 'dashBinnacle', DASHC, 0.18, 'leather', toward=(0.3, 0, 1), sharp=44, group='dash')
+    # ---- the instruments' panel, tipped to the eyes: one dark face carrying the picture; the three dials' places on it
     U = unit((-36, 0, 150)); N = unit((150, 0, 36))
     def panel(y, z, lift=0): return vadd(D.at((-30 + (z - K['foot']) * (-36 / 150), y, z)), vmul(D.dir(tuple(N)), lift))
     bm = bmesh.new(); pts = [panel(WY + K['half'] - 1, K['foot']), panel(WY - K['half'] + 1, K['foot'])] + [panel(WY + t * BW * 0.84, brow(t)[0] - 16) for t in (-1, -0.7, -0.35, 0, 0.35, 0.7, 1)]
-    bm.faces.new([bm.verts.new(C(p)) for p in pts]); cab.add(bm, 'gaugePanel', '#09090b', 0.25, toward=tuple(N), group='dash', recalc=False)
+    bm.faces.new([bm.verts.new(C(p)) for p in pts]); cab.add(bm, 'gaugePanel', '#ffffff', 0.25, toward=tuple(N), group='dash', recalc=False, paint=[planar(R['cluster'], panel(WY, -92), (0, -1, 0), U)])
     dials = []
-    for i, (dy, z, R) in enumerate([(116, -76, 50), (0, -64, 62), (-108, -78, 42)]):          # the rev counter at the left, the large speedometer, the fuel and the water
-        c = panel(WY + dy, z, 2 if i != 1 else 5); gf = Frame(c, tuple(N), (0, 1, 0), tuple(U))
-        bezel(cab, gf, R + 1.5, depth=16 if i == 1 else 12, lip=2.5, name='gaugeBezel', col='#111113', flare=1.07)
-        bm = bmesh.new(); lathe(bm, gf, [(1.6, R - 0.4), (1.6, R + 2.2)], lod(20, 14), caps=False); cab.add(bm, 'gaugeRing', '#aeb4bc', 0.8, 'metal', sharp=50, group='dash', toward=tuple(N), recalc=False)
-        dials.append({'c': [round(v, 1) for v in c], 'n': [round(v, 4) for v in N], 'up': [round(v, 4) for v in U], 'R': R})
+    for i, (dy, z, Rr) in enumerate(CLUSTER):
+        c = panel(WY + dy, z, 2.5); dials.append({'c': [round(v, 1) for v in c], 'n': [round(v, 4) for v in N], 'up': [round(v, 4) for v in U], 'R': Rr})
     cab.anchors['dials'] = dials; cab.anchors['dashFrame'] = list(D.o)
-    # ---- the finish band under the lip on the passenger's side with the vent at its end; the driver's vent in its finish bezel
-    pv = hw - 92; plate(cab, Frame(D.at((-8, (SW + 2 + pv - 78) / 2, -71))), rrect(-(pv - 78 - SW - 2) / 2, (pv - 78 - SW - 2) / 2, -29, 29, 3, 1), 'dashBand', *FIN, proud=7, back=-1, bevel=1.5)
-    vent(cab, Frame(D.at((-8, pv, -71))), 124, 40, slats=3, frame=((-78, 86, -29, 29), *FIN), proud=7)
-    dv = -(hw - 88); vent(cab, Frame(D.at((6, dv, -82))), 128, 52, slats=3, frame=((-84, 84, -46, 44), *FIN), proud=5)
-    # the defroster's grilles in the pad's corners, the seam of the lip, the glove box's lid, the knee panel's two round switches
+    # the defroster's grilles in the pad's corners (pictures lying on the pad), the glove box's lid (a drawn seam)
     for sg in (-1, 1):
-        y = sg * (hw - 110); x = cowl_x(y) - A['dashX'] + 110; pl = Frame(D.at((x, y, cz * 0.55 + 7)), unit((0.07, 0, 1)), (0, 1, 0), (-1, 0, 0.07)); vent(cab, pl, 120, 40, slats=4, knob=False, r=10, vertical=True, flat=True)
-    cab.line([D.at((9, -hw, -34)), D.at((9, WY - K['half'] - 12, -34))], part='dash'); cab.line([D.at((9, WY + K['half'] + 12, -34)), D.at((9, -SW, -34))], part='dash'); cab.line([D.at((9, SW, -34)), D.at((9, hw, -34))], part='dash')
-    cab.line([D.at((19, 250, -138)), D.at((19, hw - 60, -138)), D.at((21, hw - 60, -254)), D.at((21, 250, -254))], closed=True, part='dash')
-    bm = bmesh.new(); lathe(bm, Frame(D.at((16, WY - 290, -166))), [(0, 21), (9, 21), (11, 15), (11, 0)], lod(14, 10)); cab.add(bm, 'dashStart', '#2a2b2e', 0.5, sharp=50, group='dash')
+        y = sg * (hw - 110); x = cowl_x(y) - A['dashX'] + 110; pl = Frame(D.at((x, y, cz * 0.62 + 9)), unit((0.07, 0, 1)), (0, 1, 0), unit((-1, 0, 0.07))); bm = bmesh.new()
+        bm.faces.new([bm.verts.new(C(pl.at((0, a, b)))) for a, b in rrect(-62, 62, -22, 22, 10, 1)]); cab.add(bm, 'dashVent', '#ffffff', 0.1, toward=pl.x, group='dash', paint=[planar(R['defrost'], pl.o, (0, -1, 0), pl.z)])
+    cab.line([D.at((31, 250, -128)), D.at((36, hw - 60, -128)), D.at((27, hw - 60, -262)), D.at((27, 250, -262))], closed=True, part='dash')
 
 def stack(cab):
-    UP = 20; fx = lambda z: 30 + (-z) * 0.05                                                   # the stack's face leans back a little to its top
-    S = Frame((A['dashX'], 0, A['dashTopZ']))
-    # ---- the stack standing proud of the dash: a rounded hood over the vents, its face, the foot running out to the console
-    P = [(-150, UP - 6), (-20, UP + 2), (fx(UP - 10) - 6, UP), (fx(UP - 10), UP - 10), (fx(-226), -226), (60, -236), (104, -350), (104, -440), (-150, -440)]
-    bm = bmesh.new(); loft(bm, [[S.at((x, y, z)) for x, z in P] for y in (-SW, SW)]); cab.add(bm, 'dashStack', FRAMEC, 0.2, 'leather', bevel=9, group='stack')
-    face = lambda y, z, d=0.0: S.at((fx(z) + d, y, z)); FN = unit((1, 0, 0.05))
-    pf = lambda y, z, d=0.0: Frame(face(y, z, d), tuple(FN), (0, 1, 0), tuple(unit((-0.05, 0, 1))))
-    # the vents' row in its finish frame: two vents, between them the clock over the hazard switch
-    for sg in (-1, 1): vent(cab, pf(sg * 88, -13), 100, 42, slats=3, group='stack', depth=18, frame=((-62, 62, -30, 28), *FIN), proud=2.5)
-    plate(cab, pf(0, -1), rrect(-26, 26, -30, 28, 2, 1), 'dashStackTrim', *FIN, proud=2.5, back=-2, group='stack')
-    plate(cab, pf(0, 9, 2.5), rrect(-22, 22, -8, 10, 2, 1), 'dashClimate', '#1d3530', 0.4, 'glow', proud=1.5, back=-1, group='stack')
-    plate(cab, pf(0, -14, 2.5), rrect(-17, 17, -9, 7, 2, 1), 'dashHazard', '#a32a22', 0.4, proud=2, back=-1, group='stack')
-    # the display's frame standing proud, the display, the row of buttons under it; a column of buttons each side under a small readout
-    plate(cab, pf(0, -118), rrect(-102, 102, -76, 72, 7), 'dashStackFrame', '#18181b', 0.3, proud=7, back=-2, bevel=2.5, group='stack')
-    plate(cab, pf(0, -106, 7), rrect(-88, 88, -52, 52, 3, 1), 'dashRadio', '#143a36', 0.55, 'glow', proud=0.8, back=-1, bevel=0, group='stack')
-    plate(cab, pf(0, -178, 7), rrect(-90, 90, -9, 9, 2, 1), 'dashStackButtons', '#232427', 0.3, proud=1.5, back=-1, bevel=0.6, group='stack')
-    for k in range(-3, 4): cab.line([face(k * 25.5 + 12.7, -187, 9), face(k * 25.5 + 12.7, -169, 9)], w=0.5, part='dashStack') if k < 3 else None
-    for sg in (-1, 1):
-        plate(cab, pf(sg * 136, -150), rrect(-19, 19, -74, 70, 4, 1), 'dashStackButtons', '#232427', 0.3, proud=3, back=-1, bevel=1, group='stack')
-        plate(cab, pf(sg * 136, -64), rrect(-17, 17, -9, 9, 2, 1), 'dashClimate', '#2c6b3a', 0.4, 'glow', proud=3, back=-1, bevel=0.6, group='stack')
-        for k in range(1, 7): cab.line([face(sg * 136 - 19, -80 - k * 20.4, 3.6), face(sg * 136 + 19, -80 - k * 20.4, 3.6)], w=0.5, part='dashStack')
-    plate(cab, pf(0, -212), rrect(-102, 102, -11, 11, 3, 1), 'dashStackLid', '#101012', 0.35, proud=2.5, back=-1, group='stack')
-    # the finish panel sloping down to the console with the two players' slots
-    p0, p1 = (60, 0, -236), (104, 0, -350); L = math.hypot(44, 114); sl = unit((44, 0, -114)); sn = unit((114, 0, 44))
-    AF = Frame(S.at(p0), tuple(sn), (0, 1, 0), tuple(-sl))                                    # its z runs up the slope
-    plate(cab, AF, rrect(-SW + 44, SW - 44, -L + 6, -6, 5), 'dashStackTrim', *FIN, proud=3.5, back=-2, group='stack')
-    for t, w, h in ((0.26, 150, 9), (0.62, 132, 8)): plate(cab, Frame(AF.at((3.5, 0, -t * L))), rrect(-w / 2, w / 2, -h / 2, h / 2, 2, 1), 'dashSlot', '#070708', 0.4, proud=0.8, back=-1, bevel=0, group='stack')
-    plate(cab, Frame(AF.at((3.5, 0, -0.42 * L)), AF.x, AF.y, AF.z), rrect(-70, 70, -5, 5, 1.5, 1), 'dashStackButtons', '#1c1d20', 0.3, proud=1.2, back=-1, bevel=0, group='stack')
+    # ---- the centre stack and the console's front as ONE surface swept down their middle line: a flat face carrying the picture, and each
+    #      side a leather pillar: a round pad that swells beside the display and narrows, curving, into the console's side (the photographs)
+    pts, U = stack_line(); R = cab.R; S = Frame((A['dashX'], 0, A['dashTopZ'])); n = len(pts)
+    def widths(s):
+        """the face's half width and the whole's at `s` along the line"""
+        T = [(0, 150, 152), (STACK['sz'](-84), 150, 156), (STACK['sz'](-100), 150, 178), (STACK['sz'](-150), 150, 182), (STACK['sz'](-190), 148, 180), (STACK['sz'](-216), 110, 170), (STACK['slope0'] + 6, 96, 150), (STACK['slope1'], 96, 134), (STACK['len'], 100, 132)]
+        for i in range(1, len(T)):
+            if s <= T[i][0]: t = (s - T[i - 1][0]) / max(1e-6, T[i][0] - T[i - 1][0]); t = t * t * (3 - 2 * t); return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * t, T[i - 1][2] + (T[i][2] - T[i - 1][2]) * t
+        return T[-1][1], T[-1][2]
+    rows = []; finish = []
+    for k, (x, z) in enumerate(pts):
+        w, W = widths(U.s[k]); nx, nz = U.at(k); nx, nz = (nx, nz) if nx * 1 + nz * 0.3 > 0 else (-nx, -nz); pw = W - w; e = min(1.0, max(0.0, (pw - 3) / 16))
+        half = [(W, -70), (W, -22 * e - 4), (W - 3 - 3 * e, -6 * e - 1), (w + pw * 0.62, 6.5 * e), (w + pw * 0.3, 7 * e), (w + 2.5, 3.2 * e), (w, 0)]
+        if RACE['on']: half = [half[0], half[1], half[3], half[5], half[6]]
+        sec = half + [(-a, h) for a, h in reversed(half)]; rows.append([S.at((x + nx * h, a, z + nz * h)) for a, h in sec]); finish.append(U.s[k] >= STACK['slope0'] - 1)
+    m = len(rows[0]) // 2 - 1; bm = bmesh.new(); grid(bm, rows, mat=lambda k, i: (2 if finish[k] and finish[k + 1] else 1) if i == m else 0)
+    def unroll(p): q = (Vector(p) - Vector(S.o)); return (-q.y, STACK['len'] / 2 - U.along((q.x, q.z)))
+    spec = lambda slot: {'region': R['stack'], 'fn': unroll, 'facing': None, 'slot': slot}
+    cab.add(bm, 'dashStack', FRAMEC, 0.2, 'leather', toward=(1, 0, 0.6), sharp=40, group='stack', slots=[('dashStackFace', '#ffffff', 0.3, 'plain'), ('dashStackTrim', *FIN)], paint=[spec(1), spec(2)])
+    # the display: a face of its own just proud of the picture (it glows at night)
+    FN = unit((1, 0, 0.05)); FU = unit((-0.05, 0, 1)); c = S.at((STACK['sf'](-106) + 0.8, 0, -106)); bm = bmesh.new()
+    bm.faces.new([bm.verts.new(C(vadd(c, vadd(vmul((0, 1, 0), a), vmul(FU, b))))) for a, b in ((-85, -48), (85, -48), (85, 48), (-85, 48))])
+    cab.add(bm, 'dashRadio', '#ffffff', 0.55, 'glow', toward=FN, group='stack', paint=[spec(None)])
 
 def centre_console(cab):
-    GY = -26; th = 132; x0 = A['dashX'] + 104; zs = A['dashTopZ'] - 350; cz = 560; kx = 1915; bx0, bx1 = 2130, 2750; lid = A['hip'][2] + 135; fz = A['floorZ']
-    console(cab, [(A['dashX'] - 300, zs + 70, SW, fz, 12), (x0 - 4, zs - 60, SW, fz, 12), (x0 + 60, cz + 8, th, fz, 12), (kx - 60, cz, th, fz, 12), (bx0 - 20, cz, th, fz, 12), (bx1 + 70, 400, th - 20, fz, 12), (bx1 + 220, 340, th - 40, fz, 12)], 'tunnel', FRAMEC, 0.12, 'leather')
-    # the finish on its top round the selector's gate, sloping up to the stack's foot
-    bm = bmesh.new(); hw = th - 20
-    loft(bm, [[(x, -hw, z), (x, hw, z), (x, hw, z + 5), (x, -hw, z + 5)] for x, z in ((x0 + 2, zs - 52), (x0 + 60, cz + 9), (bx0 - 34, cz + 1))]); cab.add(bm, 'consoleTrim', *FIN, bevel=1.5, segs=1, group='console')
-    G = Frame((kx, GY, cz + 6), (0, 0, 1), (0, 1, 0), (-1, 0, 0))                               # the gate's plate: its x up, its z toward the nose
-    plate(cab, G, rrect(-46, 46, -70, 70, 10), 'shifterGate', *CHROME, proud=6.5, back=-1, bevel=1, group='console')
-    cab.line([(kx + a, GY + b, cz + 13.2) for a, b in ((-46, 14), (-26, 14), (-26, -4), (-4, -4), (-4, 12), (20, 12), (20, -8), (46, -8))], w=3.2, part='shifterGate')
-    plate(cab, Frame(((kx + 70 + bx0 - 34) / 2, 30, cz + 6), (0, 0, 1), (0, 1, 0), (-1, 0, 0)), rrect(-50, 50, -16, 16, 3, 1), 'dashSwitches', DARK, 0.3, proud=2.5, back=0, bevel=0.8, group='console')
-    # the selector: a bright stem, the leather grip with its bright collar
-    foot = (kx - 44, GY + 14, cz + 8); tip = (kx - 64, GY + 14, cz + 102); ax = unit(vsub(tip, foot)); LF = Frame(foot, tuple(ax), (0, 1, 0), tuple(Vector(ax).cross(Vector((0, 1, 0))))); Ln = math.dist(foot, tip)
+    GY = -26; th = 132; cz = 560; kx = 1915; bx0, bx1 = 2130, 2750; lid = A['hip'][2] + 135; fz = A['floorZ']; R = cab.R
+    # the tunnel's sides under the swept console (round shoulders), running back under the box between the seats
+    def tun(x, top, hw2, sh): return [(x, sg * a, b) for sg, pp in ((-1, [(hw2, fz), (hw2, top - sh), (hw2 - sh * 0.3, top - sh * 0.3), (hw2 - sh, top)]), (1, [(hw2 - sh, top), (hw2 - sh * 0.3, top - sh * 0.3), (hw2, top - sh), (hw2, fz)])) for a, b in pp]
+    bm = bmesh.new(); grid(bm, [tun(x, top, hw2, 14) for x, top, hw2 in ((A['dashX'] - 200, 560, 150), (A['dashX'] + 150, 540, 136), (kx - 30, cz - 16, th + 2), (bx0 - 20, cz - 16, th + 2), (bx1 + 70, 400, th - 20), (bx1 + 220, 340, th - 40))])
+    cab.add(bm, 'tunnel', FRAMEC, 0.12, 'leather', toward=(0, 0, 1), sharp=40, group='console')
+    # the selector's bright gate plate (a picture), the stem and the leather grip with its bright collar
+    G = Frame((kx, GY, cz + 2.2), (0, 0, 1), (0, 1, 0), (-1, 0, 0)); bm = bmesh.new(); bm.faces.new([bm.verts.new(C(G.at((0, y, z)))) for y, z in rrect(-46, 46, -70, 70, 10, lod(2, 1))])
+    cab.add(bm, 'shifterGate', '#ffffff', 0.9, 'chrome', toward=(0, 0, 1), group='console', paint=[planar(R['gate'], G.o, (0, -1, 0), (-1, 0, 0))])
+    foot = (kx - 44, GY + 14, cz + 2); tip = (kx - 64, GY + 14, cz + 102); ax = unit(vsub(tip, foot)); LF = Frame(foot, tuple(ax), (0, 1, 0), tuple(Vector(ax).cross(Vector((0, 1, 0))))); Ln = math.dist(foot, tip)
     bm = bmesh.new(); lathe(bm, LF, [(0, 6.5), (Ln - 22, 6.5)], lod(8, 6)); cab.add(bm, 'shifterLever', *CHROME, bone='lever', group='console')
     bm = bmesh.new(); lathe(bm, LF, [(Ln - 26, 11), (Ln - 22, 13), (Ln - 10, 19), (Ln + 18, 25), (Ln + 40, 22), (Ln + 50, 12), (Ln + 52, 0)], lod(12, 8)); cab.add(bm, 'shifterKnob', LEATHER, 0.3, 'leather', bone='lever', sharp=50, group='console')
     cab.anchors['lever'] = {'pivot': list(foot), 'knob': [round(v, 1) for v in vadd(tip, vmul(tuple(ax), 24))]}
-    # the box between the seats: a padded leather lid, the rear passengers' vents on its end
-    bm = bmesh.new(); loft(bm, [[(x, -hw2, cz - 60), (x, -hw2, z - 14), (x, -hw2 + 14, z), (x, hw2 - 14, z), (x, hw2, z - 14), (x, hw2, cz - 60)] for x, z, hw2 in ((bx0, cz + 40, th - 8), (bx0 + 46, lid, th - 10), (bx1 - 24, lid, th - 10), (bx1, cz - 20, th - 8))])
-    cab.add(bm, 'consoleBox', LEATHER, 0.2, 'leather', bevel=9, group='console')
-    cab.line([(bx0 + 52, -th + 26, lid + 1), (bx1 - 30, -th + 26, lid + 1), (bx1 - 30, th - 26, lid + 1), (bx0 + 52, th - 26, lid + 1)], closed=True, part='consoleBox')
-    vent(cab, Frame((bx1 + 12, 0, cz + 50), unit((1, 0, 0.3)), (0, 1, 0), unit((-0.3, 0, 1))), 150, 56, slats=3, group='console')
+    # the box between the seats: a padded leather lid crowned across and along, the rear passengers' vents drawn on its end
+    bm = bmesh.new(); hw2 = th - 8
+    def box_sec(x, z, k): return [(x, a * sg, b) for sg, pp in ((-1, fillet([(hw2 * k, cz - 60), (hw2 * k, z - 4, 22), (0, z + 5)])), (1, list(reversed(fillet([(hw2 * k, cz - 60), (hw2 * k, z - 4, 22), (0, z + 5)])))[1:])) for a, b in pp]
+    grid(bm, [box_sec(x, z, k) for x, z, k in ((bx0, cz - 20, 0.96), (bx0 + 14, lid - 26, 0.98), (bx0 + 50, lid, 1), (bx1 - 40, lid, 1), (bx1 - 8, lid - 22, 0.98), (bx1, cz - 40, 0.96))])
+    cab.add(bm, 'consoleBox', LEATHER, 0.2, 'leather', toward=(0, 0, 1), sharp=44, group='console')
+    cab.line([(bx0 + 56, -th + 34, lid + 1.5), (bx1 - 46, -th + 34, lid + 1.5), (bx1 - 46, th - 34, lid + 1.5), (bx0 + 56, th - 34, lid + 1.5)], closed=True, part='consoleBox')
+    vf = Frame((bx1 + 6, 0, cz + 30), unit((1, 0, 0.25)), (0, 1, 0), unit((-0.25, 0, 1))); bm = bmesh.new(); bm.faces.new([bm.verts.new(C(vf.at((0, a, b)))) for a, b in ((-98, -52), (98, -52), (98, 46), (-98, 46))])
+    cab.add(bm, 'consoleVent', '#ffffff', 0.1, toward=vf.x, group='console', paint=[planar(R['defrost'], vf.o, (0, -1, 0), vf.z)])
 
 def wheel(cab):
     # the black cabin's photograph, straight on (0.82 px a mm at the wheel): a thick leather rim 380 across; a large pad, widest a
@@ -162,7 +234,7 @@ def doors(cab):
                       pocket=(d0 + 180, d1 - 170, A['sillZ'] + 60, A['sillZ'] + 190) if fr else None)
 
 def build():
-    cab = Cabin('kremlin')
+    cab = Cabin('kremlin'); stack_line(); paint_sheet(cab)
     if 'dash' in ITEMS: dash(cab); stack(cab); centre_console(cab)
     if 'wheel' in ITEMS: wheel(cab)
     if 'seats' in ITEMS: seats(cab)

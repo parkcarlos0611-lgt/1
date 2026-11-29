@@ -81,6 +81,46 @@ def rounded(pts, segs=2):
         for q in range(segs + 1): t = a0 + da * q / segs; out.append((c.x + r * math.cos(t), c.y + r * math.sin(t)))
     return out
 def rrect(y0, y1, z0, z1, r, segs=2): return rounded([(y0, z0, r), (y1, z0, r), (y1, z1, r), (y0, z1, r)], segs)
+def fillet(pts, deg=None):
+    """an open line (pairs) with a radius at its inner corners: (a, b[, r]) -> pairs; an arc's steps by its turn (`deg` a step)"""
+    out = []; n = len(pts); step = math.radians(deg or lod(15, 30))
+    for i, q in enumerate(pts):
+        r = q[2] if len(q) > 2 else 0
+        if i in (0, n - 1) or r <= 0: out.append((q[0], q[1])); continue
+        p = Vector(q[:2]); a = Vector(pts[i - 1][:2]) - p; b = Vector(pts[i + 1][:2]) - p; la, lb = a.length, b.length; a.normalize(); b.normalize(); ang = a.angle(b)
+        if ang > math.pi - 0.03: out.append((q[0], q[1])); continue
+        h = ang / 2; dist = min(r / math.tan(h), la * 0.48, lb * 0.48); rr = dist * math.tan(h); c = p + (a + b).normalized() * (rr / math.sin(h)); p0, p1 = p + a * dist - c, p + b * dist - c
+        a0 = math.atan2(p0.y, p0.x); da = (math.atan2(p1.y, p1.x) - a0 + math.pi) % (2 * math.pi) - math.pi; k = max(1, math.ceil(abs(da) / step - 0.2))
+        for j in range(k + 1): t = a0 + da * j / k; out.append((c.x + rr * math.cos(t), c.y + rr * math.sin(t)))
+    return out
+def grid(bm, rows, mat=0, loop=False):
+    """rows of as many points each (car mm) joined into a sheet of quads; returns its faces by row and column"""
+    R = [[bm.verts.new(C(p)) for p in r] for r in rows]; F = []
+    for k in range(len(R) - (0 if loop else 1)):
+        A, B = R[k], R[(k + 1) % len(R)]; row = []
+        for i in range(len(A) - 1):
+            try: f = bm.faces.new([A[i], A[i + 1], B[i + 1], B[i]]); f.material_index = mat(k, i) if callable(mat) else mat; row.append(f)
+            except ValueError: row.append(None)
+        F.append(row)
+    return F
+class Unroll:
+    """a line in a plane (pairs) as a ruler: where along it (mm from its start) a point of the plane lies, and its normal there"""
+    def __init__(s, pts):
+        s.p = [Vector(q) for q in pts]; s.s = [0.0]
+        for a, b in zip(s.p, s.p[1:]): s.s.append(s.s[-1] + (b - a).length)
+    def along(s, q):
+        q = Vector(q); best = (1e18, 0.0)
+        for i in range(len(s.p) - 1):
+            a, b = s.p[i], s.p[i + 1]; d = b - a; L = d.length_squared or 1; t = max(0, min(1, (q - a).dot(d) / L)); e = (q - a - d * t).length_squared
+            if e < best[0]: best = (e, s.s[i] + (s.s[i + 1] - s.s[i]) * t)
+        return best[1]
+    def at(s, k):
+        """the k-th point's left normal (the line's side its start-to-end turns its left to)"""
+        d = (s.p[min(k + 1, len(s.p) - 1)] - s.p[max(k - 1, 0)]).normalized(); return (-d.y, d.x)
+def planar(region, c, right, up, facing=None, fmin=0.3, slot=None):
+    """a picture's region laid flat on a part: its middle `c`, its right and up as the eye sees them (car axes); only faces
+    turned toward `facing` (default: right x up as the car's left-handed axes give it is not assumed: pass it) take it"""
+    R, U = unit(right), unit(up); return {'region': region, 'fn': lambda p: ((Vector(p) - Vector(c)).dot(R), (Vector(p) - Vector(c)).dot(U)), 'facing': (unit(facing), fmin) if facing is not None else None, 'slot': slot}
 def whole(half):
     """a half section (y >= 0 first point on the centre line) mirrored into a closed ring"""
     return list(half) + [(-a, c) for a, c in reversed(half[1:-1] if abs(half[-1][0]) < 1e-6 else half[1:])]
@@ -92,14 +132,14 @@ def slab(bm, f, outline, x0, x1, k1=1.0, mid=None, mat=0, centre=(0, 0)):
 # ---- the cabin: parts, finishing, export -----------------------------------------------------------------------------
 class Cabin:
     def __init__(s, name):
-        s.name = name; s.objs = []; s.lines = []; s.anchors = {}; s.gate_only = []
+        s.name = name; s.objs = []; s.lines = []; s.anchors = {}; s.gate_only = []; s.sheet = None
         for o in list(bpy.data.objects): bpy.data.objects.remove(o)
         for m in list(bpy.data.meshes): bpy.data.meshes.remove(m)
-    def add(s, bm, name, col, gloss=0.15, kind='plain', bone='', bevel=0.0, segs=None, sub=0, crease=None, sharp=38, slots=None, toward=None, bevel_angle=38, group=None, recalc=True):
+    def add(s, bm, name, col, gloss=0.15, kind='plain', bone='', bevel=0.0, segs=None, sub=0, crease=None, sharp=38, slots=None, toward=None, bevel_angle=38, group=None, recalc=True, paint=None, doubles=0.01):
         """finish a cage and keep it as a part. `slots`: more (name, colour, gloss, kind) by material index (1..);
         `sub`: subdivision levels (an edge sharper than `crease` degrees keeps its line); `bevel`: mm on every edge sharper than `bevel_angle`;
         `toward`: an open sheet's facing (car axes)"""
-        bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.01)
+        if doubles: bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=doubles)
         if recalc: bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
         if toward is not None:
             t = C(toward); d = sum((f.normal * f.calc_area()).dot(t) for f in bm.faces)
@@ -121,6 +161,17 @@ class Cabin:
         b2.to_mesh(me); b2.free(); me.set_sharp_from_angle(angle=math.radians(sharp))
         w = ob.modifiers.new('wn', 'WEIGHTED_NORMAL'); w.keep_sharp = True; w.weight = 60; bpy.ops.object.modifier_apply(modifier='wn')
         ob['slots'] = json.dumps([[name, col, gloss, kind]] + [list(x) for x in (slots or [])]); ob['bone'] = bone; ob['group'] = group or name
+        if paint:
+            # the cabin's picture on the finished faces (tools/blender/cabin_paint.py): each face takes the first region it lies wholly in
+            uv = me.uv_layers.new(name='skin'); W = s.sheet.WHITE
+            for poly in me.polygons:
+                P = [(me.vertices[v].co.x, -me.vertices[v].co.y, me.vertices[v].co.z) for v in poly.vertices]; nn = Vector((poly.normal.x, -poly.normal.y, poly.normal.z)); q = None
+                for sp in paint:
+                    if sp['slot'] is not None and sp['slot'] != poly.material_index: continue
+                    if sp['facing'] and nn.dot(sp['facing'][0]) < sp['facing'][1]: continue
+                    ab = [sp['fn'](p) for p in P]
+                    if all(sp['region'].inside(a, b) for a, b in ab): q = [sp['region'].uv(max(-sp['region'].w / 2, min(sp['region'].w / 2, a)), max(-sp['region'].h / 2, min(sp['region'].h / 2, b))) for a, b in ab]; break
+                for k, l in enumerate(poly.loop_indices): uv.data[l].uv = q[k] if q else W
         s.objs.append(ob); return ob
     def cut(s, ob_bm, cutter_bm):
         """a boolean difference between two cages (bmesh, before add): returns the cut cage; the cutter's faces keep their material index"""
@@ -138,19 +189,22 @@ class Cabin:
         return by
     def export(s, path):
         """the cabin as a file for the game (render/car/interior/blender.ts): parts (name, colour, gloss, kind, bone) each
-        with its corners once (v: x, y, z in tenths of a mm; n: the corner's normal in 127ths) and its triangles' corner
-        indices (i), in the car's axes; the drawn seams; the anchors (the dials' places, the wheel, the levers)"""
+        with its corners once (v: x, y, z in tenths of a mm; n: the corner's normal in 127ths; t: where it lies on the
+        cabin's picture, u and v (up) in 8192nds, in a part that takes the picture) and its triangles' corner indices (i),
+        in the car's axes; the drawn seams; the anchors (the dials' places, the wheel, the levers)"""
         parts = {}
         for o in s.objs:
-            me = o.data; me.calc_loop_triangles(); cn = me.corner_normals; slots = json.loads(o['slots'])
+            me = o.data; me.calc_loop_triangles(); cn = me.corner_normals; slots = json.loads(o['slots']); uv = me.uv_layers.get('skin')
             for t in me.loop_triangles:
-                nm, col, gloss, kind = slots[min(t.material_index, len(slots) - 1)]; key = (nm, col, gloss, kind, o['bone'])
-                P = parts.setdefault(key, {'name': nm, 'col': col, 'gloss': gloss, 'kind': kind, 'bone': o['bone'], 'v': [], 'n': [], 'i': [], '_': {}})
+                nm, col, gloss, kind = slots[min(t.material_index, len(slots) - 1)]; key = (nm, col, gloss, kind, o['bone'], bool(uv))
+                P = parts.setdefault(key, {'name': nm, 'col': col, 'gloss': gloss, 'kind': kind, 'bone': o['bone'], 'v': [], 'n': [], 'i': [], '_': {}, **({'t': []} if uv else {})})
                 ls = list(t.loops); ls = [ls[0], ls[2], ls[1]]                                  # the mirror in y turns the winding
                 for l in ls:
                     v = me.vertices[me.loops[l].vertex_index].co; nn = cn[l].vector
-                    k = (round(v.x * 10), round(-v.y * 10), round(v.z * 10), round(nn.x * 127), round(-nn.y * 127), round(nn.z * 127))
-                    if k not in P['_']: P['_'][k] = len(P['v']) // 3; P['v'] += k[:3]; P['n'] += k[3:]
+                    k = (round(v.x * 10), round(-v.y * 10), round(v.z * 10), round(nn.x * 127), round(-nn.y * 127), round(nn.z * 127)) + ((round(uv.data[l].uv[0] * 8192), round(uv.data[l].uv[1] * 8192)) if uv else ())
+                    if k not in P['_']:
+                        P['_'][k] = len(P['v']) // 3; P['v'] += k[:3]; P['n'] += k[3:6]
+                        if uv: P['t'] += k[6:]
                     P['i'].append(P['_'][k])
         for P in parts.values(): del P['_']
         out = {'car': s.name, 'lod': 'race' if RACE['on'] else 'close', 'parts': list(parts.values()), 'lines': s.lines, 'anchors': s.anchors}
@@ -338,17 +392,21 @@ def render(cab, cam, out, W, H, samples=24, exposure=0.0, hide=None, only=None, 
     M = Matrix((r, u, -fw)).transposed().to_4x4(); M.translation = e; co.matrix_world = M; cd.sensor_fit = 'VERTICAL'; cd.angle_y = math.radians(cam['fov']); cd.clip_start = 20; cd.clip_end = 20000
     w = sc.world or bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.78, 0.76, 0.70, 1); bg.inputs[1].default_value = world
     ld = bpy.data.lights.new('sun', 'SUN'); ld.energy = sun; ld.angle = math.radians(25); lo = bpy.data.objects.new('sun', ld); sc.collection.objects.link(lo); lv = C(light).normalized(); lo.rotation_euler = lv.to_track_quat('Z', 'Y').to_euler()
-    mats = {}
-    def mat(col, gloss, kind):
-        k = (col, gloss, kind)
+    mats = {}; img = bpy.data.images.load(cab.sheet_png) if getattr(cab, 'sheet_png', None) else None
+    def mat(col, gloss, kind, tex=False):
+        k = (col, gloss, kind, tex)
         if k in mats: return mats[k]
         m = bpy.data.materials.new('m'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; c = tuple(v ** 2.2 for v in hexc(col)) + (1,)
         b.inputs['Base Color'].default_value = c; b.inputs['Roughness'].default_value = max(0.25, 0.95 - gloss * 0.6); b.inputs['Metallic'].default_value = 0.9 if kind == 'chrome' else 0.0
         if kind == 'glow': b.inputs['Emission Color'].default_value = c; b.inputs['Emission Strength'].default_value = 0.6
+        if tex and img:
+            t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = img; u = m.node_tree.nodes.new('ShaderNodeUVMap'); u.uv_map = 'skin'; m.node_tree.links.new(u.outputs[0], t.inputs[0])
+            x = m.node_tree.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1.0; x.inputs[6].default_value = c; m.node_tree.links.new(t.outputs[0], x.inputs[7]); m.node_tree.links.new(x.outputs[2], b.inputs['Base Color'])
+            if kind == 'glow': m.node_tree.links.new(x.outputs[2], b.inputs['Emission Color'])
         mats[k] = m; return m
     for o in cab.objs:
         o.data.materials.clear()
-        for nm, col, gloss, kind in json.loads(o['slots']): o.data.materials.append(mat(col, gloss, kind))
+        for nm, col, gloss, kind in json.loads(o['slots']): o.data.materials.append(mat(col, gloss, kind, bool(o.data.uv_layers.get('skin'))))
         nm = json.loads(o['slots'])[0][0]; o.hide_render = bool((hide and re.search(hide, nm)) or (only and not re.search(only, nm)) or (cam.get('hide') and re.search(cam['hide'], nm)))
         if 'cut_y' in cam and all((-v.co.y < cam['cut_y']) == (cam['cut_y'] < 0) for v in o.data.vertices): o.hide_render = True          # the near side's trim out of the way (a photograph through an open door)
     if lines:

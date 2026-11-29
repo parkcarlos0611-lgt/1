@@ -43,6 +43,8 @@ export class Pilot {
   plan(gripAt?: Float32Array): void { const n = this.L!.n, v = new Float32Array(n), base = this.P ?? speedProfile(this.L!, this.C!, this.grip, this.skill.brake, undefined, this.trail);
     const z = lapVariation(v, base.ax, this.skill, this.rnd); if (z >= 0) this.mistakesMade.push(z); if (gripAt) for (let i = 0; i < n; i++) v[i] = v[i]! * gripAt[i]!;
     this.P = speedProfile(this.L!, this.C!, this.grip * (this.laps ? 1 : 0.95), this.skill.brake, v, this.trail); }
+  /** worked out ahead (the race does it as it sets up, not at the start signal) */
+  ready(car: Vehicle): void { if (!this.P) this.prepare(car); }
   private prepare(car: Vehicle): void { const e = lineFor(this.track, car); this.L = e.L; this.C = e.C; this.plan();
     const s = car.spec, g = s.gears; this.gearUp = g.map((r, i) => { if (i === g.length - 1) return s.redline * 0.98;   /* up where the next gear pulls harder at the same speed, at most near the redline */
       const n = g[i + 1]!; for (let rpm = s.torqueRpm; rpm < s.redline * 0.98; rpm += 25) if (torqueAt(s, rpm * n / r) * n > torqueAt(s, rpm) * r) return rpm; return s.redline * 0.98; });

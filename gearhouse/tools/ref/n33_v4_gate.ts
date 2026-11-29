@@ -11,7 +11,7 @@ import { p959Lines } from '../../render/car/p959/lines';
 import { wheel } from '../../render/car/p959/parts';
 import { edgeUse, type Shell959 } from '../../render/car/p959/shell';
 import { measure } from '../../render/car/p959/check';
-import { buildShellV4, emitShellV4, mainPoint, V4 } from '../../render/car/n33/v4';
+import { buildShellV4, emitShellV4, frontGrid, mainPoint, V4 } from '../../render/car/n33/v4';
 import { drawStock, STOCK_PARTS, type StockPick } from '../../render/car/n33/parts4';
 import { DIM } from '../../render/car/n33/frame';
 import { n33Marks, n33Skin } from '../../render/car/n33/index';
@@ -36,7 +36,11 @@ const S: Shell959 = buildShellV4({ glass: 'stock' }), b = new Build(), nn: numbe
 // `bumperF=blender` (trial, docs/systems/129): the front bumper's skin and openings left out and the one built in Blender
 // (tools/blender/n33_bumper.py -> render/car/n33/blender/bumperF.json + .png) drawn in their place, with its own normals and picture
 const BLENDER = arg('bumperF') === 'blender', BL_KEEP = new Set(['archLip', 'noseFloorInner', 'floor']), BL_DIR = arg('bldir') ?? 'render/car/n33/blender';
-const ST = emitShellV4(b, S, '#b9bdc3', nn, t => OFF.has(t.region) || OFF.has(t.panel) || (BLENDER && t.region === 'bumperF' && !BL_KEEP.has(t.panel)));
+// `zone=blender` (trial, docs/systems/129 §7): the bonnet's and the front wings' skin left out and the subdivision surface built in
+// Blender (tools/blender/n33_zone.py -> render/car/n33/blender/zoneF.json) drawn in its place with its own normals.
+// `shade=soft`: the paint shaded as the game's soft mode does (docs/systems/130), not in two tones
+const ZONE = arg('zone') === 'blender', SOFT = arg('shade') === 'soft';
+const ST = emitShellV4(b, S, '#b9bdc3', nn, t => OFF.has(t.region) || OFF.has(t.panel) || (BLENDER && t.region === 'bumperF' && !BL_KEEP.has(t.panel)) || (ZONE && t.region === 'shell' && (t.panel === 'bonnet' || t.panel === 'wingF')));
 if (process.argv.includes('thin')) { const q = b.mesh(1); for (let t = 0; t < q.n; t++) { const P3 = [0, 1, 2].map(k => [q.pos[t * 9 + k * 3]!, q.pos[t * 9 + k * 3 + 1]!, q.pos[t * 9 + k * 3 + 2]!] as V3d), e = [0, 1, 2].map(k => Math.hypot(...P3[k]!.map((v, i) => v - P3[(k + 1) % 3]![i]!) as V3d)).sort((x, y) => x - y); if (q.names![q.part[t]!] !== 'floor' && (e[0]! / e[2]! < 0.09 || e[2]! > (e[0]! + e[1]!) * 0.9962) && P3[0]![1] >= -1) console.log('   thin', q.names![q.part[t]!], P3.map(p => p.map(Math.round).join(' ')).join(' | ')); } }
 const shellTris = nn.length / 9; for (const t of ST.thin ?? []) console.log('   sliver', t[0], t.slice(1).map(p => (p as V3d).map(Math.round).join(' ')).join(' | '));
 const HUBS = [1, -1].flatMap(s => [[DIM.axleF, DIM.trackF], [DIM.axleR, DIM.trackR]].map(([x, tr]) => ({ o: [x!, s * (tr! / 2 + 122.5), DIM.hubZ] as V3d, tyreR: DIM.tyreR, rimR: DIM.rimR, width: 245 })));
@@ -51,6 +55,9 @@ const BL: { at: number; tris: BlTri[]; tex: Uint8Array; S: number } | null = BLE
   const at = b.mark() / 9, sorted = [...j.tris].sort((x, y) => x.m < y.m ? -1 : x.m > y.m ? 1 : 0); let last = '';
   for (const t of sorted) { if (t.m !== last) { last = t.m; b.name('bumperF_' + t.m); if (t.m === 'paint') b.mat('#b9bdc3', 0.6, 'paint'); else b.mat('#ffffff', 0.2, 'plain'); } const q = t.p; b.tri([q[0]!, q[1]!, q[2]!], [q[3]!, q[4]!, q[5]!], [q[6]!, q[7]!, q[8]!]); }
   console.log(`blender bumper: ${sorted.length} triangles, picture ${w} px`); return { at, tris: sorted, tex, S: w }; })() : null;
+const ZN: { at: number; tris: { m: string; p: number[]; n: number[] }[]; cut: number[][] } | null = ZONE ? (() => { const j = JSON.parse(readFileSync(`${BL_DIR}/zoneF.json`, 'utf8')) as { tris: { m: string; p: number[]; n: number[] }[]; cut?: number[][] }, at = b.mark() / 9, sorted = [...j.tris].sort((x, y) => x.m < y.m ? -1 : x.m > y.m ? 1 : 0); let last = '';
+  for (const t of sorted) { if (t.m !== last) { last = t.m; b.name(t.m); b.mat('#b9bdc3', 0.6, 'paint'); } const q = t.p; b.tri([q[0]!, q[1]!, q[2]!], [q[3]!, q[4]!, q[5]!], [q[6]!, q[7]!, q[8]!]); }
+  console.log(`blender zone: ${sorted.length} triangles${b.mark() / 9 - at === sorted.length ? '' : ' (MISALIGNED: ' + (b.mark() / 9 - at) + ' drawn)'}`); return { at, tris: sorted, cut: j.cut ?? [] }; })() : null;
 // `plates`: the car's two plates at their own places, as the game fits them (render/car/n33/index.ts)
 if (process.argv.includes('plates')) { const skin = n33Skin(S); for (const m of n33Marks()) { const at = stockPlace(skin, m), f = at ? fitPlate(skin, { id: m.name as 'plateF' | 'plateR', at, rot: 0, tilt: 0, scale: 1 }) : null; console.log(`plate ${m.name}: ${f ? (f.ok ? 'fits' : f.why) + `, lift ${f.lift.toFixed(1)} mm, bracket ${f.gap.toFixed(1)} mm` : 'no place'}`); if (f?.ok) drawPlate(b, f); }
   // and the stock set's surface parts (the tips, the markers, the handles: render/car/attach/stock.ts)
@@ -58,11 +65,15 @@ if (process.argv.includes('plates')) { const skin = n33Skin(S); for (const m of 
 const M: Mesh = b.mesh(DIM.length), NN = new Float32Array(nn);
 M.lines = [...(p959Lines(S, false) as MeshLine[]).filter(l => !(BLENDER && (l as { kind?: string }).kind === 'bumper' && !/bumperR/.test((l as { name?: string }).name ?? '')) && !(OFF.has('bumperF') && /bumperF|lipTop/.test((l as { name?: string }).name ?? '')) && !(OFF.has('bumperR') && /bumperR/.test((l as { name?: string }).name ?? ''))), ...PARTS.lines];
 void wheel; void V4; void makeAtlas;
+// the bumper's typed triangles the Blender zone replaces: not drawn; the zone's own bumper triangles join the bumper's part (no outline between them)
+const HIDE = new Uint8Array(M.n); if (ZN) { const pb = M.names!.indexOf('bumperF'); let n = 0; for (let t = 0; t < shellTris; t++) { const c = [0, 1, 2].map(k => (M.pos[t * 9 + k]! + M.pos[t * 9 + 3 + k]! + M.pos[t * 9 + 6 + k]!) / 3); if (ZN.cut.some(q => Math.abs(q[0]! - c[0]!) + Math.abs(q[1]! - c[1]!) + Math.abs(q[2]! - c[2]!) < 0.4)) { HIDE[t] = 1; n++; } }
+  ZN.tris.forEach((t, i) => { if (t.m === 'bumperF' && pb >= 0) M.part[ZN.at + i] = pb; }); console.log(`blender zone: ${n} of the bumper's typed triangles hidden (${ZN.cut.length} listed)`); }
 // `dump=<file>`: the front bumper's region as drawn (triangles by panel) and the car's named lines, as JSON: the envelope tools/blender/n33_bumper.py builds into.
-// With `dumpsel=bonnet,wingF`: those shell panels instead, and the main grid's points of rows 0 .. 13 (tools/blender/n33_zone.py)
-{ const d = arg('dump'); if (d) { const bb = new Build(), bn: number[] = []; const sel = (arg('dumpsel') ?? '').split(',').filter(Boolean); emitShellV4(bb, S, '#b9bdc3', bn, t => sel.length ? !(sel.includes(t.panel) && t.region === 'shell') : t.region !== 'bumperF'); const m = bb.mesh(DIM.length), r1 = (v: number) => Math.round(v * 10) / 10;
+// With `dumpsel=bonnet,wingF,bumperF`: those panels' skin instead, the main grid's points of rows 0 .. 13 and the front bumper's grid (tools/blender/n33_zone.py)
+{ const d = arg('dump'); if (d) { const bb = new Build(), bn: number[] = []; const sel = (arg('dumpsel') ?? '').split(',').filter(Boolean); emitShellV4(bb, S, '#b9bdc3', bn, t => sel.length ? !(sel.includes(t.panel) && (t.region === 'shell' || (t.panel === 'bumperF' && t.region === 'bumperF'))) : t.region !== 'bumperF'); const m = bb.mesh(DIM.length), r1 = (v: number) => Math.round(v * 10) / 10;
     writeFileSync(d, JSON.stringify({ tris: Array.from({ length: m.n }, (_, t) => ({ panel: m.names![m.part[t]!], kind: KINDS[m.kind[t]!], p: Array.from(m.pos.subarray(t * 9, t * 9 + 9), r1), n: bn.slice(t * 9, t * 9 + 9).map(v => Math.round(v * 1000) / 1000) })),
       grid: sel.length ? Array.from({ length: 14 }, (_, i) => Array.from({ length: 21 }, (_, j) => mainPoint(i, j)?.map(r1) ?? null)) : undefined,
+      front: sel.length ? frontGrid().map(r => r.map(q => q.map(r1))) : undefined,
       lines: (M.lines ?? []).map(l => ({ name: (l as { name?: string }).name ?? '', kind: (l as { kind?: string }).kind ?? '', pts: l.pts.map(q => q.map(r1)) })) })); console.log(`dumped ${m.n} ${sel.length ? sel.join('+') : 'front bumper'} triangles to ${d}`); } }
 // drawn as the game draws it (+y on the left of the heading: render/live/gpu.ts placeMesh), so the plates and whatever is on one side read as they do in the game
 for (let i = 1; i < M.pos.length; i += 3) M.pos[i] = -M.pos[i]!; for (let i = 1; i < NN.length; i += 3) NN[i] = -NN[i]!; M.lines = (M.lines ?? []).map(l => ({ ...l, pts: l.pts.map(p => [p[0], -p[1], p[2]] as V3d) }));
@@ -122,15 +133,16 @@ if (process.argv.includes('fit')) for (const s of SHOTS) { if (s.fixed || (proce
 function draw(c: Cam, lines = true): Uint8Array { const SS = 2, w = Math.round(c.w), h = Math.round(c.h), W = w / SS | 0, H = h / SS | 0, fwd = c.fwd, right = un(crs(fwd, [0, 0, 1])), up = crs(right, fwd);
   const zb = new Float32Array(w * h).fill(Infinity), id = new Int16Array(w * h).fill(-1), img = new Float32Array(w * h * 3);
   const LK = [-0.5, 0.62, 0.5], light = un([right[0] * LK[0]! + up[0] * LK[1]! - fwd[0] * LK[2]!, right[1] * LK[0]! + up[1] * LK[1]! - fwd[1] * LK[2]!, right[2] * LK[0]! + up[2] * LK[1]! - fwd[2] * LK[2]!]);
-  for (let t = 0; t < M.n; t++) { const q = [0, 1, 2].map(k => [M.pos[t * 9 + k * 3]!, M.pos[t * 9 + k * 3 + 1]!, M.pos[t * 9 + k * 3 + 2]!] as V3d), sc = q.map(c.pr), fnm = un(crs([q[1]![0] - q[0]![0], q[1]![1] - q[0]![1], q[1]![2] - q[0]![2]], [q[2]![0] - q[0]![0], q[2]![1] - q[0]![1], q[2]![2] - q[0]![2]]));
+  for (let t = 0; t < M.n; t++) { if (HIDE[t]) continue; const q = [0, 1, 2].map(k => [M.pos[t * 9 + k * 3]!, M.pos[t * 9 + k * 3 + 1]!, M.pos[t * 9 + k * 3 + 2]!] as V3d), sc = q.map(c.pr), fnm = un(crs([q[1]![0] - q[0]![0], q[1]![1] - q[0]![1], q[1]![2] - q[0]![2]], [q[2]![0] - q[0]![0], q[2]![1] - q[0]![1], q[2]![2] - q[0]![2]]));
     const [A, B, C] = sc as [V3d, V3d, V3d], den = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]); if (Math.abs(den) < 1e-9) continue;
-    const ff: V3d = dot(fnm, fwd) > 0 ? [-fnm[0], -fnm[1], -fnm[2]] : fnm, bl = BL && t >= BL.at && t < BL.at + BL.tris.length ? BL.tris[t - BL.at]! : null, ns = t < shellTris ? [0, 1, 2].map(k => [NN[t * 9 + k * 3]!, NN[t * 9 + k * 3 + 1]!, NN[t * 9 + k * 3 + 2]!] as V3d) : bl ? [0, 1, 2].map(k => [bl.n[k * 3]!, -bl.n[k * 3 + 1]!, bl.n[k * 3 + 2]!] as V3d) : [ff, ff, ff], kind = M.kind[t]!, base: V3d = [M.col[t * 3]!, M.col[t * 3 + 1]!, M.col[t * 3 + 2]!];
+    const ff: V3d = dot(fnm, fwd) > 0 ? [-fnm[0], -fnm[1], -fnm[2]] : fnm, bl = BL && t >= BL.at && t < BL.at + BL.tris.length ? BL.tris[t - BL.at]! : null, zn = ZN && t >= ZN.at && t < ZN.at + ZN.tris.length ? ZN.tris[t - ZN.at]! : null, ns = t < shellTris ? [0, 1, 2].map(k => [NN[t * 9 + k * 3]!, NN[t * 9 + k * 3 + 1]!, NN[t * 9 + k * 3 + 2]!] as V3d) : zn ? [0, 1, 2].map(k => [zn.n[k * 3]!, -zn.n[k * 3 + 1]!, zn.n[k * 3 + 2]!] as V3d) : bl ? [0, 1, 2].map(k => [bl.n[k * 3]!, -bl.n[k * 3 + 1]!, bl.n[k * 3 + 2]!] as V3d) : [ff, ff, ff], kind = M.kind[t]!, base: V3d = [M.col[t * 3]!, M.col[t * 3 + 1]!, M.col[t * 3 + 2]!];
     const x0 = Math.max(0, Math.floor(Math.min(A[0], B[0], C[0]))), x1 = Math.min(w - 1, Math.ceil(Math.max(A[0], B[0], C[0]))), y0 = Math.max(0, Math.floor(Math.min(A[1], B[1], C[1]))), y1 = Math.min(h - 1, Math.ceil(Math.max(A[1], B[1], C[1])));
     for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) { const X = px + 0.5, Y = py + 0.5, l0 = ((B[1] - C[1]) * (X - C[0]) + (C[0] - B[0]) * (Y - C[1])) / den, l1 = ((C[1] - A[1]) * (X - C[0]) + (A[0] - C[0]) * (Y - C[1])) / den, l2 = 1 - l0 - l1; if (l0 < -1e-5 || l1 < -1e-5 || l2 < -1e-5) continue;
       const d = 1 / (l0 / A[2] + l1 / B[2] + l2 / C[2]), zi = py * w + px; if (d >= zb[zi]!) continue; zb[zi] = d; id[zi] = M.part[t]!;
       const n = un([ns[0]![0] * l0 + ns[1]![0] * l1 + ns[2]![0] * l2, ns[0]![1] * l0 + ns[1]![1] * l1 + ns[2]![1] * l2, ns[0]![2] * l0 + ns[1]![2] * l1 + ns[2]![2] * l2]);
       const nl = dot(n, light), lit = FORM ? 0.15 + 0.85 * Math.max(0, nl) : Math.max(0, Math.min(1, (nl - 0.18) / 0.08));
-      const sh: V3d = kind === KIND_GLASS ? [0.9, 0.95, 1] : FORM && kind === KIND_PAINT ? [0.35 + 0.65 * lit, 0.35 + 0.65 * lit, 0.37 + 0.63 * lit] : [0.56 + 0.44 * lit, 0.6 + 0.4 * lit, 0.68 + 0.32 * lit], g = kind === KIND_TYRE ? 0.9 : 1;
+      const soft = (): V3d => { const w = Math.max(0, Math.min(1, (nl + 0.45) / 1.45)), d = w * w * (3 - 2 * w), am = 0.94 + 0.1 * (0.5 + 0.5 * n[2]), nh = Math.max(0, dot(n, un([light[0] - fwd[0], light[1] - fwd[1], light[2] - fwd[2]]))), gl = Math.pow(nh, 36) * 0.16 + Math.pow(nh, 340) * 0.45; return [(0.56 + 0.44 * d) * am + gl, (0.6 + 0.4 * d) * am + gl, (0.74 + 0.26 * d) * am + gl]; };
+      const sh: V3d = kind === KIND_GLASS ? [0.9, 0.95, 1] : SOFT && kind === KIND_PAINT ? soft() : FORM && kind === KIND_PAINT ? [0.35 + 0.65 * lit, 0.35 + 0.65 * lit, 0.37 + 0.63 * lit] : [0.56 + 0.44 * lit, 0.6 + 0.4 * lit, 0.68 + 0.32 * lit], g = kind === KIND_TYRE ? 0.9 : 1;
       // a picture from the style's atlas (the lamps' insides, the plates), as the game lays it: over the face's colour; a lens shows it unshaded
       let bc = base, own = false; if (UV && UV[t * 9 + 2]! > 0.5) { const u = UV[t * 9]! * l0 + UV[t * 9 + 3]! * l1 + UV[t * 9 + 6]! * l2, v = UV[t * 9 + 1]! * l0 + UV[t * 9 + 4]! * l1 + UV[t * 9 + 7]! * l2, ci = Math.round(UV[t * 9 + 2]!) - 1, R = ATLAS.rects.subarray(ci * 4, ci * 4 + 4);
         const fx = (R[0]! + (0.004 + (u - Math.floor(u)) * 0.992) * R[2]!) * ATLAS.S, fy = (R[1]! + (0.004 + (v - Math.floor(v)) * 0.992) * R[3]!) * ATLAS.S, ao = (Math.min(ATLAS.S - 1, Math.floor(fy)) * ATLAS.S + Math.min(ATLAS.S - 1, Math.floor(fx))) * 4, al = ATLAS.data[ao + 3]! / 255;

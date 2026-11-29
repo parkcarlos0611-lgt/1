@@ -12,6 +12,7 @@
 //   gauges    what the cabin's dials are drawn for (the red line, the top speed, the boost)
 //   open      the parts lifted off for the builder's engine view
 //   anchors   where the speed effects start: the wing's tips, the tail lamps (render/live/trails.ts; also on the mesh)
+import { coupeBumperF } from './external';
 import { freeParts } from '../../core/placed';
 import { stockParts } from './attach/stock';
 import type { Design, ModelBaseId } from '../../core/design';
@@ -45,15 +46,16 @@ export interface ModelBody { name: string; length: number; cabin: CabinAnchors; 
 export function joinMeshes(length: number, ...ms: Mesh[]): Mesh {
   const n = ms.reduce((s, m) => s + m.n, 0), names: string[] = [], pos = new Float32Array(n * 9), col = new Uint8Array(n * 3), gloss = new Float32Array(n), part = new Int16Array(n), kind = new Uint8Array(n), tex = new Uint8Array(n);
   const anyUv = ms.some(m => m.uv && m.uv.length === m.n * 9), uv = anyUv ? new Float32Array(n * 9) : undefined, shade = ms.some(m => m.shade?.length === m.n * 9) ? new Float32Array(n * 9) : undefined, anyDial = ms.some(m => m.dial), dial = anyDial ? new Uint8Array(n) : undefined;
+  const skinUV = ms.some(m => m.skinUV?.length === m.n * 6) ? new Float32Array(n * 6).fill(NaN) : undefined, skin = ms.find(m => m.skin)?.skin;   /* a part made elsewhere: its picture's coordinates and the picture (docs/systems/132 §3) */
   const lines: MeshLine[] = [], partLines: MeshLine[] = [], creases: NonNullable<Mesh['creases']> = []; let t0 = 0;
   for (const m of ms) { const off = names.length; pos.set(m.pos, t0 * 9); col.set(m.col, t0 * 3); gloss.set(m.gloss, t0); kind.set(m.kind, t0); tex.set(m.tex, t0);
     for (let t = 0; t < m.n; t++) part[t0 + t] = m.part[t]! + off;
     names.push(...(m.names ?? Array.from({ length: Math.max(...m.part) + 1 }, () => '')));
-    if (uv && m.uv && m.uv.length === m.n * 9) uv.set(m.uv, t0 * 9); if (shade && m.shade?.length === m.n * 9) shade.set(m.shade, t0 * 9); if (dial && m.dial) dial.set(m.dial, t0);
+    if (uv && m.uv && m.uv.length === m.n * 9) uv.set(m.uv, t0 * 9); if (shade && m.shade?.length === m.n * 9) shade.set(m.shade, t0 * 9); if (dial && m.dial) dial.set(m.dial, t0); if (skinUV && m.skinUV?.length === m.n * 6) skinUV.set(m.skinUV, t0 * 6);
     lines.push(...(m.lines ?? [])); partLines.push(...(m.partLines ?? [])); creases.push(...(m.creases ?? [])); t0 += m.n; }
   const first = ms[0]!;
   return { n, pos, col, gloss, part, kind, tex, length, names, decals: ms.flatMap(m => m.decals ?? []), ...(lines.length ? { lines } : {}), ...(partLines.length ? { partLines } : {}), ...(creases.length ? { creases } : {}),
-    ...(uv ? { uv } : {}), ...(shade ? { shade } : {}), ...(dial ? { dial } : {}), ...(first.susp ? { susp: first.susp } : {}), ...(ms.find(m => m.dials) ? { dials: ms.find(m => m.dials)!.dials } : {}) }; }
+    ...(uv ? { uv } : {}), ...(shade ? { shade } : {}), ...(skinUV ? { skinUV } : {}), ...(skin ? { skin } : {}), ...(dial ? { dial } : {}), ...(first.susp ? { susp: first.susp } : {}), ...(ms.find(m => m.dials) ? { dials: ms.find(m => m.dials)!.dials } : {}) }; }
 
 /** the interior a design asks for: its set (docs/systems/115 §4-3: the stock cabin or the drift one, buckets and a cage)
  *  in its trim; an older design's from its kit (stripped: the drift set; as built: stock in black; luxurious: in tan) */
@@ -134,7 +136,8 @@ const N33: ModelBody = { name: CAR_N33, length: N33_DIM.length, cabin: N33_CABIN
     const b = new Build(), S = addSuspension(b, suspFor('bnr33', d.susp), n33Wheels(d, f), { detail: det, setup: d.susp, ...(o.style ? { style: o.style } : {}) });
     addPowertrain(b, fromDesign(d), n33Site(f), { detail: det, ...(o.style ? { style: o.style } : {}) });
     const mach = b.mesh(f.length), cab = interiorMesh({ ...n33CabinFor(d), cabin: f === N33_STOCK ? N33_CABIN : cabinOf(f, N33_CABIN), gauges: this.gauges(d, o.topKmh), length: f.length });
-    return withPanels({ ...joinMeshes(f.length, body, mach, cab), susp: S.rig, anchors: n33Anchors(f) }, { door: ['door', 'doorGlass'], bonnet: ['bonnet'], boot: ['bootLid'], card: s => cardsOf(s) }); } };   // its own hinges once its shape agent exports them (Mesh.hinges)
+    const whole = (bd: Mesh) => withPanels({ ...joinMeshes(f.length, bd, mach, cab), susp: S.rig, anchors: n33Anchors(f) }, { door: ['door', 'doorGlass'], bonnet: ['bonnet'], boot: ['bootLid'], card: s => cardsOf(s) });
+    const race = whole(body), ext = f === N33_STOCK ? coupeBumperF(body) : null; return ext ? { ...race, close: whole(ext) } : race; } };   // behind a flag: the close-up model with the bumper made in Blender (docs/systems/132 §3)   // its own hinges once its shape agent exports them (Mesh.hinges)
 
 // ---- the large saloon (docs/systems/119 K1): the body alone so far. Its cabin's places are a first reading of the
 //      shell [~] for the logo slots and the figures; its interior sets (K2), its suspension's hard points and its

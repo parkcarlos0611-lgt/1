@@ -186,32 +186,40 @@ def column(cab, f, col, r=(36, 42, 64), length=300, stalks=((-1, 150, 14), (1, 1
         sweep(bm, [f.at(a), f.at(lerp(a, b, 0.7)), f.at(b)], lambda t: [(c * (th * (0.75 + 0.5 * t)), s * th * 0.55) for c, s in ((1, 1), (-1, 1), (-1, -1), (1, -1))], hint=f.x)
         cab.add(bm, 'steerWheelStalks', col, 0.15, bevel=2.5, segs=1, group='wheel')
 
-def vent(cab, f, w, h, slats=3, depth=22, name='dashVent', frame=None, r=6, col='#0c0c0e', slat_col='#1d1e21', group='dash', knob=True, vertical=False, bone=''):
+def vent(cab, f, w, h, slats=3, depth=22, name='dashVent', frame=None, r=6, col='#0c0c0e', slat_col='#1d1e21', group='dash', knob=True, vertical=False, bone='', flat=False, proud=2.0):
     """a vent in a face (the frame: x out of the face, y the car's left, z up; its origin the vent's middle): a dark recess
-    with slats across it and a small tab in its middle; `frame`: (width mm, colour, gloss, kind) a surround standing 2 mm proud"""
-    bm = bmesh.new(); o = rrect(-w / 2, w / 2, -h / 2, h / 2, r, lod(2, 1)); fl = [f.at((-depth, y * 0.94, z * 0.9)) for y, z in o]; mo = [f.at((0.5, y, z)) for y, z in o]
-    loft(bm, [mo, fl], caps=False); bm.faces.new([bm.verts.new(C(p)) for p in fl])
+    with slats across it and a small tab in its middle. `frame`: ((y0, y1, z0, z1), colour, gloss, kind): the surround, a
+    panel `proud` of the face from that rectangle in to the vent's mouth, so the recess is a real hole in it.
+    `flat`: no recess (a grille drawn on a face that has no room behind it): a dark plate with the slats standing on it"""
+    cs = lod(2, 1); o = rrect(-w / 2, w / 2, -h / 2, h / 2, r, cs); x0 = proud if frame else 0.6
+    if flat: depth = 0.0
+    bm = bmesh.new(); fl = [f.at((x0 - depth - (0.0 if not flat else 0.0), y * (0.94 if not flat else 1), z * (0.9 if not flat else 1))) for y, z in o]; mo = [f.at((x0, y, z)) for y, z in o]
+    if not flat: loft(bm, [mo, fl], caps=False)
+    bm.faces.new([bm.verts.new(C(p)) for p in fl])
     cab.add(bm, name, col, 0.1, toward=f.x, sharp=80, group=group, bone=bone, recalc=False)
-    bm = bmesh.new()
+    bm = bmesh.new(); a, b = (x0 - depth * 0.55, x0 - 2.0) if not flat else (x0 - 2, x0 + 1.6)
     for i in range(slats):
         t = (i + 1) / (slats + 1) - 0.5
-        if vertical: box(bm, f, -depth * 0.55, -2.0, t * w - 1.6, t * w + 1.6, -h / 2 + 3, h / 2 - 3)
-        else: box(bm, f, -depth * 0.55, -2.0, -w / 2 + 3, w / 2 - 3, t * h - 1.6, t * h + 1.6)
-    if knob: box(bm, f, -6, 1.0, -7, 7, -5, 5)
-    cab.add(bm, name + 'Slats', slat_col, 0.25, sharp=60, group=group, bone=bone)
+        if vertical: box(bm, f, a, b, t * w - 1.6, t * w + 1.6, -h / 2 + 3, h / 2 - 3)
+        else: box(bm, f, a, b, -w / 2 + 3, w / 2 - 3, t * h - 1.6, t * h + 1.6)
+    if knob: box(bm, f, x0 - 8, x0 - 1, -7, 7, -5, 5)
+    bmesh.ops.delete(bm, geom=[q for q in bm.faces if q.calc_center_median().dot(C(f.x)) < C(f.at((a + 0.01, 0, 0))).dot(C(f.x))], context='FACES')   # the slats' hidden backs
+    cab.add(bm, name + 'Slats', slat_col, 0.25, sharp=60, group=group, bone=bone, recalc=False, toward=f.x)
     if frame:
-        fw, fc, fg, fk = frame; bm = bmesh.new(); oo = rrect(-w / 2 - fw, w / 2 + fw, -h / 2 - fw, h / 2 + fw, r + fw * 0.6, lod(2, 1))
-        ins = [f.at((2.0, y, z)) for y, z in o]; out2 = [f.at((2.0, y, z)) for y, z in oo]; back = [f.at((-4.0, y, z)) for y, z in oo]
-        loft(bm, [back, out2, ins, mo], caps=False); cab.add(bm, name + 'Frame', fc, fg, fk, toward=f.x, bevel=0, sharp=40, group=group, bone=bone, recalc=False)
+        (y0, y1, z0, z1), fc, fg, fk = frame; oo = rrect(y0, y1, z0, z1, 4, cs); bm = bmesh.new()
+        loft(bm, [[f.at((-3.0, y, z)) for y, z in oo], [f.at((proud, y, z)) for y, z in oo], mo], caps=False); cab.add(bm, name + 'Frame', fc, fg, fk, toward=f.x, sharp=40, group=group, bone=bone, recalc=False)
 
 def bezel(cab, f, R, depth=14, lip=3.0, name='gaugeBezel', col='#151517', gloss=0.3, kind='plain', group='dash', flare=1.1):
     """a dial's surround about the frame's x axis (out of the dial's face): a short tunnel from the face out to a rolled lip"""
-    bm = bmesh.new(); lathe(bm, f, [(0.0, R), (depth, R * flare), (depth + lip * 0.4, R * flare + lip), (depth - lip * 0.6, R * flare + lip * 1.6), (-1.0, R * flare + lip * 1.6)], lod(24, 16), caps=False)
-    cab.add(bm, name, col, gloss, kind, sharp=45, group=group, toward=None)
+    bm = bmesh.new(); lathe(bm, f, [(0.0, R), (depth, R * flare), (depth, R * flare + lip * 1.4), (-1.0, R * flare + lip * 1.6)], lod(20, 14), caps=False)
+    cab.add(bm, name, col, gloss, kind, sharp=45, group=group, recalc=False, toward=None)
 
 def plate(cab, f, outline, name, col, gloss=0.3, kind='plain', proud=3.0, back=-3.0, bevel=1.0, group='dash', bone='', k1=1.0):
-    """a flat raised (or sunk: proud < 0 shows only its face) plate in a face: buttons' strip, a display, a lid"""
-    bm = bmesh.new(); slab(bm, f, outline, back, proud, k1=k1); return cab.add(bm, name, col, gloss, kind, bevel=bevel, segs=1, group=group, bone=bone)
+    """a flat raised plate on a face (its back is open): a strip of buttons, a display, a lid, a finish panel"""
+    bm = bmesh.new(); cy = sum(p[0] for p in outline) / len(outline); cz = sum(p[1] for p in outline) / len(outline)
+    a = [f.at((back, y, z)) for y, z in outline]; b = [f.at((proud, cy + (y - cy) * k1, cz + (z - cz) * k1)) for y, z in outline]
+    loft(bm, [a, b], caps=False); bm.faces.new([bm.verts.new(C(p)) for p in b])
+    return cab.add(bm, name, col, gloss, kind, bevel=0 if (bevel < 2 or (RACE['on'] and bevel < 3)) else bevel, segs=1, group=group, bone=bone, toward=f.x)
 
 def seat(cab, f, name, col, recline, floor_dz, cushion, back, head, col2=None, rail_col='#3a3b3f', posts=True, group='seats'):
     """a front seat about its hip point (the frame: x back, y left, z up), from a mirrored cage.
@@ -240,7 +248,7 @@ def seat(cab, f, name, col, recline, floor_dz, cushion, back, head, col2=None, r
 def console(cab, sections, name, col, gloss=0.12, kind='plain', bevel=8, group='console', sub=0):
     """the tunnel's cover: sections along the car: (x, top z, half width, foot z, shoulder mm)"""
     bm = bmesh.new(); loft(bm, [[(x, -hw, fz), (x, -hw + sh * 0.3, top - sh), (x, -hw + sh, top), (x, hw - sh, top), (x, hw - sh * 0.3, top - sh), (x, hw, fz)] for x, top, hw, fz, sh in sections])
-    return cab.add(bm, name, col, gloss, kind, bevel=bevel, group=group, sub=sub)
+    return cab.add(bm, name, col, gloss, kind, bevel=bevel, segs=1, group=group, sub=sub)
 
 def gaiter(cab, f, base, top, knob, name='shifter', col='#17171a', knob_col='#1c1c1f', bone='lever', sides=None, knob_prof=None, metal=None):
     """a lever in a leather gaiter: the gaiter a four-sided cone from its frame on the console (`base`: half sizes x, y) up

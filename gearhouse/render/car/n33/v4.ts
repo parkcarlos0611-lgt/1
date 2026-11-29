@@ -219,7 +219,7 @@ export function buildShellV4(o: V4Opts = {}): Shell959 { const fr = frameOf(o.di
   for (const right of [false, true]) opening(W, nSub, t => (t.panel === 'door' || t.panel === 'doorGlass') && !!t.right === right, 'door', { thick: 0, jamb: 48, skin: false, right });
   // the underside: every open edge low on the car is on the floor's outline; each is joined to the centre line
   { const centre = new Map<string, number>(), cOf = (v: number) => { const p = W.P[v]!; if (Math.abs(p[1]) < 1e-6) return v; const key = `${Math.round(p[0] * 10)},${Math.round(p[2] * 10)}`; let c = centre.get(key); if (c === undefined) { c = W.P.push([p[0], 0, p[2]]) - 1; centre.set(key, c); } return c; };
-    for (const [u, v, k] of W.open()) { const a = W.P[u]!, b = W.P[v]!, t = W.tag[k]!; if (k >= nSub || Math.max(a[2], b[2]) > 380 + fr.ride || hubs.some(([ax, hz]) => isArch(a, ax, hz) && isArch(b, ax, hz))) continue;
+    for (const [u, v, k] of W.open()) { const a = W.P[u]!, b = W.P[v]!, t = W.tag[k]!; if (k >= nSub || Math.max(a[2], b[2]) > 400 + fr.ride || hubs.some(([ax, hz]) => isArch(a, ax, hz) && isArch(b, ax, hz))) continue;
       const cu = cOf(u), cv = cOf(v), f = [v, u, cu, cv].filter((w, q, l) => l.indexOf(w) === q); if (f.length < 3) continue; W.F.push(f); W.tag.push({ region: t.region, mat: 'dark', panel: 'floor', right: a[1] + b[1] < 0 }); W.crease.add(ekey(u, v)); } }
 
   // ---- the hard folds of the helper faces, and where the material changes

@@ -42,8 +42,9 @@ export function lampPaint(k: LampArt, x: number, y: number, flat: boolean): RGBA
       const ring = (q: number, r0: number, r1: number) => sm(r0 - e, r0, q) * (1 - sm(r1, r1 + e, q));
       // Where each stands and how big it is are read off the museum car's lamp (docs/reference/n33_v4_face_lamp.png), as
       // parts of the lens's length from its inner end: a smoked inner end to 0.13, the main beam's bowl 0.13 .. 0.33, the
-      // projector's round chrome bowl about 0.52 in its housing 0.40 .. 0.63, the ribbed corner lamp 0.64 .. 0.85, a dark end
-      if (flat) return X < -212 ? grey(0.16) : X < -84 ? grey(0.8) : X < -52 ? grey(0.16) : X < 70 ? grey(0.66) : X < 184 ? grey(0.8) : grey(0.16);
+      // projector's round chrome bowl about 0.55 in its housing 0.43 .. 0.65, the ribbed corner lamp 0.67 .. 0.88, a dark end
+      // (the picture stands upright on the lens: its length is the lamp's foot in plan, docs/systems/117 §23)
+      if (flat) return X < -212 ? grey(0.16) : X < -84 ? grey(0.8) : X < -40 ? grey(0.16) : X < 84 ? grey(0.66) : X < 202 ? grey(0.8) : grey(0.16);
       let c = grey(0.13);   // the housing: black round and between the sections
       // the smoked inner end by the grille: dark glass, a paler slanted glint
       { const m = box(-236, 0, 24, 42, 10); if (m > 0) c = over(c, grey(0.3 + 0.14 * sm(-6, 6, X + 236 + Y * 0.5) * (1 - sm(4, 16, X + 236 + Y * 0.5))), m); }
@@ -51,9 +52,9 @@ export function lampPaint(k: LampArt, x: number, y: number, flat: boolean): RGBA
       { const m = box(-143, 0, 60, 44, 12); if (m > 0) { const fl = Math.sign(Math.sin((X + 143) / 15 * Math.PI * 2)); let q = grey(0.82 + 0.05 * fl - 0.14 * sm(22, 44, Math.abs(Y)));
         q = over(q, grey(0.6), ring(Math.max(Math.abs(X + 143) / 1.15, Math.abs(Y - 2)), 27, 29.5)); q = over(q, grey(0.97), box(-150, 4, 20, 17, 5)); q = over(q, [1, 0.98, 0.9, 1], 1 - sm(7 - e, 7, d(-150, 4))); c = over(c, q, m); } }
       // the projector: a round chrome bowl in its dark housing (a square with rounded corners), a dark gap, the chrome ring, the lens (pale blue, a darker ring in it), its glint
-      { const m = box(11, 0, 60, 44, 16); if (m > 0) { const r0 = d(11, -1); let q = grey(0.22); q = over(q, grey(0.8 - 0.1 * sm(30, 44, r0)), 1 - sm(44 - e, 44, r0)); q = over(q, grey(0.18), ring(r0, 33, 36.5)); q = over(q, grey(0.93), ring(r0, 27, 33)); q = over(q, [0.66, 0.76, 0.88, 1], 1 - sm(27 - e, 27, r0)); q = over(q, [0.42, 0.52, 0.66, 1], ring(r0, 13, 20)); q = over(q, [1, 1, 1, 1], 1 - sm(4.5 - e, 4.5, d(2, 8))); c = over(c, q, m); } }
+      { const m = box(22, 0, 60, 44, 16); if (m > 0) { const r0 = d(24, -1); let q = grey(0.22); q = over(q, grey(0.8 - 0.1 * sm(30, 44, r0)), 1 - sm(44 - e, 44, r0)); q = over(q, grey(0.18), ring(r0, 33, 36.5)); q = over(q, grey(0.93), ring(r0, 27, 33)); q = over(q, [0.66, 0.76, 0.88, 1], 1 - sm(27 - e, 27, r0)); q = over(q, [0.42, 0.52, 0.66, 1], ring(r0, 13, 20)); q = over(q, [1, 1, 1, 1], 1 - sm(4.5 - e, 4.5, d(15, 8))); c = over(c, q, m); } }
       // the corner lamp: clear glass in upright ribs over a bright bowl, the amber bulb behind it
-      { const m = box(128, 0, 56, 42, 12); if (m > 0) { let q = grey(0.86 + 0.06 * Math.sign(Math.sin(X / 8 * Math.PI * 2)) - 0.12 * sm(20, 42, Math.abs(Y))); q = over(q, grey(0.68), ring(d(150, -2), 12, 14.5)); q = over(q, [0.95, 0.6, 0.15, 1], 1 - sm(10 - e, 10, d(150, -2))); c = over(c, q, m); } }
+      { const m = box(146, 0, 56, 42, 12); if (m > 0) { let q = grey(0.86 + 0.06 * Math.sign(Math.sin(X / 8 * Math.PI * 2)) - 0.12 * sm(20, 42, Math.abs(Y))); q = over(q, grey(0.68), ring(d(166, -2), 8, 10)); q = over(q, [0.95, 0.6, 0.15, 1], 1 - sm(6.5 - e, 6.5, d(166, -2))); c = over(c, q, m); } }
       return c; }
     case 'tailRings': { if (flat) return r < 0.6 ? [0.8, 0.16, 0.11, 1] : [0.54, 0.09, 0.07, 1];
       // the same manner: red glass in fine upright stripes, the outer ring darker, a dark band, the inner lamp a soft brighter shape with its dot

@@ -12,12 +12,13 @@ import { usefulLock, tyrePeak, type Vehicle, type Controls } from '../vehicle';
 import { torqueAt } from '../cars';
 import { racingLine, lineAt, type RacingLine } from './line';
 import { carLimits, optimiseLine, speedProfile, type CarLimits, type SpeedProfile } from './profile';
+import { lapVariation, type AiSkill } from './skill';
 
 const G = 9.81, DT = 1 / 200;
 /** the lines worked out for a track and car (a field of one make shares one) */
 const LINES = new Map<string, { L: RacingLine; C: CarLimits }>();
 export function lineFor(T: Track, car: Vehicle): { L: RacingLine; C: CarLimits } {
-  const key = `${T.spec.id ?? T.spec.name}|${car.spec.id}|${car.spec.mass}|${car.spec.hp}`; let e = LINES.get(key);
+  const c = car.spec, key = JSON.stringify([T.spec.id ?? T.spec.name, T.length, c.mass, c.hp, c.cdA, c.gears, c.final, c.wheelbase, c.frontShare, c.brakeG, c.tech ?? null, car.tyre.mu, car.box.hw]); let e = LINES.get(key);   // by what the line reads: a one-make field shares one let e = LINES.get(key);
   if (!e) { const C = carLimits(car.spec, car.tyre), L = racingLine(T, car.box.hw, C.mu, C.vTop); optimiseLine(T, L, C); e = { L, C }; LINES.set(key, e); if (LINES.size > 24) LINES.delete(LINES.keys().next().value!); }
   return e; }
 
@@ -26,11 +27,20 @@ export class Pilot {
   /** the offset the racecraft asks for on top of the line (m), as it is now and as wanted */ dev = 0; devWant = 0;
   /** a speed the racecraft caps it at (m/s; Infinity none) */ cap = Infinity;
   private prevGear = 1; private lastT = 0; private lastB = 0; private thrK = 1; private brkK = 1; private dwell = 0; private gearUp: number[] = []; private gearWant = 1;
-  /** grip: the share of the tyres' grip it plans with; brake: of the brakes' */
-  constructor(readonly track: Track, public grip = 0.92, public brake = 0.9, public trail = 0.35) {}
-  /** the profile again (a new grip, a lap's own variations) */
-  /** the first lap is driven at 95 % of the plan (the tyres and the driver warming to the track) */
-  plan(gripAt?: Float32Array): void { this.P = speedProfile(this.L!, this.C!, this.grip * (this.laps ? 1 : 0.95), this.brake, gripAt, this.trail); }
+  readonly skill: AiSkill; private rnd: () => number;
+  /** the race's draws this driver came from (race/race.ts SKILL), kept for the standings and the tests */ dare = 0.7; pace = 1;
+  /** the bends it overcooked (stations), one entry a mistake */ readonly mistakesMade: number[] = [];
+  /** skill: race/ai/skill.ts (pace the share of grip planned; by default a steady, quick driver who makes no mistakes);
+   *  trail: the share of the grip left in a bend it plans to brake with */
+  constructor(readonly track: Track, skill: Partial<AiSkill> = {}, seed = 1, public trail = 0.35) {
+    this.skill = { pace: 0.88, brake: 0.9, consistency: 1, mistakes: 0, aggression: 0.5, defence: 0.5, ...skill };
+    let r = (seed >>> 0) % 2147483647 || 1; this.rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; }; }
+  get grip(): number { return this.skill.pace; }
+  /** the profile again: the learned grip times this lap's own variation (race/ai/skill.ts); the first lap is driven at
+   *  95 % of the plan (the tyres and the driver warming to the track) */
+  plan(gripAt?: Float32Array): void { const n = this.L!.n, v = new Float32Array(n), base = this.P ?? speedProfile(this.L!, this.C!, this.grip, this.skill.brake, undefined, this.trail);
+    const z = lapVariation(v, base.ax, this.skill, this.rnd); if (z >= 0) this.mistakesMade.push(z); if (gripAt) for (let i = 0; i < n; i++) v[i] = v[i]! * gripAt[i]!;
+    this.P = speedProfile(this.L!, this.C!, this.grip * (this.laps ? 1 : 0.95), this.skill.brake, v, this.trail); }
   private prepare(car: Vehicle): void { const e = lineFor(this.track, car); this.L = e.L; this.C = e.C; this.plan();
     const s = car.spec, g = s.gears; this.gearUp = g.map((r, i) => { if (i === g.length - 1) return s.redline * 0.98;   /* up where the next gear pulls harder at the same speed, at most near the redline */
       const n = g[i + 1]!; for (let rpm = s.torqueRpm; rpm < s.redline * 0.98; rpm += 25) if (torqueAt(s, rpm * n / r) * n > torqueAt(s, rpm) * r) return rpm; return s.redline * 0.98; });

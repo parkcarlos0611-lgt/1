@@ -29,7 +29,7 @@ describe('the race AI (docs/systems/133)', () => {
     const M = millbrook(), Lm = racingLine(M, car.box.hw, C.mu, C.vTop); let best = -Infinity; for (let i = 0; i < Lm.n; i++) if (M.bankAt(i * 2).f > 0.99) best = Math.max(best, M.bank(i * 2, Lm.off[i]!)); expect(best).toBeGreaterThan(0.3);
   });
   it('step 2: the driver model laps on the same physics through the controls: on the track, gears by hand, braking into the bends, quicker than the old driver', () => {
-    const car = new Vehicle(spec, T).place(16, 0, 0), d = new Pilot(T, 0.88); let t = 0, dist = 0, prev = car.s, worst = 0, trail = 0, gears = new Set<number>(), lap1 = 0;
+    const car = new Vehicle(spec, T).place(16, 0, 0), d = new Pilot(T, { pace: 0.88 }); let t = 0, dist = 0, prev = car.s, worst = 0, trail = 0, gears = new Set<number>(), lap1 = 0;
     while (dist < T.length * 2 && t < 260) { const u = d.drive(car); car.step(1 / 200, u); t += 1 / 200; dist += T.gap(prev, car.s); prev = car.s; if (!lap1 && dist >= T.length) lap1 = t;
       worst = Math.max(worst, Math.abs(car.off)); if (u.brake > 0.05 && Math.abs(u.steer) > 0.15) trail++; if (u.gear) gears.add(u.gear); }
     expect(dist).toBeGreaterThan(T.length * 2); expect(worst).toBeLessThan(T.spec.width / 2 + 1.5); expect(car.auto).toBe(false); expect(gears.size).toBeGreaterThan(3);

@@ -1,0 +1,30 @@
+import { describe, it, expect } from 'vitest';
+import { roadCourse } from '../race/roadcourse';
+import { millbrook } from '../race/millbrook';
+import { raceSpec } from '../race/cars';
+import { Vehicle } from '../race/vehicle';
+import { racingLine, lineOff } from '../race/ai/line';
+import { carLimits, speedProfile } from '../race/ai/profile';
+
+describe('the race AI (docs/systems/133)', () => {
+  const T = roadCourse(), spec = raceSpec('nsx'), car = new Vehicle(spec, T), C = carLimits(spec, car.tyre), L = racingLine(T, car.box.hw, C.mu, C.vTop), P = speedProfile(L, C);
+  it('step 1: a racing line that uses the width (outside, apex inside, outside) and stays within the edges', () => {
+    const lim = T.spec.width / 2 - car.box.hw; for (let i = 0; i < L.n; i++) expect(Math.abs(L.off[i]!)).toBeLessThanOrEqual(lim);
+    // the hairpin turns left: its apex on the left (inside), its entry on the right (outside)
+    let s0 = 0, s1 = 0; for (let s = 0; s < T.length; s++) if (T.pieceAt(s) === 'Hairpin') { if (!s0) s0 = s; s1 = s; }
+    expect(lineOff(L, (s0 + s1) / 2)).toBeGreaterThan(3); expect(lineOff(L, s0 - 40)).toBeLessThan(-2);
+    // the line's tightest radius is wider than the track's 25 m
+    let kMax = 0; for (let i = 0; i < L.n; i++) kMax = Math.max(kMax, Math.abs(L.k[i]!)); expect(1 / kMax).toBeGreaterThan(28);
+  });
+  it('step 1: a speed profile from the car\'s own limits: faster on the line than down the middle, braking that runs into the bend (trail braking)', () => {
+    const mid = speedProfile(racingLine(T, car.box.hw, C.mu, C.vTop, 99), C); expect(P.lap).toBeLessThan(mid.lap - 3);
+    for (let i = 0; i < L.n; i++) expect(P.v[i]!).toBeLessThanOrEqual(P.vc[i]! + 1e-3);
+    let trail = 0; for (let i = 0; i < L.n; i++) if (P.ax[i]! < -2 && Math.abs(L.k[i]!) > 0.01) trail++; expect(trail).toBeGreaterThan(5);
+    const old = carLimits(raceSpec('fnTT33'), new Vehicle(raceSpec('fnTT33'), T).tyre), Po = speedProfile(racingLine(T, 0.8, old.mu, old.vTop), old); expect(Po.lap).toBeGreaterThan(P.lap + 15);
+    // a car with less grip is slower on the same line
+    expect(speedProfile(L, C, 0.85).lap).toBeGreaterThan(P.lap);
+  });
+  it('step 1: on a banking the line rides up the bank', () => {
+    const M = millbrook(), Lm = racingLine(M, car.box.hw, C.mu, C.vTop); let best = -Infinity; for (let i = 0; i < Lm.n; i++) if (M.bankAt(i * 2).f > 0.99) best = Math.max(best, M.bank(i * 2, Lm.off[i]!)); expect(best).toBeGreaterThan(0.3);
+  });
+});

@@ -137,7 +137,7 @@ export function voiceBurble(s: EngineVoiceSpec): VoiceBurble {
   const b = (o: Partial<VoiceBurble>): VoiceBurble => ({ burble: 0.3, pattern: even, jitter: 10, puff: 0.5, body: 120, bodyDb: 5, crank: 0.5, wobble: 0.5, ...o });
   if (!s.banks) return cyl >= 8 ? b({ burble: 0.4, body: 95, bodyDb: 7, crank: 0.7, puff: 0.6 }) : cyl >= 6 ? b({ burble: 0.22, body: 110, crank: 0.4 }) : b({ burble: 0.35, body: 135, crank: 0.45 });
   if (s.banks === 'I') return cyl >= 6 ? b({ burble: 0.14, jitter: 5, puff: 0.32, body: 115, bodyDb: 4.5, crank: 0.3, wobble: 0.35 })   // the straight six: smooth
-    : b({ burble: 0.3, jitter: 11, puff: 0.5, body: 140, bodyDb: 4, crank: 0.4, wobble: 0.5 });                                         // the four: buzzy, a little ragged at idle
+    : b({ burble: 0.36, jitter: 11, puff: 0.5, body: 140, bodyDb: 4, crank: 0.4, wobble: 0.5 });                                         // the four: buzzy, a little ragged at idle
   if (s.banks === 'flat') return b({ burble: 0.42, jitter: 14, puff: 0.75, body: 100, bodyDb: 7, crank: 0.85, wobble: 0.7,             // unequal headers: the lumpy rumble
     pattern: cyl === 4 ? [1, 0.72, 0.92, 0.66] : Array.from({ length: cyl }, (_, i) => [1, 0.84, 0.95, 0.8][i % 4]!) });
   if (cyl === 8) return (s.bankDeg ?? 90) === 90

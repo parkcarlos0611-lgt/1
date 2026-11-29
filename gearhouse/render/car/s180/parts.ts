@@ -110,6 +110,15 @@ export function bumperRear(b: Build, skin: Skin, f: Frame, trim: Trim): void { f
 export function garnish(b: Build, skin: Skin, f: Frame): void { const L: Layer = { b, skin, f, s: 1 }; b.name('garnish').mat(...CHROME); bar(L, [4790, -362, 918], [4790, 362, 918], 30, 14, 8);
   b.name('plateRecess').mat('#1b1c1e', 0.05, 'plain'); patch(L, [[4790, -228, 898], [4790, 0, 898], [4790, 228, 898], [4790, 196, 716], [4790, 0, 716], [4790, -196, 716]], 2); }
 
+/** the cowl: the dark panel under the screen's foot (laid on the glass's lowest 75 mm) with the two wipers parked on it */
+export function cowl(b: Build, skin: Skin, f: Frame): void { const L: Layer = { b, skin, f, s: 1 }, lo: Pt[] = [[1300, -700, 1012], [1292, -340, 1030], [1288, 0, 1032], [1292, 340, 1030], [1300, 700, 1012]], hi: Pt[] = [[1408, 690, 1050], [1362, 340, 1068], [1356, 0, 1070], [1362, -340, 1068], [1408, -690, 1050]];
+  b.name('cowl').mat('#1b1c1e', 0.05, 'plain'); patch(L, [...lo, ...hi], 3, undefined, 200);
+  b.name('wiper').mat('#101113', 0.2, 'plain'); bar(L, [1362, 40, 1066], [1392, 600, 1052], 16, 14, 3); bar(L, [1362, -520, 1062], [1358, 20, 1068], 16, 14, 3); }
+/** the side repeater: on this car it is on the front wing behind the arch, not on the mirror (both front photographs):
+ *  a small oval amber lens in a chrome bezel; the part's name is the one the signals blink (docs/systems/127) */
+export function repeater(L: Layer): void { const N = 8, oval = (rx: number, rz: number): Pt[] => Array.from({ length: N }, (_, i) => { const t = i / N * Math.PI * 2; return [1178 + Math.cos(t) * rx, 888, 642 + Math.sin(t) * rz] as Pt; });
+  L.b.name('repeaterBezel').mat(...CHROME); patch(L, oval(40, 17), 2, undefined, 400); L.b.name('repeater').mat('#d9861c', 0.6, 'lens'); patch(L, oval(31, 11), 5, undefined, 400); }
+
 /** a door mirror: a body-colour housing on a short foot at the front door's glass corner, its glass facing back */
 export function mirror(L: Layer, paint: string): void { const b = L.b, s = L.s, at = (p: V): V => side(L, L.f.at(p)), foot = drop(L, [1575, 800, 1002]);
   const sec = (x: number, k: number): V[] => { const y0 = 858, y1 = 990, z0 = 986, z1 = 1094, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, hy = (y1 - y0) / 2 * k, hz = (z1 - z0) / 2 * k, r = 26 * k;

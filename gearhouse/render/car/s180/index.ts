@@ -8,7 +8,7 @@ import { emitShellFine } from '../n33/emit';
 import type { PanelHinge } from '../hinge';
 import type { Mark } from '../p959/sockets';
 import { innerBody } from './inner';
-import { bumperFront, bumperRear, garnish, grille, headLamp, mirror, sideTrim, tailLamp, wheel, type Layer, type Trim } from './parts';
+import { bumperFront, bumperRear, cowl, repeater, garnish, grille, headLamp, mirror, sideTrim, tailLamp, wheel, type Layer, type Trim } from './parts';
 import { STOCK_FRAME, type Frame } from './frame';
 import { subdivSkin, type Skin } from '../skin';
 import { buildCage, type CageOpts } from './cage';
@@ -51,7 +51,8 @@ export function s180Model(o: S180Opts = {}): S180Model { const fr = frameOf(o.di
   emitShellFine(b, drawn, paint, nn); const shellTris = nn.length / 9;
   const innerTris = innerBody(b, S, fr, { paint, noBumperF: offF, noBumperR: offR, interior: o.interior }), n0 = shellTris + innerTris;
   if (o.trim) { const skin = s180Skin(S), t = o.trim; grille(b, skin, fr, t, paint); garnish(b, skin, fr); if (!offF) bumperFront(b, skin, fr, t, paint); if (!offR) bumperRear(b, skin, fr, t);
-    for (const s of [1, -1] as const) { const L: Layer = { b, skin, f: fr, s }; headLamp(L); tailLamp(L, t); mirror(L, paint); sideTrim(L); } }
+    cowl(b, skin, fr);
+    for (const s of [1, -1] as const) { const L: Layer = { b, skin, f: fr, s }; headLamp(L); tailLamp(L, t); mirror(L, paint); sideTrim(L); repeater(L); } }
   if (!o.bare) for (const h of s180Hubs(fr, o.tyres)) wheel(b, h, o.trim ?? 'steel');
   const M: Mesh = b.mesh(o.dims ? fr.length : DIM.length); M.lines = p959Lines(S, !o.glass).filter(l => !(offF && /^(frontBumperSeam|bumperEdgeF)/.test(l.name)) && !(offR && /^(rearBumperSeam|bumperEdgeR)/.test(l.name))) as MeshLine[];
   M.creases = [...S.crease].map(k => { const [a, c] = k.split('|').map(Number) as [number, number]; return [S.P[a]!, S.P[c]!] as [V, V]; }); M.hinges = s180Hinges(fr);

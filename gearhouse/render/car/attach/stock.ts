@@ -32,13 +32,13 @@ export function stockAims(base: Lump, dims?: Partial<FrameDims>): Aim[] { const 
   // trim's own geometry on the skin (render/car/s180/parts.ts); as free parts the side markers on the front wings behind
   // the arches and the fuel lid's line on the left rear wing
   if (base === 's180') { const f = s180Frame(dims), at = f.at, k = at([1175, 888, 640]), fl = at([3840, 880, 925]);
-    return [{ id: 'marker', o: [k[0], k[1] + 700, k[2]], d: [0, -1, 0], scale: 0.8 }, { id: 'fuelLid', o: [fl[0], fl[1] + 700, fl[2]], d: [0, -1, 0], one: true }]; }
+    void k; return [{ id: 'fuelLid', o: [fl[0], fl[1] + 700, fl[2]], d: [0, -1, 0], one: true }]; }   // (the wings' side repeaters are the trim's own: parts.ts)
   // the N33's own (docs/systems/117 R3): the slanted lamps in the lamp band, wrapped round the nose's corners, the slim
   // grille with its emblem's place between them; in the bumper's face the big middle intake, the two small ducts over
   // its corners, the amber lamps beside it and the lip under it; two round tail lamps a side over the garnish band;
   // the stay wing on the deck's corners; door mirrors, flap handles, the fuel lid's line on the right rear wing, the
   // amber markers behind the front arches and one big tip at the rear left
-  const f = n33Frame(dims), at = f.at, m = at([1700, 860, 892]), w = at([4235, 0, 1000]), e = at([4560, 430, 345]), k = at([1420, 860, 640]), h = at([2790, 860, 800]), fl = at([3890, -860, 800]);
+  const f = n33Frame(dims), at = f.at, m = at([1700, 860, 892]), w = at([4235, 0, 1000]), e = at([4560, 430, 396]), k = at([1420, 860, 640]), h = at([2790, 860, 800]), fl = at([3890, -860, 800]);
   // the lamps, the grille, the wing, the mirrors and the wheels are the car's own parts now (render/car/n33/parts4.ts,
   // docs/systems/117 §18); what stays on the skin: the tip, the markers, the handles, the fuel lid's line
   void m; void w;

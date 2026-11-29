@@ -45,7 +45,7 @@ const ROWS: string[] = [
   /* 3 */ `540 0 922; 541 265 920; 545 530 914; 640 740 916; 720 806 893; 800 874 828; ${rf(68)}`,
   /* 4 */ `805 0 966; 806 297 964; 808 594 958; 860 745 950; 930 812 932; 1000 878 838; ${rf(42)}`,
   /* 5 */ `1050 0 1002; 1051 326 1000; 1053 652 994; 1090 746 984; 1130 815 960; 1160 880 843; ${rf(16)}; ${rf(0)}; ${rf(-5.4, 884)}; ${rf(-20, 866)}`,
-  /* 6 */ `1285 0 1030; 1290 340 1028; 1345 700 1010; 1362 745 1000; 1375 800 984; 1355 880 848; 1355 888 690; 1355 889 520; 1358 878 300; 1300 862 210`,
+  /* 6 */ `1285 0 1030; 1290 340 1028; 1345 700 1010; 1362 745 1004; 1375 798 987; 1355 880 848; 1355 888 690; 1355 889 520; 1358 878 300; 1300 862 210`,
   /* 7 */ `1650 0 1212; 1655 310 1208; 1705 628 1195; 1722 676 1180; 1750 804 990; 1750 880 858; 1750 889 690; 1750 890 520; 1750 879 300; 1750 863 210`,
   /* 8 */ `2000 0 1396; 2008 285 1393; 2078 548 1398; 2090 600 1372; 2110 806 996; 2110 881 866; 2110 890 690; 2110 890 520; 2110 879 300; 2110 863 210`,
   /* 9 */ `2500 0 1468; 2500 285 1463; 2496 546 1447; 2494 598 1412; 2490 808 1000; 2490 882 877; 2490 890 690; 2490 890 520; 2490 879 300; 2490 863 210`,
@@ -55,8 +55,8 @@ const ROWS: string[] = [
   /* 13 */ `3900 0 1252; 3890 320 1256; 3790 635 1270; 3740 735 1140; 3760 800 1022; 3690 879 917; ${rr(106)}`,
   /* 14 */ `4270 0 1105; 4262 340 1104; 4195 683 1102; 3990 755 1095; 3960 797 1030; 3800 877 922; ${rr(84, 887)}`,
   /* 15 */ `4390 0 1093; 4385 345 1092; 4330 694 1090; 4160 757 1082; 4130 793 1032; 3960 873 927; ${rr(60)}`,
-  /* 16 */ `4560 0 1075; 4555 348 1074; 4540 698 1071; 4420 750 1066; 4400 786 1030; 4260 862 936`,
-  /* 17 */ `4725 0 1058; 4722 350 1056; 4712 690 1047; 4695 738 1032; 4665 772 1000; 4600 800 950`,
+  /* 16 */ `4560 0 1075; 4555 348 1074; 4540 698 1071; 4420 750 1068; 4400 786 1030; 4260 862 936`,
+  /* 17 */ `4725 0 1058; 4722 350 1056; 4712 690 1047; 4697 738 1038; 4668 772 1006; 4600 800 950`,
 ];
 /** the front bumper's face under row 0, at its columns 0 .. 5: each column's place across and how far back the face
  *  stands at four heights (the crease: the ledge's edge, the car's foremost line; the face; the face's foot; the
@@ -79,7 +79,7 @@ function frontLines(form: BumperForm): { rows: (V | null)[][]; sunk: [number, nu
 /** the rear bumper's lines: from the rear arch's lip (the first: the seam's is row 15's ring point), a station along
  *  the side, the corner under the tail lamp's end, then round the back under row 17's columns 4 .. 0 */
 const REAR: string[] = [
-  `- ; 4250 868 652; 4560 822 688; 4672 790 694; 4735 742 698; 4772 672 700; 4792 345 700; 4796 0 700`,
+  `- ; 4250 868 652; 4560 822 688; 4672 790 694; 4742 736 698; 4772 672 700; 4792 345 700; 4796 0 700`,
   `${rr(38)}; 4250 872 575; 4500 826 590; 4640 790 592; 4715 738 594; 4760 660 595; 4826 340 596; 4840 0 596`,
   `${rr(14)}; 4250 872 430; 4500 826 440; 4640 790 440; 4712 738 440; 4756 660 440; 4822 340 440; 4834 0 440`,
   `${rr(-2, 886)}; 4250 868 326; 4495 820 335; 4630 784 338; 4700 732 340; 4742 655 340; 4805 338 340; 4815 0 340`,
@@ -143,6 +143,9 @@ export function buildCage(o: CageOpts = {}): Cage959 {
   path(colPath(5, 1, 17), 0.65, true);                                              // the shoulder crease
   path(colPath(2, 9, 12), 0.3, true);                                         // the roof's edge over the rear door, where it turns down into the C pillar
   path(tailEdge, 0.8, true); path(colPath(8, 5, 11), 0.6);                           // the deck's trailing edge; the doors' foot over the sill
+  // the folds that lie on the car's own panel lines are split there (the shape is not sharpened): the bonnet's trailing
+  // corner and the front door's leading cut at the pillar's foot, the boot lid's side cut along the deck and down the tail
+  path(rowPath(6, 2, 5), 0, true); path([...colPath(2, 14, 17), BR[0]![5]!], 0, true);
   // the glass's edges (hard, the shading split): the screen, the side glass, the back window
   const screen = [...rowPath(6, 0, 2), ...colPath(2, 7, 8), ...rowPath(8, 0, 1).reverse()], back = [...rowPath(12, 0, 2), ...colPath(2, 13, 14), ...rowPath(14, 0, 1).reverse()];
   const side = [...colPath(3, 6, 12), M[12]![4]!, ...colPath(4, 6, 11).reverse()];

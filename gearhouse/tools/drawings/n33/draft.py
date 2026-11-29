@@ -17,11 +17,11 @@ def font(sz):
     return _fc[k]
 _clean = None
 def clean_bp():
-    """the blueprint's ink without its stipple (a dark pixel stays when its 5 x 5 neighbourhood holds 8 or more)"""
+    """the blueprint's ink without its stipple (a dark pixel stays when its 7 x 7 neighbourhood holds 7 or more)"""
     global _clean
     if _clean is None:
-        A = bp.arr(); ink = (A < 150).astype(int); P = np.pad(ink, 2); c = sum(P[i:i + ink.shape[0], j:j + ink.shape[1]] for i in range(5) for j in range(5))
-        keep = (ink == 1) & (c >= 8); out = np.where(keep, np.minimum(A, 110), 255).astype(np.uint8); _clean = Image.fromarray(out, 'L')
+        A = bp.arr(); ink = (A < 150).astype(int); P = np.pad(ink, 3); c = sum(P[i:i + ink.shape[0], j:j + ink.shape[1]] for i in range(7) for j in range(7))
+        keep = (ink == 1) & (c >= 7); out = np.where(keep, np.minimum(A, 110), 255).astype(np.uint8); _clean = Image.fromarray(out, 'L')
     return _clean
 
 class Sheet:
@@ -106,8 +106,23 @@ class View:
         base = np.asarray(s.S.im).astype(float); uu = np.asarray(u).astype(float)[..., None] / 255.0; mm = (np.asarray(m) > 0)[..., None]
         s.S.im = Image.fromarray(np.where(mm, base * uu, base).astype(np.uint8), 'RGB'); s.S.d = ImageDraw.Draw(s.S.im)
     # ---- linework
+    def _clip(s, p, q):
+        # Liang-Barsky: the part of the segment inside the view's window
+        t0, t1 = 0.0, 1.0; dx, dy = q[0] - p[0], q[1] - p[1]
+        for pp, qq in ((-dx, p[0] - s.a0), (dx, s.a1 - p[0]), (-dy, p[1] - s.b0), (dy, s.b1 - p[1])):
+            if pp == 0:
+                if qq < 0: return None
+            else:
+                t = qq / pp
+                if pp < 0: t0 = max(t0, t)
+                else: t1 = min(t1, t)
+        if t0 > t1: return None
+        return (p[0] + dx * t0, p[1] + dy * t0), (p[0] + dx * t1, p[1] + dy * t1)
     def line(s, pts, col=INK, w=1.6, closed=False):
-        P = [s.to(a, b) for a, b in pts]; s.S.line(P + ([P[0]] if closed else []), col, w)
+        P = list(pts) + ([pts[0]] if closed else [])
+        for p, q in zip(P, P[1:]):
+            c = s._clip(p, q)
+            if c: s.S.line([s.to(*c[0]), s.to(*c[1])], col, w)
     def dash(s, p, q, col=GREY, w=1.0, pat=(9, 5)): s.S.dash(s.to(*p), s.to(*q), col, w, pat)
     def dashline(s, pts, col=GREY, w=1.0, pat=(9, 5), closed=False):
         P = list(pts) + ([pts[0]] if closed else [])

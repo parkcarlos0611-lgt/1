@@ -1,5 +1,11 @@
 {
+ "frame": "x from the nose back with the front wheel centre at 950 (the blueprint's nose tip reads x 10, its tail 4648), y from the centre line with +y = the car's LEFT, z up from the ground",
  "blueprint": {
+  "file": "docs/reference/bnr33/bp_line_4view_hires.png",
+  "size": [
+   882,
+   1008
+  ],
   "views": {
    "side": {
     "o": [
@@ -82,6 +88,328 @@
     "colR": 673,
     "centre": 806.5507886250366
    }
+  },
+  "scale": {
+   "side": {
+    "x_mm_per_px": 5.494949494949495,
+    "z_mm_per_px": 5.506449255167554,
+    "basis": "x: wheelbase 2720 over the two fitted tyre circles; z: height 1360 over ground-roof",
+    "aspect_error_pct": 0.21
+   },
+   "front": {
+    "y_mm_per_px": 5.253821749804967,
+    "z_mm_per_px": 5.569554387469465,
+    "basis": "y: width 1780 over the widest body row (below the mirrors); z: height 1360",
+    "drawn_wide_pct": 4.6,
+    "drawn_low_pct": 1.4
+   },
+   "rear": {
+    "y_mm_per_px": 5.294589819374112,
+    "z_mm_per_px": 5.5617838885951,
+    "basis": "as the front view",
+    "drawn_wide_pct": 3.8,
+    "drawn_low_pct": 1.2
+   },
+   "plan": {
+    "x_mm_per_px": 5.494949494949495,
+    "y_mm_per_px": 5.24831863408563,
+    "basis": "x: the side view's (the same nose and tail columns); y: width 1780 over the widest of the two arches",
+    "drawn_wide_pct": 4.7
+   }
+  },
+  "checks": {
+   "length_mm_at_side_scale": 4635,
+   "tyre_radius_mm": [
+    326,
+    326
+   ],
+   "hub_z_mm": [
+    326,
+    324
+   ],
+   "track_front_from_front_view": "tyre edges 620 / 862 mm out: 1482 (spec 1480)",
+   "track_rear_from_rear_view": "624 / 862: 1486 (spec 1490)",
+   "front_view_heights": "the lamp band reads 566-690 against the side view's 580-707 and the museum photograph's 590-700: front and rear view heights are reference only"
+  },
+  "handedness": {
+   "side": "the car's LEFT side, nose to page-left",
+   "front": "page-left = the car's RIGHT (a = +y to page-right)",
+   "rear": "page-left = the car's LEFT (exhaust tips there; a = -y to page-right)",
+   "plan": "page-up = the car's RIGHT (steering wheel and fuel lid there): b = -y",
+   "evidence": "right-hand drive wheel in the plan's upper half; fuel lid on the upper flank at x 3913-4086; exhaust tips at the rear view's page-left; the blue car shows tips left, lid right"
+  },
+  "variant": "front bumper: the early type (no ducts in the bar, fog pocket with a round clear lamp, intake top at 432); rear: stock. Head lamp inner layout: two stadium bezels and a corner piece"
+ },
+ "cameras": {
+  "note": "fitted in tools/ref/n33_v4_gate.ts in a frame whose +y is the car's RIGHT; tools/drawings/n33/cam.py negates y in and out. eye in the drawing frame (mm), focal length in the photograph's pixels",
+  "shots": {
+   "museum": {
+    "file": "docs/reference/bnr33/photo_front34_silver_museum.jpg",
+    "size": [
+     1280,
+     715
+    ],
+    "eye_mm": [
+     -2501.3,
+     3095.2,
+     1265.8
+    ],
+    "yaw_pitch_roll_gate_frame": [
+     0.6519,
+     0.1388,
+     0.0372
+    ],
+    "focal_px": 1557.1,
+    "fixed_by_hand": false,
+    "marks": 13,
+    "rms_px": 6.7,
+    "camera_side": "left"
+   },
+   "silver_r": {
+    "file": "docs/reference/bnr33/photo_front34_silver_r.jpg",
+    "size": [
+     2080,
+     1386
+    ],
+    "eye_mm": [
+     -5076.0,
+     -5723.0,
+     701.5
+    ],
+    "yaw_pitch_roll_gate_frame": [
+     -0.6806,
+     0.0084,
+     -0.0053
+    ],
+    "focal_px": 4393.1,
+    "fixed_by_hand": false,
+    "marks": 11,
+    "rms_px": 15.6,
+    "camera_side": "right"
+   },
+   "rear_blue": {
+    "file": "docs/reference/bnr33/photo_rear34_blue.jpg",
+    "size": [
+     900,
+     600
+    ],
+    "eye_mm": [
+     7169.6,
+     -1722.1,
+     1165.0
+    ],
+    "yaw_pitch_roll_gate_frame": [
+     -2.7038,
+     0.1357,
+     0.0043
+    ],
+    "focal_px": 1322.1,
+    "fixed_by_hand": false,
+    "marks": 13,
+    "rms_px": 11.4,
+    "camera_side": "right"
+   },
+   "red": {
+    "file": "docs/reference/bnr33/photo_front_straight_red.jpg",
+    "size": [
+     588,
+     393
+    ],
+    "eye_mm": [
+     -13600,
+     -2,
+     450
+    ],
+    "yaw_pitch_roll_gate_frame": [
+     0,
+     -0.0227,
+     0
+    ],
+    "focal_px": 3491.2,
+    "fixed_by_hand": true,
+    "marks": 0,
+    "rms_px": null,
+    "camera_side": "centre"
+   }
+  }
+ },
+ "photos": [
+  {
+   "file": "photo_front34_silver_museum.jpg",
+   "shot": "museum",
+   "view": "앞 3/4, 차의 왼쪽",
+   "left": "그림 오른쪽 = 차의 왼쪽(보이는 옆면). 핸들은 그림 왼쪽 = 차의 오른쪽(우핸들)",
+   "variant": "후기형 앞 범퍼(가로대 덕트, 솟은 테의 포그 주머니, 바깥쪽 둥근 주황 등), 순정 휠·차고",
+   "use": "얼굴(램프·그릴·앞 범퍼)의 기준",
+   "reliability": "카메라 표식 13개 rms 6.7 px. 코 근처 ±10 mm(이번 재판독 6곳이 §21 값과 0~15 mm), x 1500 뒤로는 ±80 mm(문 손잡이가 100 mm 앞으로 읽힘)"
+  },
+  {
+   "file": "photo_front34_silver_r.jpg",
+   "shot": "silver_r",
+   "view": "앞 3/4, 차의 오른쪽",
+   "left": "그림 왼쪽·먼 쪽 = 차의 왼쪽. 보이는 옆면은 오른쪽",
+   "variant": "후기형 범퍼, 휠은 순정 아님(6살)",
+   "use": "윙 자리 확인(§20)에만",
+   "reliability": "rms 15.6 px, 코 쪽 맞춤이 나쁨 → 치수 판독에 쓰지 않음"
+  },
+  {
+   "file": "photo_rear34_blue.jpg",
+   "shot": "rear_blue",
+   "view": "뒤 3/4, 차의 오른쪽",
+   "left": "그림 왼쪽 = 차의 왼쪽(배기 팁 둘). 보이는 옆면은 오른쪽(주유구 뚜껑)",
+   "variant": "날개판이 검은 변형(상위 사양), 번호판 자리에 광고판",
+   "use": "테일·뒤 범퍼의 구성과 좌우, 배기 팁",
+   "reliability": "rms 11.4 px(최대 24). 범퍼 아래쪽은 도면과 ±15 mm, 위쪽(데크·윙)은 ±70 mm → 윙 높이에 쓰지 않음"
+  },
+  {
+   "file": "photo_front_straight_red.jpg",
+   "shot": "red",
+   "view": "정면 직각(망원)",
+   "left": "그림 왼쪽 = 차의 오른쪽. 글자가 바로 읽혀 좌우 반전 아님",
+   "variant": "낮춘 차, 순정 아닌 립, 주황 등이 주머니 안쪽(다른 범퍼 변형), 헤드램프 속 구성도 다름(큰 프로젝터가 바깥)",
+   "use": "램프·그릴의 모양과 상대 크기만",
+   "reliability": "카메라는 손으로 놓음(맞춤 없음). 지면에서의 높이는 읽지 않는다"
+  },
+  {
+   "file": "photo_tail_lamp_closeup_silver.jpg",
+   "shot": null,
+   "view": "오른쪽 뒤 테일램프 확대",
+   "left": "그림 오른쪽 = 차의 바깥(오른쪽 구석). 배지 글자가 바로 읽혀 반전 아님",
+   "variant": "순정 램프. 가니시 왼쪽 배지는 애프터마켓",
+   "use": "등 지름/간격 비례, 하우징 구석 모양, 띠 높이",
+   "reliability": "카메라 없음: 비례만(지름 112.5 px = 140 mm로 환산)"
+  },
+  {
+   "file": "photo_front34_purple_r.jpg",
+   "shot": null,
+   "view": "앞 3/4, 차의 오른쪽",
+   "left": "보이는 옆면 = 오른쪽",
+   "variant": "휠 순정 아님, 낮춤",
+   "use": "보닛에 통풍구가 없음을 확인",
+   "reliability": "카메라 없음"
+  },
+  {
+   "file": "photo_front34_purple_l.jpg",
+   "shot": null,
+   "view": "앞 3/4, 차의 왼쪽",
+   "left": "보이는 옆면 = 왼쪽",
+   "variant": "순정 휠, 596 × 335의 작은 사진",
+   "use": "보조",
+   "reliability": "카메라 없음"
+  },
+  {
+   "file": "photo_front34_silver_studio.jpg",
+   "shot": null,
+   "view": "앞 3/4, 차의 왼쪽",
+   "left": "보이는 옆면 = 왼쪽",
+   "variant": "후기형 범퍼, 순정 휠",
+   "use": "보조(범퍼 구성 확인)",
+   "reliability": "카메라 없음"
+  },
+  {
+   "file": "photo_front34_white_road.jpg",
+   "shot": null,
+   "view": "앞 3/4 주행, 차의 왼쪽",
+   "left": "운전자가 그림 왼쪽 = 차의 오른쪽",
+   "variant": "검은 휠",
+   "use": "보조",
+   "reliability": "카메라 없음, 움직임 흐림"
+  },
+  {
+   "file": "kit_markings.jpg",
+   "shot": null,
+   "view": "모형 설명서의 3/4 선화",
+   "left": "-",
+   "variant": "모형",
+   "use": "패널선 구성 참고만",
+   "reliability": "치수 없음"
+  }
+ ],
+ "conflicts": {
+  "C1": {
+   "what": "전장",
+   "values": "공표 4,675 / 도면 측면·평면 4,638 (-37)",
+   "rule": "전체 치수는 공표값. 부품 자리는 가까운 축에서 도면 축척으로 잰다. 37 mm는 배분하지 않고 둔다(오버행 공표값이나 옆 직각 사진으로 확정)"
+  },
+  "C2": {
+   "what": "램프·그릴 띠 높이",
+   "values": "정면도 566~690 / 측면도 580~707 / 박물관 사진 590~700",
+   "rule": "세 자료 중 둘(측면도, 사진)이 일치 → 590~700. 정면·후면도의 높이는 참고만"
+  },
+  "C3": {
+   "what": "앞 범퍼 변형",
+   "values": "도면 = 초기형(가로대 덕트 없음, 흡기구 윗변 432, 주머니에 흰 둥근 등) / 박물관 = 후기형 / 빨간 차 = 낮춘 차 + 다른 립, 주황 등이 안쪽",
+   "rule": "문서 117 §21의 결정대로 박물관 차. 도면은 범퍼 겉 윤곽에만 쓴다"
+  },
+  "C4": {
+   "what": "테일램프 지름",
+   "values": "4차 160 / 도면 고리 128 / 확대 사진 비례 140",
+   "rule": "확대 사진(카메라 맞춤이 필요 없는 비례) → 140"
+  },
+  "C5": {
+   "what": "테일램프 중심 높이",
+   "values": "후면도 817 / 측면도 838",
+   "rule": "직각으로 보이는 후면도 → 817 (±15)"
+  },
+  "C6": {
+   "what": "미러",
+   "values": "높이: 정면도 131·후면도 140 / 측면도 113 / 사진 108. 자리: 평면도가 측면도보다 45 앞",
+   "rule": "측면도 + 사진 → 높이 110. 자리는 측면도. 폭은 정면도 200(후면도 195와 일치)"
+  },
+  "C7": {
+   "what": "윙",
+   "values": "날개 높이: 4차 1134~1181(지주 오목에서 유도) / 후면도 1107~1154. 지주 발 두께: 후면도 95 / 4차 162 / 평면도 다름",
+   "rule": "날개는 후면도(파란 차가 4차보다 낮게 보인 것과 같은 방향). 지주 단면은 미정 → 자료 요청"
+  },
+  "C8": {
+   "what": "주유구",
+   "values": "4차 x 3850~4010(사진 어림) / 평면도 3913~4086",
+   "rule": "평면도. 오른쪽에 있다(평면도 위쪽 = 오른쪽, 파란 차 사진)"
+  },
+  "C9": {
+   "what": "뒤 번호판 홈",
+   "values": "4차 폭 400, z 345~500 / 후면도 폭 373, z 355~540",
+   "rule": "후면도(파란 차 카메라는 ±45~70 mm)"
+  },
+  "C10": {
+   "what": "배기 팁",
+   "values": "4차 지름 86, z 345 / 후면도 지름 76, z 305 / 파란 차 재판독 z 303",
+   "rule": "후면도(사진과 일치). 차의 왼쪽"
+  },
+  "C11": {
+   "what": "뒤 범퍼 윗 이음선",
+   "values": "후면도 669 / 측면도 687 / 확대 사진: 띠 아래 약 8 mm",
+   "rule": "측면도 687"
+  },
+  "C12": {
+   "what": "도면 축척",
+   "values": "파일럿: 정면·후면·평면 가로 4.9 % 한 값",
+   "rule": "그림마다 다르다: 정면 4.6 %, 후면 3.8 %, 평면 4.7 % 넓고, 정면·후면은 세로로 1.2~1.4 % 낮다 → 그림별 축척(refs.json)"
+  },
+  "C13": {
+   "what": "좌우",
+   "values": "관문 도구 카메라 좌표는 +y = 오른쪽. 파일럿 bp.py는 평면도 위쪽을 왼쪽이라 적음",
+   "rule": "이 도면 세트는 +y = 왼쪽. 평면도 위쪽 = 오른쪽(핸들·주유구). 카메라는 y만 뒤집어 쓴다"
+  },
+  "C14": {
+   "what": "테일 하우징 구석",
+   "values": "\"바깥 위 구석이 뾰족\"이라는 기록 / 확대 사진·파란 차·후면도",
+   "rule": "뾰족한(반지름 12) 쪽은 안쪽 위 구석, 바깥 위는 크게 둥글다(반지름 100)"
+  },
+  "C15": {
+   "what": "아치 반지름",
+   "values": "4차 362(타이어 쪽 고리) / 도면 개구부 앞 398, 뒤 368",
+   "rule": "도면 개구부 선"
+  },
+  "C16": {
+   "what": "문 손잡이",
+   "values": "도면: 둘레 안에 플랩과 원 / 박물관 사진: 손잡이 위에 열쇠 자리가 따로",
+   "rule": "자리와 둘레 크기는 도면, 구성은 미정 → 자료 요청"
+  },
+  "C17": {
+   "what": "헤드램프 바깥 끝",
+   "values": "정면도는 835까지 한 덩어리 / 사진은 렌즈가 780에서 끝나고 그 밖은 차체색 끝점",
+   "rule": "사진(§23)"
   }
  }
 }

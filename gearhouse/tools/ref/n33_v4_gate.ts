@@ -30,8 +30,10 @@ const arg = (k: string) => process.argv.find(a => a.startsWith(k + '='))?.slice(
 const OFF = new Set((arg('off') ?? '').split(',').filter(Boolean)), PICK = (arg('parts') ?? '').split(',').filter(Boolean) as StockPick[];
 const S: Shell959 = buildShellV4({ glass: 'stock' }), b = new Build(), nn: number[] = [];
 const ST = emitShellV4(b, S, '#b9bdc3', nn, t => OFF.has(t.region) || OFF.has(t.panel));
+if (process.argv.includes('thin')) { const q = b.mesh(1); for (let t = 0; t < q.n; t++) { const P3 = [0, 1, 2].map(k => [q.pos[t * 9 + k * 3]!, q.pos[t * 9 + k * 3 + 1]!, q.pos[t * 9 + k * 3 + 2]!] as V3d), e = [0, 1, 2].map(k => Math.hypot(...P3[k]!.map((v, i) => v - P3[(k + 1) % 3]![i]!) as V3d)).sort((x, y) => x - y); if (q.names![q.part[t]!] !== 'floor' && e[0]! / e[2]! < 0.09 && P3[0]![1] >= 0) console.log('   thin', q.names![q.part[t]!], P3.map(p => p.map(Math.round).join(' ')).join(' | ')); } }
 const shellTris = nn.length / 9;
-const PARTS = drawStock(b, PICK, '#b9bdc3', OFF);
+const HUBS = [1, -1].flatMap(s => [[DIM.axleF, DIM.trackF], [DIM.axleR, DIM.trackR]].map(([x, tr]) => ({ o: [x!, s * (tr! / 2 + 122.5), DIM.hubZ] as V3d, tyreR: DIM.tyreR, rimR: DIM.rimR, width: 245 })));
+const PARTS = drawStock(b, PICK, '#b9bdc3', OFF, undefined, HUBS);
 const M: Mesh = b.mesh(DIM.length), NN = new Float32Array(nn); M.lines = [...(p959Lines(S, false) as MeshLine[]).filter(l => !(OFF.has('bumperF') && /bumperF|lipTop/.test((l as { name?: string }).name ?? '')) && !(OFF.has('bumperR') && /bumperR/.test((l as { name?: string }).name ?? ''))), ...PARTS.lines];
 void wheel; void V4; void makeAtlas;
 // drawn as the game draws it (+y on the left of the heading: render/live/gpu.ts placeMesh), so the plates and whatever is on one side read as they do in the game

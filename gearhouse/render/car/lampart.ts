@@ -9,7 +9,7 @@ import { ATLAS_CELLS } from '../live/style';
 /** the sheet's own units (the cell is two atlas cells wide and one high) and each picture's region in it (x, y, w, h) */
 export const LAMP_SHEET = [512, 256] as const;
 export const LAMP_ART = {
-  /** the N33's slanted head lamp (600 x 96 mm; x: its inner end .. the corner's point): a small inner lamp, the projector, the big reflector, the clear corner lamp */
+  /** the N33's slanted head lamp (530 x 104 mm; x: its inner end by the grille .. the corner's point), as the real lamp is laid out: the main beam's square reflector, the dipped beam's projector in its square frame, the clear corner lamp */
   n33Head: [0, 0, 512, 96],
   /** a round tail lamp: a dark red outer ring of fine grooves, a groove, the brighter lens in its middle */
   tailRings: [0, 96, 128, 128],
@@ -32,20 +32,19 @@ const grey = (k: number, a = 1): RGBA => [k * 0.97, k, k * 1.04, a], over = (c: 
 /** a picture at (x, y), each -1..1 across its region (y up): in detail, or `flat` in a few plain colours */
 export function lampPaint(k: LampArt, x: number, y: number, flat: boolean): RGBA { const r = Math.hypot(x, y);
   switch (k) {
-    case 'n33Head': { const X = x * 300, Y = y * 48, e = flat ? 0.01 : 1.2, d = (cx: number, cy: number) => Math.hypot(X - cx, Y - cy), ring = (q: number, r0: number, r1: number) => sm(r0 - e, r0, q) * (1 - sm(r1, r1 + e, q));
-      // the housing: silver, darker under the bonnet's edge; the corner lamp's clear ribbed glass beyond the reflector
-      let c = grey(flat ? 0.5 : 0.5 + 0.07 * y - 0.22 * sm(30, 46, Y));
-      const corner = sm(84, 84 + e * 2, X) * (1 - sm(34 - 30 * sm(190, 290, X) - e, 34 - 30 * sm(190, 290, X), Math.abs(Y + 2)));
-      if (corner > 0) { const rib = flat ? 0 : 0.07 * Math.sign(Math.sin(X / 14 * Math.PI * 2)); c = over(c, grey(0.8 + rib), corner); if (!flat) c = over(c, [0.92, 0.6, 0.16, 1], 1 - sm(10, 13, d(196, -2))); }
-      if (!flat) c = over(c, grey(0.2), ring(Math.abs(X - 80), -1, 1.6) * (1 - sm(36, 40, Math.abs(Y))));
-      // the big reflector: a chrome rim, a fluted bowl, the bulb
-      { const q = d(20, 0), a = Math.atan2(Y, X - 20); if (q < 44 + e) { const bowl = flat ? 0.84 : 0.7 + 0.2 * (1 - (q / 39) ** 2) + 0.06 * Math.sign(Math.sin(a * 9)) * sm(10, 16, q);
-        c = over(c, grey(bowl), 1 - sm(39, 39 + e, q)); c = over(c, grey(flat ? 0.84 : 0.93), ring(q, 39, 43)); c = over(c, [0.99, 0.97, 0.9, 1], 1 - sm(8, 8 + e, q)); } }
-      // the projector: a dark shroud, a chrome ring, the lens with a glint
-      { const q = d(-98, -1); if (q < 41 + e) { c = over(c, [0.76, 0.86, 0.96, 1], 1 - sm(28, 28 + e, q)); if (!flat) { c = over(c, [0.55, 0.68, 0.82, 1], sm(8, 28, q) * (1 - sm(28, 28 + e, q)) * 0.6); c = over(c, [1, 1, 1, 1], 1 - sm(5, 7, d(-108, 9))); c = over(c, grey(0.86), ring(q, 28, 31)); }
-        c = over(c, grey(0.17), ring(q, flat ? 28 : 31, 40)); } }
-      // the small inner lamp
-      { const q = d(-192, -4); if (q < 26 + e) { c = over(c, grey(0.95), 1 - sm(21, 21 + e, q)); if (!flat) { c = over(c, grey(0.74), 1 - sm(6, 8, q)); c = over(c, grey(0.88), ring(q, 21, 25)); } else c = over(c, grey(0.8), ring(q, 21, 25)); } }
+    case 'n33Head': { const X = x * 265, Y = y * 52, e = flat ? 0.01 : 1.2, d = (cx: number, cy: number) => Math.hypot(X - cx, Y - cy), ring = (q: number, r0: number, r1: number) => sm(r0 - e, r0, q) * (1 - sm(r1, r1 + e, q));
+      /** a rounded rectangle's inside (1) round (cx, cy), half sizes (a, h), corner radius r */
+      const box = (cx: number, cy: number, a: number, h: number, r: number) => { const qx = Math.max(0, Math.abs(X - cx) - (a - r)), qy = Math.max(0, Math.abs(Y - cy) - (h - r)); return 1 - sm(r - e, r, Math.hypot(qx, qy)); };
+      // the housing: black, a hair lighter along its foot
+      let c = grey(flat ? 0.13 : 0.11 + 0.05 * sm(-30, -50, Y));
+      // the inner unit (by the grille): the main beam's square reflector, bright, in upright flutes, its bulb
+      { const m = box(-150, 0, 78, 42, 16); if (m > 0) { c = over(c, grey(flat ? 0.8 : 0.9), m); c = over(c, grey(flat ? 0.8 : 0.74 + 0.1 * Math.sign(Math.sin(X / 13 * Math.PI * 2)) - 0.12 * sm(10, 40, Math.abs(Y))), box(-150, 0, 72, 36, 12));
+        if (!flat) { c = over(c, grey(0.55), ring(d(-150, 0), 13, 16)); c = over(c, [1, 0.98, 0.9, 1], 1 - sm(10, 12, d(-150, 0))); } } }
+      // the dipped beam's projector: a chrome bezel in a square frame, a dark shroud, the clear lens with a glint
+      { const m = box(38, 0, 76, 42, 16); if (m > 0) { c = over(c, grey(flat ? 0.5 : 0.62), m); c = over(c, grey(flat ? 0.3 : 0.2), box(38, 0, 70, 36, 12)); const q = d(38, -1);
+        c = over(c, grey(0.88), ring(q, 30, 35)); c = over(c, [0.72, 0.84, 0.95, 1], 1 - sm(30, 30 + e, q)); if (!flat) { c = over(c, [0.5, 0.64, 0.8, 1], sm(8, 30, q) * (1 - sm(30, 30 + e, q)) * 0.6); c = over(c, [1, 1, 1, 1], 1 - sm(5, 7, d(28, 10))); } } }
+      // the corner lamp to the tip: clear glass in slanted ribs over a bright bowl, the amber bulb
+      { const m = sm(128, 128 + e * 2, X) * (1 - sm(40, 44, Math.abs(Y))); if (m > 0) { c = over(c, grey(flat ? 0.78 : 0.78 + 0.08 * Math.sign(Math.sin((X + Y * 0.5) / 12 * Math.PI * 2))), m); if (!flat) c = over(c, [0.93, 0.6, 0.16, 1], 1 - sm(11, 14, d(168, -2))); } }
       return c; }
     case 'tailRings': { if (flat) return r < 0.6 ? [0.8, 0.16, 0.11, 1] : [0.54, 0.09, 0.07, 1];
       const groove = 0.05 * Math.sign(Math.sin(r * Math.PI * 26)); let c: RGBA = r > 0.64 ? [0.55 + groove, 0.09 + groove * 0.3, 0.07 + groove * 0.3, 1] : [0.79 + groove * 0.6, 0.15, 0.11, 1];

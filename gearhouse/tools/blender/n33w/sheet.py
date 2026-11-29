@@ -20,6 +20,18 @@ def bp_row(view, centre, span_w, span_h, w=930, K=0.5):
     return lab(fit(Image.fromarray(a.astype('uint8')), w), f'{view}: blueprint lines (red) on the model')
 rows = [photo_row('museum', 'photo_front34_silver_museum.jpg', (60, 90, 1240, 680)), photo_row('rear_blue', 'photo_rear34_blue.jpg', (0, 20, 900, 580))]
 if os.path.exists(f'{D}/s{ST}_open.png'): rows.append([lab(fit(Image.open(f'{D}/s{ST}_open_rear.png').convert('RGB'), 934), 'doors, bonnet, boot open (from behind)'), lab(fit(Image.open(f'{D}/s{ST}_open.png').convert('RGB'), 934), 'the same from the front')])
+cu = [(n, t) for n, t in (('rsh', 'rear quarter and shoulder (continuous shading, close model)'), ('fsh', 'front wing and door shoulder'), ('face', 'face'), ('tailc', 'tail')) if os.path.exists(f'{D}/s{ST}_{n}.png')]
+for k in range(0, len(cu), 2): rows.append([lab(fit(Image.open(f'{D}/s{ST}_{n}.png').convert('RGB'), 934), t) for n, t in cu[k:k + 2]])
+def lines_row(w=1876):
+    """the exported drawn lines (render/car/n33/pkg/lines_close.json), side and plan, as they will be drawn: polylines read off the finished mesh's edge loops"""
+    import json
+    L = json.load(open('render/car/n33/pkg/lines_close.json'))['lines']; im = Image.new('RGB', (2500, 1700), (246, 246, 244)); d = ImageDraw.Draw(im); col = dict(door=(20, 20, 20), bonnet=(20, 20, 20), boot=(20, 20, 20), bumper=(20, 20, 20), panel=(20, 20, 20), crease=(200, 60, 30), glass=(40, 90, 170), lamp=(170, 110, 0), trim=(110, 110, 110))
+    for l in L:
+        q = l['pts'] + ([l['pts'][0]] if l['closed'] else [])
+        d.line([((p[0] + 160) * 0.5, (1500 - p[2]) * 0.5) for p in q], fill=col.get(l['kind'], (0, 0, 0)), width=2)
+        for sg in ((1, -1) if l.get('mirror') != 'none' else (1,)): d.line([((p[0] + 160) * 0.5, 1250 - sg * p[1] * 0.5) for p in q], fill=col.get(l['kind'], (0, 0, 0)), width=2)
+    return lab(fit(im, w), 'the drawn lines as exported (panel outlines black, character lines red, lamp and opening outlines amber): polylines off the mesh\'s own edge loops')
+if os.path.exists('render/car/n33/pkg/lines_close.json'): rows.append([lines_row()])
 rows.append([bp_row('side', (2340, 700), 0, 0, 1876)]); rows.append([bp_row('front', (0, 700), 0, 0, 700), bp_row('rear', (0, 700), 0, 0, 700)]); rows.append([bp_row('plan', (2340, 0), 0, 0, 1876)])
 Wd = max(sum(i.width for i in r) + 8 * (len(r) - 1) for r in rows) + 16; Ht = sum(max(i.height for i in r) for r in rows) + 8 * (len(rows) + 1)
 o = Image.new('RGB', (Wd, Ht), BG); y = 8

@@ -1,10 +1,10 @@
-# S0's checking picture: every traced line (render/car/n33/blender5/traces.json) drawn on the blueprint, with the
+# S0's checking picture: every traced line (render/car/n33/pkg/traces.json) drawn on the blueprint, with the
 # 100 mm grid of each view.   python tools/blender/n33w/s0_overlay.py <out.png> [scale] [view a0 a1 b0 b1]
 import sys, os, json, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(__file__)); import bp
 out = sys.argv[1]; K = float(sys.argv[2]) if len(sys.argv) > 2 else 3
-T = json.load(open('render/car/n33/blender5/traces.json')); im = Image.open(bp.BP).convert('RGB')
+T = json.load(open('render/car/n33/pkg/traces.json')); im = Image.open(bp.BP).convert('RGB')
 box = (0, 0, im.width, im.height)
 if len(sys.argv) > 4:
     v = sys.argv[3]; a0, a1, b0, b1 = [float(q) for q in sys.argv[4:8]]; (x0, y0), (x1, y1) = bp.to_px(v, a0, b1), bp.to_px(v, a1, b0); box = (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))

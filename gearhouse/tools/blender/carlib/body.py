@@ -6,61 +6,17 @@
 # jambs; pillars and roof are closed volumes (outer skin, returns at each opening, inner trim).
 # Everything is in the CAR's axes as numbers (mm: x from the nose back, y out from the centre line, z up) and is kept
 # so in Blender (as tools/blender/n33_bumper.py does): the half y >= 0 is built, the other mirrored.
-import bpy, bmesh, math, json, os
+import bpy, bmesh, math, json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import numpy as np
 from mathutils import Vector
 
-# ---------------------------------------------------------------------------------------------------- traced curves
-class Curve:
-    """a traced line as a function b(a): the polyline's points sorted along a, straight between them and held
-    beyond its ends; `smooth` runs a small moving average over a resampling (mm) to take the pixel steps out"""
-    def __init__(s, pts, smooth=0.0, step=10.0):
-        p = sorted((float(a), float(b)) for a, b in pts); a = [p[0][0]]; b = [p[0][1]]
-        for q in p[1:]:
-            if q[0] > a[-1] + 1e-6: a.append(q[0]); b.append(q[1])
-        s.a, s.b = np.array(a), np.array(b)
-        if smooth > 0 and len(a) > 2:
-            xs = np.arange(s.a[0], s.a[-1] + step, step); ys = np.interp(xs, s.a, s.b); k = max(1, int(smooth / step)); pad = np.concatenate([np.full(k, ys[0]), ys, np.full(k, ys[-1])])
-            sm = np.convolve(pad, np.ones(2 * k + 1) / (2 * k + 1), 'valid'); sm[0], sm[-1] = ys[0], ys[-1]; s.a, s.b = xs, sm
-    def __call__(s, a): return float(np.interp(a, s.a, s.b))
-    @property
-    def lo(s): return float(s.a[0])
-    @property
-    def hi(s): return float(s.a[-1])
-def swap(pts): return [(b, a) for a, b in pts]
-def branch(pts, mode, step=8.0, closed=True):
-    """a closed outline's upper ('max') or lower ('min') edge as points (a, b)"""
-    P = list(pts) + ([pts[0]] if closed else []); d = []
-    for (a0, b0), (a1, b1) in zip(P, P[1:]):
-        n = max(1, int(max(abs(a1 - a0), abs(b1 - b0)) / 2))
-        for k in range(n): d.append((a0 + (a1 - a0) * k / n, b0 + (b1 - b0) * k / n))
-    out = {}
-    for a, b in d:
-        k = round(a / step)
-        if k not in out or (b > out[k] if mode == 'max' else b < out[k]): out[k] = b
-    return [(k * step, out[k]) for k in sorted(out)]
-def chain(*parts):
-    """curves end to end: each ((a0, a1), fn); between two parts' ranges the value runs straight"""
-    def f(a):
-        for (a0, a1), fn in parts:
-            if a <= a1:
-                if a >= a0: return fn(a)
-                break
-        prev = None
-        for (a0, a1), fn in parts:
-            if a < a0:
-                if prev is None: return fn(a0)
-                (p0, p1), pf = prev; t = (a - p1) / (a0 - p1); return pf(p1) + (fn(a0) - pf(p1)) * t
-            prev = ((a0, a1), fn)
-        return prev[1](prev[0][1])
-    return f
-def smoothstep(t): t = min(1.0, max(0.0, t)); return t * t * (3 - 2 * t)
-def lerp(a, b, t): return a + (b - a) * t
+from carlib.curves import Curve, swap, branch, sstep as smoothstep, lerp
 
 # ---------------------------------------------------------------------------------------------------- the grid body
 class GridBody:
     """rows x columns of points (mm); cells tagged with a panel name (None: no face); points at the same place are one"""
-    def __init__(s): s.bm = bmesh.new(); s.keys = {}; s.tag = s.bm.faces.layers.string.new('panel'); s.V = None
+    def __init__(s): s.bm = bmesh.new(); s.keys = {}; s.tag = s.bm.faces.layers.string.new('panel'); s.cn = s.bm.loops.layers.float_vector.new('cn'); s.V = None
     def vert(s, p):
         k = (round(p[0] * 5), round(p[1] * 5), round(p[2] * 5)); v = s.keys.get(k)
         if v is None: v = s.bm.verts.new(p); s.keys[k] = v
@@ -75,13 +31,19 @@ class GridBody:
         try: f = s.bm.faces.new(vs)
         except ValueError: return None
         f[s.tag] = tag.encode(); f.smooth = True; return f
-    def grid(s, P, tag_of, flip=False):
+    def grid(s, P, tag_of, flip=False, N=None):
         """P[i][j]: points; tag_of(i, j): the cell's panel name or None. Rows run toward the tail, columns outward and
-        down the side, so a cell's corners in order (i, j), (i+1, j), (i+1, j+1), (i, j+1) face outward"""
+        down the side, so a cell's corners in order (i, j), (i+1, j), (i+1, j+1), (i, j+1) face outward. N: the cells'
+        corner shading normals (surface.grid_normals), kept on the face corners (layer 'cn')"""
         for i in range(len(P) - 1):
             for j in range(len(P[0]) - 1):
                 t = tag_of(i, j)
-                if t and all(P[a][b] is not None for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))): s.face([P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]], t, flip)
+                if not t: continue
+                q = [tuple(P[i][j]), tuple(P[i + 1][j]), tuple(P[i + 1][j + 1]), tuple(P[i][j + 1])]; f = s.face(q, t, flip)
+                if f is None or N is None: continue
+                for l in f.loops:
+                    c = l.vert.co; k = min(range(4), key=lambda k: (c.x - q[k][0]) ** 2 + (c.y - q[k][1]) ** 2 + (c.z - q[k][2]) ** 2); v = N[i][j][k]
+                    if v is not None: l[s.cn] = (float(v[0]), float(v[1]), float(v[2]))
     def faces(s, *tags): t = {x.encode() for x in tags}; return [f for f in s.bm.faces if f[s.tag] in t]
     def tags(s): return sorted({f[s.tag].decode() for f in s.bm.faces})
 
@@ -149,6 +111,22 @@ def extrude_boundary(bm, edges, move, tag_layer=None, tag=None, mat=None):
         if tag_layer is not None and tag is not None: f[tag_layer] = tag.encode()
         if mat is not None: f.material_index = mat
     return nf, ne
+def outline(bm, pred=None):
+    """the mesh's open edges (passing pred) as smooth-running polylines: [(points, closed)]. A panel's outline read
+    before its flange is made is the drawn panel line: it lies on the finished surface's own edge loop"""
+    E = [e for e in bm.edges if len(e.link_faces) == 1 and (pred is None or pred(e))]; nb = {}
+    for e in E:
+        a, b = e.verts; nb.setdefault(a, []).append(b); nb.setdefault(b, []).append(a)
+    seen = set(); out = []
+    for v0 in sorted(nb, key=lambda v: len(nb[v]) != 1):
+        if v0 in seen: continue
+        loop = [v0]; seen.add(v0); cur = v0
+        while True:
+            nx = [w for w in nb[cur] if w not in seen]
+            if not nx: break
+            cur = nx[0]; loop.append(cur); seen.add(cur)
+        if len(loop) > 1: out.append(([tuple(round(c, 1) for c in v.co) for v in loop], len(loop) > 2 and loop[0] in nb[loop[-1]]))
+    return out
 def open_edges(bm, pred=None): return [e for e in bm.edges if len(e.link_faces) == 1 and (pred is None or pred(e))]
 
 MATERIALS = ['paint', 'paint2', 'chrome', 'glass', 'glass_tint', 'rubber', 'trim_black', 'trim_satin', 'lamp_lens', 'lamp_house', 'glow', 'carbon', 'mesh', 'mirror', 'metal', 'tyre', 'interior_trim', 'interior_door', 'interior_head']
@@ -169,9 +147,11 @@ def mat_layer(bm): return bm.faces.layers.string.get('mat') or bm.faces.layers.s
 def set_mat(bm, faces, name):
     assert name in MATERIALS, name; L = mat_layer(bm)
     for f in faces: f[L] = name.encode()
-def take(faces, mat="paint"):
-    """the faces copied out of a bmesh into a new one (their verts kept welded), with a material"""
-    bm = bmesh.new(); L = mat_layer(bm); vm = {}
+def cn_layer(bm, make=True): return bm.loops.layers.float_vector.get('cn') or (bm.loops.layers.float_vector.new('cn') if make else None)
+def take(faces, mat="paint", src=None):
+    """the faces copied out of a bmesh into a new one (their verts kept welded), with a material; src: the bmesh they
+    come from, to carry their corner shading normals (layer 'cn') along"""
+    bm = bmesh.new(); L = mat_layer(bm); C = cn_layer(bm); Cs = cn_layer(src, False) if src is not None else None; vm = {}
     for f in faces:
         vs = []
         for v in f.verts:
@@ -180,10 +160,12 @@ def take(faces, mat="paint"):
         try: nf = bm.faces.new(vs)
         except ValueError: continue
         nf.smooth = True; nf[L] = mat.encode()
+        if Cs is not None:
+            for l0, l1 in zip(f.loops, nf.loops): l1[C] = l0[Cs]
     bm.normal_update(); return bm
 def join(dst, src):
     """src's faces added to dst (no welding)"""
-    Ld, Ls = mat_layer(dst), mat_layer(src); vm = {}; out = []
+    Ld, Ls = mat_layer(dst), mat_layer(src); Cd, Cs = cn_layer(dst), cn_layer(src, False); vm = {}; out = []
     for f in src.faces:
         vs = []
         for v in f.verts:
@@ -192,6 +174,8 @@ def join(dst, src):
         try: nf = dst.faces.new(vs)
         except ValueError: continue
         nf.smooth = f.smooth; nf[Ld] = f[Ls]; out.append(nf)
+        if Cs is not None:
+            for l0, l1 in zip(f.loops, nf.loops): l1[Cd] = l0[Cs]
     return out
 def flange(bm, depth, mat='paint', pred=None, direction=None, lip=0.0, lip_mat=None):
     """a return flange on the mesh's open edges (passing pred): pushed in by depth against the surface normal (or along
@@ -224,10 +208,10 @@ def flange(bm, depth, mat='paint', pred=None, direction=None, lip=0.0, lip_mat=N
         for f in nf2: f.smooth = True
         ne = [e for e in bm.edges if len(e.link_faces) == 1 and all(v in set(nv2) for v in e.verts)]
     return ne
-def glass_and_seal(src_faces, seal=14.0, recess=4.0, thick=4.0, glass='glass', seal_mat='rubber', e_pred=None):
+def glass_and_seal(src_faces, seal=14.0, recess=4.0, thick=4.0, glass='glass', seal_mat='rubber', e_pred=None, src=None):
     """a pane in an opening of the grid: the opening's faces copied, their edge pulled in by the seal's width and the
     pane sunk by recess; the seal is the band from the opening's edge down to the pane. -> (glass bmesh, seal bmesh)"""
-    g = take(src_faces, glass); g.normal_update(); rim0 = {v: v.co.copy() for v in g.verts if any(len(e.link_faces) == 1 for e in v.link_edges)}
+    g = take(src_faces, glass, src); g.normal_update(); rim0 = {v: v.co.copy() for v in g.verts if any(len(e.link_faces) == 1 for e in v.link_edges)}
     nrm = {v: v.normal.copy() for v in g.verts}
     shrink(g, list(g.faces), seal, e_pred)
     for v in g.verts: v.co -= nrm[v] * recess
@@ -263,7 +247,7 @@ def solid(bm, thick, inner_mat, rim_mat=None, direction=None, rim_pred=None):
 # ---------------------------------------------------------------------------------------------------- objects, finish
 def mirrored(bm, weld=True):
     """the half joined to its mirror image in y (welded on the centre line if weld)"""
-    out = bm.copy(); L = mat_layer(out); src = list(out.faces); vm = {}
+    out = bm.copy(); L = mat_layer(out); C = cn_layer(out); src = list(out.faces); vm = {}
     for f in src:
         vs = []
         for v in f.verts:
@@ -271,14 +255,17 @@ def mirrored(bm, weld=True):
             vs.append(vm[v])
         try: nf = out.faces.new(list(reversed(vs)))
         except ValueError: continue
-        nf.smooth = f.smooth; nf[L] = f[L]
+        nf.smooth = f.smooth; nf[L] = f[L]; cn = {vm[l.vert]: l[C] for l in f.loops}
+        for l in nf.loops: c = cn[l.vert]; l[C] = (c[0], -c[1], c[2])
     if weld: bmesh.ops.remove_doubles(out, verts=[v for v in out.verts if abs(v.co.y) < 0.3], dist=0.7)
     return out
 def flipped(bm):
     """a left part's right twin"""
-    out = bm.copy()
+    out = bm.copy(); C = cn_layer(out)
     for v in out.verts: v.co.y = -v.co.y
-    for f in out.faces: f.normal_flip()
+    for f in out.faces:
+        f.normal_flip()
+        for l in f.loops: c = l[C]; l[C] = (c[0], -c[1], c[2])
     return out
 def to_object(name, bm, sharp=32.0, weighted=True, crease_edges=None):
     """a bmesh as a finished object: triangulated, edges sharper than `sharp` degrees split, face-weighted normals
@@ -292,6 +279,11 @@ def to_object(name, bm, sharp=32.0, weighted=True, crease_edges=None):
     if weighted:
         w = ob.modifiers.new('wn', 'WEIGHTED_NORMAL'); w.keep_sharp = True; w.weight = 60; w.mode = 'FACE_AREA_WITH_ANGLE'
         bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier='wn')
+    at = me.attributes.get('cn')            # the grid's own shading normals win over the triangles' (surface.grid_normals)
+    if at is not None and len(me.loops):
+        cn = np.zeros(len(me.loops) * 3); at.data.foreach_get('vector', cn); cn = cn.reshape(-1, 3); use = (cn ** 2).sum(1) > 0.25
+        if use.any():
+            base = np.array([c.vector[:] for c in me.corner_normals]); base[use] = cn[use] / np.linalg.norm(cn[use], axis=1)[:, None]; me.normals_split_custom_set(base.tolist())
     ob['slots'] = json.dumps(names); return ob
 _MATS = {}
 PAINT = '#b9bdc3'

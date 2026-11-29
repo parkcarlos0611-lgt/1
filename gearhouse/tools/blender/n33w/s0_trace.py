@@ -2,7 +2,7 @@
 # gridded crop (bp.py crop); the tracer then walks the drawing's own dark line between them (least-cost path over the
 # ink), centres every point on the ink across the path, and thins the result. So every number written out lies on the
 # drawing; a trace's `ink` is the share of its length that ran over ink (below ~0.8: look at it).
-#   python tools/blender/n33w/s0_trace.py            -> render/car/n33/blender5/traces.json (+ overlay with s0_overlay.py)
+#   python tools/blender/n33w/s0_trace.py            -> render/car/n33/pkg/traces.json (+ overlay with s0_overlay.py)
 import json, sys, os, numpy as np
 from PIL import Image
 from skimage.graph import route_through_array
@@ -11,7 +11,7 @@ from skimage.measure import approximate_polygon
 sys.path.insert(0, os.path.dirname(__file__))
 import bp
 from seeds import SEEDS, AUTO, ARCH
-OUT = 'render/car/n33/blender5/traces.json'
+OUT = 'render/car/n33/pkg/traces.json'
 G = np.array(bp.image()).astype(float) / 255.0
 ink = remove_small_objects(G < 0.78, max_size=9, connectivity=2)        # the stipple shading's dots are not lines
 dark = np.where(ink, 1.0 - G, 0.0)

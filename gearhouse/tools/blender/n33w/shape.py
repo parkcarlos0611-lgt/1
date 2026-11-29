@@ -1,6 +1,6 @@
 # The body's surface from the traced lines (docs/systems/117 §27 S1): the long feature lines as functions of x, the
 # stations (rows) with their shears, and the grid of points. No bpy here: python tools/blender/n33w/shape.py writes
-# render/car/n33/blender5/sections.json (every station's section, for S0's record) and prints the grid's size.
+# render/car/n33/pkg/sections.json (every station's section, for S0's record) and prints the grid's size.
 #
 # Columns (centre line outward and down the side):
 #   0 centre line   1 crown (half way to 2)   2 the bonnet's crease; on glass and roof a crown point
@@ -14,30 +14,10 @@
 import json, math, os, sys
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-HERE = os.path.dirname(__file__); OUT = 'render/car/n33/blender5'
+HERE = os.path.dirname(__file__); OUT = 'render/car/n33/pkg'
 T = json.load(open(os.path.join(OUT, 'traces.json')))
 
-class Curve:
-    def __init__(s, pts, smooth=0.0, step=10.0):
-        p = sorted((float(a), float(b)) for a, b in pts); a = [p[0][0]]; b = [p[0][1]]
-        for q in p[1:]:
-            if q[0] > a[-1] + 1e-6: a.append(q[0]); b.append(q[1])
-        s.a, s.b = np.array(a), np.array(b)
-        if smooth > 0 and len(a) > 2:
-            xs = np.arange(s.a[0], s.a[-1] + step, step); ys = np.interp(xs, s.a, s.b); k = max(1, int(smooth / step)); pad = np.concatenate([np.full(k, ys[0]), ys, np.full(k, ys[-1])])
-            sm = np.convolve(pad, np.ones(2 * k + 1) / (2 * k + 1), 'valid'); sm[0], sm[-1] = ys[0], ys[-1]; s.a, s.b = xs, sm
-    def __call__(s, a): return float(np.interp(a, s.a, s.b))
-def swap(pts): return [(b, a) for a, b in pts]
-def branch(pts, mode, step=8.0):
-    P = list(pts) + [pts[0]]; d = []
-    for (a0, b0), (a1, b1) in zip(P, P[1:]):
-        n = max(1, int(max(abs(a1 - a0), abs(b1 - b0)) / 2))
-        for k in range(n): d.append((a0 + (a1 - a0) * k / n, b0 + (b1 - b0) * k / n))
-    out = {}
-    for a, b in d:
-        k = round(a / step)
-        if k not in out or (b > out[k] if mode == 'max' else b < out[k]): out[k] = b
-    return [(k * step, out[k]) for k in sorted(out)]
+from carlib.curves import Curve, swap, branch, sstep, lerp, refit, FITS
 def chain(*parts):
     """curves end to end: ((a0, a1), fn); between two parts the value runs straight; beyond the ends it holds"""
     def f(a):
@@ -50,8 +30,6 @@ def chain(*parts):
             prev = (a1, fn)
         return prev[1](prev[0])
     return f
-def sstep(t): t = min(1.0, max(0.0, t)); return t * t * (3 - 2 * t)
-def lerp(a, b, t): return a + (b - a) * t
 S = lambda n: T['side'][n]['pts']; PL = lambda n: T['plan'][n]['pts']; FR = lambda n: T['front'][n]['pts']; RE = lambda n: [(abs(a), b) for a, b in T['rear'][n]['pts']]
 cut = lambda pts, lo, hi, k=0: [p for p in pts if lo <= p[k] <= hi]
 
@@ -66,27 +44,32 @@ def arch_x_at_z(a, z, side):   # where the lip passes height z (side -1: ahead o
     (cx, cz), r = ARCH[a]['c'], ARCH[a]['r']; d = z - cz; return cx + side * (math.sqrt(max(0.0, r * r - d * d)) if d > 0 else r)
 
 # ---- side view: heights
-ZC = chain(((123, 1398), Curve(S('bonnet_top'), 30)), ((1398, 2060), Curve(S('screen'))), ((2060, 3203), Curve(S('roof'), 40)), ((3203, 4050), Curve(S('backlight'), 30)), ((4050, 4472), Curve(S('deck'))))
-_zc = Curve(S('fender_crest'), 30); Z_CREST = lambda x: _zc(x) if x >= 359 else _zc(359) - (359 - x) * 0.35; Z_BELT = Curve(S('belt'), 40); Z_RSH = Curve(S('rear_shoulder'), 40); Z_RAIL = Curve(S('rail'), 30); Z_AP = Curve(S('apillar'))
-Z_WAIST = chain(((441, 639), Curve(S('waist_nose'))), ((1063, 1503), Curve(S('waist_front'))), ((1525, 2861), Curve(S('waist_door'), 40)), ((2905, 4429), Curve(S('waist_rear'), 40)))
-Z_LOWER = Curve(S('lower_door')); Z_FOOT = Curve(S('door_bottom')); Z_SKIRT = Curve(S('skirt_bottom'), 60)
-Z_DLO = Curve(cut(branch(S('dlo_door'), 'max'), 1714, 2724), 16); Z_QTR = Curve(cut(branch(S('dlo_quarter'), 'max'), 2832, 3348), 16)
+ZC = chain(((123, 1398), Curve(S('bonnet_top'))), ((1398, 2060), Curve(S('screen'))), ((2060, 3203), Curve(S('roof'))), ((3203, 4050), Curve(S('backlight'))), ((4050, 4472), Curve(S('deck'))))
+_zc = Curve(S('fender_crest')); Z_SIL = lambda x: _zc(x) if x >= 359 else _zc(359) - (359 - x) * 0.35
+# the side view's upper wing line is the SILHOUETTE (the wing is highest inboard, by the bonnet's shut line); the corner
+# line the plan draws (y ~745) lies lower, and must run into the door's belt (z ~900 at the door's front): DERIVED fall
+Z_CREST = lambda x: Z_SIL(x) - 36.0 * sstep((x - 700) / 858)
+# the belt's trace picks up the wing's rear and the door frame's foot at its ends: only the door's own top line is kept
+Z_BELT = Curve([p for p in S('belt') if p[0] >= 1640 and p[1] < 945] + [(2870.0, 941.0)]); Z_RSH = Curve(S('rear_shoulder')); Z_RAIL = Curve(S('rail')); Z_AP = Curve(S('apillar'))
+Z_WAIST = chain(((441, 639), Curve(S('waist_nose'))), ((1063, 1503), Curve(S('waist_front'))), ((1525, 2861), Curve(S('waist_door'))), ((2905, 4429), Curve(S('waist_rear'))))
+Z_LOWER = Curve(S('lower_door')); Z_FOOT = Curve(S('door_bottom')); Z_SKIRT = Curve(S('skirt_bottom'))
+Z_DLO = Curve(cut(branch(S('dlo_door'), 'max'), 1714, 2724)); Z_QTR = Curve(cut(branch(S('dlo_quarter'), 'max'), 2832, 3348))
 Z_QFOOT = float(np.mean([z for x, z in branch(S('dlo_quarter'), 'min') if 2920 < x < 3300]))
-Z_SEAM_F = Curve(S('bumperF_top')); Z_SEAM_R = Curve(S('bumperR_top')); Z_LAMP_TOP = Curve(cut(branch(S('lampF'), 'max'), 180, 450), 16)
+Z_SEAM_F = Curve(S('bumperF_top')); Z_SEAM_R = Curve(S('bumperR_top')); Z_LAMP_TOP = Curve(cut(branch(S('lampF'), 'max'), 180, 450))
 DOOR_F = Curve(swap([p for p in S('door_front') if p[1] <= 881] + [(1590.0, 941.0)])); DOOR_R = Curve(swap(S('door_rear')))
-LAMPR_X = Curve(swap(S('lampR_front')), 30)
+LAMPR_X = Curve(swap(S('lampR_front')))
 X_LEAD, X_END, X_UP, X_TIP, X_A, X_H = 123.0, 4472.0, 4407.0, 3348.0, 1714.0, 2060.0
 Z_UP = 690.0                # the rear bumper's corner piece: its top (side 'bumperR_up')
 # ---- plan view: distances out
 _of, _or = PL('outline_f'), PL('outline_r')
 Y_OUT = Curve([p for p in _of if p[0] <= 1600] + [p for p in _or if 1930 <= p[0] <= 4500], 50)      # (the mirror left out)
-Y_SHUT = Curve(PL('bonnet_shut')); Y_CREST = Curve(PL('fender_crest'), 30); Y_CREASE = Curve(PL('bonnet_crease')); Y_SCREEN = Curve(PL('screen_side')); Y_RAIL = Curve(PL('rail'), 30)
-Y_BELT = Curve(PL('belt'), 30); Y_RSH = Curve(PL('rear_shoulder'), 30); Y_WAIST_R = Curve(PL('waist_rear'), 30)
+Y_SHUT = Curve(PL('bonnet_shut')); Y_CREST = Curve(PL('fender_crest')); Y_CREASE = Curve(PL('bonnet_crease')); Y_SCREEN = Curve(PL('screen_side')); Y_RAIL = Curve(PL('rail'))
+Y_BELT = Curve(PL('belt')); Y_RSH = Curve(PL('rear_shoulder')); Y_WAIST_R = Curve(PL('waist_rear'))
 _dlo = PL('dlo_top'); Q0, Q1 = 2832.0, 3442.0      # the plan draws the quarter window 100 mm long: the side view's tip wins, the plan's shape is kept
 Y_DLO = Curve([(x if x <= Q0 else Q0 + (x - Q0) * (X_TIP - Q0) / (Q1 - Q0), y) for x, y in _dlo], 60)
-Y_BL = Curve(cut(branch(PL('backlight'), 'max'), 3330, 3850), 16)
-X_BONNET_REAR = Curve(swap(PL('bonnet_rear')), 20); X_BL_FOOT = Curve(swap(cut(PL('backlight'), 3860, 9999))); X_LEAD_PLAN = Curve(swap(cut(PL('bonnet_front'), 150, 9999)))
-X_TAIL = Curve(swap(PL('tail')), 30); X_NOSE = Curve(swap(PL('nose')), 20)
+Y_BL = Curve(cut(branch(PL('backlight'), 'max'), 3330, 3850))
+X_BONNET_REAR = Curve(swap(PL('bonnet_rear'))); X_BL_FOOT = Curve(swap(cut(PL('backlight'), 3860, 9999))); X_LEAD_PLAN = Curve(swap(cut(PL('bonnet_front'), 150, 9999)))
+X_TAIL = Curve(swap(PL('tail'))); X_NOSE = Curve(swap(PL('nose')))
 # ---- end views: the sections of the shoulders (front wing, rear quarter) and of the greenhouse
 F_OUT = FR('side_out'); R_OUT = RE('side_out')
 
@@ -99,10 +82,12 @@ DERIVED = [
   'the deck\'s shoulder (cols 4-5 behind the back window) and the A pillar\'s ridge: fractions between their traced neighbours',
   'the screen\'s foot: the bonnet\'s traced rear arc carried back to the side view\'s screen foot (x 1398) and the pillar foot (1569)',
   'the bonnet\'s leading edge inside y 330: the side view\'s lip (x 123); the plan\'s line there is the bumper top',
+  'the quarter window\'s upper edge behind x 3000: its distance out is taken in the C pillar\'s own surface (straight between rail and belt, as the pillar is behind the tip), its height from the side view',
+  'the wing\'s corner line (cols 4-6 ahead of the door): the side view\'s silhouette less a fall growing to 36 mm at the door, so that it meets the door\'s belt; the drawing has no section of the wing',
   'the front bumper\'s face under z 455 and its lip: an envelope (the drawing shows the intake\'s inside there); openings are a later stage',
 ]
 
-def y_of(j, x):
+def y_raw(j, x):
     y3 = Y3(x); y6 = Y6(x)
     if j == 0: return 0.0
     if j == 2: return Y2(x)
@@ -120,7 +105,12 @@ def Y3(x):
     roof = lambda x: Y_RAIL(x) - 50
     return chain(((302, 1491), Y_SHUT), ((1569, 2060), Y_SCREEN), ((2260, 3200), roof), ((3330, 3850), Y_BL), ((3960, 4302), Y_RAIL), ((4303, 9999), lambda x: Y_RAIL(4302)))(x)
 def Y6(x): return chain(((347, 1558), Y_CREST), ((1569, 3400), Y_BELT), ((3461, 4423), Y_RSH))(x)
-def Y5(x): return Y_DLO(x) if X_A < x < X_TIP else Y6(x)
+def Y5(x):
+    if not X_A < x < X_TIP: return Y6(x)
+    y = Y_DLO(x)
+    if x > 3000:            # toward its tip the quarter window's upper edge must lie IN the pillar's surface (rail -> belt): the plan's line there is 100 mm long and remapped
+        z4, z5, z6 = Z4(x), Z5(x), Z6(x); t = min(1.0, max(0.0, (z4 - z5) / max(1.0, z4 - z6))); y = lerp(y, lerp(Y4(x), Y6(x), t), sstep((x - 3000) / 270))
+    return y
 def Y4(x):
     if x <= 1558: return Y_CREST(x)
     if x < 2060: return lerp(Y3(x), Y5(x), 0.25)
@@ -131,7 +121,7 @@ def Y8(x): return chain(((0, 2900), lambda x: Y_OUT(x) - 10), ((3098, 4302), Y_W
 def crown(x, y, ye, ze): zc = ZC(x); return zc - (zc - ze) * (y / ye) ** 2 if ye > 1 else zc
 def Z6(x):
     if x <= 1558: return Z_CREST(x)
-    return chain(((1558, 2870), Z_BELT), ((2895, X_TIP), lambda x: Z_QFOOT), ((3430, 4440), Z_RSH))(x)
+    return chain(((1558, 2850), Z_BELT), ((2895, 3300), lambda x: Z_QFOOT), ((3620, 4440), Z_RSH))(x)
 def Z5(x):
     if x <= X_A or x >= X_TIP: return Z6(x)
     return chain(((1714, 2724), Z_DLO), ((2832, X_TIP), Z_QTR))(x)
@@ -145,13 +135,16 @@ def Z_ROOFRAIL(x):
     # front view's (33 mm at y 505); behind x 3130 the C pillar's crest is the side view's own line
     return lerp(ZC(x) - 33, Z_RAIL(max(x, 3130)), sstep((x - 3130) / 120))
 def Z3(x):
-    if x <= 1491: y2, y3, y4 = Y2(x), Y3(x), Y_CREST(x); return lerp(Z2(x), Z_CREST(x), (y3 - y2) / max(1.0, y4 - y2)) + 3
-    if x < 1569: return lerp(Z3(1491), Z_BELT(1569), (x - 1491) / 78)
-    if x <= 2060: return max(Z_AP(max(x, 1624)), Z_BELT(1569)) if x > 1624 else lerp(Z_BELT(1569), Z_AP(1624), (x - 1569) / 55)
+    if x <= 1491: y2, y3, y4 = Y2(x), Y3(x), Y_CREST(x); return lerp(Z2(x), Z_SIL(x), (y3 - y2) / max(1.0, y4 - y2)) + 3
+    if x < 1569: return lerp(Z3(1491), Z_SIL(1558), (x - 1491) / 78)
+    if x <= 2060: return max(Z_AP(max(x, 1624)), Z_SIL(1558)) if x > 1624 else lerp(Z_SIL(1558), Z_AP(1624), (x - 1569) / 55)
     if x <= 3960: return crown(x, Y3(x), Y4(x), Z4(x))
     return ZC(min(x, X_END)) - 6
+def ZBON(x):
+    # the bonnet's own top line; beside the screen its rear corners run on past the screen's foot (x 1398), at the slope it has there
+    return ZC(x) if x <= 1398 else ZC(1398) + (ZC(1398) - ZC(1318)) / 80 * (x - 1398)
 def Z2(x):
-    drop = 41 * min(1.0, max(0.0, (x - 150) / 1183)); a = ZC(max(x, X_LEAD)) - drop
+    drop = 41 * min(1.0, max(0.0, (x - 150) / 1183)); a = ZBON(max(x, X_LEAD)) - drop
     if x <= 1491: return a
     b = crown(x, Y2(x), Y3(x), Z3(x)); return lerp(a, b, sstep((x - 1491) / 90))
 def floor_z(x):
@@ -160,7 +153,7 @@ def floor_z(x):
     if x > X_UP + 1: return Z_UP
     if x > arch_x_at_z('R', Z_SEAM_R(4000), 1) - 1: return Z_SEAM_R(min(max(x, 3998), 4407))
     return -1e9
-def z_of(j, x):
+def z_raw(j, x):
     if j == 0: return ZC(max(x, X_LEAD))
     if j == 1: return lerp(ZC(max(x, X_LEAD)), Z2(x), 0.25)
     if j == 2: return Z2(x)
@@ -171,11 +164,27 @@ def z_of(j, x):
     z8 = Z_WAIST(x)
     if j == 7: return lerp(Z6(x), z8, 0.5)
     if j == 8: return z8
-    fl = floor_z(x); z10 = max(Z_LOWER(x), fl)
-    z = (lerp(z8, z10, 0.3), z10, max(Z_FOOT(x), fl), max(Z_SKIRT(x), fl), max(Z_SKIRT(x) - 6, fl))[j - 9]
-    return z
+    return (lerp(z8, Z_LOWER(x), 0.3), Z_LOWER(x), Z_FOOT(x), Z_SKIRT(x), Z_SKIRT(x) - 6)[j - 9]
+# ---- every column fitted again as one smooth line between its real corners (the pieces above are traced lines joined
+#      end to end with straight bridges: fine as data, kinked as a surface). The breaks are the corners the car has:
+#      the screen's foot, the header, the back window's top and foot, the pillar feet, the quarter window's tip.
+X0 = [123, 123, 123, 302, 356, 356, 356, 403, 441, 452, 452, 452, 452, 452]; XHI = 4473.0
+ZB = {0: [1398, 2060, 3203, 4050], 1: [1398, 1491, 1581, 2060, 3203, 3960, 4050], 2: [150, 1491, 1581, 2060, 3203, 3960, 4050], 3: [1491, 1569, 1624, 2060, 3960], 4: [1558, 2060, 2120, 3960],
+      5: [1558, 1714, 2724, 2832, 3348, 3430], 6: [1558, 2870, 2895], 7: [1558, 2870, 2895]}
+YB = {1: [1333, 1420, 1569, 2060, 3273, 3850, 3960], 2: [1333, 1420, 1569, 2060, 3273, 3850, 3960], 3: [1491, 1569, 2060, 3273, 3850, 3960, 4302], 4: [1558, 2060, 2120, 3960], 5: [1714, 3348]}
+_F = {}
+def _fit(kind, j):
+    k = (kind, j)
+    if k not in _F:
+        raw = (y_raw if kind == 'y' else z_raw); _F[k] = refit(lambda x: raw(j, x), X0[j], XHI, (YB if kind == 'y' else ZB).get(j, ()), knot=330.0)
+    return _F[k]
+def y_of(j, x): return 0.0 if j == 0 else _fit('y', j)(x)
+def z_of(j, x):
+    z = _fit('z', j)(x)
+    return max(z, floor_z(x)) if j >= 9 else z
 NC = 14
 def point(j, x, inside_arch=None):
+    if j == 5 and (x >= X_TIP or x <= X_A): j = 6          # the door frame's line runs on the belt there: one point
     y, z = y_of(j, x), z_of(j, x)
     if x < 160 and j <= 2: z = 700.0 + 2.5 * j          # the bonnet's lip (side view: 'nose' top)
     if j >= 9:
@@ -199,7 +208,8 @@ def rows():
     R.append(('lead', lead, lambda j: 403.0 if j == 7 else 441.0 if j == 8 else 452.0, None))
     R.append(('f1', None, const(540.0), None)); R.append(('f2', None, const(610.0), None))
     xa0 = arch_x_at_z('F', Z_SEAM_F(600), -1); a0 = math.degrees(math.acos((xa0 - ARCH['F']['c'][0]) / ARCH['F']['r']))
-    for k, ang in enumerate([a0, 118, 104, 90, 76, 62, 48, 34, 20, 8, 0]): R.append(('archF%d' % k, None, const(arch_x('F', ang)), 'F' if 0 < k < 10 else 'Fend'))
+    AF_ = [a0, 121, 110, 99, 88, 77, 66, 55, 44, 33, 22, 11, 0]
+    for k, ang in enumerate(AF_): R.append(('archF%d' % k, None, const(arch_x('F', ang)), 'F' if 0 < k < len(AF_) - 1 else 'Fend'))
     def sb_top(j):
         if j <= 3: y = min(y_of(j, 1480), 693.0); t = (y / 693.0) ** 2; return X_BONNET_REAR(y) + lerp(1398 - X_BONNET_REAR(0), 1569 - X_BONNET_REAR(693), t)
         return 1569.0 if j < 6 else 1590.0
@@ -216,7 +226,7 @@ def rows():
     R.append(('quarterFront', lambda j: 2832.0 if j <= 5 else 2893.0, lambda j: b2_side(j) + 62, None))
     for x in (2950, 3060, 3170): R.append(('q%d' % x, const(x), lambda j, x=x: max(x, b2_side(j) + 62 + (x - 2893)) if j > 6 else x, None))
     R.append(('backTop', const(3273.0), None, None))
-    angs = [180, 166, None, 138, 122, 106, 90, 74, 58, 44]
+    angs = [180, 167, None, 143, 132, 121, 110, 99, 88, 77, 66, 55, 44]
     for k, ang in enumerate(angs):
         if ang is None: R.append(('quarterTip', const(X_TIP), const(X_TIP), 'R'))
         else: R.append(('archR%d' % k, None, const(arch_x('R', ang)), 'R' if k else 'Rend'))
@@ -240,16 +250,27 @@ def rows():
                 for k in range(i, b): X[k][j] = lerp(X[a][j], X[b][j], (k - a) / (b - a))
                 i = b
             else: i += 1
+    for i in range(n):           # the door frame's column runs on the belt ahead of the A pillar's foot and behind the quarter window's tip: one point there
+        if X[i][6] <= X_A or X[i][5] >= X_TIP or X[i][5] <= X_A: X[i][5] = X[i][6]
     return R, X
-def grid():
+def grid(sub=0):
+    """sub: rows put between the cage's rows, each evaluated on the fitted lines themselves (and on the arch circles)"""
     R, X = rows(); P = []
+    for _ in range(sub):
+        R2, X2 = [], []
+        for i in range(len(R)):
+            R2.append(R[i]); X2.append(X[i])
+            if i + 1 < len(R):
+                a, b = R[i][3], R[i + 1][3]; arch = 'F' if (a in ('F', 'Fend') and b in ('F', 'Fend')) else 'R' if (a in ('R', 'Rend') and b in ('R', 'Rend')) else None
+                R2.append((R[i][0] + '+', None, None, arch)); X2.append([(u + v) / 2 for u, v in zip(X[i], X[i + 1])])
+        R, X = R2, X2
     for i, (nm, top, side, arch) in enumerate(R):
         P.append([point(j, X[i][j], arch if arch in ('F', 'R') else None) for j in range(NC)])
     return R, X, P
 def row_index(R, name): return [r[0] for r in R].index(name)
 def tag_of(R):
     I = lambda n: row_index(R, n); iBR, iSB, iA, iH, iB1, iB2, iQ1, iBT, iQT, iBB, iUP, iEND = (I(n) for n in ('bonnetRear', 'screenFoot', 'aFoot', 'header', 'glassRear', 'doorRear', 'quarterFront', 'backTop', 'quarterTip', 'backFoot', 'upright', 'end'))
-    iAF1 = I('archF10'); iAR0 = I('archR0')
+    iAR0 = I('archR0')
     def tag(i, j):
         if j <= 2: return 'bonnet' if i < iBR else 'cowl' if i < iSB else 'windscreen' if i < iH else 'roof' if i < iBT else 'backlight' if i < iBB else 'boot'
         if j == 3: return 'fender' if i < iSB else 'pillarA' if i < iH else 'roof' if i < iBT else 'pillarC' if i < iBB else 'quarter'

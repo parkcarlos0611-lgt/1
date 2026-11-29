@@ -79,7 +79,7 @@ void main() { ivec2 f = ivec2(gl_FragCoord.xy) * 2; ivec2 m = ivec2(uFull) - 1;
     float ext = sigma * d.x * min(dt, t1 - t); col += Tv * (1. - exp(-ext)) * alb * L; Tv *= exp(-ext); if (hitT > 9e3 && Tv < 0.7) hitT = t; if (Tv < 0.02) break; }
   float A = 1. - Tv; if (A < 0.003) { o0 = vec4(0.); return; } vec3 x = col / max(A, 1e-3) * 0.55; o0 = vec4((uHDR == 1 ? x : filmic(x)) * A, A); o1 = vec4(hitT, tS, 0., 1.); }`;
 const COMP_FS = COMMON + `
-uniform sampler2D uC, uD; uniform vec2 uHalf; uniform int uToon; uniform float uShadowK; uniform vec4 uStars[8]; uniform int uStarN; uniform mat4 uVP; out vec4 o;
+uniform sampler2D uC, uD; uniform vec2 uHalf; uniform int uToon; uniform float uShadowK; uniform vec4 uStars[8]; uniform vec3 uStarP[8]; uniform int uStarN; uniform mat4 uVP; out vec4 o;
 void main() { vec2 fc = gl_FragCoord.xy; ivec2 F = ivec2(fc); float zd = texelFetch(uDepth, F, 0).r; vec2 ndc = fc / uFull * 2. - 1.; vec3 ro = unproj(ndc, -1.), pw = unproj(ndc, zd * 2. - 1.); float tS = length(pw - ro);
   vec2 hc = fc * 0.5 - 0.5; ivec2 b = ivec2(floor(hc)); vec2 fr = hc - vec2(b); ivec2 hm = ivec2(uHalf) - 1; vec4 c = vec4(0.); float ws = 0.; vec4 cs[4]; vec2 ds[4];
   for (int k = 0; k < 4; k++) { ivec2 q = clamp(b + ivec2(k & 1, k >> 1), ivec2(0), hm); vec4 s = texelFetch(uC, q, 0); vec2 d = texelFetch(uD, q, 0).xy; cs[k] = s; ds[k] = d;
@@ -90,7 +90,9 @@ void main() { vec2 fc = gl_FragCoord.xy; ivec2 F = ivec2(fc); float zd = texelFe
     for (int k = 0; k < 4; k++) if (cs[k].a > 0.5) { hmn = min(hmn, ds[k].x); hmx = max(hmx, ds[k].x); }
     bool edge = (amx > 0.5 && amn < 0.5) || (hmx - hmn > 0.35 + 0.04 * hmn); if (edge && c.a > 0.2) c = vec4(vec3(0.16, 0.15, 0.17), 1.);
     // the exhaust's flames: stars of yellow and orange, a frame each (their places on the screen, sizes in pixels)
-    for (int k = 0; k < 8; k++) { if (k >= uStarN) break; vec4 s = uStars[k]; vec2 d = fc - s.xy; float r = length(d), a = atan(d.y, d.x) + s.w, sp = s.z * (0.55 + 0.45 * pow(abs(cos(a * 2.5)), 6.));
+    // depth tested (docs/systems/128): a pixel whose scene stands nearer than the flame (the body seen from ahead, a
+    // wheel, another car) keeps the scene; only the part of the star in the open is drawn
+    for (int k = 0; k < 8; k++) { if (k >= uStarN) break; if (length(uStarP[k] - ro) > tS + 0.04) continue; vec4 s = uStars[k]; vec2 d = fc - s.xy; float r = length(d), a = atan(d.y, d.x) + s.w, sp = s.z * (0.55 + 0.45 * pow(abs(cos(a * 2.5)), 6.));
       if (r < sp) { vec3 sc = r < sp * 0.45 ? vec3(1., 0.95, 0.55) : vec3(1., 0.62, 0.18); if (r > sp - 1.6) sc = vec3(0.16, 0.15, 0.17); c = vec4(sc, 1.); } } }
   float s = zd < 1. ? smokeShadow(pw, uShadowK) : 1.;   /* the smoke's shadow on what is behind it */
   o = vec4(c.rgb, 1. - (1. - c.a) * s); }`;
@@ -136,10 +138,10 @@ export class VolumeDraw {
     gl.bindFramebuffer(gl.FRAMEBUFFER, F); gl.viewport(0, 0, v.W, v.H); gl.useProgram(this.comp); this.common(this.comp, v, g, inv); const C = (n: string) => this.loc(this.comp, n);
     gl.activeTexture(gl.TEXTURE29); gl.bindTexture(gl.TEXTURE_2D, H.c); gl.uniform1i(C('uC'), 29); gl.activeTexture(gl.TEXTURE30); gl.bindTexture(gl.TEXTURE_2D, H.d); gl.uniform1i(C('uD'), 30);
     gl.uniform2f(C('uHalf'), H.w, H.h); gl.uniform1i(C('uToon'), v.toon ? 1 : 0); gl.uniform1f(C('uShadowK'), v.toon ? 0.55 : 0.7);
-    const st: number[] = []; if (v.toon) for (const [x, y, z] of g.flames.slice(0, 8)) { const P = v.VP, cw = P[3]! * x + P[7]! * y + P[11]! * z + P[15]!; if (cw <= 0) continue;
+    const st: number[] = [], sp: number[] = []; if (v.toon) for (const [x, y, z] of g.flames.slice(0, 8)) { const P = v.VP, cw = P[3]! * x + P[7]! * y + P[11]! * z + P[15]!; if (cw <= 0) continue;
       const sx = ((P[0]! * x + P[4]! * y + P[8]! * z + P[12]!) / cw * 0.5 + 0.5) * v.W, sy = ((P[1]! * x + P[5]! * y + P[9]! * z + P[13]!) / cw * 0.5 + 0.5) * v.H, px = Math.max(5, Math.min(26, v.H * 0.022 / Math.max(0.3, cw * 0.06)));
-      st.push(sx, sy, px, (x * 7.3 + y * 3.1) % 6.28); }
-    gl.uniform1i(C('uStarN'), st.length / 4); if (st.length) gl.uniform4fv(C('uStars'), st);
+      st.push(sx, sy, px, (x * 7.3 + y * 3.1) % 6.28); sp.push(x, y, z); }
+    gl.uniform1i(C('uStarN'), st.length / 4); if (st.length) { gl.uniform4fv(C('uStars'), st); gl.uniform3fv(C('uStarP'), sp); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND);
     for (let u = 24; u <= 30; u++) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(u === 28 ? gl.TEXTURE_3D : gl.TEXTURE_2D, null); }
     // the scene's framebuffer again, as the renderer left it for the glass (colour only, depth tested, not written)

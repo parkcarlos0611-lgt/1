@@ -6,6 +6,7 @@ import { CAM_DEFAULT, CABIN_FOV, isCamView, type CamView } from '../drivecam';
 import type { HeadMove } from '../../render/car/interior/rig';
 import type { SmokeSetting } from '../../render/live/volume/caps';
 import type { SpeedFx } from '../../render/live/trails';
+import { GUIDE_SETTINGS, type GuideSetting } from '../guideline';
 import { DEFAULT_PALETTE, paletteOf, type PaletteId } from '../kit/tokens';
 
 /** what the helpers need of a storage (the browser's Storage has these) */
@@ -35,7 +36,8 @@ export interface Settings {
   sound: { /** the engine and the place in the drive */ on: boolean; volume: number; /** 효과음: the drive's road, kerbs, wind, tyres and brakes against the engine (docs/systems/128) */ fx: number; /** the menus' short sounds */ ui: boolean };
   controls: { /** the drive's screen buttons: by the screen's kind (a touch screen shows them), always, never */ touch: 'auto' | 'on' | 'off'; auto: boolean; tcs: boolean; assist: boolean; /** docs/systems/131: steering against the front axle's travel */ pathSteer: boolean; progressive: boolean;
     /** the ignition (docs/systems/110 G1): 직접 시동 (held start control, the default) or 자동 시동 (running at once, as before); stalling a manual box (off: it never stalls) */ ignition: 'direct' | 'auto'; stall: boolean;
-    /** the driving HUD (docs/systems/110 G3): the touch controls' size (0.7..1.4) and opacity (0.35..1), the left-handed layout, the manual box's lever or +/- buttons */ hudSize: number; hudAlpha: number; leftHand: boolean; shifter: 'lever' | 'buttons' };
+    /** the driving HUD (docs/systems/110 G3): the touch controls' size (0.7..1.4) and opacity (0.35..1), the left-handed layout, the manual box's lever or +/- buttons */ hudSize: number; hudAlpha: number; leftHand: boolean; shifter: 'lever' | 'buttons';
+    /** 주행 가이드라인 (docs/systems/133 §5): by the race difficulty (쉬움 the whole line, 보통 near the corners, 어려움 the brake boards), off, the boards only, the whole line */ guide: GuideSetting };
   screen: { theme: 'auto' | 'light' | 'dark'; /** fewer moving things (the fades, the turntable) */ calm: boolean;
     /** the interface's palette (docs/systems/110 G2, ui/kit/tokens.ts): 공방 녹색 (the default), 공구함 빨강, 콘크리트 회색 */ palette: PaletteId };
   /** the sandbox's rules (alpha 0.12): the technologies held to their years (docs/systems/101 1-2 ⑦; off, and in 0.12
@@ -52,7 +54,7 @@ export const SETTINGS_KEY = 'gearhouse.settings.v1';
 export const DEFAULTS: Settings = {
   graphics: { live: true, look: 'drift', photoGround: true, hdri: true, blur: true, scenery: 'mid', glassRefl: 'mid', smoke: 'mid', smokeSize: 'big', speedFx: 'mid', lineWeight: 'normal', bodyShade: 'soft', dashGlow: true },
   sound: { on: false, volume: 0.7, fx: 0.8, ui: false },
-  controls: { touch: 'auto', auto: true, tcs: true, assist: false, pathSteer: true, progressive: false, ignition: 'direct', stall: true, hudSize: 1, hudAlpha: 0.92, leftHand: false, shifter: 'lever' },
+  controls: { touch: 'auto', auto: true, tcs: true, assist: false, pathSteer: true, progressive: false, ignition: 'direct', stall: true, hudSize: 1, hudAlpha: 0.92, leftHand: false, shifter: 'lever', guide: 'auto' },
   screen: { theme: 'auto', calm: false, palette: DEFAULT_PALETTE },
   sandbox: { eraLimit: false, eraOpen: false, physics: 'kinematic' },
   camera: { view: CAM_DEFAULT, fov: CABIN_FOV.def, head: 'subtle', hudWheel: false },
@@ -70,7 +72,7 @@ export function asSettings(v: unknown): Settings { const o = obj(v), g = obj(o.g
     sound: { on: bool(s.on, D.sound.on), volume: unit(s.volume, D.sound.volume), fx: unit(s.fx, D.sound.fx), ui: bool(s.ui, D.sound.ui) },
     controls: { touch: one(c.touch, ['auto', 'on', 'off'] as const, D.controls.touch), auto: bool(c.auto, D.controls.auto), tcs: bool(c.tcs, D.controls.tcs), assist: bool(c.assist, D.controls.assist), pathSteer: bool(c.pathSteer, D.controls.pathSteer), progressive: bool(c.progressive, D.controls.progressive),
       ignition: one(c.ignition, ['direct', 'auto'] as const, D.controls.ignition), stall: bool(c.stall, D.controls.stall),
-      hudSize: within(c.hudSize, 0.7, 1.4, D.controls.hudSize), hudAlpha: within(c.hudAlpha, 0.35, 1, D.controls.hudAlpha), leftHand: bool(c.leftHand, D.controls.leftHand), shifter: one(c.shifter, ['lever', 'buttons'] as const, D.controls.shifter) },
+      hudSize: within(c.hudSize, 0.7, 1.4, D.controls.hudSize), hudAlpha: within(c.hudAlpha, 0.35, 1, D.controls.hudAlpha), leftHand: bool(c.leftHand, D.controls.leftHand), shifter: one(c.shifter, ['lever', 'buttons'] as const, D.controls.shifter), guide: one(c.guide, GUIDE_SETTINGS, D.controls.guide) },
     screen: { theme: one(sc.theme, ['auto', 'light', 'dark'] as const, D.screen.theme), calm: bool(sc.calm, D.screen.calm), palette: paletteOf(sc.palette) },
     sandbox: { eraLimit: bool(sb.eraLimit, D.sandbox.eraLimit), eraOpen: bool(sb.eraOpen, D.sandbox.eraOpen), physics: one(sb.physics, ['kinematic', 'old'] as const, D.sandbox.physics) }, camera: { view: isCamView(cm.view) ? cm.view : D.camera.view, fov: Math.round(within(cm.fov, CABIN_FOV.min, CABIN_FOV.max, D.camera.fov)), head: one(cm.head, ['off', 'subtle', 'weak', 'normal'] as const, D.camera.head), hudWheel: bool(cm.hudWheel, D.camera.hudWheel) } }; }
 export function loadSettings(st: KeyStore | null): Settings { try { const t = st?.getItem(SETTINGS_KEY); return asSettings(t ? JSON.parse(t) : null); } catch { return asSettings(null); } }

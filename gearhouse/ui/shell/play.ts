@@ -4,6 +4,7 @@
 // pause menu (Esc, or its pause button on a phone) with the adjustments made while driving (the camera, the dampers,
 // the assists); its drawer keeps the rest, the developers' effects folded under "개발자". A race's end goes to its
 // results (a first version: U2 makes them a screen of their own with the car's picture).
+import type { GuideSetting } from '../guideline';
 import type { Screen, Move } from './router';
 import type { ShellCtx } from './ctx';
 import { PageScreen } from './stage';
@@ -55,7 +56,7 @@ export function driveScreen(ctx: ShellCtx): Screen<DriveParams> & { readonly api
   const R = () => page!.root;
   /** the game's settings put on the drive's own fields */
   const apply = () => { if (!page) return; const s = ctx.settings, r = R(); setField(r, 'live', s.graphics.live); setField(r, 'look', s.graphics.look); setField(r, 'photoGround', s.graphics.photoGround); setField(r, 'hdri', s.graphics.hdri); setField(r, 'blur', s.graphics.blur); setField(r, 'glassRefl', s.graphics.glassRefl); setField(r, 'smokeQ', s.graphics.smoke); setField(r, 'smokeSize', s.graphics.smokeSize);
-    setField(r, 'touch', s.controls.touch === 'auto' ? matchMedia('(pointer: coarse)').matches : s.controls.touch === 'on'); setField(r, 'auto', s.controls.auto); setField(r, 'tcs', s.controls.tcs); setField(r, 'assist', s.controls.assist); setField(r, 'pathSteer', s.controls.pathSteer); setField(r, 'progressive', s.controls.progressive); setField(r, 'ignition', s.controls.ignition); setField(r, 'stall', s.controls.stall);
+    setField(r, 'touch', s.controls.touch === 'auto' ? matchMedia('(pointer: coarse)').matches : s.controls.touch === 'on'); setField(r, 'auto', s.controls.auto); setField(r, 'tcs', s.controls.tcs); setField(r, 'assist', s.controls.assist); setField(r, 'pathSteer', s.controls.pathSteer); setField(r, 'progressive', s.controls.progressive); setField(r, 'ignition', s.controls.ignition); setField(r, 'stall', s.controls.stall); setField(r, 'guide', s.controls.guide);
     setField(r, 'hudSize', s.controls.hudSize); setField(r, 'hudAlpha', s.controls.hudAlpha); setField(r, 'hudLeft', s.controls.leftHand); setField(r, 'shifter', s.controls.shifter);   // docs/systems/110 G3
     setField(r, 'vol', s.sound.volume); setField(r, 'fxvol', s.sound.fx); setField(r, 'sound', s.sound.on); if (api) { api.camera = s.camera.view; api.speedFx = SPEED_FX[s.graphics.speedFx]; api.cabinFov = s.camera.fov; api.headMove = s.camera.head; api.cabinHudWheel = s.camera.hudWheel; } };
   /** the drive's drawer for the game: what the pause menu and the settings now hold taken out of it, the effects folded under 개발자 */
@@ -85,7 +86,8 @@ export function driveScreen(ctx: ShellCtx): Screen<DriveParams> & { readonly api
       chips('카메라 (C)', CAM_VIEWS.filter(c => api!.cameras.includes(c.id)).map(c => [c.id, c.name] as [CamView, string]), api!.camera, v => { api!.camera = v; }),
       chips('댐퍼 (가변 댐퍼가 있는 차)', [['sport', '스포츠'], ['comfort', '컴포트']], f('damper').value, v => setField(r, 'damper', v)),
       toggle('자동 변속 (M)', f('auto').checked, v => { setField(r, 'auto', v); keepCtl('auto', v); }), toggle('트랙션 보조', f('tcs').checked, v => { setField(r, 'tcs', v); keepCtl('tcs', v); }),
-      toggle('진행 방향 기준 조향', f('pathSteer').checked, v => { setField(r, 'pathSteer', v); keepCtl('pathSteer', v); }), toggle('카운터스티어 보조', f('assist').checked, v => { setField(r, 'assist', v); keepCtl('assist', v); }), toggle('시험 운전자에게 맡기기', f('pilot').checked, v => setField(r, 'pilot', v)));
+      toggle('진행 방향 기준 조향', f('pathSteer').checked, v => { setField(r, 'pathSteer', v); keepCtl('pathSteer', v); }), toggle('카운터스티어 보조', f('assist').checked, v => { setField(r, 'assist', v); keepCtl('assist', v); }), toggle('시험 운전자에게 맡기기', f('pilot').checked, v => setField(r, 'pilot', v)),
+      chips('주행 가이드라인', [['auto', '난이도에 따라'], ['off', '끔'], ['markers', '제동점만'], ['full', '전체 라인']], f('guide').value as GuideSetting, v => { setField(r, 'guide', v); ctx.settings.controls.guide = v; ctx.changed(); }));
     quick.classList.add('gh-quick'); quick.querySelector('.gh-form')?.append(el('p', 'gh-note', `엔진: ${api!.engine}`));   // docs/systems/110 G1
     pause = el('div', 'gh-pause', el('div', 'gh-panel gk-panel gh-pausebox', cardHead('일시정지', 'flag', `${trackDef(api!.track).title}${api!.raceNow ? ' · 레이스' : ' · 시험 주행'}`), el('div', 'gh-pausecols', nav, quick)));
     pause.setAttribute('role', 'dialog'); pause.setAttribute('aria-label', '일시정지'); pause.addEventListener('click', e => { if (e.target === pause) closePause(); });

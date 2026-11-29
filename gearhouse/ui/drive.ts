@@ -33,6 +33,8 @@ import { Smoke, type SmokeKind } from '../race/smoke';
 import { Debris } from '../race/debris';
 import { fenceChunk, pieceMesh, CHUNK } from '../render/live/fence';
 import { CarTrails, anchorsOf, RIBBON_FLOATS } from '../render/live/trails';
+import { guideFor, guideMode, guideVerts, GuideState, type GuideData, type GuideSetting } from './guideline';
+import { lineAt } from '../race/ai/line';
 import { mul as m4mul, translate as m4t, rot as m4rot, scale as m4s } from '../render/live/gpu';
 import texAlb from '../assets/textures/pbr/albedo.jpg';
 import texNor from '../assets/textures/pbr/normal.jpg';
@@ -161,6 +163,16 @@ const ART: Record<string, string> = { bmw315: artBmw, buick28: artBuick, chevAB2
 const artAsked = new WeakSet<object>(); let artOn = true, raysOn = true, texK = 1, lightK = 1, mbK = 1.6, aoK = 1, reflK = 1.3, bloomK = 1, deep = 1, day = 1, dof = 0.5, outW = 1, outK = 1, inK = 1, innerOn: 'auto' | 'on' | 'off' = 'auto';   /* the outline (review 110) */
 /** 속도 효과 (docs/systems/114): its strength (render/live/trails.ts SPEED_FX; the game's setting through DriveApi.speedFx), each car's
  *  trails (begun again with another mesh), the smoke about its tail (smoothed), their clock and this frame's vertices */
+/** the driving guideline (docs/systems/133 §5, ui/guideline.ts): its data for the player's car (worked out in an idle
+ *  moment once a track, car and tyres, then cached), for which (track, car, tyres), the setting, the corners' record, this frame's vertices */
+let guideG: GuideData | null = null, guideFor3: unknown[] = [], guideSet: GuideSetting = 'auto', guideV = new Float32Array(0); const guideSt = new GuideState(), guideOut: number[] = [];
+function guideNow(): { v: Float32Array; n: number } | undefined { const who = [T, car, car.tyre];
+  if (who.some((x, k) => x !== guideFor3[k])) { guideFor3 = who; guideG = null; guideSt.reset(); const want = who;
+    const work = () => { if (want.every((x, k) => x === guideFor3[k])) { try { guideG = guideFor(T, car); } catch { guideG = null; } } };
+    const ric = (globalThis as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback; if (ric) ric(work, { timeout: 1500 }); else setTimeout(work, 200); }
+  const G = guideG, mode = guideMode(guideSet, $<HTMLSelectElement>('skill').value as 'easy' | 'normal' | 'hard'); if (!G || mode === 'off' || st.pilot) return undefined;
+  const len = G.L.n * G.L.ds, s = ((car.s % len) + len) % len; guideSt.step(G, Math.floor(s / G.L.ds) % G.L.n, car.speed, car.off - lineAt(G.L, G.L.off, s));
+  guideOut.length = 0; const n = guideVerts(G, T, car.s, car.speed, mode, guideSt, guideOut); if (guideV.length < guideOut.length) guideV = new Float32Array(guideOut.length * 2); guideV.set(guideOut); return { v: guideV, n: n }; }
 let speedFxK = 1, fxClock = 0; const trailsOf = new WeakMap<Vehicle, { m: Mesh; t: CarTrails; smoke: number }>(); let trailV = new Float32Array(0); const trailOut: number[] = [];
 let toonB = 3, toonS = 0.55, glassRefl = 1;   /* the toon look (review 92): its bands, how far its shade's hue moves; its glass's reflection (doc 104 A) */
 function artFor(L: LiveRenderer, g: ReturnType<LiveRenderer['car']>, id: string, M: import('../render/car/mesh').Mesh) { if (artAsked.has(g) || !ART[id] || !M.names?.some(Boolean)) return; artAsked.add(g);   // only a mesh with its parts named can take it
@@ -275,7 +287,7 @@ function drawLive(el: number) { const L = live!; cabinAtlas(L);
     main.fillStyle = 'rgba(0,0,0,0.55)'; main.fillRect(0, VH - 20, VW, 20); main.fillStyle = '#f2ead6'; main.font = '11px sans-serif'; main.textAlign = 'center';
     for (let k = 0; k < 3; k++) main.fillText(names[k]!, k * w3 + w3 / 2, VH - 6); main.fillStyle = '#000'; for (let k = 1; k < 3; k++) main.fillRect(k * w3 - 1, 0, 2, VH); main.textAlign = 'left'; }
   else if (fxMode === 1 && filmRate && clock - heldAt < 1 / 18 && held.width === VW && heldAt <= clock) { /* the hand-cranked camera: 18 frames a second, the picture held between */ }
-  else { L.render(view, cars, props, skids, { glass: 0.8, look: look === 'stepped' ? 1 : look === 'pbr' ? 2 : look === 'toon' ? 3 : look === 'drift' ? 4 : 0, toonBands: toonB, toonShade: toonS, glassRefl, art: artOn, rays: raysOn, texK, lightK, aoK, reflK, bloomK, deep, day, photoGround: photoOn, hdri: hdriOn, dof, mb: blurOn ? mbK * (S ? 0.5 : 1) : 0, outW, outK, inner: innerOn === 'auto' ? undefined : innerOn === 'on', inK, smoke: smokeNow() === 'off' ? undefined : { p: sp8, n: smoke.parcels.length, time: smoke.time }, fx: fxMode, fxK, fxPx: Math.max(1, Math.round(VH / 480)), trails }); held.width = VW; held.height = VH; held.getContext('2d')!.drawImage(glCanvas, 0, 0); heldAt = clock; }
+  else { L.render(view, cars, props, skids, { glass: 0.8, look: look === 'stepped' ? 1 : look === 'pbr' ? 2 : look === 'toon' ? 3 : look === 'drift' ? 4 : 0, toonBands: toonB, toonShade: toonS, glassRefl, art: artOn, rays: raysOn, texK, lightK, aoK, reflK, bloomK, deep, day, photoGround: photoOn, hdri: hdriOn, dof, mb: blurOn ? mbK * (S ? 0.5 : 1) : 0, outW, outK, inner: innerOn === 'auto' ? undefined : innerOn === 'on', inK, smoke: smokeNow() === 'off' ? undefined : { p: sp8, n: smoke.parcels.length, time: smoke.time }, fx: fxMode, fxK, fxPx: Math.max(1, Math.round(VH / 480)), trails, guide: guideNow() }); held.width = VW; held.height = VH; held.getContext('2d')!.drawImage(glCanvas, 0, 0); heldAt = clock; }
   if (look !== 'split') main.drawImage(held, 0, 0);
   drawDebris(el);
   if (car.speed > 30) { const v = Math.min(1, (car.speed - 30) / 30) * 0.35, g = main.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VW * 0.62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${v})`); main.fillStyle = g; main.fillRect(0, 0, VW, VH); } }
@@ -784,6 +796,7 @@ $('practice').addEventListener('click', e => { stopRace(); $('race').textContent
 $<HTMLInputElement>('auto').addEventListener('change', e => { st.auto = (e.target as HTMLInputElement).checked; car.auto = st.auto; manualGear = car.gear; });
 $<HTMLInputElement>('pilot').addEventListener('change', e => { st.pilot = (e.target as HTMLInputElement).checked; if (st.pilot) { car.auto = true; } else car.auto = st.auto; });
 $<HTMLInputElement>('assist').addEventListener('change', e => { st.assist = (e.target as HTMLInputElement).checked; });
+$<HTMLSelectElement>('guide').addEventListener('change', e => { guideSet = (e.target as HTMLSelectElement).value as GuideSetting; (e.target as HTMLElement).blur(); });   /* 주행 가이드라인 (docs/systems/133 §5) */
 $<HTMLInputElement>('pathSteer').addEventListener('change', e => { st.pathSteer = (e.target as HTMLInputElement).checked; });
 $<HTMLInputElement>('rumble').addEventListener('change', e => { rumble.on = (e.target as HTMLInputElement).checked; });
 $<HTMLSelectElement>('ignition').addEventListener('change', e => { st.ignition = (e.target as HTMLSelectElement).value === 'auto' ? 'auto' : 'direct'; engineMode(); if (st.ignition === 'auto' && !car.engine.fuelled) car.engine.startNow(); (e.target as HTMLElement).blur(); });

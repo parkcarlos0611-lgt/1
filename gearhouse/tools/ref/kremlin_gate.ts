@@ -13,7 +13,7 @@ import { wheel } from '../../render/car/p959/parts';
 import { edgeUse, type Shell959 } from '../../render/car/p959/shell';
 import { measure } from '../../render/car/p959/check';
 import { buildS180Shell, s180Model, DIM } from '../../render/car/s180';
-import { makeAtlas } from '../../render/live/style';
+import { makeAtlas, autoAtlasUV } from '../../render/live/style';
 
 type V3d = [number, number, number];
 const out = process.argv[2] ?? '.', FORM = process.argv.includes('form'), STOCK = process.argv.includes('stock'); mkdirSync(out, { recursive: true });
@@ -34,16 +34,20 @@ else { S = buildS180Shell({ glass: 'stock' }); const b = new Build(), nn: number
   for (const s of [1, -1]) for (const [x, tr, front] of [[DIM.axleF, DIM.trackF, true], [DIM.axleR, DIM.trackR, false]] as const)
     wheel(b, { name: 'hub', o: [x, s * (tr / 2 + 107.5), DIM.hubZ], tyreR: DIM.tyreR, rimR: DIM.rimR, width: 215, archR: DIM.archR, front }, 'n5', true);
   M = b.mesh(DIM.length); NN = new Float32Array(nn); shellTris = nn.length / 9; M.lines = p959Lines(S, false) as MeshLine[]; }
-const UV = M.uv && M.uv.length === M.n * 9 ? M.uv : null, ATLAS = makeAtlas(2048), KIND_LENS = KINDS.indexOf('lens');
+// the atlas coordinates as the game lays them (render/live/gpu.ts styleUp): a mesh's own where it has them, the grilles' found ones elsewhere
+const AUTO = autoAtlasUV(M.pos, M.kind, M.n), UV0 = M.uv && M.uv.length === M.n * 9 ? M.uv : null, UV = UV0 && AUTO ? AUTO.map((v, i) => UV0[i - i % 9 + 2]! > 0 ? UV0[i]! : v) : UV0 ?? AUTO, ATLAS = makeAtlas(2048), KIND_LENS = KINDS.indexOf('lens');
 const KIND_CHROME = KINDS.indexOf('chrome'), CLEAR = (t: number) => M.kind[t] === KINDS.indexOf('glass') && /Lens$/.test(M.names?.[M.part[t]!] ?? '');
 // the parts' corners' normals as the game finds them (render/live/gpu.ts smoothNormals): averaged over the faces of the same part that meet there within 40 degrees
 const SMOOTH = (() => { const S = new Float32Array(M.n * 9), at = new Map<string, number[]>(), fn = (t: number): V3d => { const q = [0, 1, 2].map(k => [M.pos[t * 9 + k * 3]!, M.pos[t * 9 + k * 3 + 1]!, M.pos[t * 9 + k * 3 + 2]!] as V3d); return un(crs([q[1]![0] - q[0]![0], q[1]![1] - q[0]![1], q[1]![2] - q[0]![2]], [q[2]![0] - q[0]![0], q[2]![1] - q[0]![1], q[2]![2] - q[0]![2]])); }, FN: V3d[] = [];
   for (let t = 0; t < M.n; t++) { FN.push(fn(t)); if (M.kind[t] !== KIND_CHROME) continue; for (let k = 0; k < 3; k++) { const key = `${Math.round(M.pos[t * 9 + k * 3]! * 2)},${Math.round(M.pos[t * 9 + k * 3 + 1]! * 2)},${Math.round(M.pos[t * 9 + k * 3 + 2]! * 2)},${M.part[t]}`, l = at.get(key); if (l) l.push(t); else at.set(key, [t]); S.set(FN[t]!, t * 9 + k * 3); } }
-  for (const l of at.values()) for (const t of l) { let n: V3d = [0, 0, 0]; for (const u of l) if (dot(FN[t]!, FN[u]!) > 0.766) n = [n[0] + FN[u]![0], n[1] + FN[u]![1], n[2] + FN[u]![2]]; n = un(n); for (let k = 0; k < 3; k++) { const key = `${Math.round(M.pos[t * 9 + k * 3]! * 2)},${Math.round(M.pos[t * 9 + k * 3 + 1]! * 2)},${Math.round(M.pos[t * 9 + k * 3 + 2]! * 2)},${M.part[t]}`; if (at.get(key) === l) S.set(n, t * 9 + k * 3); } }
+  for (const l of at.values()) for (const t of l) { let n: V3d = [0, 0, 0]; for (const u of l) if (dot(FN[t]!, FN[u]!) > -0.3) n = [n[0] + FN[u]![0], n[1] + FN[u]![1], n[2] + FN[u]![2]]; n = un(n); for (let k = 0; k < 3; k++) { const key = `${Math.round(M.pos[t * 9 + k * 3]! * 2)},${Math.round(M.pos[t * 9 + k * 3 + 1]! * 2)},${Math.round(M.pos[t * 9 + k * 3 + 2]! * 2)},${M.part[t]}`; if (at.get(key) === l) S.set(n, t * 9 + k * 3); } }
   return S; })();
-/** the game's chrome (render/live/renderer.ts chromeBall): the mirrored ray's height picks a band of the sky, the horizon's glare, the dark far ground or the near ground; the sun a white star */
-function chromeBall(base: V3d, n: V3d, v: V3d, l: V3d): V3d { const d = dot(n, v), r: V3d = [2 * d * n[0] - v[0], 2 * d * n[1] - v[1], 2 * d * n[2] - v[2]], z = r[2], mx = Math.max(1e-3, base[0], base[1], base[2]), tint = base.map(c => 1 + (c / mx - 1) * 0.25);
-  let c: V3d = z > 0.42 ? [0.30, 0.47, 0.78] : z > 0.08 ? [0.62, 0.76, 0.93] : z > -0.005 ? [0.97, 0.98, 1] : z > -0.10 ? [0.06, 0.06, 0.07] : z > -0.55 ? [0.36, 0.29, 0.22] : [0.52, 0.44, 0.34]; const rl = dot(r, l); if (rl > 0.992) c = [1, 1, 1]; else if (rl > 0.95) c = [c[0] + (1 - c[0]) * 0.35, c[1] + (1 - c[1]) * 0.35, c[2] + (1 - c[2]) * 0.35];
+/** the game's chrome (render/live/renderer.ts chromeBall; its corners rounded as render/live/gpu.ts smoothNormals does):
+ *  the mirrored ray's height picks a band of neutral silver: a light grey sky, the horizon's white glare, a black band,
+ *  the dark then mid-grey ground; the sun a white star; a dark base smokes it. Without the game's sweep over flat faces */
+function chromeBall(base: V3d, n: V3d, v: V3d, l: V3d): V3d { const d = dot(n, v), r: V3d = [2 * d * n[0] - v[0], 2 * d * n[1] - v[1], 2 * d * n[2] - v[2]], z = r[2] * 0.85 - 0.14, mx = Math.max(1e-3, base[0], base[1], base[2]), lm = (0.3 * base[0] + 0.59 * base[1] + 0.11 * base[2]) / 255;
+  const sm = 0.3 + 0.7 * Math.min(1, Math.max(0, (lm - 0.12) / 0.43)), tint = base.map(c => (1 + (c / mx - 1) * 0.25) * sm);
+  let c: V3d = z > 0.42 ? [0.66, 0.69, 0.74] : z > 0.13 ? [0.84, 0.86, 0.90] : z > -0.01 ? [1, 1, 1] : z > -0.36 ? [0.02, 0.022, 0.028] : z > -0.62 ? [0.24, 0.24, 0.25] : [0.52, 0.51, 0.50]; const rl = dot(r, l); if (rl > 0.985) c = [1, 1, 1]; else if (rl > 0.93) c = [c[0] + (1 - c[0]) * 0.35, c[1] + (1 - c[1]) * 0.35, c[2] + (1 - c[2]) * 0.35];
   return [Math.min(255, 255 * c[0] * tint[0]!), Math.min(255, 255 * c[1] * tint[1]!), Math.min(255, 255 * c[2] * tint[2]!)]; }
 const KIND_PAINT = KINDS.indexOf('paint'), KIND_GLASS = KINDS.indexOf('glass'), KIND_TYRE = KINDS.indexOf('tyre'), BG = [206, 202, 192];
 
@@ -129,7 +133,7 @@ function draw(c: Cam, lines = true): Uint8Array { const SS = 2, w = Math.round(c
 
 const tagName = STOCK ? `stock_${TRIM}${OFF ? '_off' : ''}${FORM ? 'form' : ''}` : FORM ? 'form' : 'shell';
 // close: a window of a photograph (its pixels) drawn four times the size, for one part's same-angle picture (tools/ref/kremlin_gate.py close)
-const WINDOWS: Record<string, [string, number, number, number, number][]> = { front_silver: [['head', 450, 440, 700, 580], ['face', 430, 400, 1010, 740]], front_pearl: [['head', 250, 280, 500, 420], ['face', 0, 240, 520, 640]], rear_white: [['tail', 190, 300, 400, 420], ['rear', 20, 240, 560, 600]] };
+const WINDOWS: Record<string, [string, number, number, number, number][]> = { front_silver: [['head', 450, 440, 700, 580], ['face', 430, 400, 1010, 740], ['grille', 640, 460, 900, 590]], front_pearl: [['head', 250, 280, 500, 420], ['face', 0, 240, 520, 640], ['grille', 80, 280, 340, 440]], rear_white: [['tail', 190, 300, 400, 420], ['rear', 20, 240, 560, 600]] };
 if (process.argv.includes('close')) { for (const s of SHOTS) for (const [nm, x0, y0, x1, y1] of WINDOWS[s.name] ?? []) { const c0 = persp(s.w, s.h, s.p, 1), Z = x1 - x0 > 300 ? 4 : 8, c: Cam = { ...c0, w: (x1 - x0) * Z, h: (y1 - y0) * Z, pr: p => { const a = c0.pr(p); return [(a[0] - x0) * Z, (a[1] - y0) * Z, a[2]]; } };
     png(`${out}/${tagName}_${s.name}_${nm}.png`, (x1 - x0) * Z / 2, (y1 - y0) * Z / 2, draw(c)); } process.exit(0); }
 for (const s of SHOTS) { const k = 2 * Math.min(1, 1300 / s.w), c = persp(s.w, s.h, s.p, k); png(`${out}/${tagName}_${s.name}.png`, Math.round(c.w) / 2 | 0, Math.round(c.h) / 2 | 0, draw(c)); }

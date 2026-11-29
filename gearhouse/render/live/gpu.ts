@@ -76,11 +76,13 @@ function lampFaces(P: Float32Array, N: Float32Array, K: Float32Array, Q: Float32
 function shadeOver(S: Float32Array, M: Mesh, tris: number[]): Float32Array { const A = M.shade; if (!A || A.length !== M.n * 9) return S;
   tris.forEach((t, j) => { for (let k = 0; k < 3; k++) { const q = t * 9 + k * 3; if (A[q] || A[q + 1] || A[q + 2]) S.set(A.subarray(q, q + 3), (j * 3 + k) * 3); } }); return S; }
 /** each corner's normal averaged over the faces that meet there, of the same part and kind, bent less than 40 degrees
- *  from its own face (review 116): a rounded wing or windscreen shades and mirrors smoothly, a crease stays sharp */
+ *  from its own face (review 116): a rounded wing or windscreen shades and mirrors smoothly, a crease stays sharp. Chrome
+ *  (docs/systems/127 §2) rounds every corner up to a right angle and past it: a box bar's faces bend into each other, so
+ *  across a thin bar the mirrored world runs sky, glare, black, ground as on a round one */
 function smoothNormals(P: Float32Array, N: Float32Array, K: Float32Array, Q: Float32Array): Float32Array {
   const n = P.length / 3, S = new Float32Array(n * 3), at = new Map<string, number[]>(), key = (v: number) => `${Math.round(P[v * 3]! * 2)},${Math.round(P[v * 3 + 1]! * 2)},${Math.round(P[v * 3 + 2]! * 2)},${K[v]},${Q[v]}`;
   for (let v = 0; v < n; v++) { const k = key(v); const l = at.get(k); if (l) l.push(v); else at.set(k, [v]); }
-  for (const l of at.values()) for (const v of l) { let x = 0, y = 0, z = 0; for (const u of l) { const d = N[v * 3]! * N[u * 3]! + N[v * 3 + 1]! * N[u * 3 + 1]! + N[v * 3 + 2]! * N[u * 3 + 2]!; if (d > 0.766) { x += N[u * 3]!; y += N[u * 3 + 1]!; z += N[u * 3 + 2]!; } }
+  for (const l of at.values()) for (const v of l) { let x = 0, y = 0, z = 0; for (const u of l) { const d = N[v * 3]! * N[u * 3]! + N[v * 3 + 1]! * N[u * 3 + 1]! + N[v * 3 + 2]! * N[u * 3 + 2]!; if (d > (K[v] === CHROME_K ? -0.3 : 0.766)) { x += N[u * 3]!; y += N[u * 3 + 1]!; z += N[u * 3 + 2]!; } }
     const h = Math.hypot(x, y, z); if (!(h > 1e-6)) { S[v * 3 + 2] = 1; continue; } S[v * 3] = x / h; S[v * 3 + 1] = y / h; S[v * 3 + 2] = z / h; }   /* never a zero normal (review 146) */
   // a lamp's lens (often a flat disc in the mesh) domed: each lens, found as the lens faces that touch, its normal leaning
   // out from its middle, so the glass and the bowl behind it shade from centre to rim
@@ -107,7 +109,7 @@ function splitTyres(M: Mesh, tris: number[], hub: [number, number, number]): Mes
 /** a mesh on the GPU: the body, each road wheel apart (to steer and turn it about its hub), the glass apart (drawn last),
  *  and its decals as pictures */
 export interface GpuMesh { len: number; body: Part; glass: Part; /** the opening panels (docs/systems/127 §6): their triangles on their hinges' bones, the glass apart, and the rig */ panels?: { part: Part; glass: Part | null; rig: HingeRig }; wheels: { part: Part; glass: Part | null; hub: [number, number, number]; front: boolean; /** the tyre's outer and inner radius (mm) */ R: number; rim: number }[]; decals: Decal[]; decalTex: WebGLTexture | null; /** the suspension's moving parts apart, each corner with its bone, and the rig that poses them (render/car/suspension) */ susp?: { part: Part; rig: SuspRig }; /** an engine's moving insides (the workshop's cutaway), each part on its bone */ inner?: { part: Part; rig: EngineRig }; /** a cabin's needles and steering wheel (render/car/interior), each on its bone, and the rig that poses them from the drive's state */ dials?: { part: Part; rig: DialRig }; radius: number; height: number; width: number; /** its lamps (review 117) */ lamps: LampAt[]; /** the drift-game style's drawn lines, made when first drawn (styleLines) */ lines?: { body: LinePart | null; susp: LinePart | null; cabin?: LinePart | null } }
-const GLASS = KINDS.indexOf('glass'), SHINE = KINDS.indexOf('shine'), TYRE = KINDS.indexOf('tyre'), LENS = KINDS.indexOf('lens');
+const CHROME_K = KINDS.indexOf('chrome'), GLASS = KINDS.indexOf('glass'), SHINE = KINDS.indexOf('shine'), TYRE = KINDS.indexOf('tyre'), LENS = KINDS.indexOf('lens');
 export function gpuMesh(gl: WebGL2RenderingContext, M: Mesh, wheels = true): GpuMesh {
   const W = wheels ? wheelsOf(M) : [], inWheel = new Int32Array(M.n).fill(-1); W.forEach((w, k) => { for (const t of w.tris) inWheel[t] = k; });
   const isGlass = (t: number) => M.kind[t] === GLASS || M.kind[t] === SHINE, body: number[] = [], glass: number[] = [];

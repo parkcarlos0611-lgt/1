@@ -39,7 +39,7 @@ export function fitPlate(skin: Skin, p: Placed, others: readonly PlateFit[] = []
   const cos = vdot(pt.n, PLATE_AXIS[id]), why = cos < Math.cos(PLATE_RULES.angle * Math.PI / 180) ? `${id === 'plateF' ? '앞을' : '뒤를'} 보는 면(차 축에서 ${PLATE_RULES.angle}° 안)에만 붙일 수 있습니다`
     : [...R, ...I, ...Q].some(r => !r) ? '판이 차체 밖으로 나갑니다'
     : gap > PLATE_RULES.bracket ? `면이 너무 굽었습니다 (받침 ${Math.round(gap)} mm, 최대 ${PLATE_RULES.bracket} mm)`
-    : Q.map(r => badTag(r!.tag)).find(Boolean) ?? (Q.some(r => !r!.at) ? '바퀴 아치·바닥에는 붙일 수 없습니다' : null)
+    : Q.map(r => badTag(r!.tag)).find(Boolean) ?? (Q.some(r => !r!.at && !r!.skin) ? '바퀴 아치·바닥에는 붙일 수 없습니다' : null)   /* a helper face behind the skin; a skin face without coordinates (an opening's rim, a triangle) is no reason */
     ?? (others.some(o => o.id !== id && footprintsMeet({ F, hw, hh }, { F: o.F, hw: (PLATE_W / 2 + PLINTH[0]) * o.s, hh: (PLATE_H / 2 + PLINTH[1]) * o.s })) ? '다른 번호판과 겹칩니다' : null);
   return { id: id, F, s, lift, rim, to, gap, ok: !why, why }; }
 

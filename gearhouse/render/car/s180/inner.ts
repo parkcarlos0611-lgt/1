@@ -13,7 +13,7 @@ import { ekey, faceNormal } from '../p959/subdiv';
 import type { Frame } from '../frame';
 
 const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], unit = (a: V): V => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-interface Set2 { /** set back by this vector, or (a number) this far against the skin's own normal */ back: V | number; floor?: { name: string; colour: string; /** seen from inside (a door's card) */ inside?: boolean }; wall?: { name: string; colour: string; kind?: 'paint' | 'plain' } }
+interface Set2 { /** set back by this vector, or (a number) this far against the skin's own normal */ back: V | number; floor?: { name: string; colour: string; /** seen from inside (a door's card) */ inside?: boolean }; wall?: { name: string; colour: string; kind?: 'paint' | 'plain' }; /** leave a wall's piece out (its edge's two ends): something else closes the opening there */ skipWall?: (a: V, c: V) => boolean }
 /** the faces `pick` takes, set back: the floor and the walls */
 export function setBack(b: Build, S: Shell959, pick: (t: Tag) => boolean, o: Set2): number { const fs: number[] = []; S.F.forEach((_, k) => { if (k < S.nSub && pick(S.tag[k]!)) fs.push(k); }); if (!fs.length) return 0;
   const use = new Map<string, number>(), vn = new Map<number, V>();
@@ -21,14 +21,19 @@ export function setBack(b: Build, S: Shell959, pick: (t: Tag) => boolean, o: Set
   const off = (v: number): V => typeof o.back === 'number' ? add(S.P[v]!, unit(vn.get(v)!), -o.back) : add(S.P[v]!, o.back); let n = 0;
   if (o.floor) { b.name(o.floor.name).mat(o.floor.colour, 0.1, 'plain'); for (const k of fs) { const q = S.F[k]!.map(off); if (o.floor.inside) q.reverse(); if (q.length === 4) { b.quad(q[0]!, q[1]!, q[2]!, q[3]!); n += 2; } else { b.tri(q[0]!, q[1]!, q[2]!); n++; } } }
   if (o.wall) { b.name(o.wall.name).mat(o.wall.colour, o.wall.kind === 'paint' ? 0.6 : 0.1, o.wall.kind ?? 'plain');
-    for (const k of fs) { const f = S.F[k]!; f.forEach((v, q) => { const u = f[(q + 1) % f.length]!; if (use.get(ekey(v, u)) !== 1) return; b.quad(S.P[v]!, S.P[u]!, off(u), off(v)); b.quad(S.P[u]!, S.P[v]!, off(v), off(u)); n += 4; }); } }
+    for (const k of fs) { const f = S.F[k]!; f.forEach((v, q) => { const u = f[(q + 1) % f.length]!; if (use.get(ekey(v, u)) !== 1 || o.skipWall?.(S.P[v]!, S.P[u]!)) return; b.quad(S.P[v]!, S.P[u]!, off(u), off(v)); b.quad(S.P[u]!, S.P[v]!, off(v), off(u)); n += 4; }); } }
   return n; }
 
 /** the darker shade of the paint the inner panels wear */
 export const innerPaint = (hex: string): string => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.72).toString(16).padStart(2, '0')).join('');
-export interface InnerOpts { paint: string; /** the bumpers that are off */ noBumperF?: boolean; noBumperR?: boolean; /** an interior set fills the cabin: no tub */ interior?: boolean }
+export interface InnerOpts { paint: string; /** the bumpers that are off */ noBumperF?: boolean; noBumperR?: boolean; /** an interior set fills the cabin: no tub */ interior?: boolean; /** the grille's opening is sunk into the nose: the bay's front wall stands behind it */ grille?: boolean }
 export function innerBody(b: Build, S: Shell959, f: Frame, o: InnerOpts): number { const ip = innerPaint(o.paint), at = f.at; let n = 0;
-  n += setBack(b, S, t => t.panel === 'bonnet', { back: [0, 0, -240], floor: { name: 'engineBay', colour: '#232528' }, wall: { name: 'engineBayWall', colour: ip, kind: 'paint' } });
+  const gx = f.x(250), gy = 446 * f.kY, front = (a: V, c: V) => !!o.grille && a[0] < gx && c[0] < gx && Math.abs(a[1]) < gy + 1 && Math.abs(c[1]) < gy + 1;
+  n += setBack(b, S, t => t.panel === 'bonnet', { back: [0, 0, -240], floor: { name: 'engineBay', colour: '#232528' }, wall: { name: 'engineBayWall', colour: ip, kind: 'paint' }, skipWall: front });
+  // behind a sunk grille the bay's front wall stands back of the grille's floor (the slam panel's ledge from the bonnet's edge to it)
+  if (o.grille) { const P = (x: number, y: number, z: number): V => { const q = at([x, 0, z]); return [q[0], y * f.kY, q[2]]; }, two = (a: V, c: V, d: V, e: V) => { b.quad(a, c, d, e); b.quad(e, d, c, a); n += 4; };
+    b.name('engineBayWall').mat(ip, 0.6, 'paint'); two(P(228, -446, 550), P(228, 446, 550), P(228, 446, 792), P(228, -446, 792));
+    for (const s of [1, -1]) { two(P(150, 0, 794), P(172, s * 446, 791), P(228, s * 446, 792), P(228, 0, 792)); two(P(172, s * 446, 791), P(228, s * 446, 792), P(228, s * 446, 550), P(172, s * 446, 550)); } }
   n += setBack(b, S, t => t.panel === 'bootLid', { back: [-190, 0, -330], floor: { name: 'bootFloor', colour: '#2b2c2e' }, wall: { name: 'bootWall', colour: '#333437' } });
   for (const d of ['doorF', 'doorR']) for (const right of [false, true]) { const pick = (t: Tag) => !!t.right === right && (t.panel === d || t.panel === d + 'Glass');
     n += setBack(b, S, pick, { back: 42, wall: { name: 'doorShut', colour: ip, kind: 'paint' } }); n += setBack(b, S, t => !!t.right === right && t.panel === d, { back: 40, floor: { name: d + 'Card', colour: '#3a3b3e', inside: true } }); }

@@ -103,9 +103,14 @@ export function tailLamp(L: Layer, trim: Trim): void { const art: LampArt = trim
  *  uprights behind them; both with the emblem's plinth in the middle, standing off the floor */
 export function grille(b: Build, skin: Skin, f: Frame, trim: Trim, _paint: string): void { const L: Layer = { b, skin, f, s: 1 }, full: [number, number, number][] = [...GRILLE, ...GRILLE.slice(1, -1).reverse().map(p => [p[0], -p[1], p[2]] as [number, number, number])];
   b.name('grilleFrame').mat(...CHROME); rim(L, full.map(p => drop(L, p)), trim === 'tsar' ? 14 : 17, 7, -24);
-  if (trim === 'tsar') { bar(L, [150, -462, 777], [150, 462, 777], 34, 16, 6); const half = (z: number) => 359 + (z - 597) * 0.353 - 34;
-    for (const z of [725, 693, 661, 629, 597]) bar(L, [0, -half(z), z], [0, half(z), z], 10, 32, 4);
-    b.name('grilleBars').mat('#3a3d42', 0.4, 'metal'); for (const y of [-270, -162, -54, 54, 162, 270]) bar(L, [0, y, 742], [0, y * 0.88, 590], 5, 22, 1); }
+  // the nose's face about the opening (x at a place across and a height: the cage's own lines), for what stands in the opening
+  const fx = (y: number, z: number) => f.x(68 + (z - 560) * 0.366 + y * y * (1.14e-4 + (773 - z) / 213 * 1.26e-4)), at = (x: number, y: number, z: number): V => { const q = f.at([0, y, z]); return [x, q[1], q[2]]; };
+  /** a slat across the opening at a height: its front edge `back` behind the face, `deep` front to back, `t` thick; from -half to half in `seg` pieces */
+  const slat = (z: number, half: number, back: number | ((y: number) => number), deep: number, t: number, seg: number) => { const bk = (y: number) => typeof back === 'number' ? back : back(y); for (let q = 0; q < seg; q++) { const y0 = -half + 2 * half * q / seg, y1 = -half + 2 * half * (q + 1) / seg, a = fx(y0, z) + bk(y0), c = fx(y1, z) + bk(y1);
+    quad(L, at(a, y0, z - t / 2), at(c, y1, z - t / 2), at(c, y1, z + t / 2), at(a, y0, z + t / 2), [-1, 0, 0]); quad(L, at(a, y0, z + t / 2), at(c, y1, z + t / 2), at(c + deep, y1, z + t / 2), at(a + deep, y0, z + t / 2), [0, 0, 1]); quad(L, at(a, y0, z - t / 2), at(c, y1, z - t / 2), at(c + deep, y1, z - t / 2), at(a + deep, y0, z - t / 2), [0, 0, -1]); } };
+  if (trim === 'tsar') { slat(774, 462, y => -3 - 13 * (1 - (y / 462) ** 4), 40, 30, 8);   // the broad bar across the top, its ends drawn down to the body
+    const half = (z: number) => 359 + (z - 597) * 0.353 - 22; for (const z of [725, 693, 661, 629, 597]) slat(z, half(z), 8, 30, 9, 4);
+    b.name('grilleBars').mat('#3a3d42', 0.4, 'metal'); for (const y of [-270, -162, -54, 54, 162, 270]) { const k = (z: number) => y * (0.88 + 0.12 * (z - 590) / 152); quad(L, at(fx(k(742), 742) + 20, k(742) - 3, 742), at(fx(k(742), 742) + 20, k(742) + 3, 742), at(fx(k(590), 590) + 20, k(590) + 3, 590), at(fx(k(590), 590) + 20, k(590) - 3, 590), [-1, 0, 0]); } }
   // the emblem's plinth: a small upright shield
   b.name('emblem').mat(...CHROME); const c = drop(L, [0, 0, 672]), u: V = [0, 1, 0], v = unit(cross(c.n, u)), P = (x: number, y: number, h: number): V => add(add(add(c.p, u, x), v, -y), c.n, h);
   const sh: [number, number][] = [[-30, 38], [30, 38], [34, 4], [0, -44], [-34, 4]], o = sh.map(q => P(q[0], q[1], 34)), t = sh.map(q => P(q[0] * 0.8, q[1] * 0.8, 42));

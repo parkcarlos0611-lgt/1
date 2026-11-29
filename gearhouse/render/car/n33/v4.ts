@@ -264,27 +264,27 @@ const PLATE_STEP = true;
 /** the front bumper's grid of points (rows from the centre line round the corner to the arch, columns down its section) */
 export function frontGrid(): V[][] {
   // Rows 0 .. 8 from the centre line round the corner (9 .. 11 the seam's, to the arch); columns down the section: 0 the
-  // seam under the lamps, 1 the ledge's edge, 2 its roll, 3 the bar's face (the small ducts' top), 4 the bar's foot (the
-  // ducts' foot, the intake's top; outboard the crease along the pockets' top), 5 .. 7 inside the openings, 8 the face's
-  // foot (the openings' foot, the lip's top), 9 the lip's edge, 10 under it.
+  // seam under the lamps, 1 the ledge's edge, 2, 3 its roll, 4 the small ducts' top, 5 the bar's foot (the ducts' foot,
+  // the intake's top; outboard the crease along the pockets' top), 6 .. 8 inside the openings, 9 the face's foot (the
+  // openings' foot, the lip's top), 10 the lip's edge, 11 under it.
   // The openings' places are read off the museum car's photograph through its camera (docs/systems/117 §21): the rows
-  // stand on their sides (y 158 and 378 the small duct and the intake's side, 410, 600 and 757 the pocket's surround and
+  // stand on their sides (y 172 and 378 the small duct and the intake's side, 410, 600 and 757 the pocket's surround and
   // its bar, x 403 the corner duct's surround), the columns on their tops and feet.
   const seam = [mainPoint(0, 13)!, mainPoint(1, 13)!, mainPoint(2, 13)!];
-  const FY = [0, 158, 260, 378, 410, 600, 757, 800, 824], FX = [10, 10, 12, 27, 33, 88, 222, 296, 403];
-  /** a row's heights down the section (columns 1 .. 10) */
-  const ZF = [590, 579, 526, 462, 410, 360, 310, 265, 172, 160], ZP = [590, 579, 526, 444, 395, 345, 300, 265, 172, 160], SIDE_Z = [590, 572, 552, 530, 465, 415, 365, 315, 265, 174, 160];
-  const rowZ = (s: number, c: number): number => { if (c <= 3) return s <= 5 ? ZF[c - 1]! : lerp(ZF[c - 1]!, SIDE_Z[c]!, (s - 5) / 4); if (c >= 8) return s <= 6 ? ZF[c - 1]! : lerp(ZF[c - 1]!, SIDE_Z[c]!, (s - 6) / 3);
+  const FY = [0, 172, 260, 378, 410, 600, 757, 800, 824], FX = [10, 10, 12, 27, 33, 88, 222, 296, 403];
+  /** a row's heights down the section (columns 1 .. 11) */
+  const ZF = [590, 579, 558, 526, 462, 410, 360, 310, 265, 172, 160], ZP = [590, 579, 558, 526, 444, 395, 345, 300, 265, 172, 160], SIDE_Z = [590, 572, 552, 530, 500, 465, 415, 365, 315, 265, 174, 160];
+  const rowZ = (s: number, c: number): number => { if (c <= 4) return s <= 5 ? ZF[c - 1]! : lerp(ZF[c - 1]!, SIDE_Z[c]!, (s - 5) / 4); if (c >= 9) return s <= 6 ? ZF[c - 1]! : lerp(ZF[c - 1]!, SIDE_Z[c]!, (s - 6) / 3);
     return s <= 3 ? ZF[c - 1]! : s <= 6 ? ZP[c - 1]! : s === 7 ? lerp(ZP[c - 1]!, SIDE_Z[c]!, 0.4) : SIDE_Z[c]!; };
   /** how far back of the face's front a point stands: the ledge and its roll, the face leaning back under the bar, the lip */
-  const back = (c: number, z: number) => c === 1 ? 36 : c === 2 ? 17 : c === 3 ? 5 : c === 9 ? 28 : c === 10 ? 70 : 5 + Math.max(0, 462 - z) * 0.33;
-  const front: V[][] = Array.from({ length: 12 }, (_, s) => Array.from({ length: 11 }, (_, c): V => {
-    if (s < 9) { if (c === 0) return [TOPX[s]!, TOPY[s]!, 590]; const z = rowZ(s, c), dx = back(c, z), turn = Math.min(1, s / 7); return [FX[s]! + dx * (1 - 0.35 * turn), FY[s]! + (c >= 4 ? -dx * 0.45 * turn : 0), z]; }
-    const top = seam[s - 9]!, th = 43 + c * 7.34, lipP: V = [AF - R * Math.sin(th * RAD), 889, HZ + R * Math.cos(th * RAD)];
+  const back = (c: number, z: number) => c === 1 ? 36 : c === 2 ? 17 : c <= 4 ? 5 : c === 10 ? 28 : c === 11 ? 70 : 5 + Math.max(0, 462 - z) * 0.33;
+  const front: V[][] = Array.from({ length: 12 }, (_, s) => Array.from({ length: 12 }, (_, c): V => {
+    if (s < 9) { if (c === 0) return [TOPX[s]!, TOPY[s]!, 590]; const z = rowZ(s, c), dx = back(c, z), turn = Math.min(1, s / 7); return [FX[s]! + dx * (1 - 0.35 * turn), FY[s]! + (c >= 5 ? -dx * 0.45 * turn : 0), z]; }
+    const top = seam[s - 9]!, th = 43 + c * 6.67, lipP: V = [AF - R * Math.sin(th * RAD), 889, HZ + R * Math.cos(th * RAD)];
     if (s === 11) return c === 0 ? top : lipP;
-    if (c === 0) return top; const bulge = [0, 4, 7, 9, 10, 10, 8, 6, 5, 18, 2][c]!, z = SIDE_Z[c]!;
-    if (s === 9) return [top[0] + (c >= 5 ? 6 : 0) - (c === 9 ? 10 : 0), top[1] + bulge - (c >= 8 ? 4 : 0), z];
-    const x8 = seam[0]![0] + (c >= 5 ? 6 : 0) - (c === 9 ? 10 : 0), y8 = seam[0]![1] + bulge - (c >= 8 ? 4 : 0), t = c >= 4 && c <= 8 ? 0.72 : 0.5; return [lerp(x8, lipP[0], t), lerp(y8, lipP[1], Math.min(1, t + 0.12)), lerp(z, lipP[2], t)]; }));
+    if (c === 0) return top; const bulge = [0, 4, 7, 9, 10, 10, 10, 8, 6, 5, 18, 2][c]!, z = SIDE_Z[c]!;
+    if (s === 9) return [top[0] + (c >= 6 ? 6 : 0) - (c === 10 ? 10 : 0), top[1] + bulge - (c >= 9 ? 4 : 0), z];
+    const x8 = seam[0]![0] + (c >= 6 ? 6 : 0) - (c === 10 ? 10 : 0), y8 = seam[0]![1] + bulge - (c >= 9 ? 4 : 0), t = c >= 5 && c <= 9 ? 0.72 : 0.5; return [lerp(x8, lipP[0], t), lerp(y8, lipP[1], Math.min(1, t + 0.12)), lerp(z, lipP[2], t)]; }));
   return front; }
 // ================================================================== the bumpers
 interface Bumper { hard: (V | null)[][]; lines: [string, (V | null)[]][]; /** the top inner edge across the nose, centre to the lamp's tip */ top: V[]; /** faces that are no part of the skin (laid in after it) */ extra?: [number[], Tag][] }
@@ -293,23 +293,23 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
   //      columns down its section: 0 the seam under the lamps, 1 the ledge's edge, 2 its roll, 3 the bar's face, 4 the
   //      bar's foot, 5 the intake's top line, 6, 7 the intake's foot, 8 the face's foot, 9 the lip's edge, 10 under it
   const seam = [main[0]![13]!, main[1]![13]!, main[2]![13]!], front: G = frontGrid();
-  W.patch(front, (_s, c) => c >= 8 ? T('lipF', 'dark', 'bumperF') : T('bumperF', 'paint', 'bumperF'));
+  W.patch(front, (_s, c) => c >= 9 ? T('lipF', 'dark', 'bumperF') : T('bumperF', 'paint', 'bumperF'));
   // its openings, sunk: the middle intake, the pockets beside it, the small ducts in the bar
   const cells = (s0: number, s1: number, c0: number, c1: number) => { const out: V[][] = []; for (let s = s0; s < s1; s++) for (let c = c0; c < c1; c++) out.push([front[s]![c]!, front[s + 1]![c]!, front[s + 1]![c + 1]!, front[s]![c + 1]!]); return out; };
   const idxOf = (cs: V[][]) => { const S = new Set<number>(); for (const sd of [1, -1]) { const ix = cs.map(c => c.map(p => W.has([p[0], sd * p[1], p[2]])!)); W.F.forEach((f, k) => { if (f.length === 4 && ix.some(c => c.every(v => f.includes(v)))) S.add(k); }); } return S; };
-  sink(W, cells(0, 3, 4, 8), 48, 6, 'intakeRim', T('intake', 'grille', 'bumperF'), true);
+  sink(W, cells(0, 3, 5, 9), 48, 6, 'intakeRim', T('intake', 'grille', 'bumperF'), true);
   // the pocket: a surround standing proud, a bar across its middle; mesh in its inner half, the fog lamp's dark recess in its outer
-  const meshHalf = idxOf(cells(4, 5, 4, 8)), pk = sink(W, cells(4, 6, 4, 8), 55, 3, 'pocketRim', T('pocket', 'dark', 'bumperF'), false, { frame: [7, 24] });
+  const meshHalf = idxOf(cells(4, 5, 5, 9)), pk = sink(W, cells(4, 6, 5, 9), 55, 3, 'pocketRim', T('pocket', 'dark', 'bumperF'), false, { frame: [7, 24] });
   for (const k of meshHalf) W.tag[k] = { ...W.tag[k]!, mat: 'grille', panel: 'pocketMesh' };
   const extra: [number[], Tag][] = [];
   for (const sd of [1, -1]) { const v = (s: number, c: number) => W.has([front[s]![c]![0], sd * front[s]![c]![1], front[s]![c]![2]])!, P = (m: Map<number, number>, s: number, c: number) => W.P[m.get(v(s, c))!]!;
-    const al = unit(sub(P(pk.frame, 6, 4), P(pk.frame, 4, 4))), hw = 20, tg: Tag = { region: 'bumperF', mat: 'paint', panel: 'pocketBar', right: sd < 0 }, put = (pts: V[]) => { const f = pts.map(p => W.P.push(p) - 1); extra.push([sd > 0 ? f : f.reverse(), tg]); };
-    const fT = P(pk.frame, 5, 4), fB = P(pk.frame, 5, 8), mT = P(pk.floor, 5, 4), mB = P(pk.floor, 5, 8), o = (p: V, k: number) => add(p, mul(al, k * hw));
+    const al = unit(sub(P(pk.frame, 6, 5), P(pk.frame, 4, 5))), hw = 20, tg: Tag = { region: 'bumperF', mat: 'paint', panel: 'pocketBar', right: sd < 0 }, put = (pts: V[]) => { const f = pts.map(p => W.P.push(p) - 1); extra.push([sd > 0 ? f : f.reverse(), tg]); };
+    const fT = P(pk.frame, 5, 5), fB = P(pk.frame, 5, 9), mT = P(pk.floor, 5, 5), mB = P(pk.floor, 5, 9), o = (p: V, k: number) => add(p, mul(al, k * hw));
     put([o(fT, -1), o(fB, -1), o(fB, 1), o(fT, 1)]); put([o(fT, -1), o(mT, -1), o(mB, -1), o(fB, -1)]); put([o(fT, 1), o(fB, 1), o(mB, 1), o(mT, 1)]); }
-  sink(W, cells(1, 3, 3, 4), 30, 2, 'ductRim', T('duct', 'dark', 'bumperF'), false, { frame: [6, 9] });
-  sink(W, cells(8, 10, 4, 8), 30, 3, 'sideDuctRim', T('sideDuct', 'grille', 'bumperF'), false, { frame: [6, 30] });   // the upright duct ahead of the wheel
-  const bumperF: Bumper = { hard: [front.map(r => r[8]!), front.map(r => r[9]!), front.slice(3, 9).map(r => r[4]!), front.slice(0, 10).map(r => r[1]!), front[9]!.slice(0, 5), front[8]!.slice(0, 2)],
-    lines: [['bumperFSeam', seam], ['lipTop', front.map(r => r[8]!)]], top: front.slice(0, 10).map(r => r[0]!), extra };
+  sink(W, cells(1, 3, 4, 5), 30, 2, 'ductRim', T('duct', 'dark', 'bumperF'), false, { frame: [6, 9] });
+  sink(W, cells(8, 10, 5, 9), 30, 3, 'sideDuctRim', T('sideDuct', 'grille', 'bumperF'), false, { frame: [6, 30] });   // the upright duct ahead of the wheel
+  const bumperF: Bumper = { hard: [front.map(r => r[9]!), front.map(r => r[10]!), front.slice(3, 9).map(r => r[5]!), front.slice(0, 10).map(r => r[1]!), front[9]!.slice(0, 6), front[8]!.slice(0, 2)],
+    lines: [['bumperFSeam', seam], ['lipTop', front.map(r => r[9]!)]], top: front.slice(0, 10).map(r => r[0]!), extra };
 
   // ---- the rear bumper: rows from the centre line round the corner (6) to the upright seam (7) and on to the arch (11),
   //      columns down: 0 the seam under the tail panel, 1 the ledge's edge, 2 the face's top, 3 the crease, 4, 5, 6 its foot
@@ -341,16 +341,20 @@ function sink(W: Work, cells: V[][], depth: number, inset: number, rim: string, 
   // an opening across the centre line (`flat`) is sunk as one, the others a side at a time
   for (const sides of across ? [[1, -1]] : [[1], [-1]]) { const side = sides[0]!, idx = sides.flatMap(sd => cells.map(c => c.map(p => W.has([p[0], sd * p[1], p[2]])!))), S = new Set<number>();
     W.F.forEach((f, k) => { if (f.length === 4 && idx.some(c => c.every(v => f.includes(v)))) S.add(k); }); if (!S.size) continue;
-    const use = new Map<string, number>(), vn = new Map<number, V>(), vc = new Map<number, V>(), cnt = new Map<number, number>(), f2 = new Map<number, number>();
+    const use = new Map<string, number>(), vn = new Map<number, V>(), vc = new Map<number, V>(), cnt = new Map<number, number>(), f2 = new Map<number, number>(), nk = new Map<number, V>(), crs = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     for (const k of S) { const f = W.F[k]!, n = unit(faceNormal(W.P, f)), c = mul(f.reduce((q, v) => add(q, W.P[v]!), [0, 0, 0] as V), 1 / f.length);
-      f.forEach((v, q) => { const key = ekey(v, f[(q + 1) % f.length]!); use.set(key, (use.get(key) ?? 0) + 1); vn.set(v, add(vn.get(v) ?? [0, 0, 0], n)); vc.set(v, add(vc.get(v) ?? [0, 0, 0], c)); cnt.set(v, (cnt.get(v) ?? 0) + 1); }); }
-    const border = new Set<number>(), edges: [number, number][] = []; for (const k of S) { const f = W.F[k]!; f.forEach((v, q) => { const u = f[(q + 1) % f.length]!; if (use.get(ekey(v, u)) === 1) { border.add(v); border.add(u); edges.push([v, u]); } }); }
+      nk.set(k, n); f.forEach((v, q) => { const key = ekey(v, f[(q + 1) % f.length]!); use.set(key, (use.get(key) ?? 0) + 1); vn.set(v, add(vn.get(v) ?? [0, 0, 0], n)); vc.set(v, add(vc.get(v) ?? [0, 0, 0], c)); cnt.set(v, (cnt.get(v) ?? 0) + 1); }); }
+    const border = new Set<number>(), edges: [number, number][] = [], ins = new Map<number, V[]>(); for (const k of S) { const f = W.F[k]!; f.forEach((v, q) => { const u = f[(q + 1) % f.length]!; if (use.get(ekey(v, u)) === 1) { border.add(v); border.add(u); edges.push([v, u]);
+      // the way in from this edge, along the skin (a face's inside is on the left of its edges)
+      const m = unit(crs(nk.get(k)!, unit(sub(W.P[u]!, W.P[v]!)))); for (const w of [v, u]) (ins.get(w) ?? ins.set(w, []).get(w)!).push(m); } }); }
+    /** a border point's step in for a band of width 1: the mitre of its two edges' ways in */
+    const mitre = (v: number): V => { const m = ins.get(v)!, a = m[0]!, b = m[1] ?? a, den = 1 + a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sum = add(a, b); return den < 0.3 ? unit(sum) : mul(sum, 1 / den); };
     let all: V = [0, 0, 0]; for (const n of vn.values()) all = add(all, n); const dir = unit(all), moved = new Map<number, number>();
     const cen = mul([...vn.keys()].reduce((q, v) => add(q, W.P[v]!), [0, 0, 0] as V), 1 / vn.size);
     for (const [v, n0] of vn) { const n = flat ? dir : unit(n0), base = W.P[v]!, d0 = flat ? depth + (base[0] - cen[0]) * dir[0] + (base[1] - cen[1]) * dir[1] + (base[2] - cen[2]) * dir[2] : depth, down = mul(n, -d0);
       if (!border.has(v)) { W.P[v] = add(base, down); continue; }
-      const c = mul(vc.get(v)!, 1 / cnt.get(v)!), d = sub(c, base), fl = sub(d, mul(n, d[0] * n[0] + d[1] * n[1] + d[2] * n[2])), l = len(fl) || 1; moved.set(v, W.P.push(add(add(base, down), mul(fl, (inset + broad) / l))) - 1);
-      if (proud) f2.set(v, W.P.push(add(add(base, mul(n, proud)), mul(fl, broad / l))) - 1); }
+      const fl = mitre(v); moved.set(v, W.P.push(add(add(base, down), mul(fl, inset + broad))) - 1);
+      if (proud) f2.set(v, W.P.push(add(add(base, mul(n, proud)), mul(fl, broad))) - 1); }
     for (const k of S) { W.F[k] = W.F[k]!.map(v => moved.get(v) ?? v); W.tag[k] = { ...floor, ...(W.tag[k]!.right ? { right: true } : {}) }; }
     const rt: Tag = { region: floor.region, mat: 'paint', panel: rim, right: side < 0 };
     for (const [a, b] of edges) { let p = a, q = b; for (const m of proud ? [f2, moved] : [moved]) { W.lone([p, q, m.get(b)!, m.get(a)!], rt); W.crease.add(ekey(p, q)); p = m.get(a)!; q = m.get(b)!; } W.crease.add(ekey(p, q)); } for (const [k, v] of moved) copies.set(k, v); for (const [k, v] of f2) frames.set(k, v); }

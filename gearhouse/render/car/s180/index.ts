@@ -49,7 +49,7 @@ export function s180Model(o: S180Opts = {}): S180Model { const fr = frameOf(o.di
   // the shell, without a bumper that is off
   const keep = S.F.map((_, k) => !(offF && S.tag[k]!.region === 'bumperF') && !(offR && S.tag[k]!.region === 'bumperR')), drawn: Shell959 = offF || offR ? { ...S, F: S.F.filter((_, k) => keep[k]), tag: S.tag.filter((_, k) => keep[k]), N: S.N.filter((_, k) => keep[k]) } : S;
   emitShellFine(b, drawn, paint, nn); const shellTris = nn.length / 9;
-  const innerTris = innerBody(b, S, fr, { paint, noBumperF: offF, noBumperR: offR, interior: o.interior }), n0 = shellTris + innerTris;
+  const innerTris = innerBody(b, S, fr, { paint, noBumperF: offF, noBumperR: offR, interior: o.interior, grille: !!o.trim }), n0 = shellTris + innerTris;
   if (o.trim) { const skin = s180Skin(S), t = o.trim; grille(b, skin, fr, t, paint); garnish(b, skin, fr); if (!offF) bumperFront(b, skin, fr, t, paint); if (!offR) bumperRear(b, skin, fr, t);
     cowl(b, skin, fr);
     for (const s of [1, -1] as const) { const L: Layer = { b, skin, f: fr, s }; headLamp(L); tailLamp(L, t); mirror(L, paint); sideTrim(L); repeater(L); } }

@@ -18,7 +18,7 @@ export type { SurfaceAt };
 export interface SkinTag { panel: string; region?: string; mat?: string; socket?: string; was?: string }
 /** a point on the skin: where, its smooth normal (out of the body), the fine face it is on and that face's tag, and its
  *  surface coordinates (null on a face that is not one of the subdivision's: an arch's lip, a wheel well, the floor) */
-export interface SkinPoint { p: V; n: V; face: number; tag: SkinTag; at: SurfaceAt | null }
+export interface SkinPoint { p: V; n: V; face: number; tag: SkinTag; at: SurfaceAt | null; /** on the skin itself (not a helper face behind it), whether or not the place has surface coordinates */ skin?: boolean }
 export interface Skin {
   /** the first face a ray meets (origin, direction, both in the body's axes, mm), and how far along it (in lengths of `d`) */
   hit(o: V, d: V, maxT?: number): (SkinPoint & { t: number }) | null;
@@ -69,7 +69,7 @@ export function subdivSkin(S: SubdivShell, accel = true): Skin {
       if (bvh) bvh.walk(o, d, () => bt, test); else for (let i = 0; i < T.length; i++) test(i);
       if (best < 0) return null; const tr = T[best]!, bc: [number, number, number] = [1 - bu - bv, bu, bv], p = madd(madd(tr.a, tr.e1, bu), tr.e2, bv);
       const st: [number, number] | null = tr.st ? [bc[0] * tr.st[0]![0] + bc[1] * tr.st[1]![0] + bc[2] * tr.st[2]![0], bc[0] * tr.st[0]![1] + bc[1] * tr.st[1]![1] + bc[2] * tr.st[2]![1]] : null;
-      return { p, n: nAt(tr.k, bc, best), face: tr.k, tag: S.tag[tr.k]!, at: st ? atOf(tr.k, st) : null, t: bt }; },
+      return { p, n: nAt(tr.k, bc, best), face: tr.k, tag: S.tag[tr.k]!, at: st ? atOf(tr.k, st) : null, skin: tr.k < S.nSub, t: bt }; },
     box: bounds(S.P),
     at(a) { const k0 = first.get(a.f); if (k0 === undefined || count.get(a.f) !== 4) return null; const u = Math.min(1, Math.max(0, a.u)), v = Math.min(1, Math.max(0, a.v));
       const q = u < 0.5 ? (v < 0.5 ? 0 : 3) : (v < 0.5 ? 1 : 2), { A, B, D } = quarter(q), k = k0 + q;
@@ -130,9 +130,9 @@ export const framePt = (F: PartFrame, x: number, y: number, h = 0): V => madd(ma
 /** the skin under points of a frame's plane: each probed by a ray from `reach` out along the normal straight back in; the
  *  skin's height there over the plane (+: the skin stands out of it) and the face met; null where the ray finds no skin
  *  within twice the reach (the point hangs off the body) */
-export function probe(skin: Skin, F: PartFrame, pts: readonly [number, number][], reach = 300): ({ h: number; tag: SkinTag; at: SurfaceAt | null } | null)[] {
+export function probe(skin: Skin, F: PartFrame, pts: readonly [number, number][], reach = 300): ({ h: number; tag: SkinTag; at: SurfaceAt | null; skin?: boolean } | null)[] {
   const back: V = [-F.n[0], -F.n[1], -F.n[2]];
-  return pts.map(([x, y]) => { const r = skin.hit(framePt(F, x, y, reach), back, reach * 2); return r ? { h: reach - r.t, tag: r.tag, at: r.at } : null; }); }
+  return pts.map(([x, y]) => { const r = skin.hit(framePt(F, x, y, reach), back, reach * 2); return r ? { h: reach - r.t, tag: r.tag, at: r.at, skin: r.skin } : null; }); }
 /** a rectangle's outline and inside as probe points: corners and every `step` mm along its sides, and a grid inside */
 export function rectPoints(hw: number, hh: number, step = 60): { rim: [number, number][]; inside: [number, number][] } {
   const nx = Math.max(1, Math.ceil(2 * hw / step)), ny = Math.max(1, Math.ceil(2 * hh / step)), rim: [number, number][] = [];

@@ -165,32 +165,32 @@ vec3 toonLight(vec3 c, vec3 n, vec3 l, float sh, float ao, vec3 p) {
   vec3 shade = toonShadeOf(c, 0.6) * (0.14 + 0.86 * uDay), mid = mix(shade, lit, 0.7);
   vec3 col = uToonB < 2.5 ? mix(shade, lit, b) : b < 0.5 ? mix(shade, mid, b * 2.) : mix(mid, lit, b * 2. - 1.);
   return col + c * min(vec3(1.), lampsAt(p, n) * 0.12); }
-/** bright metal as a two-tone ramp: the sky above the mirrored horizon, the ground under it, a dark line between, the sun a white spot */
-vec3 toonChrome(vec3 base, vec3 n, vec3 v, vec3 l, float sh) { vec3 r = reflect(-v, n); float w = clamp(fwidth(r.z), 0.004, 0.1);
-  vec3 tint = mix(vec3(1.), base / max(1e-3, max(base.r, max(base.g, base.b))), 0.3), hi = vec3(0.84, 0.91, 1.) * tint, lo = vec3(0.42, 0.37, 0.32) * tint;
-  vec3 c = mix(lo, hi, smoothstep(0.04 - w, 0.04 + w, r.z)); c *= 1. - 0.5 * (smoothstep(-0.06 - w, -0.06 + w, r.z) - smoothstep(0.04 - w, 0.04 + w, r.z));
-  float nh = dot(n, normalize(l + v)), wh = clamp(fwidth(nh), 0.002, 0.05); c = mix(c, vec3(1.), smoothstep(0.975 - wh, 0.975 + wh, nh) * step(0.5, sh));
-  return c * (0.15 + 0.85 * uDay); }
 /** real chrome (docs/systems/127 §2), toon-drawn: the world mirrored as a chrome ball shows it, in hard-edged bands of a
- *  bright neutral silver. The reflected ray's height picks the band: the sky a light grey-white (a little greyer overhead,
- *  only faintly cool), a white horizon glare, a near-black band right under it, then the ground in mid and lighter greys;
- *  the sun a crisp white star with a softer halo. A flat face mirrors one band all over (a grille bar's top, a boot strip
- *  turned to the sky read as flat blue paint), so the ray's height is swept across the face along the eye's direction
- *  and the up laid on it, a triangle wave in world metres: every bar and strip shows its dark band and glare somewhere, and they slide
- *  as the eye moves. The base colour only tints it a little (a gold or a smoked chrome). Night dims it */
-vec3 chromeBall(vec3 base, vec3 n, vec3 v, vec3 l, float sh, vec3 p, vec3 vd) { vec3 r = reflect(-v, n);
+ *  bright neutral silver. The reflected ray's height (the horizon raised a little, a world of trees and buildings round
+ *  it, so the black band shows on a face leaning back too) picks the band: the sky a light grey (greyer overhead, only faintly
+ *  cool), a broad white horizon glare, a black band right under it, then the ground in dark and mid greys; the sun a
+ *  crisp white star with a softer halo. A box bar's corners are rounded in its shading normals (render/live/gpu.ts), so
+ *  across even a 5 mm bar the ray sweeps sky, glare, black core, ground: the bar reads as chrome. A flat face mirrors one
+ *  band all over, so there the ray's height is swept across the face (amp > 0) along the eye's direction and the up laid
+ *  on it, a triangle wave in world metres; the sweep fades where the face already curves (its normal turning from pixel
+ *  to pixel) and where it would run finer than a few pixels. The base colour only tints it a little (a gold chrome); a
+ *  dark base smokes it (a dark metal). All bright metal is drawn by this one rule. Night dims it */
+vec3 chromeBall(vec3 base, vec3 n, vec3 v, vec3 l, float sh, vec3 p, vec3 vd, float amp) { vec3 r = reflect(-v, n);
   vec3 t = vd - n * dot(vd, n) + 0.6 * (vec3(0., 0., 1.) - n * n.z); t = dot(t, t) > 1e-6 ? normalize(t) : normalize(cross(n, abs(n.z) < 0.9 ? vec3(0., 0., 1.) : vec3(1., 0., 0.)));   /* the frame's eye direction, so the bands run straight */
-  float s = dot(p, t) / 0.09 + dot(p, cross(n, t)) * 0.25, fs = 1. - smoothstep(0.12, 0.3, fwidth(s)), z = r.z * 0.8 + 0.95 * fs * (abs(fract(s) - 0.5) * 2. - 0.5),   /* the sweep fades where it would run finer than a few pixels (a face seen edge-on) */
-  w = clamp(fwidth(z), 0.003, 0.08);
-  vec3 tint = mix(vec3(1.), base / max(1e-3, max(base.r, max(base.g, base.b))), 0.25);
-  vec3 zen = vec3(0.72, 0.75, 0.80), sky = vec3(0.87, 0.89, 0.92), hor = vec3(1.), dark = vec3(0.06, 0.065, 0.075), grd = vec3(0.34, 0.34, 0.35), near = vec3(0.60, 0.59, 0.58);
-  vec3 c = mix(dark, grd, smoothstep(0.2 - w, 0.2 + w, -z));             /* below the horizon: the dark band, then the ground */
-  c = mix(c, near, smoothstep(0.42 - w, 0.42 + w, -z));
-  c = mix(c, hor, smoothstep(-0.005 - w, -0.005 + w, z));                    /* the horizon's glare */
-  c = mix(c, sky, smoothstep(0.09 - w, 0.09 + w, z)); c = mix(c, zen, smoothstep(0.36 - w, 0.36 + w, z));
+  float s = dot(p, t) / 0.09 + dot(p, cross(n, t)) * 0.25, curv = length(fwidth(n));
+  amp *= (1. - smoothstep(0.12, 0.3, fwidth(s))) * (1. - smoothstep(0.03, 0.12, curv));   /* no sweep edge-on (moire) nor on a rounded bar (its own bands) */
+  float z = r.z * 0.85 - 0.14 + 0.95 * amp * (abs(fract(s) - 0.5) * 2. - 0.5), w = clamp(fwidth(z), 0.003, 0.08);
+  float lm = dot(base, vec3(0.3, 0.59, 0.11)); vec3 tint = mix(vec3(1.), base / max(1e-3, max(base.r, max(base.g, base.b))), 0.25) * mix(0.3, 1., smoothstep(0.12, 0.55, lm));
+  vec3 zen = vec3(0.66, 0.69, 0.74), sky = vec3(0.84, 0.86, 0.90), hor = vec3(1.), dark = vec3(0.02, 0.022, 0.028), grd = vec3(0.24, 0.24, 0.25), near = vec3(0.52, 0.51, 0.50);
+  vec3 c = mix(dark, grd, smoothstep(0.36 - w, 0.36 + w, -z));             /* below the horizon: the black band, then the ground */
+  c = mix(c, near, smoothstep(0.62 - w, 0.62 + w, -z));
+  c = mix(c, hor, smoothstep(-0.01 - w, -0.01 + w, z));                      /* the horizon's glare */
+  c = mix(c, sky, smoothstep(0.13 - w, 0.13 + w, z)); c = mix(c, zen, smoothstep(0.42 - w, 0.42 + w, z));
   float rl = dot(r, l), wl = clamp(fwidth(rl), 0.0015, 0.04);
   c = mix(c, vec3(1.), (smoothstep(0.985 - wl, 0.985 + wl, rl) + 0.35 * smoothstep(0.93 - wl, 0.93 + wl, rl)) * step(0.5, sh));   /* the sun: a star and its halo */
   return min(vec3(1.), c * tint) * (0.12 + 0.88 * uDay); }
+/** bright metal with no place to sweep (the props): the same chrome, its bands from the normal alone */
+vec3 toonChrome(vec3 base, vec3 n, vec3 v, vec3 l, float sh) { return chromeBall(base, n, v, l, sh, vec3(0.), v, 0.); }
 /** gloss as one or two crisp white shapes: the sun's spot, and a streak where the body's shoulder mirrors the sky just over the horizon on the sun's side */
 float toonGloss(vec3 n, vec3 v, vec3 l, float sh, float g) { float nh = dot(n, normalize(l + v)), w = clamp(fwidth(nh), 0.002, 0.05), e = 0.9975 - 0.004 * g;
   float spot = smoothstep(e - w, e + w, nh) * step(0.5, sh);
@@ -443,8 +443,7 @@ void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
       vec4 at = atlasAt(vAtl); base = mix(base, at.rgb, at.a); vec3 col;
       if (kind == 9 && vLamp.z > 2.5) col = turnLamp(vLamp.xy);   /* a turn signal (docs/systems/127 §4) */
       else if (kind == 9 && vLamp.z > 0.5) col = at.a > 0.5 ? frLampArt(at.rgb, vLamp.z) : frLamp(vLamp.xy, vLamp.z);   /* a lens with its own picture (render/car/lampart.ts), else the lamp drawn by rule */
-      else if (kind == 20 && at.a < 0.5) col = chromeBall(base, fs, uEye, uSun, sh, vWorld, uEyeD);   /* real chrome (docs/systems/127 §2): the surface's smoothed normal, so a bar's round shows its bands unbroken */
-      else if (metal > 0.5 && at.a < 0.5) col = toonChrome(base, fs, uEye, uSun, sh);
+      else if ((kind == 20 || metal > 0.5) && at.a < 0.5) { vec3 cn = normalize(vSN); if (dot(cn, n) < 0.) cn = -cn; col = chromeBall(base, dot(cn, uEye) > 0.02 ? cn : fs, uEye, uSun, sh, vWorld, uEyeD, 1.); }   /* chrome and all bright metal (docs/systems/127 §2): the rounded shading normal, so a bar's cross-section shows its bands */
       else { col = kind == 0 || kind == 21 ? frLight3(base, fs, uSun, uEye, sh, ao, vWorld) : frLight(base, fs, uSun, sh, ao, vWorld); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : 0.; if (g > 0.05) col = mix(col, vec3(1.), frGloss(fs, uEye, uSun, sh, g)); }
       if (kind == 21) col = dashGlow(col, base, at);
       oCol = vec4(clamp(col, 0., 1.), 1.); oId = vec4(uObj, vPart / 255., uOutline / 8.); oN = vec4(fs * 0.5 + 0.5, 0.); oV = velo(); return; }
@@ -452,8 +451,7 @@ void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
       vec3 col;
       if (kind == 9 && vLamp.z > 2.5) col = turnLamp(vLamp.xy);
       else if (kind == 9 && vLamp.z > 0.5) col = toonLamp(vLamp.xy, vLamp.z);
-      else if (kind == 20) col = chromeBall(base, nw, uEye, uSun, sh, vWorld, uEyeD);
-      else if (metal > 0.5) col = toonChrome(base, nw, uEye, uSun, sh);
+      else if (kind == 20 || metal > 0.5) col = chromeBall(base, nw, uEye, uSun, sh, vWorld, uEyeD, 1.);
       else { col = toonLight(base, nw, uSun, sh, ao, vWorld); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : 0.; if (g > 0.05) col = mix(col, vec3(1.), toonGloss(nw, uEye, uSun, sh, g)); }
       if (kind == 21) col = dashGlow(col, base, atlasAt(vAtl));
       if (uIsCar == 1) col = toonRim(col, nw, uEye);

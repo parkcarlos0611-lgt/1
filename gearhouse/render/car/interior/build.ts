@@ -30,6 +30,8 @@ export const ring = (c: V, u: V, v: V, r: number, n: number, r2 = r, turn = 0): 
 /** two unit vectors square to `d` */
 export function square(d: V, hint: V = [0, 0, 1]): [V, V] { const h = Math.abs(dot(d, hint)) > 0.95 ? [1, 0, 0] as V : hint, u = unit(cross(d, h)), v = unit(cross(d, u)); return [u, v]; }
 
+/** the instruments' parts that glow at night (docs/systems/127 §5): the dials' faces, their needles, the tell-tales, the switches' marks */
+export const DASH_LIT = /^gauge(Face|PodFace|ConsoleFace|PillarFace|Lamps|Needle)|^dash(Switches|Radio|Climate|StackButtons)$/;
 export class InteriorBuild {
   private b = new Build(); private uv: number[] = []; private dial: number[] = []; private lines: MeshLine[] = []; private n = 0;
   private f: Frame = WORLD; private pend: Tri[] = []; private bone = 0; private nm = ''; readonly count: Record<string, number> = {};
@@ -38,7 +40,7 @@ export class InteriorBuild {
   frame(f: Frame): this { this.flush(); this.f = f; return this; }
   get frameNow(): Frame { return this.f; }
   /** a new part: its name (the outline's share goes by it, render/live/style.ts), colour, gloss and kind */
-  part(name: string, colour: string, gloss = 0.15, kind: Kind = 'plain'): this { this.flush(); this.nm = name; this.b.name(name).mat(colour, gloss, kind); return this; }
+  part(name: string, colour: string, gloss = 0.15, kind: Kind = 'plain'): this { this.flush(); this.nm = name; this.b.name(name).mat(colour, gloss, kind === 'plain' && DASH_LIT.test(name) ? 'glow' : kind); return this; }
   /** the bone what follows hangs on (0: none; a needle's, render/car/interior/gauges.ts) */
   onBone(k: number): this { this.flush(); this.bone = k; return this; }
   private flush(): void { if (!this.pend.length) return; const f = this.f, flip = dot(cross(f.x, f.y), f.z) < 0;

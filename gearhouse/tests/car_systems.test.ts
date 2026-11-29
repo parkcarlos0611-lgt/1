@@ -9,6 +9,8 @@ import { wheelDims, sidewall } from '../render/car/wheelsize';
 import { MODEL_BODIES } from '../render/car/bodies';
 import { DESIGN_P959, DESIGN_BNR33 } from '../core/design';
 import { tyreR } from '../race/designparts';
+import { interiorMesh, INTERIORS } from '../render/car/interior';
+import { asSettings } from '../ui/shell/settings';
 import { lampState, lampSwitch, stepLamps, lampsLit, lampSlotsOf, BLINK_HZ } from '../render/car/lamps';
 
 const LUMP = { bumperF: 'std', bumperR: 'std', lamp: 'none', smalls: false, openings: false, glass: 'stock' } as const;
@@ -64,4 +66,15 @@ describe('127 §4: lamps', () => {
   it("the 599's lamp slots are found from its lenses: the head lamps, the amber front and rear signals, the tail lamps", () => {
     const roles = new Set(lampSlotsOf(p959Model({}).mesh).map(s => `${s.role}${s.side}`));
     for (const r of ['low1', 'low-1', 'turnF1', 'turnF-1', 'turnR1', 'turnR-1', 'tail1']) expect(roles).toContain(r); });
+});
+
+describe("127 §5: the instruments' night glow", () => {
+  it("the dials, needles and tell-tales are glow parts; the rig carries the car's colour (warm white unless the car says); the setting is on by default", () => {
+    const M = interiorMesh(INTERIORS.stock), G = KINDS.indexOf('glow'), lit = new Set<string>();
+    for (let t = 0; t < M.n; t++) if (M.kind[t] === G) lit.add(M.names![M.part[t]!]!.replace(/\d+$|_.*$/, ''));
+    for (const n of ['gaugeFace', 'gaugeNeedle', 'gaugeLamps']) expect(lit).toContain(n);
+    expect(M.dials?.glow).toBe('#ffe2b0');
+    expect(interiorMesh({ ...INTERIORS.stock, gauges: { redline: 6000, topKmh: 200, glow: '#5dff8a' } }).dials?.glow).toBe('#5dff8a');
+    expect(asSettings({}).graphics.dashGlow).toBe(true); expect(asSettings({ graphics: { dashGlow: false } }).graphics.dashGlow).toBe(false);
+    const fs = readFileSync(new URL('../render/live/renderer.ts', import.meta.url), 'utf8'); expect(KINDS.indexOf('glow')).toBe(21); expect(fs).toContain('if (kind == 21) col = dashGlow('); });
 });

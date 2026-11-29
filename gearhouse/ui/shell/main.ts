@@ -3,7 +3,7 @@
 // page: one WebGL canvas and one renderer handed from screen to screen, the textures loaded once, no new window and no
 // page loaded again between the builder and the drive. Esc and the phone's back button go back along the screens' way;
 // the arrow keys walk the menus (a pad's cross too). Built by tools/ref/buildsite.mjs into game.html.
-import { setLineWeight } from '../../render/live/style';
+import { setLineWeight, setDashGlow } from '../../render/live/style';
 import { setPartStyle, styleForLook } from '../../render/car/powertrain';
 import { LINE_WEIGHT } from './settings';
 import { LiveRenderer } from '../../render/live/renderer';
@@ -63,7 +63,7 @@ const ctx: ShellCtx = { router, stage, backdrop, store, settings, layer: $('gh-l
 function applySettings() { const t = settings.screen.theme; if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   setPalette(settings.screen.palette); document.documentElement.toggleAttribute('data-calm', settings.screen.calm);   // the design system's palette and its motion (docs/systems/110 G2)
   PHYSICS.kinematic = settings.sandbox.physics !== 'old';   // the developers' physics switch (race/kin.ts), for the next car made
-  setLineWeight(LINE_WEIGHT[settings.graphics.lineWeight]);   // the toon look's line widths (render/live/style.ts)
+  setLineWeight(LINE_WEIGHT[settings.graphics.lineWeight]); setDashGlow(settings.graphics.dashGlow);   // the instruments' night glow (docs/systems/127 §5)   // the toon look's line widths (render/live/style.ts)
   setPartStyle(styleForLook(settings.graphics.look === 'drift' ? 4 : 2));   // look 4: the engines and the suspensions built in their drift look (docs/systems/109 section 10)
   uiSounds(settings.sound.ui); setSceneryDensity(settings.graphics.scenery); backdrop.calm = settings.screen.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
   backdrop.look = LOOK_NUM[settings.graphics.look] ?? 4; backdrop.glassRefl = GLASS_REFL[settings.graphics.glassRefl]; backdrop.redraw(); screens.drive?.apply?.(); }   // the title's car in the game's look (drift by default), not PBR (docs/systems/110 G4)

@@ -90,3 +90,7 @@ export function autoAtlasUV(pos: ArrayLike<number>, kinds: ArrayLike<number>, nt
  *  together (a panel line keeps its share of the character line's width), 0.75 .. 1.5 */
 export const lineWeight = { k: 1 };
 export function setLineWeight(k: number): number { lineWeight.k = Math.max(0.75, Math.min(1.5, Number.isFinite(k) ? k : 1)); return lineWeight.k; }
+
+/** the instruments' night glow (settings, "계기판 야간 조명"; docs/systems/127 §5): on, the dials and dash lights glow as the day goes */
+export const dashGlow = { on: true };
+export function setDashGlow(on: boolean): boolean { dashGlow.on = on !== false; return dashGlow.on; }

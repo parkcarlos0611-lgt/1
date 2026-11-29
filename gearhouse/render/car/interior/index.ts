@@ -9,7 +9,7 @@ import type { Mesh } from '../mesh';
 import { InteriorBuild, leaning, at, type Frame } from './build';
 import { SEGS, CONTROLS, HAND_HOME, type CabinRig, type Control } from './rig';
 import { P959_CABIN, TRIMS, type CabinAnchors, type Trim, type TrimName } from './anchors';
-import { gaugeSet, P959_GAUGES, type DialRig, type GaugeCar } from './gauges';
+import { gaugeSet, P959_GAUGES, DASH_GLOW, type DialRig, type GaugeCar } from './gauges';
 import { seat, dash, steeringWheel, shifter, handbrake, pedals, tunnel, floorAndRear, doorCards, driver, cage, previewShell, type SeatStyle, type WheelStyle } from './parts';
 
 export * from './anchors'; export * from './gauges'; export * from './rig'; export { REGIONS, SHEET, regionUV, interiorSheet, redrawGauges, type Region } from './atlas';
@@ -49,5 +49,5 @@ export function interiorMesh(opt: InteriorOptions = INTERIORS.stock): Mesh { con
   // the key (or the start button) on the column's right, a hand's reach behind the rim
   const cabin: CabinRig | undefined = drv ? { first, ctl, side: A.side, driver: drv, controls: { lever, handbrake: hb, pedals: feet.rest, key: at(W.f, [-140, -70, -20]) },
     wheel: { centre: W.f.o, axis: W.f.x, y: W.f.y, z: W.f.z, rimR: W.rimR, grip: 10, home: { L: HAND_HOME, R: Math.PI - HAND_HOME } } } : undefined;
-  const dials: DialRig = { dials: [...D.dials, W.dial], bones: ctl + CONTROLS.length, ...(cabin ? { cabin } : {}) };
+  const dials: DialRig = { dials: [...D.dials, W.dial], bones: ctl + CONTROLS.length, ...(cabin ? { cabin } : {}), glow: o.gauges?.glow ?? DASH_GLOW };   // the night glow's colour (docs/systems/127 §5)
   return { ...b.mesh(o.length ?? 4260), dials }; }

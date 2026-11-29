@@ -20,7 +20,10 @@ export interface DialScale { id: DialId; min: number; max: number; /** the needl
   /** a second, inner scale of figures only (the speedometer's other unit): the reading times `k`, a figure every `num` */ inner?: { k: number; num: number; label: string } }
 export interface GaugeFace { region: Region; /** the bezel's radius (mm) */ R: number; scales: DialScale[]; /** distance counters: digits in windows (km), the total and the trip */ odo?: { total: number; trip: number }; /** warning lamps drawn on the face (unlit) */ lamps?: boolean }
 /** what the dials are drawn for: the engine's red line (rpm), the car's top speed (km/h), its boost if it is blown (bar) */
-export interface GaugeCar { redline: number; topKmh: number; boostBar?: number; mph?: boolean; odoKm?: number; tripKm?: number }
+export interface GaugeCar { redline: number; topKmh: number; boostBar?: number; mph?: boolean; odoKm?: number; tripKm?: number;
+  /** the instruments' glow at night (docs/systems/127 §5; default DASH_GLOW, a warm white) */ glow?: string }
+/** the instruments' night glow colour when a car gives none: a warm white */
+export const DASH_GLOW = '#ffe2b0';
 export const P959_GAUGES: GaugeCar = { redline: 7300, topKmh: 317, boostBar: 1.0, odoKm: 1197, tripKm: 124.3 };
 const nice = (v: number, steps: number[]) => steps.find(s => v / s <= 9) ?? steps[steps.length - 1]!;
 /** the five faces for a car, left to right */
@@ -50,7 +53,7 @@ export const dialAngle = (s: { min: number; max: number; a0: number; a1: number 
 export interface DialBone { id: DialId | 'steer'; bone: number; pivot: V; right: V; up: V; min: number; max: number; /** clock angles (degrees) at min and max */ a0: number; a1: number; rest: number; tau: number }
 /** the cabin's bones (docs/systems/118 D2): the needles and the steering wheel each turning in a plane (`dials`), and
  *  where the cabin has a driver, the driver's fifteen pieces and the five controls he moves (render/car/interior/rig.ts) */
-export interface DialRig { dials: DialBone[]; bones: number; cabin?: CabinRig }
+export interface DialRig { dials: DialBone[]; bones: number; cabin?: CabinRig; /** the instruments' night glow colour (GaugeCar.glow) */ glow?: string }
 /** the most bones a cabin has: itself, the eight needles, the steering wheel, the driver's fifteen pieces, the lever, the handbrake, three pedals */
 export const DIAL_BONES = 2 + DIAL_IDS.length + 15 + 5;
 /** what the instruments read: the drive's state, in the dials' own units. Anything left out rests */

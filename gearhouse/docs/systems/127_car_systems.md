@@ -33,6 +33,13 @@
 - **계기 표시등(tell-tale):** HUD 타코미터 아래에 왼쪽 화살표(녹색) · 상향등(파랑) · 오른쪽 화살표(녹색). 시동(점화)이 켜졌을 때만.
 - **램프 슬롯(모양 담당용):** `LampSlot { role, side, parts, at? }`. role은 `low · high · tail · brake · reverse · fog · turnF · turnR · repeater`. 메시가 `Mesh.lampSlots`를 주면 그것을 쓰고, 없으면 렌즈 부품의 이름·색으로 찾는다(`lampSlotsOf`). 미러 리피터는 미러에 `repeater`라는 이름의 주황 렌즈 부품을 넣으면 자동으로 깜빡인다(지금 차들의 미러에는 아직 없음: 모양 담당이 넣을 것). N33의 주황 사이드 마커(`marker`)는 리피터로 깜빡인다.
 
+## 5. 계기판 야간 조명
+
+- 새 재질 종류 `'glow'`(`KINDS` 21번): 계기 문자판, 바늘, 경고등 그림, 대시 스위치·라디오·공조 표시. 실내 빌더가 이름(`DASH_LIT`: `gaugeFace…`, `gaugePodFace…`, `gaugeConsoleFace…`, `gaugePillarFace`, `gaugeLamps`, `gaugeNeedle_…`, `dashSwitches`, `dashRadio`, `dashClimate`, `dashStackButtons`)으로 자동으로 붙인다. 낮에는 평소처럼 칠해진다.
+- 밤(`uDay`가 0.8 아래로 내려갈수록)에는 문자판의 밝은 글자·눈금이 **차의 조명색**으로 빛나고, 색이 있는 표시(경고등)는 제 색을 유지하며, 그림 없는 바늘은 제 색으로 밝아진다. 어두운 바탕은 그대로 어둡다(`dashGlow` 셰이더).
+- **차마다 색:** `GaugeCar.glow`(기본 `DASH_GLOW` = `#ffe2b0` 따뜻한 흰색). 실내 리그(`DialRig.glow`)에 실려 렌더러가 차마다 읽는다. 앞으로 녹색 계기 조명을 쓸 차는 그 차의 `gauges`에 `glow: '#5dff8a'`처럼 주면 된다.
+- **설정:** 설정 › 연기와 효과 › "계기판 야간 조명"(켬/끔, 기본 켬). `settings.graphics.dashGlow` → `setDashGlow`.
+
 ## 6. 여닫는 패널 (문·보닛·트렁크) — 먼저 정한 인터페이스
 
 모양 담당이 N33·크렘린의 문·보닛·트렁크 메시를 내보낼 때 아래 형식을 따른다. 형식은 `render/car/hinge.ts`의 `PanelHinge`다.

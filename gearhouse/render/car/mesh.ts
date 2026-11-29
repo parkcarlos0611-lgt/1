@@ -16,7 +16,9 @@ export const KINDS = ['plain', 'paint', 'metal', 'glass', 'shine', 'tyre', 'wood
   /* the buildings' photographed materials (review 148), in the order of assets/textures/buildings: the live renderer lays each one's pictures on the faces by their own axes; elsewhere they are plain colour */
   'brick', 'boards', 'timber', 'corrugated', 'tile', 'slate', 'render', 'concrete', 'sheet',
   /* real chrome (docs/systems/127 §2): a mirror of the world drawn as a chrome ball is, sky over a dark horizon over the ground, hard edged, with the sun's star; a part opts in with Build.mat(colour, gloss, 'chrome') */
-  'chrome'] as const;
+  'chrome',
+  /* the instruments' night glow (docs/systems/127 §5): a dial's face, its needle, a tell-tale, a lit switch; lit as plain by day, glowing in the car's glow colour at night */
+  'glow'] as const;
 export type Kind = typeof KINDS[number];
 /** the chrome material (docs/systems/127 §2) as Build.mat's arguments: a grille's bars, a bumper's blade, a lamp's bezel, a trim strip, an exhaust's tip */
 export const CHROME: readonly [string, number, Kind] = ['#d4d8dc', 0.95, 'chrome'];

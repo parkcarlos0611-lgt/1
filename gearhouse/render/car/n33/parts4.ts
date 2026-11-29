@@ -41,7 +41,7 @@ function headLamps(b: Build, at: (p: V) => V): void { const lead = noseLead(), f
   const topIn = mix(lead[3]!, lead[4]!, 0.24), up: V[] = [topIn, lead[4]!, ...lead.slice(5, 12)], tip = lead[13]!, footIn = mix(foot[2]!, foot[3]!, 0.34), lo: V[] = [footIn, ...foot.slice(3, 8), mix(foot[7]!, tip, 0.6)];
   const N = 9, U: V[] = [], L: V[] = [], M: V[] = [], U2: V[] = [], L2: V[] = [];
   for (let k = 0; k <= N; k++) { const t = k / N, u = along(up, t), l = along(lo, t); U.push(u); L.push(l); }
-  for (let k = 0; k <= N; k++) { const u = U[k]!, l = L[k]!, tan = sub(U[Math.min(N, k + 1)]!, U[Math.max(0, k - 1)]!), out = unit(cross(tan, sub(u, l))), h = len(sub(u, l)), rim = Math.min(11, h * 0.2), bulge = 9 * Math.sin(Math.PI * Math.min(1, k / N * 1.15));
+  for (let k = 0; k <= N; k++) { const u = U[k]!, l = L[k]!, tan = sub(U[Math.min(N, k + 1)]!, U[Math.max(0, k - 1)]!), out = unit(cross(tan, sub(u, l))), h = len(sub(u, l)), rim = Math.min(6, h * 0.12), bulge = 17 * Math.sin(Math.PI * Math.min(1, k / N * 1.15));
     M.push(add(mix(u, l, 0.5), mul(out, bulge + 3))); U2.push(add(mix(u, l, rim / h), mul(out, 3))); L2.push(add(mix(l, u, rim / h), mul(out, 3))); }
   for (const p of pens(b, at)) { b.name('headLampRim').mat('#232528', 0.3, 'plain');
     for (let k = 0; k < N; k++) { p.quad(U[k]!, U[k + 1]!, U2[k + 1]!, U2[k]!); p.quad(L2[k]!, L2[k + 1]!, L[k + 1]!, L[k]!); }
@@ -54,7 +54,7 @@ function headLamps(b: Build, at: (p: V) => V): void { const lead = noseLead(), f
 function grille(b: Build, at: (p: V) => V, paint: string): void { const lead = noseLead(), foot = noseFoot();
   // the slot's corners (the left half): on the centre line and at its slanted side, top under the bonnet's edge and foot on the ledge
   const topIn = mix(lead[3]!, lead[4]!, 0.2), T0: V = [lead[0]![0] + 4, 0, lead[0]![2] - 4], T1: V = [topIn[0] + 3, topIn[1] - 4, topIn[2] - 4], F0: V = [foot[0]![0], 0, 590], F1 = mix(foot[2]!, foot[3]!, 0.3);
-  const w = 9, d = 24, T0i: V = [T0[0] + 3, 0, T0[2] - w], T1i: V = [T1[0] + 3, T1[1] - w * 2.2, T1[2] - w], F0i: V = [F0[0], 0, F0[2] + 5], F1i: V = [F1[0] - 2, F1[1] - w * 2.2, F1[2] + 5], back = (p: V): V => [p[0] + d, p[1], p[2]];
+  const w = 6, d = 42, T0i: V = [T0[0] + 3, 0, T0[2] - w], T1i: V = [T1[0] + 3, T1[1] - w * 2.2, T1[2] - w], F0i: V = [F0[0], 0, F0[2] + 3], F1i: V = [F1[0] - 2, F1[1] - w * 2.2, F1[2] + 3], back = (p: V): V => [p[0] + d, p[1], p[2]];
   for (const p of pens(b, at)) { b.name('grilleFrame').mat(paint, 0.6, 'paint');
     p.quad(T0, T1, T1i, T0i); p.quad(T1, F1, F1i, T1i); p.quad(F1, F0, F0i, F1i);
     p.quad(T0i, T1i, back(T1i), back(T0i)); p.quad(T1i, F1i, back(F1i), back(T1i)); p.quad(F1i, F0i, back(F0i), back(F1i));

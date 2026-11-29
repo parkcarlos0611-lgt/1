@@ -42,7 +42,7 @@ export function seat(b: InteriorBuild, f: Frame, style: SeatStyle, name: string,
 export interface DashOut { dials: DialBone[] }
 /** the dash's options: the drift cars' pods and stickers; the N33's (docs/systems/117 R2): four dials under the hood, three round
  *  gauges in the centre stack under the middle vent (boost, oil, water), a boost gauge in a pod on the driver's A pillar */
-export interface DashOpts { pods?: boolean; stickers?: boolean; binnacle?: 'five' | 'four'; consoleGauges?: boolean; pillarPod?: boolean }
+export interface DashOpts { /** false: nothing in the face band's middle (a car with its own centre stack: render/car/s180/cabin.ts) */ centre?: boolean; pods?: boolean; stickers?: boolean; binnacle?: 'five' | 'four'; consoleGauges?: boolean; pillarPod?: boolean }
 export function dash(b: InteriorBuild, A: CabinAnchors, T: Trim, faces: GaugeFace[], o: DashOpts): DashOut { const f: Frame = { o: [A.dashX, 0, A.dashTopZ], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, hw = A.doorIn ? A.doorIn[A.doorIn.length - 1]![1] - 20 : A.half + 8, s = A.side;
   const cx = A.screenFoot[0] - A.dashX, cz = A.screenFoot[1] - A.dashTopZ, prof: [number, number][] = [[cx, cz], [-22, 10], [0, -6], [9, -32], [15, -150], [42, -162], [50, -198], [30, -228], [-120, -244], [cx, -244]];
   // the dash's front edge follows the screen's foot where the cabin gives its bow (the N33's: no gap under the glass)
@@ -53,7 +53,7 @@ export function dash(b: InteriorBuild, A: CabinAnchors, T: Trim, faces: GaugeFac
   // the pictures on the face band: vents at both ends and in the middle, the radio and the switches toward the passenger
   const R: V = [0, -1, 0], Uz: V = [0, 0, 1], N: V = [1, 0, 0], py = (y: number) => -s * y;   // py: a distance toward the passenger
   b.part('dashVent', '#141416', 0.2); for (const y of [hw - 62, -(hw - 62)]) b.plate([24, y, -121], R, Uz, N, 100, 46, 6, 'vent');
-  if (!o.consoleGauges) { b.plate([24, 0, -92], R, Uz, N, 122, 76, 6, 'vent');
+  if (!o.consoleGauges && o.centre !== false) { b.plate([24, 0, -92], R, Uz, N, 122, 76, 6, 'vent');
     b.part('dashRadio', '#141416', 0.2).plate([24, py(172), -74], R, Uz, N, 184, 69, 6, 'radio'); b.part('dashSwitches', '#141416', 0.2).plate([23, py(172), -128], R, Uz, N, 96, 36, 5, 'console'); }
   b.part('dashSwitches', '#141416', 0.2).plate([24, py(372), -92], R, Uz, N, 188, 86, 6, 'switches');
   b.line('trim', [[20, py(480), -44], [20, py(hw - 130), -44], [20, py(hw - 130), -140], [20, py(480), -140]], { closed: true, w: 0.7 });   // the glove box's lid

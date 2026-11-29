@@ -15,7 +15,7 @@
 import type { Mesh, V } from '../mesh';
 import { InteriorBuild, leaning, at, add, sub, mul, unit, cross, dir, ring, type Frame } from '../interior/build';
 import { SEGS, CONTROLS, HAND_HOME, type CabinRig, type Control } from '../interior/rig';
-import { N33_CABIN_BASE, TRIMS, type CabinAnchors, type Trim, type TrimName } from '../interior/anchors';
+import { TRIMS, type CabinAnchors, type Trim, type TrimName } from '../interior/anchors';
 import { gaugeSet, P959_GAUGES, DASH_GLOW, type DialBone, type DialRig, type GaugeCar } from '../interior/gauges';
 import { dash, handbrake, pedals, driver } from '../interior/parts';
 
@@ -23,7 +23,7 @@ import { dash, handbrake, pedals, driver } from '../interior/parts';
  *  glass's corner (z 1010 .. 1030), its top at 2000 .. 2078, 1396; the doors' skin 890 from the middle at the elbow (the
  *  body's own card stands 40 inside it), the belt at 1000; the front door 1355 .. 2490, the rear door to the rear arch;
  *  the back window's foot at 4270, 1105; the sill's foot at 210 */
-export const S180_CABIN: CabinAnchors = { ...N33_CABIN_BASE, side: -1, floorZ: 265, dashX: 1640, dashTopZ: 985, screenFoot: [1345, 1010], screenTop: [2078, 1392], screenHalf: [700, 545], wheel: [1930, -380, 900], rake: 22,
+export const S180_CABIN: CabinAnchors = { side: -1, floorZ: 265, dashX: 1640, dashTopZ: 985, screenFoot: [1345, 1010], screenTop: [2078, 1392], screenHalf: [700, 545], wheel: [1930, -380, 900], rake: 22,
   hip: [2330, -380, 560], recline: 23, half: 838, doorX: [1360, 2490], sillZ: 420, beltZ: 1000, tunnelHalf: 130, tunnelZ: 400, rearX: 3320, shelfZ: 1000, roofZ: 1420, roofHalf: 545,
   doorIn: [[420, 838], [520, 842], [690, 841], [850, 832], [940, 796], [1000, 760]], doorLean: 30, wellX: 3300, rearHalf: 640,
   cowl: [[0, 1292], [340, 1298], [545, 1324], [700, 1352], [760, 1368]],

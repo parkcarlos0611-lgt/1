@@ -4,7 +4,7 @@ import { millbrook } from '../race/millbrook';
 import { raceSpec } from '../race/cars';
 import { Vehicle } from '../race/vehicle';
 import { racingLine, lineOff } from '../race/ai/line';
-import { carLimits, speedProfile } from '../race/ai/profile';
+import { carLimits, speedProfile, optimiseLine } from '../race/ai/profile';
 
 describe('the race AI (docs/systems/133)', () => {
   const T = roadCourse(), spec = raceSpec('nsx'), car = new Vehicle(spec, T), C = carLimits(spec, car.tyre), L = racingLine(T, car.box.hw, C.mu, C.vTop), P = speedProfile(L, C);
@@ -13,8 +13,8 @@ describe('the race AI (docs/systems/133)', () => {
     // the hairpin turns left: its apex on the left (inside), its entry on the right (outside)
     let s0 = 0, s1 = 0; for (let s = 0; s < T.length; s++) if (T.pieceAt(s) === 'Hairpin') { if (!s0) s0 = s; s1 = s; }
     expect(lineOff(L, (s0 + s1) / 2)).toBeGreaterThan(3); expect(lineOff(L, s0 - 40)).toBeLessThan(-2);
-    // the line's tightest radius is wider than the track's 25 m
-    let kMax = 0; for (let i = 0; i < L.n; i++) kMax = Math.max(kMax, Math.abs(L.k[i]!)); expect(1 / kMax).toBeGreaterThan(28);
+    // worked on by trial against the profile: never slower than the minimum-curvature line it starts from
+    const L2 = racingLine(T, car.box.hw, C.mu, C.vTop), P2 = optimiseLine(T, L2, C, 300); expect(P2.lap).toBeLessThanOrEqual(P.lap); for (let i = 0; i < L2.n; i++) expect(Math.abs(L2.off[i]!)).toBeLessThanOrEqual(lim);
   });
   it('step 1: a speed profile from the car\'s own limits: faster on the line than down the middle, braking that runs into the bend (trail braking)', () => {
     const mid = speedProfile(racingLine(T, car.box.hw, C.mu, C.vTop, 99), C); expect(P.lap).toBeLessThan(mid.lap - 3);

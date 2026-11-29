@@ -67,7 +67,7 @@ export function speedProfile(L: RacingLine, C: CarLimits, grip = 1, brake = 1, g
  *  the straights and runs it tighter at the apex than the time-best line does, so it is worked on by trial: a smooth
  *  bump of offset (a cosine window 10 to 60 stations long, up to 1.5 m) laid on at random, kept if the profile's lap is
  *  quicker. Seeded, so the same car on the same track gets the same line. */
-export function optimiseLine(T: Track, L: RacingLine, C: CarLimits, trials = 1500, grip = 1, seed = 7): SpeedProfile {
+export function optimiseLine(T: Track, L: RacingLine, C: CarLimits, trials = 500, grip = 1, seed = 7): SpeedProfile {
   let r = seed; const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
   let best = speedProfile(L, C, grip); const n = L.n, save = new Float32Array(n);
   // trials where the profile is slowest (the bends) more often: a station drawn by how far under the top speed it runs

@@ -189,14 +189,19 @@ function saloonPedals(b: InteriorBuild, o: V, T: Trim, bones: [number, number, n
     rest[id] = { pivot: at(f, nm === 'Throttle' ? [28, y, 0] : [-60, y, z + 150]), axis: nm === 'Throttle' ? [0, -1, 0] : [0, 1, 0], max, foot: at(f, [30, y, nm === 'Throttle' ? 120 : z]) }; });
   b.onBone(0); return { clutch: at(f, [30, 150, 170]), throttle: at(f, [30, -98, 120]), rest }; }
 
-/** the wheel (the frame's origin its centre; x up the column toward the driver): a leather rim, a round boss (the logo's
- *  slot is its face), two spokes across and two down (the doors-open picture), the column and its stalks */
-function steeringWheel(b: InteriorBuild, A: CabinAnchors, T: Trim, bone: number): { dial: DialBone; rimR: number; f: Frame } { const f = leaning(A.wheel, -A.rake), Yv: V = [0, 1, 0], Zv: V = [0, 0, 1], Rt: V = [0, -1, 0], rimR = 188;
-  b.frame(f).onBone(bone).part('steerWheelRim', T.wheel, 0.25, 'leather').tube(ring([0, 0, 0], Yv, Zv, rimR, 20), 15, 5, { loop: true });
-  b.part('steerWheelPad', T.wheel, 0.2, 'leather').turn([0, 0, -6], [1, 0, 0], [[-46, 62], [-10, 78], [2, 70], [5, 0]], 12);
-  b.part('steerWheelSpokes', T.wheel, 0.2, 'leather'); for (const sg of [-1, 1]) { b.slab([-14, sg * 70, -2], [-2, sg * 180, 4], Zv, 34, 12, 28); b.slab([-14, sg * 44, -62], [-2, sg * 96, -160], [1, 0, 0], 12, 30, 12); }
-  b.onBone(0).part('steerWheelColumn', T.plastic, 0.15).turn([0, 0, 0], [-1, 0, 0], [[46, 32], [98, 34], [104, 56], [350, 60]], 8);
-  b.part('steerWheelStalks', T.plastic, 0.15); for (const sg of [-1, 1]) b.slab([-230, sg * 50, 6], [-205, sg * 168, 14], [1, 0, 0], 16, 11, 12);
+/** the wheel (the frame's origin its centre; x up the column toward the driver; the photograph): a thick leather rim,
+ *  a large pad wider at its top than at its foot (the logo's slot is its flat face), a broad leather spoke each side at
+ *  the rim's middle carrying a dark switch pod, two spokes down to the lower corners in the trim's finish; the column's
+ *  shroud and its two stalks */
+function steeringWheel(b: InteriorBuild, A: CabinAnchors, T: Trim, trim: 'tsar' | 'olympic', bone: number): { dial: DialBone; rimR: number; f: Frame } { const f = leaning(A.wheel, -A.rake), Yv: V = [0, 1, 0], Zv: V = [0, 0, 1], Rt: V = [0, -1, 0], rimR = 188, F = finish(trim);
+  b.frame(f).onBone(bone).part('steerWheelRim', T.wheel, 0.25, 'leather').tube(ring([0, 0, 0], Yv, Zv, rimR, 20), 16, 5, { loop: true });
+  const pad: [number, number][] = [[-104, 62], [104, 62], [126, 20], [116, -40], [70, -94], [-70, -94], [-116, -40], [-126, 20]], pr = (x: number, k: number): V[] => pad.map(([y, z]) => [x, y * k, (z + 10) * k - 10] as V);
+  b.part('steerWheelPad', T.wheel, 0.2, 'leather').loft([pr(-44, 0.8), pr(-6, 1), pr(4, 0.95), pr(7, 0.86)]);
+  b.part('steerWheelSpokes', T.wheel, 0.2, 'leather'); for (const sg of [-1, 1]) b.slab([-16, sg * 112, 12], [-4, sg * 182, 20], Zv, 88, 16, 58);
+  b.part('steerWheelSpokesLow', ...F); for (const sg of [-1, 1]) b.slab([-18, sg * 74, -74], [-4, sg * 128, -140], [0, sg, 1], 56, 14, 44);
+  b.part('steerWheelButtons', DARK, 0.3); for (const sg of [-1, 1]) b.slab([-3, sg * 132, 16], [2, sg * 162, 20], Zv, 56, 6, 44);
+  b.onBone(0).part('steerWheelColumn', T.plastic, 0.15).turn([0, 0, 0], [-1, 0, 0], [[48, 34], [100, 38], [108, 62], [330, 66]], 8);
+  b.part('steerWheelStalks', T.plastic, 0.15); for (const sg of [-1, 1]) b.slab([-150, sg * 56, 8], [-128, sg * 176, 18], [1, 0, 0], 16, 11, 12);
   return { dial: { id: 'steer', bone, pivot: A.wheel, right: unit(dir(f, Rt)), up: unit(dir(f, Zv)), min: -8, max: 8, a0: 0, a1: 0, rest: 0, tau: 0 }, rimR, f }; }
 
 /** the doors' trim on the body's own cards (the two rear seat photographs: the rear doors'; the front doors' the same): an
@@ -221,7 +226,7 @@ export function kremlinCabinBudget(M: Mesh): Record<string, number> { const G: [
 export function kremlinCabin(o: KremlinCabinOpts = {}): Mesh { const A = o.cabin ?? S180_CABIN, T: Trim = typeof o.colour === 'string' ? TRIMS[o.colour] : o.colour ?? TRIMS.black, trim = o.trim ?? 'tsar', b = new InteriorBuild();
   const faces = gaugeSet({ ...(o.gauges ?? kremlinGauges(trim)), set: 'saloon' }), hipF = (side: number): Frame => leaning([A.hip[0], side * Math.abs(A.hip[1]), A.hip[2]], 0), floorDz = A.floorZ - A.hip[2];
   floor(b, A, T); rearBench(b, A, T); doorTrim(b, A, T, trim);
-  const DB = dashboard(b, A, T, trim), D = { dials: dialFaces(b, A, DB, faces) }, W = steeringWheel(b, A, T, D.dials.length + 1);
+  const DB = dashboard(b, A, T, trim), D = { dials: dialFaces(b, A, DB, faces) }, W = steeringWheel(b, A, T, trim, D.dials.length + 1);
   seat(b, hipF(A.side), A.side > 0 ? 'seatL' : 'seatR', T, A.recline, floorDz); seat(b, hipF(-A.side), A.side > 0 ? 'seatR' : 'seatL', T, A.recline, floorDz);
   // the bones as the other cabins' (render/car/interior/index.ts): the needles, the wheel, the driver's pieces, the lever, the handbrake, the pedals
   const first = D.dials.length + 2, ctl = first + SEGS.length, cb = (c: Control) => ctl + CONTROLS.indexOf(c);

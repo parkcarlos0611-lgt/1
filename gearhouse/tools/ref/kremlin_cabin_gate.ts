@@ -17,7 +17,8 @@ const trim = arg('trim', 'tsar') as 'tsar' | 'olympic', hide = arg('hide', ''), 
 const M: Mesh = kremlinCabin({ trim, driver: has('driver') });
 if (has('report')) { console.log(JSON.stringify(kremlinCabinBudget(M))); const c: Record<string, number> = {}; for (let t = 0; t < M.n; t++) { const n = M.names?.[M.part[t]!] ?? ''; c[n] = (c[n] ?? 0) + 1; } console.log(Object.entries(c).sort((a, b) => b[1] - a[1]).map(([n, v]) => `${n} ${v}`).join(', ')); }
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], crs = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], un = (a: V3): V3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-const w = W * SS, h = H * SS, fwd = un(sub(at, eye)), right = un(crs(fwd, [0, 0, 1])), up = crs(right, fwd), foc = h / 2 / Math.tan(fov * Math.PI / 360), NEAR = 30;
+// the car's axes are left-handed (x back, y to the left, z up): the picture's right is up x forward
+const w = W * SS, h = H * SS, fwd = un(sub(at, eye)), right = un(crs([0, 0, 1], fwd)), up = crs(fwd, right), foc = h / 2 / Math.tan(fov * Math.PI / 360), NEAR = 30;
 const cam = (p: V3): V3 => { const d = sub(p, eye); return [dot(d, right), dot(d, up), dot(d, fwd)]; }, scr = (c: V3): V3 => [w / 2 + c[0] / c[2] * foc, h / 2 - c[1] / c[2] * foc, c[2]];
 const img = new Float32Array(w * h * 3), zb = new Float32Array(w * h).fill(1e9), id = new Int32Array(w * h).fill(-1), BG: V3 = NIGHT ? [10, 10, 14] : [196, 190, 174]; for (let i = 0; i < w * h; i++) img.set(BG, i * 3);
 const SW = 1024, sheet = interiorSheet(SW, kremlinGauges(trim)), light = un([-0.35, 0.3, 0.88]), GLOW = KINDS.indexOf('glow'), hideRe = hide ? new RegExp(hide) : null, onlyRe = only ? new RegExp(only) : null;

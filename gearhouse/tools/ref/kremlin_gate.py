@@ -40,7 +40,7 @@ if TAG == 'close':
     # one part's same-angle picture: python3 tools/ref/kremlin_gate.py <d> <out.png> close head|tail|face|rear  (from kremlin_gate.ts ... stock [trim=tsar] close)
     part = sys.argv[4]; S = ('stock_olympic', 'front_silver', 'photo_front34_athlete_silver.webp', '올림픽'); P = ('stock_tsar', 'front_pearl', 'photo_front34_royal_pearl.webp', '차르'); RW = 'photo_rear34_athlete.webp'
     W = {'head': [S + ((450, 440, 700, 580),), P + ((250, 280, 500, 420),)], 'face': [S + ((430, 400, 1010, 740),), P + ((0, 240, 520, 640),)], 'grille': [S + ((640, 460, 900, 590),), P + ((80, 280, 340, 440),)], 'bumper': [S + ((530, 570, 830, 670),), P + ((180, 430, 480, 560),)],
-        'tail': [('stock_olympic', 'rear_white', RW, '올림픽', (190, 300, 400, 420)), ('stock_tsar', 'rear_white', RW, '차르 (올림픽 사진의 카메라)', (190, 300, 400, 420))],
+        'tail': [('stock_olympic', 'rear_white', RW, '올림픽', (200, 310, 380, 410)), ('stock_tsar', 'rear_white', RW, '차르 (올림픽 사진의 카메라)', (200, 310, 380, 410))],
         'rear': [('stock_olympic', 'rear_white', RW, '올림픽', (20, 240, 560, 600)), ('stock_tsar', 'rear_white', RW, '차르 (올림픽 사진의 카메라)', (20, 240, 560, 600))]}[part]; rows = []
     for tag, sh, ph, nm, win in W:
         r = Image.open(f'{D}/{tag}_{sh}_{part}.png').convert('RGB'); q = Image.open(REF + ph).convert('RGB').crop(win).resize(r.size, Image.LANCZOS)

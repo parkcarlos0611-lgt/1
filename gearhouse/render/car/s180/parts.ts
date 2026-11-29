@@ -73,9 +73,9 @@ const headUV = (p: V): [number, number] => [((p[0] - 121) * 0.701 + (p[1] - 471)
 const GRILLE: [number, number, number][] = [[146, 0, 778], [150, 220, 776], [160, 392, 773], [167, 424, 754], [134, 396, 680], [104, 371, 612], [92, 340, 590], [76, 220, 562], [67, 0, 555]];
 /** the tail lamp: its inner end on the boot lid (the inner edge leaning in to a wider foot), round the corner to the
  *  wing, where its leading edge leans forward to a point at the foot; the top's corner is soft (the formal trim's rear photograph) */
-const TAIL: { inner: Pt; tip: Pt; st: [Pt, Pt][] } = { inner: [4795, 352, 698, 0, 1], tip: [4478, 838, 700, 1, 1], st: [   // (the picture's u along the foot round the corner, 679 mm; v down from the top, 216 mm; each station its foot and its top)
-  [[4788, 560, 698, 0.306, 1], [4736, 560, 922, 0.306, 0]], [[4775, 650, 698, 0.44, 1], [4726, 650, 922, 0.44, 0]], [[4742, 730, 698, 0.568, 1], [4706, 726, 918, 0.568, 0.02]],
-  [[4690, 775, 698, 0.67, 1], [4672, 770, 908, 0.67, 0.065]], [[4640, 806, 698, 0.757, 1], [4640, 786, 884, 0.757, 0.176]], [[4560, 826, 698, 0.878, 1], [4560, 822, 800, 0.878, 0.565]]] };
+const TAIL: { inner: Pt; tip: Pt; st: [Pt, Pt][] } = { inner: [4789, 377, 696, 0, 1], tip: [4461, 835, 694, 1, 1], st: [   // traced on the sporting trim's rear photograph; the picture's u along the foot round the corner (670 mm), v down from the top (228 mm); each station its foot and its top
+  [[4788, 545, 698, 0.251, 1], [4740, 545, 913, 0.251, 0.04]], [[4775, 650, 698, 0.409, 1], [4730, 650, 922, 0.409, 0]], [[4742, 730, 698, 0.538, 1], [4700, 735, 920, 0.538, 0.01]], [[4690, 775, 698, 0.64, 1], [4662, 772, 915, 0.64, 0.03]],
+  [[4640, 806, 698, 0.728, 1], [4616, 794, 906, 0.728, 0.07]], [[4575, 822, 698, 0.828, 1], [4574, 807, 845, 0.828, 0.34]], [[4516, 832, 698, 0.918, 1], [4516, 823, 763, 0.918, 0.7]]] };
 const mirrorU = (o: Pt[]): Pt[] => o;
 
 /** a ring of `seg` points round a place on the skin: radius r in the skin's plane there, h off it */

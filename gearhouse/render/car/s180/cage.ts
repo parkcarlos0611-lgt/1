@@ -91,7 +91,7 @@ function frontLines(form: BumperForm): { rows: (V | null)[][]; sunk: [number, nu
 /** the rear bumper's lines: from the rear arch's lip (the first: the seam's is row 15's ring point), a station along
  *  the side, the corner under the tail lamp's end, then round the back under row 17's columns 4 .. 0 */
 const REAR: string[] = [
-  `- ; 4250 868 652; 4560 822 688; 4672 790 694; 4742 736 698; 4772 672 700; 4792 345 700; 4796 0 700`,
+  `- ; 4250 868 652; 4560 822 688; 4672 790 694; 4742 736 698; 4776 617 700; 4792 345 700; 4796 0 700`,
   `${rr(38)}; 4250 872 575; 4500 826 590; 4640 790 592; 4715 738 594; 4760 660 595; 4826 340 596; 4840 0 596`,
   `${rr(14)}; 4250 872 430; 4500 826 440; 4640 790 440; 4712 738 440; 4756 660 440; 4822 340 440; 4834 0 440`,
   `${rr(-2, 886)}; 4250 868 326; 4495 820 335; 4630 784 338; 4700 732 340; 4742 655 340; 4805 338 340; 4815 0 340`,

@@ -86,18 +86,19 @@ export function lampPaint(k: LampArt, x: number, y: number, flat: boolean): RGBA
       return c; }
     case 'fogClear': { if (flat) return [0.86, 0.88, 0.9, 1]; const rib = 0.07 * Math.sign(Math.sin(x * Math.PI * 9)); let c = grey(0.8 + rib);
       c = over(c, [1, 0.98, 0.92, 1], 1 - sm(0.18, 0.3, Math.hypot(x * 2, y))); return over(c, grey(0.3), Math.max(sm(0.9, 0.98, Math.abs(x)), sm(0.82, 0.96, Math.abs(y)))); }
-    case 's180Tail': case 's180TailSmoke': { // in the drift game's manner (docs/decisions 2026-11-29), laid out as the two rear photographs show the real lamps:
-      // red glass in fine level ribs, a dark band where the boot lid cuts it, a pale strip along the foot under a light line; the smoked
-      // one dark, its round lamps soft shapes behind the glass (one each side of the cut, the wing's the plainer), the strip's outer end dark
-      const smoke = k === 's180TailSmoke', red: RGBA = smoke ? [0.36, 0.05, 0.06, 1] : [0.8, 0.1, 0.08, 1], deep: RGBA = smoke ? [0.28, 0.035, 0.045, 1] : [0.66, 0.07, 0.06, 1];
-      const X = x * 339.5, Y = y * 108, cut = X + 10.5 - Y * 0.05, strip = Y < -66;
-      if (flat) return strip && !(smoke && X > 120) ? grey(smoke ? 0.6 : 0.8) : red;   // (the far levels' greys are the head lamp's: few colours on the sheet)
-      const rib = 0.5 + 0.5 * Math.sign(Math.sin(Y / 11 * Math.PI * 2)); let c = over(red, deep, rib);
-      if (smoke) { const q = Math.hypot(X - 84, Y - 30), q2 = Math.hypot(X + 80, Y - 30); c = over(c, [0.62, 0.13, 0.11, 1], (1 - sm(20, 34, q)) * 0.9); c = over(c, [0.95, 0.72, 0.66, 1], 1 - sm(4, 8, Math.hypot(X - 78, Y - 36))); c = over(c, [0.52, 0.09, 0.08, 1], (1 - sm(18, 38, q2)) * 0.7); }
-      else c = over(c, [0.95, 0.24, 0.16, 1], (1 - sm(30, 70, Math.abs(X - 70))) * (1 - sm(40, 70, Math.abs(Y - 20))) * 0.55);   // (the formal one: a brighter soft zone in the wing's part, as its photograph)
-      if (strip) { c = grey((smoke ? 0.6 : 0.86) + 0.05 * Math.sign(Math.sin(Y / 7 * Math.PI * 2))); if (smoke && X > 120) c = grey(0.2); }
-      c = over(c, grey(smoke ? 0.5 : 0.9), 1 - sm(2.5, 4, Math.abs(Y + 64)));
-      return over(c, [0.1, 0.02, 0.02, 1], 1 - sm(3.5, 5, Math.abs(cut))); }
+    case 's180Tail': case 's180TailSmoke': { // the real lamps' own layouts (traced on the two rear photographs: render/car/s180/parts.ts), flat and crisp (docs/decisions
+      // 2026-11-29). Both: the boot lid's cut a dark band leaning in towards the foot, a pale strip along the foot under a light line. The formal one: red glass
+      // with five paler level rows. The sporting one: smoked dark red, the round lamp in the wing's part high by the corner (a paler ring, its bright middle),
+      // two small bright lamps down the leading edge, the strip's outer end dark
+      const smoke = k === 's180TailSmoke', red: RGBA = smoke ? [0.36, 0.05, 0.06, 1] : [0.8, 0.1, 0.08, 1];
+      const X = x * 335, Y = y * 114, cut = X - (-65.5 + Y * 0.272), strip = Y < -66, dark = smoke && X > 82, disc = (cx: number, cy: number, r: number) => 1 - sm(r - 1.2, r, Math.hypot(X - cx, Y - cy));
+      if (flat) return strip && !dark ? grey(smoke ? 0.6 : 0.8) : red;   // (the far levels' greys are the head lamp's: few colours on the sheet)
+      let c = red;
+      if (smoke) { c = over(c, [0.5, 0.09, 0.08, 1], disc(134, 41, 35)); c = over(c, [0.8, 0.56, 0.52, 1], disc(134, 41, 18)); c = over(c, [0.95, 0.26, 0.2, 1], disc(134, 41, 9)); c = over(c, [0.95, 0.26, 0.2, 1], Math.max(disc(197, 8, 7), disc(233, -32, 7))); }
+      else { const row = Math.abs(((Y + 44 + 17) % 34 + 34) % 34 - 17); if (Y > -61 && Y < 109) c = over(c, [0.93, 0.24, 0.17, 1], 1 - sm(7 - 1.2, 7, row)); }
+      if (strip) { c = dark ? grey(0.2) : grey((smoke ? 0.62 : 0.86) + 0.05 * Math.sign(Math.sin(X / 9 * Math.PI * 2))); }
+      c = over(c, grey(smoke ? 0.5 : 0.92), 1 - sm(2.5, 3.7, Math.abs(Y + 64)));
+      return over(c, [0.1, 0.02, 0.02, 1], 1 - sm(3.5, 4.7, Math.abs(cut))); }
   } }
 
 /** the sheet at `W` pixels wide and half as high (straight RGBA, clear outside the regions), each pixel the mean of `ss` x `ss` samples */

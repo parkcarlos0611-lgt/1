@@ -93,7 +93,7 @@ const SLOT_FLOOR: V[] = T(`4215 0 722; 4215 240 722; 4214 448 721; 4213 550 720;
 const SLOT_ROOF: V[] = T(`4075 0 892; 4075 240 891; 4073 448 890; 4070 550 889; 4066 646 887; 4060 722 884`) as V[];
 
 export type Region = 'shell' | 'tail' | 'bumperF' | 'bumperR';
-export type Mat = 'paint' | 'glass' | 'grille' | 'lamp' | 'amber' | 'lens' | 'dark';
+export type Mat = 'paint' | 'glass' | 'grille' | 'lamp' | 'amber' | 'lens' | 'dark' | 'trim';
 export interface Tag { region: Region; mat: Mat; /** the panel's name (the part it is drawn and outlined as) */ panel: string; /** a socket's floor: the module that goes here */ socket?: string; /** the right side (y < 0 in the full cage) */ right?: boolean;
   /** the car's own material where the look painted the cell over (the lump's): its shading still splits where the car's does, at the hard edges round its glass and lamps */ was?: Mat }
 export interface CageLine { kind: 'door' | 'bonnet' | 'boot' | 'bumper' | 'lamp' | 'crease' | 'panel' | 'trim' | 'vent' | 'glass'; name: string; path: number[]; closed?: boolean; w?: number;

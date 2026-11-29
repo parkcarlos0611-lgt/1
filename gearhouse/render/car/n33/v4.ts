@@ -139,7 +139,8 @@ export function mainPoint(i: number, j: number): V | null {
   // ---- the leading edge: the bonnet's, then back along the lamp's top to its tip
   const LEAD: V[] = [[290, 645, 700], [322, 690, 703], [362, 752, 700], [402, 797, 688], [438, 824, 668], [455, 833, 648], [464, 837, 628], [467, 838, 608], [468, 838, 590]];
   // ---- the deck's corner, carried down the tail's corner
-  const CORNER: V[] = [[4470, 575, 994], [4436, 640, 986], [4442, 668, 970], [4447, 686, 946], [4453, 697, 895], [4466, 702, 810], [4486, 705, 725], [4494, 705, 690]];
+  // (the tail's corner is a large radius in plan: these stand out on it, and the tail's face has a column between its last and them: TAIL_P1)
+  const CORNER: V[] = [[4470, 575, 994], [4424, 634, 986], [4413, 680, 970], [4417, 712, 946], [4436, 727, 895], [4446, 732, 810], [4461, 733, 725], [4465, 731, 690]];
   if (j <= 5) { // the top surfaces: between the centre line and column 5, a crowned line across
     const x0 = XT[i]!, x5 = i === 42 ? CORNER[0]![0] : XH[i]!, z0 = zC(x0), y5 = i === 42 ? CORNER[0]![1] : ySH(x5), z5 = i === 0 ? 700 : i === 42 ? CORNER[0]![2] : zSH(x5);
     const bon = i <= 12 ? 1 : i >= 14 ? 0 : 0.5, cr = (283 + (x0 - 105) * 0.095) / y5, tb = [0, cr / 2, cr, cr + 28 / y5, (cr + 28 / y5 + 1) / 2, 1], tr = [0, 0.2, 0.4, 0.6, 0.8, 1], t = lerp(tr[j]!, tb[j]!, bon);
@@ -188,8 +189,8 @@ export function buildShellV4(o: V4Opts = {}): Shell959 { const fr = frameOf(o.di
   const NR = V4.rows, NC = V4.cols, main: G = Array.from({ length: NR + 1 }, (_, i) => Array.from({ length: NC + 1 }, (_, j) => mainPoint(i, j)));
   const MI = W.patch(main, (i, j) => mainTag(i, j, glass));
   // ---- the tail's face: the top surface's columns 0 .. 6 carried down, its rows the side's columns 6 .. 12 round the corner
-  const TZ = [1002, 978, 950, 895, 810, 725, 690], tail: G = TZ.map((z, k) => { if (k === 0) return main[42]!.slice(0, 7); const c3 = [0, 338, 345, 360, 330, 303, 300][k]!, ys = [0, 115, 230, c3, 455, 574];
-    const sc = [0.5, 0.6, 0.7, 0.85, 1, 1, 1][k]!, x0 = tailX(0, z); return [...ys.map(y => [x0 - (x0 - tailX(y, z)) * sc, y, z] as V), main[42]![6 + k]!]; });
+  const TZ = [1002, 978, 950, 895, 810, 725, 690], tail: G = TZ.map((z, k) => { if (k === 0) return [...main[42]!.slice(0, 6), main[42]![6]!, main[42]![6]!]; const c3 = [0, 338, 345, 360, 330, 303, 300][k]!, ys = [0, 115, 230, c3, 455, 574];
+    const sc = [0.5, 0.6, 0.7, 0.85, 1, 1, 1][k]!, x0 = tailX(0, z); return [...ys.map(y => [x0 - (x0 - tailX(y, z)) * sc, y, z] as V), [TAIL_P1[k]!, 650, z] as V, main[42]![6 + k]!]; });
   W.patch(tail, (k, j) => k < 3 ? T(j < 5 ? 'bootLid' : 'wingR') : k < 5 ? (j < 3 ? T('bootLid') : T('tailPanel', 'paint', 'shell', { socket: 'tailLamp' })) : j < 3 ? T('bootLid') : T('tailPanel'));
   const { bumperF, bumperR } = bumpers(W, main, tail);
   const nSub = W.F.length;
@@ -198,7 +199,7 @@ export function buildShellV4(o: V4Opts = {}): Shell959 { const fr = frameOf(o.di
   // ---- creases: the character lines and the panels' hard edges
   const col = (j: number, i0: number, i1: number) => main.slice(i0, i1 + 1).map(r => r[j] ?? null), row = (i: number, j0: number, j1: number) => main[i]!.slice(j0, j1 + 1);
   W.hard(col(11, 0, 42)); W.hard(col(17, 8, 31)); W.hard(col(19, 8, 31)); W.hard(col(16, 8, 31));   // the waist, the door's foot, the skirt's edge, the lower crease
-  W.hard(col(6, 13, 37)); W.hard(row(42, 0, 6)); W.hard(tail.map(r => r[6]!).slice(0, 3)); W.hard(col(9, 31, 42)); W.hard(col(18, 8, 31));   // the roof's edge down both pillars; the deck's trailing edge
+  W.hard(col(6, 13, 37)); W.hard(row(42, 0, 6)); W.hard(row(42, 6, 8)); W.hard([main[42]![6]!, tail[1]![6]!, tail[1]![7]!]); W.hard(col(9, 31, 42)); W.hard(col(18, 8, 31));   // the roof's edge down both pillars; the deck's trailing edge
   W.hard(row(0, 0, 13));   // the leading edge
   W.hard(tail[5]!); W.hard(tail[3]!.slice(3));   // the tail lamps' foot (the waist carried round), their top
   for (const bm of [bumperF, bumperR]) for (const p of bm.hard) W.hard(p);
@@ -256,6 +257,8 @@ export const noseFoot = (): V[] => [...TOPX.map((x, s) => [x, TOPY[s]!, 590] as 
 export const noseLead = (): V[] => Array.from({ length: 14 }, (_, j) => mainPoint(0, j)!);
 /** the row behind the leading edge (the bonnet's and the wing's first row of points) */
 export const noseSecond = (): V[] => Array.from({ length: 14 }, (_, j) => mainPoint(1, j)!);
+/** the tail's face's column at y 650, where the corner's radius starts (x by the face's rows) */
+const TAIL_P1 = [0, 4438, 4456, 4470, 4490, 4517, 4522];
 /** the tail's face: how far back it is at a place across and a height */
 export const tailX = (y: number, z: number) => 4490 + (1002 - z) * 0.35 - 95 * Math.pow(Math.abs(y) / 700, 3.2);
 /** the rear plate's recess as a step in the bumper (docs/systems/117 §21): from the face's fullest line down to its foot,
@@ -297,7 +300,8 @@ interface Bumper { hard: (V | null)[][]; lines: [string, (V | null)[]][]; /** th
 function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper } {
   // ---- the front bumper (its grid: frontGrid)
   const seam = [main[0]![13]!, main[1]![13]!, main[2]![13]!], front: G = frontGrid();
-  W.patch(front, (_s, c) => c >= 9 ? T('lipF', 'dark', 'bumperF') : T('bumperF', 'paint', 'bumperF'));
+  // (the lip's middle, under the intake, is its tray: the same faces in a lighter grey, so that it reads)
+  W.patch(front, (s, c) => c >= 9 ? (c === 9 && s < 3 ? T('lipTray', 'trim', 'bumperF') : T('lipF', 'dark', 'bumperF')) : T('bumperF', 'paint', 'bumperF'));
   // its openings, sunk: the middle intake, the pockets beside it, the small ducts in the bar
   const cells = (s0: number, s1: number, c0: number, c1: number) => { const out: V[][] = []; for (let s = s0; s < s1; s++) for (let c = c0; c < c1; c++) out.push([front[s]![c]!, front[s + 1]![c]!, front[s + 1]![c + 1]!, front[s]![c + 1]!]); return out; };
   const idxOf = (cs: V[][]) => { const S = new Set<number>(); for (const sd of [1, -1]) { const ix = cs.map(c => c.map(p => W.has([p[0], sd * p[1], p[2]])!)); W.F.forEach((f, k) => { if (f.length === 4 && ix.some(c => c.every(v => f.includes(v)))) S.add(k); }); } return S; };
@@ -312,6 +316,9 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
     put([o(fT, -1), o(fB, -1), o(fB, 1), o(fT, 1)]); put([o(fT, -1), o(mT, -1), o(mB, -1), o(fB, -1)]); put([o(fT, 1), o(fB, 1), o(mB, 1), o(mT, 1)]); }
   for (const l of sink(W, cells(1, 3, 4, 5), 30, 2, 'ductRim', T('duct', 'dark', 'bumperF'), false, { frame: [6, 15], round: 10, seg: 1, ring: 'bumperF' }).outline) drawn.push(['ductFoot', l]);
   for (const l of sink(W, cells(8, 10, 5, 9), 30, 3, 'sideDuctRim', T('sideDuct', 'grille', 'bumperF'), false, { frame: [6, 20], round: 12, seg: 1, ring: 'bumperF' }).outline) drawn.push(['sideDuctFoot', l]);   // the upright duct ahead of the wheel
+  // the brake duct's slot in the lip under the pocket: a flush surround, the slot's corners cut, its inside a lighter grey; a bar down its middle (a line)
+  { const sl = sink(W, cells(4, 6, 9, 10), 22, 3, 'lipSlotRim', T('lipSlot', 'trim', 'bumperF'), false, { frame: [0, 27], round: 10, seg: 1, ring: 'lipF', mat: 'dark' });
+    for (const sd of [1, -1]) { const at = (c: number) => { const p = front[5]![c]!, i = sl.floor.get(W.has([p[0], sd * p[1], p[2]])!); return i === undefined ? null : W.P[i]!; }, a = at(9), e = at(10); if (a && e) drawn.push(['lipSlotBar', [a, e]]); } }
   const bumperF: Bumper = { hard: [front.map(r => r[9]!), front.map(r => r[10]!), front.slice(3, 9).map(r => r[5]!), front.slice(0, 10).map(r => r[1]!), front[9]!.slice(0, 6), front[8]!.slice(0, 2)],
     lines: [['bumperFSeam', seam], ['lipTop', front.map(r => r[9]!)]], top: front.slice(0, 10).map(r => r[0]!), extra, drawn };
 
@@ -336,9 +343,9 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
     return [lerp(a[0], e[0], kx), lerp(a[1], e[1], ky), lerp(a[2], e[2], t / 4)]; };
   const rear: G = Array.from({ length: 14 }, (_, s) => Array.from({ length: NCR }, (_, c): V | null => {
     if (s < 6) { if (c === 0) return tail[6]![s]!; const [dx, z] = RSEC[c]!, ys = tail[6]![s]![1], y = c >= 4 ? RY[s]! : lerp(ys, RY[s]!, c / 4); return [rx(y) + dx, y, z]; }
-    // round the corner the ledge fades: the top is laid straight from the seam to the face's top (a fan from the seam's end)
-    if (s === 6) { const c0 = tail[6]![6]!, c3 = turn(3, 1); return c === 0 ? c0 : c === 1 ? mixv(mixv(c0, c3, 1 / 3), [c0[0] + 20, c0[1] + 8, 688], 0.5) : c === 2 ? mixv(mixv(c0, c3, 2 / 3), turn(2, 1), 0.5) : turn(c, 1); }
-    if (s === 7 || s === 8) return c <= 2 ? upright[0]! : turn(c, s - 5);
+    // round the corner (rows 6 and 7 stand on the tail's last column and its corner) the ledge narrows to nothing at the seam's top
+    if (s <= 8) { const base = s === 8 ? mixv(tail[6]![7]!, upright[0]!, 0.6) : tail[6]![s]!, c3 = turn(3, s - 5); if (c === 0) return s === 8 ? upright[0]! : base;
+      if (c === 1) { const q = mixv(base, c3, 0.3); return [q[0], q[1], 689]; } if (c === 2) { const q = mixv(base, c3, 0.72); return [q[0], q[1], 674]; } return turn(c, s - 5); }
     if (s === 9) return at8(c);
     if (c < 5) return null; const top = side[s - 9]![15]!; if (c === 5) return top;
     const th = LIPTH[c - 6]!, lipP: V = [AR + R * Math.sin(th * RAD), 889, HZ + R * Math.cos(th * RAD)], t = (s - 9) / 4, e = at8(c);
@@ -353,7 +360,7 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
   // the exhaust's pocket in the valance's foot, on the left (the twin tips stand in it: render/car/attach/stock.ts): a dark floor set in
   for (const q of [2, 3, 4]) { const i = W.has(rear[q]![7]!); if (i !== undefined) W.P[i] = W.at([rx(RY[q]!) - 33, RY[q]!, 414]); }   // (its top edge lifted along the skin)
   sink(W, [2, 3].flatMap(q => [7, 8].map(c => [rear[q]![c]!, rear[q + 1]![c]!, rear[q + 1]![c + 1]!, rear[q]![c + 1]!])), 48, 3, 'exhaustRim', T('exhaustBay', 'dark', 'bumperR'), false, { only: 1 });
-  const bumperR: Bumper = { hard: [rear.map(r => r[NCR - 1]!), rear.map(r => r[8]!), rear.map(r => r[7]!), rear.map(r => r[6]!), rear.map(r => r[5]!), rear.slice(0, 7).map(r => r[1]!), rear[7]!.slice(6), rear.slice(6, 10).map(r => r[3]!), rear[6]!.slice(0, 4), rear[8]!.slice(0, 4), rear[7]!.slice(0, 4)], lines: [['bumperRSeam', [...tail[6]!, ...upright, ...side.slice(1).map(r => r[15]!)]]], top: [] };
+  const bumperR: Bumper = { hard: [rear.map(r => r[NCR - 1]!), rear.map(r => r[8]!), rear.map(r => r[7]!), rear.map(r => r[6]!), rear.map(r => r[5]!), rear.slice(0, 10).map(r => r[1]!), rear[7]!.slice(6)], lines: [['bumperRSeam', [...tail[6]!, ...upright, ...side.slice(1).map(r => r[15]!)]]], top: [] };
   return { bumperF, bumperR }; }
 
 /** an opening sunk in a set of cells (given as their corner points): the loop round them stays, a wall steps in and
@@ -361,7 +368,7 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
  *  opening over the centre line (else one a side); `frame`: a surround standing proud of the skin round it; `round`: the surround's opening has rounded corners
  *  (a radius, `seg` facets a corner: 2); `ring`: the surround's ramp is named so (the skin's own name: no line is drawn round
  *  its foot). Returns the border's points' copies on the floor */
-function sink(W: Work, cells: V[][], depth: number, inset: number, rim: string, floor: Tag, flat: boolean, x: { across?: boolean; /** one side of the car alone */ only?: 1 | -1; /** a surround standing proud round the opening (a ramp up from the skin to the opening's edge): how far it stands, how broad it is */ frame?: [number, number]; round?: number; seg?: number; ring?: string } = {}): { floor: Map<number, number>; frame: Map<number, number>; outline: V[][] } { const copies = new Map<number, number>(), frames = new Map<number, number>(), outline: V[][] = [], across = x.across ?? flat, [proud, broad] = x.frame ?? [0, 0];
+function sink(W: Work, cells: V[][], depth: number, inset: number, rim: string, floor: Tag, flat: boolean, x: { across?: boolean; /** one side of the car alone */ only?: 1 | -1; /** a surround standing proud round the opening (a ramp up from the skin to the opening's edge): how far it stands, how broad it is */ frame?: [number, number]; round?: number; seg?: number; ring?: string; /** the surround's and the wall's material (paint) */ mat?: Mat } = {}): { floor: Map<number, number>; frame: Map<number, number>; outline: V[][] } { const copies = new Map<number, number>(), frames = new Map<number, number>(), outline: V[][] = [], across = x.across ?? flat, [proud, broad] = x.frame ?? [0, 0];
   // an opening across the centre line (`flat`) is sunk as one, the others a side at a time
   for (const sides of x.only ? [[x.only]] : across ? [[1, -1]] : [[1], [-1]]) { const side = sides[0]!, idx = sides.flatMap(sd => cells.map(c => c.map(p => W.has([p[0], sd * p[1], p[2]])!))), S = new Set<number>();
     W.F.forEach((f, k) => { if (f.length === 4 && idx.some(c => c.every(v => f.includes(v)))) S.add(k); }); if (!S.size) continue;
@@ -378,9 +385,9 @@ function sink(W: Work, cells: V[][], depth: number, inset: number, rim: string, 
     for (const [v, n0] of vn) { const n = flat ? dir : unit(n0), base = W.P[v]!, d0 = flat ? depth + (base[0] - cen[0]) * dir[0] + (base[1] - cen[1]) * dir[1] + (base[2] - cen[2]) * dir[2] : depth, down = mul(n, -d0);
       if (!border.has(v)) { W.P[v] = add(base, down); continue; }
       const fl = mitre(v); moved.set(v, W.P.push(add(add(base, down), mul(fl, inset + broad))) - 1);
-      if (proud) f2.set(v, W.P.push(add(add(base, mul(n, proud)), mul(fl, broad))) - 1); }
-    const rt: Tag = { region: floor.region, mat: 'paint', panel: rim, right: side < 0 };
-    if (proud && x.round) {
+      if (x.frame) f2.set(v, W.P.push(add(add(base, mul(n, proud)), mul(fl, broad))) - 1); }
+    const rt: Tag = { region: floor.region, mat: x.mat ?? 'paint', panel: rim, right: side < 0 };
+    if (x.frame && x.round) {
       // a rounded opening: at each corner the surround's inner edge and the wall's foot are an arc (of `seg` facets,
       // from the side of the edge before to the side of the edge after). The floor's corner is cut to a point of the
       // arc, and the floor is filled out to the wall's foot beside it. The surround's foot is a drawn line (`outline`),
@@ -403,7 +410,7 @@ function sink(W: Work, cells: V[][], depth: number, inset: number, rim: string, 
           v = nxt.get(v)!; } while (v !== v0 && loop.length < 400); loop.push(loop[0]!); outline.push(loop); }
       for (const [k, v] of moved) copies.set(k, v); for (const [k, v] of f2) frames.set(k, v); continue; }
     for (const k of S) { W.F[k] = W.F[k]!.map(v => moved.get(v) ?? v); W.tag[k] = { ...floor, ...(W.tag[k]!.right ? { right: true } : {}) }; }
-    for (const [a, b] of edges) { let p = a, q = b; for (const m of proud ? [f2, moved] : [moved]) { W.lone([p, q, m.get(b)!, m.get(a)!], rt); W.crease.add(ekey(p, q)); p = m.get(a)!; q = m.get(b)!; } W.crease.add(ekey(p, q)); } for (const [k, v] of moved) copies.set(k, v); for (const [k, v] of f2) frames.set(k, v); }
+    for (const [a, b] of edges) { let p = a, q = b; for (const m of x.frame ? [f2, moved] : [moved]) { W.lone([p, q, m.get(b)!, m.get(a)!], rt); W.crease.add(ekey(p, q)); p = m.get(a)!; q = m.get(b)!; } W.crease.add(ekey(p, q)); } for (const [k, v] of moved) copies.set(k, v); for (const [k, v] of f2) frames.set(k, v); }
   return { floor: copies, frame: frames, outline }; }
 
 // ================================================================== the inside

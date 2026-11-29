@@ -636,7 +636,9 @@ function readPad() { padIn.gas = 0; padIn.brake = 0; padIn.steer = 0; padIn.star
   padIn.gas = g.buttons[7]?.value ?? 0; padIn.brake = g.buttons[6]?.value ?? 0; padIn.start = !!g.buttons[3]?.pressed; padIn.clutch = g.buttons[4]?.value ?? 0;   /* Y: the start (held), LB: the clutch */ const a = g.axes[0] ?? 0; padIn.steer = Math.abs(a) > 0.08 ? -a : 0; }
 function controls(dt: number): Controls { const left = down('arrowleft', 'a'), right = down('arrowright', 'd'), want = left === right ? 0 : left ? 1 : -1;
   if (wheelHeld) input.steer = wheelSteer; else if (padIn.steer && !left && !right) input.steer = padIn.steer; else
-  input.steer += want === 0 ? -Math.sign(input.steer) * Math.min(Math.abs(input.steer), dt * 4) : Math.max(-dt * 2.6, Math.min(dt * 2.6, want - input.steer));
+  { /* docs/systems/131 item 1: on the path steering the middle is the way the front axle goes, so the keys come back to it (and across it) quickly */
+    const back = st.pathSteer ? 8 : 4, k = st.pathSteer && (want - input.steer) * input.steer < 0 ? back : 2.6;
+    input.steer += want === 0 ? -Math.sign(input.steer) * Math.min(Math.abs(input.steer), dt * back) : Math.max(-dt * k, Math.min(dt * k, want - input.steer)); }
   // review 169: reverse. Holding the brake at a standstill for half a second engages it; then the brake drives backwards
   // (capped about 20 km/h) and the accelerator brakes; the accelerator at a standstill puts it back in first
   const gasA = Math.max(pedal.gas, padIn.gas > 0.02 ? padIn.gas : -1), brakeA = Math.max(pedal.brake, padIn.brake > 0.02 ? padIn.brake : -1);   // the analog pedals' own amounts (-1: none)

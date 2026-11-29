@@ -14,7 +14,7 @@ import { measure } from '../../render/car/p959/check';
 import { buildShellV4, emitShellV4, V4 } from '../../render/car/n33/v4';
 import { drawStock, type StockPick } from '../../render/car/n33/parts4';
 import { DIM } from '../../render/car/n33/frame';
-import { makeAtlas } from '../../render/live/style';
+import { autoAtlasUV, makeAtlas } from '../../render/live/style';
 
 type V3d = [number, number, number];
 const out = process.argv[2] ?? '.', FORM = process.argv.includes('form'), WIRE = process.argv.includes('wire'); mkdirSync(out, { recursive: true });
@@ -39,7 +39,8 @@ M.lines = [...(p959Lines(S, false) as MeshLine[]).filter(l => !(OFF.has('bumperF
 void wheel; void V4; void makeAtlas;
 // drawn as the game draws it (+y on the left of the heading: render/live/gpu.ts placeMesh), so the plates and whatever is on one side read as they do in the game
 for (let i = 1; i < M.pos.length; i += 3) M.pos[i] = -M.pos[i]!; for (let i = 1; i < NN.length; i += 3) NN[i] = -NN[i]!; M.lines = (M.lines ?? []).map(l => ({ ...l, pts: l.pts.map(p => [p[0], -p[1], p[2]] as V3d) }));
-const UV = M.uv && M.uv.length === M.n * 9 ? M.uv : null, ATLAS = makeAtlas(2048), KIND_LENS = KINDS.indexOf('lens');
+// the atlas coordinates as the game lays them (render/live/gpu.ts styleUp): a mesh's own where it has them, the grilles' found ones elsewhere
+const AUTO = autoAtlasUV(M.pos, M.kind, M.n), UV0 = M.uv && M.uv.length === M.n * 9 ? M.uv : null, UV = UV0 && AUTO ? AUTO.map((v, i) => UV0[i - i % 9 + 2]! > 0 ? UV0[i]! : v) : UV0 ?? AUTO, ATLAS = makeAtlas(2048), KIND_LENS = KINDS.indexOf('lens');
 const KIND_PAINT = KINDS.indexOf('paint'), KIND_GLASS = KINDS.indexOf('glass'), KIND_TYRE = KINDS.indexOf('tyre'), BG = [206, 202, 192];
 
 // ---- cameras. A photograph's: the eye, the way it looks (yaw from the car's axis, pitch down, roll), the focal

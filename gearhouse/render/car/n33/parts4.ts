@@ -55,11 +55,14 @@ function headLamps(b: Build, at: (p: V) => V): void { const lead = noseLead(), f
 function grille(b: Build, at: (p: V) => V, paint: string): void { const lead = noseLead(), foot = noseFoot();
   // the slot's corners (the left half): on the centre line and at its slanted side, top under the bonnet's edge and foot on the ledge
   const topIn = mix(lead[3]!, lead[4]!, 0.2), T0: V = [lead[0]![0] + 4, 0, lead[0]![2] - 4], T1: V = [topIn[0] + 3, topIn[1] - 4, topIn[2] - 4], F0: V = [foot[0]![0], 0, 590], F1 = mix(foot[2]!, foot[3]!, 0.3);
-  const w = 6, d = 42, T0i: V = [T0[0] + 3, 0, T0[2] - w], T1i: V = [T1[0] + 3, T1[1] - w * 2.2, T1[2] - w], F0i: V = [F0[0], 0, F0[2] + 3], F1i: V = [F1[0] - 2, F1[1] - w * 2.2, F1[2] + 3], back = (p: V): V => [p[0] + d, p[1], p[2]];
-  for (const p of pens(b, at)) { b.name('grilleFrame').mat(paint, 0.6, 'paint');
-    p.quad(T0, T1, T1i, T0i); p.quad(T1, F1, F1i, T1i); p.quad(F1, F0, F0i, F1i);
-    p.quad(T0i, T1i, back(T1i), back(T0i)); p.quad(T1i, F1i, back(F1i), back(T1i)); p.quad(F1i, F0i, back(F0i), back(F1i));
-    b.name('grille').mat('#17181a', 0.1, 'grille'); p.quad(back(T0i), back(T1i), back(F1i), back(F0i)); } }
+  // the body colour surround as the photographs have it: a thin bar under the bonnet's edge, a broad slanted pillar at
+  // each side (the slot is wider at its top), a sill sloping up and back from the ledge; the mesh a trapezoid set back in it
+  const top = 5, pil = 32, sill = 27, d = 30, T0i: V = [T0[0] + 3, 0, T0[2] - top], T1i: V = [T1[0] + 3 - pil * 0.25, T1[1] - pil, T1[2] - top], F0i: V = [F0[0] + 16, 0, F0[2] + sill], F1i: V = [F1[0] + 16 - pil * 0.3, F1[1] - pil, F1[2] + sill], back = (p: V): V => [p[0] + d, p[1], p[2]];
+  // each named once, both sides in it: the halves meet on the centre line as one part (no line is drawn between them)
+  const P = pens(b, at); b.name('grilleFrame').mat(paint, 0.6, 'paint');
+  for (const p of P) { p.quad(T0, T1, T1i, T0i); p.quad(T1, F1, F1i, T1i); p.quad(F1, F0, F0i, F1i);
+    p.quad(T0i, T1i, back(T1i), back(T0i)); p.quad(T1i, F1i, back(F1i), back(T1i)); p.quad(F1i, F0i, back(F0i), back(F1i)); }
+  b.name('grille').mat('#17181a', 0.1, 'grille'); for (const p of P) p.quad(back(T0i), back(T1i), back(F1i), back(F0i)); }
 
 // ---------------------------------------------------------------- round lamps
 /** a round lamp on a face (docs/decisions 2026-11-29): a dark bezel ring and a flat lens disc with a picture; seg sides */

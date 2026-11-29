@@ -60,10 +60,13 @@ function bar(L: Layer, a0: V, b0: V, w: number, h: number, seg = 4): void { for 
  *  shell; the two agree within about 10 mm): the inner point low by the grille, the long slanting edge up from it along
  *  the grille's side, the top arching over the outer lamp (above the bonnet's leading edge) to the rounded corner on the
  *  wing, the trailing edge leaning forward down to the foot, the foot level along the bumper's seam */
-const HEAD_AT: V[] = [[121, 471, 609], [187, 542, 727], [236, 610, 770], [263, 656, 780], [292, 690, 793], [336, 724, 810], [380, 758, 820], [424, 804, 812], [460, 838, 802], [489, 845, 800], [460, 848, 745], [412, 844, 686], [362, 834, 631], [334, 825, 617], [278, 783, 612], [194, 675, 610], [138, 543, 607]];
+const HEAD_AT = { tip: [121, 471, 609] as V,
+  /** stations from the inner point out: the foot, the top, and where the bonnet's leading edge crosses between them (the lens bends there with the body) */
+  st: [[[150, 572, 608], [187, 542, 727]], [[172, 625, 609], [236, 610, 770]], [[194, 675, 610], [263, 656, 780]], [[222, 712, 611], [292, 690, 793]], [[250, 748, 612], [336, 724, 810], [309, 726, 797]],
+    [[278, 783, 612], [380, 758, 820], [334, 760, 801]], [[306, 805, 615], [424, 804, 812], [386, 806, 804]], [[334, 825, 617], [460, 838, 802]]] as V[][],
+  /** the trailing end round from the last station's foot to its top */ end: [[362, 834, 631], [412, 844, 686], [460, 848, 745], [489, 845, 800]] as V[] };
 /** the lamp's picture's place for a point of the car: u along the chord from the inner point to the corner (525 mm), v down from the top (z 820 .. 607) */
 const headUV = (p: V): [number, number] => [((p[0] - 121) * 0.701 + (p[1] - 471) * 0.713) / 525, (820 - p[2]) / 213];
-const HEAD: Pt[] = HEAD_AT.map(p => [...p, ...headUV(p)] as Pt);
 /** the grille's outline (the opening sunk into the nose: cage.ts, traced on the front photographs), the left half from the
  *  centre line's top round to its foot: the level top 25 mm under the bonnet's edge, the rounded top corner, the side
  *  leaning in, the rounded foot's corner, the foot along the seam's dip; each point a little outside the opening's edge */
@@ -84,9 +87,15 @@ const cap = (L: Layer, A: V[], m: V, c: On) => { for (let i = 0; i < A.length; i
  *  both trims' front photographs show the real lamp: the main beam's round bowl towards the grille, the dipped beam's
  *  larger one towards the wing, dark bands between the sections, the clear corner lamp in the tip); the amber turn
  *  lamp in the inner point is a lens of its own (it blinks) */
-export function headLamp(L: Layer): void { const b = L.b;
-  b.name('headLamp').mat('#c9ced4', 0.9, 'lens'); const O = patch(L, HEAD, 9, 's180Head', 400, [0.3]); b.name('lampBezel').mat('#232427', 0.3, 'plain'); rim(L, O, 6, 12, 12, true);
-  const T: V[] = [[127, 480, 613], [158, 514, 670], [146, 552, 613]]; b.name('turnLamp').mat('#d9861c', 0.6, 'lens'); patch(L, T.map(p => [...p, ...headUV(p)] as Pt), 11, 's180Head', 400, []); }
+export function headLamp(L: Layer): void { const b = L.b, H = 9, at = (p: V): [On, V] => [drop(L, p), p], lerp3 = (a: V, c: V, t: number): V => mix(a, c, t);
+  const t3 = (a: [On, V], c: [On, V], d: [On, V]) => { const A = up(a[0], H), B = up(c[0], H), C = up(d[0], H), fw = dot(cross(sub(B, A), sub(C, A)), a[0].n) >= 0, uv = (q: V) => { const [u, v] = headUV(q); return lampUV('s180Head', u, v); }; if (fw) b.tri(A, B, C); else b.tri(A, C, B); b.art(fw ? [...uv(a[1]), ...uv(c[1]), ...uv(d[1])] : [...uv(a[1]), ...uv(d[1]), ...uv(c[1])]); };
+  // the lens in upright strips from the inner point round to the wing (each station: its foot, two points between, its top), so it wraps the nose's corner and bends over the bonnet's edge with the body
+  b.name('headLamp').mat('#c9ced4', 0.9, 'lens'); const S = HEAD_AT.st.map(([lo, hi, mid]) => [at(lo!), at(lerp3(lo!, mid ?? hi!, mid ? 0.5 : 0.4)), at(mid ?? lerp3(lo!, hi!, 0.75)), at(hi!)]), T = at(HEAD_AT.tip), E = HEAD_AT.end.map(at), last = S[S.length - 1]!;
+  for (let r = 0; r < 3; r++) t3(T, S[0]![r]!, S[0]![r + 1]!);
+  for (let i = 0; i + 1 < S.length; i++) for (let r = 0; r < 3; r++) { t3(S[i]![r]!, S[i + 1]![r]!, S[i + 1]![r + 1]!); t3(S[i]![r]!, S[i + 1]![r + 1]!, S[i]![r + 1]!); }
+  t3(last[0]!, E[0]!, last[1]!); t3(last[1]!, E[0]!, E[1]!); t3(last[1]!, E[1]!, last[2]!); t3(last[2]!, E[1]!, E[2]!); t3(last[2]!, E[2]!, last[3]!); t3(last[3]!, E[2]!, E[3]!);
+  b.name('lampBezel').mat('#232427', 0.3, 'plain'); rim(L, [T[0], ...[0, 2, 5, 7].map(i => S[i]![0]![0]), ...E.map(e => e[0]), ...S.map(q => q[3]![0]).reverse()], 6, 12, 12, true);
+  const A: V[] = [[127, 480, 613], [158, 514, 670], [146, 552, 613]]; b.name('turnLamp').mat('#d9861c', 0.6, 'lens'); patch(L, A.map(p => [...p, ...headUV(p)] as Pt), 11, 's180Head', 400, []); }
 /** the tail lamp in the drift game's manner (docs/decisions 2026-11-29; the two rear photographs): a flat lens on the
  *  body's surface, laid in upright strips round the tail's corner (each strip a station of TAIL: so it wraps the corner
  *  without the skin coming through), a dark rim round it, its inside a picture (render/car/lampart.ts: the formal trim's

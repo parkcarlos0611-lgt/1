@@ -43,7 +43,7 @@ export function lampPaint(k: LampArt, x: number, y: number, flat: boolean): RGBA
       // Where each stands and how big it is are read off the museum car's lamp (docs/reference/n33_v4_face_lamp.png), as
       // parts of the lens's length from its inner end: a smoked inner end to 0.13, the main beam's bowl 0.13 .. 0.33, the
       // projector's round chrome bowl about 0.52 in its housing 0.40 .. 0.63, the ribbed corner lamp 0.64 .. 0.85, a dark end
-      if (flat) return X < -212 ? grey(0.3) : X < -84 ? grey(0.8) : X < -52 ? grey(0.16) : X < 70 ? grey(0.66) : X < 184 ? grey(0.8) : grey(0.16);
+      if (flat) return X < -212 ? grey(0.16) : X < -84 ? grey(0.8) : X < -52 ? grey(0.16) : X < 70 ? grey(0.66) : X < 184 ? grey(0.8) : grey(0.16);
       let c = grey(0.13);   // the housing: black round and between the sections
       // the smoked inner end by the grille: dark glass, a paler slanted glint
       { const m = box(-236, 0, 24, 42, 10); if (m > 0) c = over(c, grey(0.3 + 0.14 * sm(-6, 6, X + 236 + Y * 0.5) * (1 - sm(4, 16, X + 236 + Y * 0.5))), m); }

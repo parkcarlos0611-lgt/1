@@ -680,7 +680,7 @@ void main() { vec3 wp = (uModel * vec4(posed(aP), 1.)).xyz, wq = (uModel * vec4(
   float cs0 = dot(aQ - aP, vec3(1., 1e-3, 1e-6)) > 0. ? 1. : -1.;   /* the segment's two ends see it run opposite ways: one side named the same from both */
   vPmm = abs(pmm); vH = hw; vGr = aN.w * step(0.25, vPmm);   /* a groove only where a millimetre is a quarter pixel or more: from afar the plain ink line */
   if (vGr > 0.5) { float W = max(8.5, (hw + 0.5) / vPmm); vec3 tn = normalize(t);   /* the ribbon laid on the surface's tangent plane (mm wide), not facing the eye: a wide band on a tilted or rolling face keeps its depth; its ends pushed out a millimetre at most (overlapping shade piles up at the joins) */
-    gl_Position = uVP * vec4(wp + e * uLift + (sw * aS.x * W - tn * min(1., (hw + 0.5) / vPmm)) * 0.001, 1.); vMM = aS.x * W * cs0; vD = aS.x * W * vPmm; }
+    gl_Position = uVP * vec4(wp + e * uLift + (sw * aS.x * W - tn * min(1., (hw + 0.5) / vPmm)) * 0.001, 1.); vMM = aS.x * W * cs0; vD = vMM * vPmm; }   /* both measured from the same side at either end, so they cross zero along the line, not across the quad */
   else { float h = hw + 0.5; vec2 off = perp * aS.x * h - d * h; gl_Position = cp; gl_Position.xy += off * 2. / uVpx * cp.w; vD = aS.x * h; vMM = 0.; }
   /* which side lies in the groove's shade: the side toward the sun (that edge rolls down away from it), the upper side when the sun runs along the line */
   vec3 sc = sw * cs0; vK = dot(uSunL, sc) + 0.25 * sc.z; }`;

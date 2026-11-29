@@ -378,7 +378,7 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
     for (const sd of [1, -1]) for (const q of [0, 1]) for (const c of [5, 6, 7, 8]) { const o = rear[q]![c]!, v = W.has([o[0], sd * o[1], o[2]])!, y = q ? o[1] - 3 : 0, z = c === 5 ? o[2] - 3 : o[2];
       W.P[mv.floor.get(v) ?? v] = W.at([rx(y) - 62 - (395 - z) * 0.35, sd * y, z]); } }
   // the exhaust's pocket in the valance's foot, on the left (the twin tips stand in it: render/car/attach/stock.ts): a dark floor set in
-  for (const q of [2, 3, 4]) { const i = W.has(rear[q]![7]!); if (i !== undefined) W.P[i] = W.at([rx(RY[q]!) - 33, RY[q]!, 414]); }   // (its top edge lifted along the skin)
+  for (const q of [2, 3, 4]) for (const [c, dx, z] of [[7, -36, 408], [8, -72, 322]] as const) { const i = W.has(rear[q]![c]!); if (i !== undefined) W.P[i] = W.at([rx(RY[q]!) + dx, RY[q]!, z]); }   // (its rows moved along the skin: the tips hang at the bumper's foot, as the blueprint's rear view and the photograph have them)
   sink(W, [2, 3].flatMap(q => [7, 8].map(c => [rear[q]![c]!, rear[q + 1]![c]!, rear[q + 1]![c + 1]!, rear[q]![c + 1]!])), 48, 3, 'exhaustRim', T('exhaustBay', 'dark', 'bumperR'), false, { only: 1 });
   const bumperR: Bumper = { hard: [rear.map(r => r[NCR - 1]!), rear.map(r => r[8]!), rear.map(r => r[7]!), rear.map(r => r[6]!), rear.map(r => r[5]!), rear.slice(0, 10).map(r => r[1]!), rear[7]!.slice(6)], lines: [['bumperRSeam', [...tail[6]!, ...upright, ...side.slice(1).map(r => r[15]!)]]], top: [] };
   return { bumperF, bumperR }; }

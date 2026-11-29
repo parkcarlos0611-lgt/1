@@ -38,7 +38,7 @@ export function stockAims(base: Lump, dims?: Partial<FrameDims>): Aim[] { const 
   // its corners, the amber lamps beside it and the lip under it; two round tail lamps a side over the garnish band;
   // the stay wing on the deck's corners; door mirrors, flap handles, the fuel lid's line on the right rear wing, the
   // amber markers behind the front arches and the twin tips in the rear bumper's pocket on the left
-  const f = n33Frame(dims), at = f.at, m = at([1700, 860, 892]), w = at([4235, 0, 1000]), e = at([4560, 395, 372]), k = at([1420, 860, 640]), h = at([2790, 860, 800]), fl = at([3890, -860, 800]);
+  const f = n33Frame(dims), at = f.at, m = at([1700, 860, 892]), w = at([4235, 0, 1000]), e = at([4560, 395, 364]), k = at([1420, 860, 640]), h = at([2790, 860, 800]), fl = at([3890, -860, 800]);
   // the lamps, the grille, the wing, the mirrors and the wheels are the car's own parts now (render/car/n33/parts4.ts,
   // docs/systems/117 §18); what stays on the skin: the tip, the markers, the handles, the fuel lid's line
   void m; void w;

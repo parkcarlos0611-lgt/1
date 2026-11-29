@@ -12,3 +12,11 @@
 - **그림**: `docs/reference/shading_default.png`. 위 N33, 아래 크렘린(차르, 흰색). 왼쪽 해가 카메라 쪽(az 70, 높이 45°), 오른쪽 해가 차 뒤쪽 옆(az −45, 높이 50°).
 - **판정 (솔직히)**: 해가 뒤에 있을 때는 FR Legends 기준 그림(frl_e36_front34, frl_finish_gt86_kit_white)과 같은 읽힘이다: 옆판·앞면이 차가운 회색 그늘, 지붕·보닛은 밝고, 크렘린 허리선 어깨에 밝은 띠가 길게 선다. 해가 앞에 있을 때 흰 크렘린은 아직 밝은 편이다(문짝 아래로 어두워지는 그라데이션과 지붕 대비가 생겼지만 FR Legends의 흰 차만큼 회색 옆면은 아님). 은색 N33의 그늘은 아직 조금 푸르다. 남은 큰 차이는 손그림 텍스처다(§3 로더가 그 길).
 - 다시 만들기: `node tools/ref/interiorshot.mjs <d> w=640 h=420 <d>/a.png:car=n33game,yaw=165,pitch=10,zoom=1.3,az=-45,el=50 ...` (`az`, `el`을 보기마다 받게 했다).
+
+## 3. 외부 메시 로더와 거리별 두 모델(LOD)
+- **형식**: 문서 129의 부품 파일(JSON: 삼각형마다 재질 이름 `m`, 꼭짓점 `p`(mm, 차 축), 꼭짓점 노멀 `n`, 그림 좌표 `uv`(v 위쪽) + 옆의 PNG).
+- **Build/Mesh** (`render/car/mesh.ts`): `Build.normals(n9)`(방금 넣은 삼각형의 꼭짓점 노멀 → `Mesh.shade`, 렌더러의 매끈한 노멀·화풍 4의 면 노멀보다 우선), `Build.skinUV(uv6)`(→ `Mesh.skinUV`, 삼각형마다 6개, 없으면 NaN), `Mesh.skin`(차별 그림: 픽셀 또는 URL), `Mesh.close`(가까운 모델). `joinMeshes`가 `skinUV`·`skin`을 이어 붙인다.
+- **로더** (`render/car/external.ts`): `extPartMesh`(부품 파일 → 메시. `paint` 재질은 차 도장색, 나머지는 흰색이라 그림이 색을 준다), `dropParts`(이름으로 부품 빼기, 삼각형별 층을 함께), `withExtPart`(몸체의 부품을 빼고 외부 부품을 넣고, 그 부품의 선을 지우고, 그림을 차의 그림으로).
+- **GPU** (`render/live/gpu.ts`, `renderer.ts`): 꼭짓점 속성 14(`aSkin`: u, 1−v, 1), 차마다 텍스처 하나(유닛 24, URL이면 다 읽힌 뒤부터). 셰이더는 `base *= texture(uSkinTex, uv)`(흰 바탕 × 도장색, 시험 방식 그대로). 노멀은 기존 `Mesh.shade` 길을 탄다.
+- **LOD** (`render/live/lod.ts`): 차가 `Mesh.close`를 가지면 `gpuMesh`가 같이 올리고(`GpuMesh.close`), 렌더러가 그릴 때마다 고른다: `render(..., { closeUp: true })`(차고·빌더·사진 문맥) 또는 카메라 거리 9 m 안이면 가까운 모델, 아니면 주행 모델. 가까운 모델이 없는 차는 그대로다. 스타일 시험대는 빌더 문맥이라 `closeUp`(주소 `?lod=race`로 주행 모델 강제).
+- **증명(깃발 뒤, 기본 아님)**: 스타일 시험대 `?blender=1`. N33(순정 치수일 때만)의 **가까운 모델**에서 앞범퍼 부품(범퍼 외판·흡기구·주머니·덕트·립과 그 테, 포그 테, 앞 방향지시등)을 빼고 Blender 범퍼(1,109 삼각형)를 자기 노멀·그림으로 그린다. 주행 모델은 그대로다. 아치 테·코 바닥은 남긴다(문서 129 관문 도구와 같은 선택).

@@ -6,3 +6,12 @@
 ## interior/ (11-29 사용자 첨부)
 - `interior/dash_driver_34_black.jpg`: 운전석 3/4, 대시 전체·센터 스택(송풍구 2, 3연 게이지, 공조, 오디오)·4스포크 핸들·계기판·시프터·도어 트림.
 - `interior/dash_driver_front_whitegauges.jpg`: 운전석 정면(흰 계기판 변형), 계기판 후드 모양과 센터 스택 비율. 추가 게이지(필러·센터 왼쪽)는 애프터마켓이니 쓰지 않는다.
+
+## 11-30 사용자 첨부 (직각 사진 세트)
+- `photo_front_straight_white_stock.jpg`: **정면 직각, 순정 범퍼(후기형), 흰색.** 정면 기준 사진.
+- `photo_rear_straight_white.jpg`: **후면 직각, 순정, 흰색.** 후면 기준 사진.
+- `photo_side_straight_silver.webp`: **옆 직각, 순정, 은색(고해상도).** 옆 기준 사진.
+- `photo_side_white_small.jpg`: 옆, 흰색, 순정 휠(저해상도).
+- `photo_side_white_mod.jpg`: 옆, 흰색, 사제 휠·카본 보닛·립(개조차, 비율만 참고).
+- `photo_front_straight_black_mod.jpg`: 정면, 검정, 인터쿨러 노출 개조(순정 아님, 비율만 참고).
+- `part_door_handle_white.jpg`: 문 손잡이 단품(플랩, 열쇠 구멍, 바깥 테 모양).

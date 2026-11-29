@@ -114,6 +114,16 @@ class Unroll:
             a, b = s.p[i], s.p[i + 1]; d = b - a; L = d.length_squared or 1; t = max(0, min(1, (q - a).dot(d) / L)); e = (q - a - d * t).length_squared
             if e < best[0]: best = (e, s.s[i] + (s.s[i + 1] - s.s[i]) * t)
         return best[1]
+    def point(s, t):
+        """the point `t` mm along the line"""
+        for i in range(len(s.p) - 1):
+            if t <= s.s[i + 1] or i == len(s.p) - 2: a = (t - s.s[i]) / max(1e-9, s.s[i + 1] - s.s[i]); q = s.p[i].lerp(s.p[i + 1], max(0, min(1, a))); return (q.x, q.y)
+    def refined(s, more, gap=1.5):
+        """the line with points added at the places `more` (mm along it), unless one stands within `gap` of it"""
+        ts = list(s.s)
+        for t in more:
+            if 0 < t < s.s[-1] and all(abs(t - u) > gap for u in ts): ts.append(t)
+        return Unroll([s.point(t) for t in sorted(ts)])
     def at(s, k):
         """the k-th point's left normal (the line's side its start-to-end turns its left to)"""
         d = (s.p[min(k + 1, len(s.p) - 1)] - s.p[max(k - 1, 0)]).normalized(); return (-d.y, d.x)

@@ -40,23 +40,23 @@ def paint_sheet(cab):
     # the finish band across the dash (a modulation: the trim's veneer or metal shows through), its vents painted in place
     hw = A['doorIn'][-1][1] - 18; b = R['band'] = S.region('band', 2 * hw + 16, 76, 0.62); wood(S, b, burr=1.2)
     a = lambda y: -y                                                                            # the eye's right is the car's right
-    for y0, y1 in ((-150, -34), (34, 150)): slats(b, y0, -22, y1, 24, 4, rad=3)                 # the two middle vents either side of the clock
+    for y0, y1 in ((-150, -34), (34, 150)): slats(b, y0, -22, y1, 24, 4, rad=3, slat='#55585e')                 # the two middle vents either side of the clock
     b.rect(-30, -24, 30, 26, '#0a0a0c', 3)                                                      # the clock's and the hazard switch's surround (their faces are plates of their own)
-    slats(b, a(hw - 30) , -18, a(hw - 154), 22, 4, rad=3); slats(b, a(-(hw - 150)), -20, a(-(hw - 24)), 24, 4, rad=3)   # the passenger's end vent, the driver's
+    slats(b, a(hw - 30) , -18, a(hw - 154), 22, 4, rad=3, slat='#55585e'); slats(b, a(-(hw - 150)), -20, a(-(hw - 24)), 24, 4, rad=3, slat='#55585e')   # the passenger's end vent, the driver's
     for x in (a(hw - 166), a(-(hw - 162))): b.rect(x - 5, -12, x + 5, 16, '#141416', 2)          # their thumb wheels
     b.soften(0.7)
     c = R['clock'] = S.region('clock', 52, 44, 1.6); c.fill('#0a0a0c').rect(-22, 4, 22, 20, '#102a26', 2).rect(-9, 9, 9, 15, '#4fd0a8', 1).rect(-18, -18, 18, -3, '#b02a22', 2).poly([(-4, -13), (4, -13), (0, -6)], '#f0d8d0').soften(0.5)
     # the centre stack and the console unrolled down their middle line (a: to the eye's right, b: up the line)
     st = R['stack'] = S.region('stack', 2 * 184, STACK['len'], 1.12); st.fill('#131315'); sz = STACK['sz']; top = STACK['len'] / 2; B = lambda z: top - sz(z)
-    st.rect(-94, B(-166), 94, B(-46), '#070708', 5).rect(-85, B(-154), 85, B(-58), '#0d3a35', 2)                       # the display in its frame
-    st.disc(0, B(-104), 60, '#1d6a5c', 34).rect(-12, B(-112), 12, B(-88), '#9fd6c4', 5).soften(5)                          # a soft glow and a pale mark in its middle (no emblem)
-    st.rect(-94, B(-166), 94, B(-46), None, 5, outline='#232427', width=2.2); keys(st, -90, B(-187), 90, B(-170), 7, 1, '#26272b')
-    st.rect(-92, B(-212), 92, B(-192), '#0b0b0d', 2).rect(-22, B(-205), 22, B(-200), '#8a6a4a', 1)                       # the lid under the keys, a small bright bar where the name stood
+    st.rect(-94, B(-181), 94, B(-80), '#070708', 5).rect(-85, B(-176), 85, B(-84), '#0d3a35', 2)                       # the display in its frame
+    st.disc(0, B(-128), 60, '#1d6a5c', 34).rect(-12, B(-138), 12, B(-116), '#9fd6c4', 5).soften(5)                         # a soft glow and a pale mark in its middle (no emblem)
+    st.rect(-94, B(-181), 94, B(-80), None, 5, outline='#2c2d31', width=2.2); keys(st, -90, B(-200), 90, B(-184), 7, 1, '#303136')
+    st.rect(-92, B(-222), 92, B(-204), '#0b0b0d', 2).rect(-22, B(-215), 22, B(-211), '#8a6a4a', 1)                       # the lid under the keys, a small bright bar where the name stood
     for sg in (-1, 1):
-        x0, x1 = sorted((sg * 104, sg * 146)); st.rect(x0 - 3, B(-200), x1 + 3, B(-50), '#0b0b0d', 6).rect(x0 + 2, B(-76), x1 - 2, B(-58), '#16301c', 2).rect(x0 + 8, B(-70), x1 - 8, B(-64), '#8be06a', 1)   # a column of keys under a small green readout
-        keys(st, x0, B(-100), x1, B(-80), 1, 1); keys(st, x0, B(-140), x1, B(-102), 2, 2); keys(st, x0, B(-178), x1, B(-142), 1, 2)
-        if sg > 0: st.disc((x0 + x1) / 2, B(-186), 12, '#2e2f33').disc((x0 + x1) / 2, B(-186), 7, '#18181a')              # the volume's knob (the eye's right)
-        else: keys(st, x0, B(-198), x1, B(-180), 1, 1)
+        x0, x1 = sorted((sg * 104, sg * 146)); st.rect(x0 - 3, B(-212), x1 + 3, B(-82), '#0a0a0c', 6).rect(x0 + 2, B(-100), x1 - 2, B(-85), '#16301c', 2).rect(x0 + 8, B(-95), x1 - 8, B(-90), '#8be06a', 1)   # a column of keys under a small green readout
+        keys(st, x0, B(-120), x1, B(-103), 1, 1, '#303136'); keys(st, x0, B(-158), x1, B(-122), 2, 2, '#303136'); keys(st, x0, B(-190), x1, B(-160), 1, 2, '#303136')
+        if sg > 0: st.disc((x0 + x1) / 2, B(-200), 10, '#3a3b40').disc((x0 + x1) / 2, B(-200), 6, '#1c1c1f')              # the volume's knob (the eye's right)
+        else: keys(st, x0, B(-208), x1, B(-192), 1, 1, '#303136')
     # the finish panel sloping to the console, the tray's lid, the console's top (modulations: the part is the trim's finish)
     s0, s1, s2 = STACK['slope0'], STACK['slope1'], STACK['len']; wood_box(S, st, -96, top - s2, 96, top - s0 + 2)
     L = s1 - s0
@@ -100,8 +100,8 @@ def stack_line():
     """the centre stack's and the console's middle line in the dash's frame (x toward the seats, z up): from under the finish band down
     the fascia (leaning back a little to its top), round into the sloping finish panel, round again into the console's top"""
     sf = lambda z: 36 + (-z) * 0.05; cz = 560 - A['dashTopZ']; end = 2130 - 34 - A['dashX']
-    ctl = [(8, -62), (30, -72), (sf(-80), -80, 5), (sf(-222), -222, 26), (150, -410, 60), (176, cz + 1, 40), (end, cz + 1)]
-    pts = fillet(ctl, deg=lod(12, 24)); U = Unroll(pts); STACK.update(sf=sf, pts=pts, U=U, len=U.s[-1], sz=lambda z: U.along((sf(z), z)), slope0=U.along((sf(-222) + 14, -236)), slope1=U.along((140, -392)), gate=U.along((1915 - A['dashX'], cz)), cz=cz)
+    ctl = [(8, -62), (30, -72), (sf(-80), -80, 5), (sf(-230), -230, 22), (150, -410, 60), (176, cz + 1, 40), (end, cz + 1)]
+    pts = fillet(ctl, deg=lod(12, 24)); U = Unroll(pts); STACK.update(sf=sf, pts=pts, U=U, len=U.s[-1], sz=lambda z: U.along((sf(z), z)), slope0=U.along((sf(-230) + 9, -244)), slope1=U.along((140, -392)), gate=U.along((1915 - A['dashX'], cz)), cz=cz)
     return pts, U
 CLUSTER = [(116, -76, 50), (0, -64, 62), (-108, -78, 42)]                                       # the rev counter at the left, the large speedometer, the fuel and the water (across from the wheel's line, up, radius)
 
@@ -152,10 +152,11 @@ def dash(cab):
 def stack(cab):
     # ---- the centre stack and the console's front as ONE surface swept down their middle line: a flat face carrying the picture, and each
     #      side a leather pillar: a round pad that swells beside the display and narrows, curving, into the console's side (the photographs)
-    pts, U = stack_line(); R = cab.R; S = Frame((A['dashX'], 0, A['dashTopZ'])); n = len(pts)
+    pts, U = stack_line(); R = cab.R; S = Frame((A['dashX'], 0, A['dashTopZ']))
+    T = [(0, 150, 152), (STACK['sz'](-84), 150, 156), (STACK['sz'](-104), 150, 176), (STACK['sz'](-150), 150, 182), (STACK['sz'](-196), 150, 180), (STACK['sz'](-214), 138, 176), (STACK['sz'](-226), 108, 166), (STACK['slope0'], 97, 156), (STACK['slope1'], 96, 134), (STACK['len'], 100, 132)]
+    U = U.refined([t[0] for t in T] + [STACK['sz'](-127), STACK['sz'](-173), (STACK['slope0'] + STACK['slope1']) / 2]); pts = [(q.x, q.y) for q in U.p]
     def widths(s):
         """the face's half width and the whole's at `s` along the line"""
-        T = [(0, 150, 152), (STACK['sz'](-84), 150, 156), (STACK['sz'](-100), 150, 178), (STACK['sz'](-150), 150, 182), (STACK['sz'](-190), 148, 180), (STACK['sz'](-216), 110, 170), (STACK['slope0'] + 6, 96, 150), (STACK['slope1'], 96, 134), (STACK['len'], 100, 132)]
         for i in range(1, len(T)):
             if s <= T[i][0]: t = (s - T[i - 1][0]) / max(1e-6, T[i][0] - T[i - 1][0]); t = t * t * (3 - 2 * t); return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * t, T[i - 1][2] + (T[i][2] - T[i - 1][2]) * t
         return T[-1][1], T[-1][2]
@@ -170,8 +171,8 @@ def stack(cab):
     spec = lambda slot: {'region': R['stack'], 'fn': unroll, 'facing': None, 'slot': slot}
     cab.add(bm, 'dashStack', FRAMEC, 0.2, 'leather', toward=(1, 0, 0.6), sharp=40, group='stack', slots=[('dashStackFace', '#ffffff', 0.3, 'plain'), ('dashStackTrim', *FIN)], paint=[spec(1), spec(2)])
     # the display: a face of its own just proud of the picture (it glows at night)
-    FN = unit((1, 0, 0.05)); FU = unit((-0.05, 0, 1)); c = S.at((STACK['sf'](-106) + 0.8, 0, -106)); bm = bmesh.new()
-    bm.faces.new([bm.verts.new(C(vadd(c, vadd(vmul((0, 1, 0), a), vmul(FU, b))))) for a, b in ((-85, -48), (85, -48), (85, 48), (-85, 48))])
+    FN = unit((1, 0, 0.05)); FU = unit((-0.05, 0, 1)); c = S.at((STACK['sf'](-130) + 0.8, 0, -130)); bm = bmesh.new()
+    bm.faces.new([bm.verts.new(C(vadd(c, vadd(vmul((0, 1, 0), a), vmul(FU, b))))) for a, b in ((-85, -46), (85, -46), (85, 46), (-85, 46))])
     cab.add(bm, 'dashRadio', '#ffffff', 0.55, 'glow', toward=FN, group='stack', paint=[spec(None)])
 
 def centre_console(cab):
@@ -247,5 +248,5 @@ if __name__ == '__main__':
     if 'gate' in OPT:
         g = OPT['gate']; os.makedirs(g, exist_ok=True); rows = []
         for k in OPT.get('cams', 'black,grey').split(','):
-            cam, ph, W, H = CAMS[k]; out = os.path.join(g, 'kremlin_%s.png' % k); render(cab, cam, out, W, H, hide=OPT.get('hide'), only=OPT.get('only'), exposure=float(OPT.get('exp', 1.6))); rows.append((os.path.join(REF, ph), out))
+            cam, ph, W, H = CAMS[k]; out = os.path.join(g, 'kremlin_%s.png' % k); render(cab, cam, out, W, H, hide=OPT.get('hide'), only=OPT.get('only'), exposure=float(OPT.get('exp', 2.6))); rows.append((os.path.join(REF, ph), out))
         sheet(rows, os.path.join(g, OPT.get('sheet', 'kremlin_sheet.png')))

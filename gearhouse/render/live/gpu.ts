@@ -56,10 +56,18 @@ function upload(gl: WebGL2RenderingContext, M: Mesh, tris: number[], about?: [nu
 export function skinCorners(M: Mesh, tris: readonly number[]): Float32Array | null { const U = M.skinUV; if (!U || U.length !== M.n * 6 || !tris.some(t => U[t * 6] === U[t * 6])) return null;
   const out = new Float32Array(tris.length * 9); tris.forEach((t, j) => { if (U[t * 6] !== U[t * 6]) return; for (let k = 0; k < 3; k++) out.set([U[t * 6 + k * 2]!, 1 - U[t * 6 + k * 2 + 1]!, 1], (j * 3 + k) * 3); }); return out; }
 /** the car's own picture on the GPU: at once from pixels, or when its file has loaded (until then the part's own colour alone) */
-function skinTexture(gl: WebGL2RenderingContext, S: SkinTex): { tex: WebGLTexture; ready: boolean } { const tex = gl.createTexture()!, o = { tex, ready: false };
+type SkinGpu = { tex: WebGLTexture; ready: boolean; /** a picture from a file: its address, and how many meshes hold it */ url?: string; n?: number };
+/** the pictures that came from files, one texture an address (a cabin's picture serves the race model, the close-up one and every car of the model) */
+const SKIN_URLS = new WeakMap<WebGL2RenderingContext, Map<string, SkinGpu>>();
+function skinTexture(gl: WebGL2RenderingContext, S: SkinTex): SkinGpu { let M = SKIN_URLS.get(gl); if (!M) SKIN_URLS.set(gl, M = new Map());
+  if ('url' in S) { const had = M.get(S.url); if (had) { had.n = (had.n ?? 1) + 1; return had; } }
+  const tex = gl.createTexture()!, o: SkinGpu = { tex, ready: false };
   const params = () => { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.generateMipmap(gl.TEXTURE_2D); };
   if ('rgba' in S) { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, S.w, S.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, S.rgba); params(); o.ready = true; return o; }
+  o.url = S.url; o.n = 1; M.set(S.url, o);
   if (typeof Image === 'undefined') return o; const img = new Image(); img.onload = () => { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img); params(); o.ready = true; skinReady.fn?.(); }; img.src = S.url; return o; }
+/** a mesh lets its picture go: a file's picture is freed with its last holder */
+function freeSkin(gl: WebGL2RenderingContext, o: SkinGpu): void { if (o.url !== undefined) { o.n = (o.n ?? 1) - 1; if (o.n > 0) return; SKIN_URLS.get(gl)?.delete(o.url); } gl.deleteTexture(o.tex); }
 /** told when a car's picture has loaded (a page that draws only on demand redraws then; the game draws every frame) */
 export const skinReady: { fn?: () => void } = {};
 /** the faces of the lamps (review 117): the glass over a head lamp (glass in a part called a lens or lamp) or a lamp's
@@ -147,7 +155,7 @@ export function gpuMesh(gl: WebGL2RenderingContext, M: Mesh, wheels = true): Gpu
 
 /** a mesh's GPU side freed (review 121: a car's deformed mesh replaces the last) */
 export function freeGpu(gl: WebGL2RenderingContext, g: GpuMesh): void { const parts: Part[] = [g.body, g.glass, ...(g.panels ? [g.panels.part, ...(g.panels.glass ? [g.panels.glass] : [])] : []), ...(g.susp ? [g.susp.part] : []), ...(g.inner ? [g.inner.part] : []), ...(g.dials ? [g.dials.part] : []), ...g.wheels.flatMap(w => w.glass ? [w.part, w.glass] : [w.part])];
-  for (const p of parts) { gl.deleteVertexArray(p.vao); for (const b of p.bufs ?? []) gl.deleteBuffer(b); } if (g.decalTex) gl.deleteTexture(g.decalTex); if (g.skinTex) gl.deleteTexture(g.skinTex.tex); if (g.close) freeGpu(gl, g.close);
+  for (const p of parts) { gl.deleteVertexArray(p.vao); for (const b of p.bufs ?? []) gl.deleteBuffer(b); } if (g.decalTex) gl.deleteTexture(g.decalTex); if (g.skinTex) freeSkin(gl, g.skinTex); if (g.close) freeGpu(gl, g.close);
   for (const l of [g.lines?.body, g.lines?.susp, g.lines?.cabin, g.lines?.panel]) if (l) { gl.deleteVertexArray(l.vao); for (const b of l.bufs) gl.deleteBuffer(b); } }
 
 // ---- the drift-game style's layers (docs/systems/109 §5), made the first time a piece is drawn in that look, so the

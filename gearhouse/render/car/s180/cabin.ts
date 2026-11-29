@@ -14,6 +14,7 @@ import { driver, type PedalRest } from '../interior/parts';
 import { layCabin, layDials, wheelFrame, type BlCabin, type BlPart } from '../interior/blender';
 import CLOSE from './blender/cabin.json';
 import RACE from './blender/cabin_race.json';
+import SKIN from './blender/cabin_skin.json';
 
 /** the cabin read off the shell (render/car/s180/cage.ts): the screen's foot at x 1285 on the centre line and 1345 at the
  *  glass's corner (z 1010 .. 1030), its top at 2000 .. 2078, 1396; the doors' skin 890 from the middle at the elbow (the
@@ -91,4 +92,4 @@ export function kremlinCabin(o: KremlinCabinOpts = {}): Mesh { const A = o.cabin
   const cabin: CabinRig | undefined = drv ? { first, ctl, side: A.side, driver: drv, controls: { lever, handbrake: hb, pedals: feet.rest, key: at(Wf, [-140, -70, -20]) },
     wheel: { centre: Wf.o, axis: Wf.x, y: Wf.y, z: Wf.z, rimR, grip: J.anchors.wheel.grip * 0.62, home: { L: HAND_HOME, R: Math.PI - HAND_HOME } } } : undefined;
   const dials: DialRig = { dials: [...dl, wheelDial], bones: ctl + CONTROLS.length, ...(cabin ? { cabin } : {}), glow: o.gauges?.glow ?? DASH_GLOW };
-  return { ...b.mesh(o.length ?? 4840), dials }; }
+  return { ...b.mesh(o.length ?? 4840), dials, skin: { url: (SKIN as { url: string }).url } }; }   // the cabin's own picture (tools/blender/cabin_paint.py; docs/systems/132 §3)

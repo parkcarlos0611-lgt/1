@@ -267,14 +267,14 @@ def flipped(bm):
         f.normal_flip()
         for l in f.loops: c = l[C]; l[C] = (c[0], -c[1], c[2])
     return out
-def to_object(name, bm, sharp=32.0, weighted=True, crease_edges=None):
+def to_object(name, bm, sharp=32.0, weighted=True, crease_edges=None, tint=None):
     """a bmesh as a finished object: triangulated, edges sharper than `sharp` degrees split, face-weighted normals
     (flat panels stay flat, the narrow bands carry the turn: docs/systems/108)"""
     bm = bm.copy(); L = mat_layer(bm); names = sorted({f[L].decode() or 'paint' for f in bm.faces}); idx = {n: i for i, n in enumerate(names)}
     for f in bm.faces: f.material_index = idx[f[L].decode() or 'paint']
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3], quad_method='BEAUTY', ngon_method='BEAUTY')
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob)
-    for n in names: me.materials.append(material(n))
+    for n in names: me.materials.append(material(n, (tint or {}).get(n)))
     me.set_sharp_from_angle(angle=math.radians(sharp))
     if weighted:
         w = ob.modifiers.new('wn', 'WEIGHTED_NORMAL'); w.keep_sharp = True; w.weight = 60; w.mode = 'FACE_AREA_WITH_ANGLE'
@@ -288,22 +288,25 @@ def to_object(name, bm, sharp=32.0, weighted=True, crease_edges=None):
 _MATS = {}
 PAINT = '#b9bdc3'
 def hexc(h): return tuple((int(h[i:i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5))
-def material(n):
-    if n in _MATS: return _MATS[n]
-    m = bpy.data.materials.new(n); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; col = hexc(PAINT if n == 'paint' else SWATCH[n])
+def material(n, tint=None):
+    """the preview material of a slot; tint: a colour for this part's use of it (a lamp zone's preview: the game takes the picture from the atlas)"""
+    k = (n, tint)
+    if k in _MATS: return _MATS[k]
+    m = bpy.data.materials.new(n); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; col = hexc(tint or (PAINT if n == 'paint' else SWATCH[n]))
     b.inputs['Base Color'].default_value = col + (1,); b.inputs['Roughness'].default_value = 0.42 if n in ('paint', 'paint2') else 0.2 if n.startswith('glass') or n in ('chrome', 'mirror') else 0.8
     b.inputs['Metallic'].default_value = 0.9 if n in ('chrome', 'mirror') else 0.25 if n == 'paint' else 0.0
-    _MATS[n] = m; return m
+    _MATS[k] = m; return m
 def build_objects(car, pose=None):
     """every part as objects (the paired parts twice); pose: {hinge group: degrees open}. -> {name: object}"""
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     out = {}; from mathutils import Matrix
     for name, p in car.parts.items():
         if len(p['bm'].faces) == 0: continue
-        if p['mirror'] == 'weld': out[name] = to_object(name, mirrored(p['bm']))
+        tn = p.get('tint'); sh = p.get('sharp', 32.0)
+        if p['mirror'] == 'weld': out[name] = to_object(name, mirrored(p['bm']), sh, tint=tn)
         elif p['mirror'] == 'pair':
-            out[name + '_L'] = to_object(name + '_L', p['bm']); out[name + '_R'] = to_object(name + '_R', flipped(p['bm']))
-        else: out[name] = to_object(name, p['bm'])
+            out[name + '_L'] = to_object(name + '_L', p['bm'], sh, tint=tn); out[name + '_R'] = to_object(name + '_R', flipped(p['bm']), sh, tint=tn)
+        else: out[name] = to_object(name, p['bm'], sh, tint=tn)
     for h in car.hinges:
         ang = (pose or {}).get(h['group'], 0)
         if not ang: continue
@@ -346,6 +349,17 @@ def render(out, cam, W, H, samples=12, light=(-0.35, -0.45, 0.82), flat=False):
     lo.rotation_euler = lv.to_track_quat('Z', 'Y').to_euler()
     sc.render.filepath = out; sc.render.image_settings.file_format = 'PNG'; bpy.ops.render.render(write_still=True)
 
+def render_ids(out, cam, W, H):
+    """a flat picture in which every (object, material) has its own colour: its colour steps are the model's part and
+    material edges (the lines laid over a photograph in a gate picture)"""
+    import random
+    sc = bpy.context.scene; keep = []; rnd = random.Random(7)
+    for o in [o for o in bpy.data.objects if o.type == 'MESH']:
+        for sl in o.material_slots:
+            keep.append((sl, sl.material)); m = bpy.data.materials.new('id'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); e = nt.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (rnd.random(), rnd.random(), rnd.random(), 1); o_ = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(e.outputs[0], o_.inputs[0]); sl.material = m
+    sc.render.engine = 'CYCLES'; sc.cycles.samples = 1; sc.view_settings.view_transform = 'Standard'; set_camera(cam, W, H); wbg = sc.world.node_tree.nodes['Background'].inputs[1].default_value; sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0.0
+    sc.render.filepath = out; sc.render.image_settings.file_format = 'PNG'; bpy.ops.render.render(write_still=True); sc.world.node_tree.nodes['Background'].inputs[1].default_value = wbg
+    for sl, m in keep: sl.material = m
 # ---------------------------------------------------------------------------------------------------- export
 def export(car, objs, out_json, out_png, name):
     """the intermediate model in render/car/external.ts's part-file form (each triangle: material, corners, corner

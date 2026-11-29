@@ -50,6 +50,7 @@ import { stockP959 } from '../core/bodies';
 import { Health, WARN } from '../race/health';
 import { Sound, designVoice, type Skid, type EngineVoiceSpec } from './sound';
 import { backfire, backfireState } from '../race/backfire';
+import { exhaustTips, type ExhaustTip } from '../render/live/exhaust';
 import specsData from '../data/cars/specs.json';
 import { GLASS_REFL, type GlassRefl } from './shell/settings';
 import { smokeTier, gpuCaps, type SmokeSetting, type GpuCaps } from '../render/live/volume/caps';
@@ -245,7 +246,7 @@ function drawLive(el: number) { const L = live!; cabinAtlas(L);
   const vc: VolCar[] = list.map(({ c }, k) => ({ x: cars[k]!.x, y: cars[k]!.y, z: cars[k]!.z, yaw: c.yaw, vx: c.v[0], vy: c.v[1], len: cars[k]!.g.len / 1000, width: cars[k]!.g.width, height: cars[k]!.g.height }));   /* the cars as the smoke sees them: they bore through it */
   // the exhaust (docs/systems/128): the rich smoke when the throttle is opened hard low in the revs (old engines), and the
   // backfire's flames on their real triggers (race/backfire.ts); both only from a running engine, at the exhaust's tips
-  { const run = car.health.running && car.engine.fuelled, k0 = Math.max(0, list.findIndex(e => e.c === car)), tips = tipsOf(car, cars[k0]!);
+  { const run = car.health.running && car.engine.fuelled, k0 = Math.max(0, list.findIndex(e => e.c === car)), tips = tipsOf(car, cars[k0]!, list[k0]!.sp.mesh);
     if (run && input.throttle > 0.7 && car.rpm < car.spec.hpRpm * 0.6 && Math.random() < 0.25) for (const p of tips) { const z = T.height(car.s, car.off); smoke.emit('exhaust', p.x, p.y, p.z, p.d[0] * 2 + car.v[0] * 0.6, p.d[1] * 2 + car.v[1] * 0.6, 0.3 / Math.sqrt(tips.length), 1, z); }
     const pop = backfire(bfState, { running: run, rpm: car.rpm, redline: car.spec.redline, throttle: st.pilot ? 0.7 : input.throttle, gear: car.gear, dt: el });
     if (pop > 0) { flameLeft = 0.04 + 0.05 * pop; snd?.voice('me', voiceOf(carId)).pop(pop); }
@@ -372,9 +373,15 @@ function sounds() { if (!snd) return; const me = race?.player, keep = new Set<un
 /** how hard a wheel skids, 0..1: what lays its mark and sounds its squeal; and how (sideways, locked, spinning) */
 function skidOf(c: Vehicle, i: number): Skid { if (c.airborne[i] || c.onGrass[i]) return { amount: 0, kind: 'side', load: 0 }; const sx = c.slipX[i]!, sa = Math.abs(c.slipA[i]!), sl = Math.max(Math.abs(sx) / 0.15, sa / 0.12), a = Math.max(0, Math.min(1, (sl - 1) / 0.6));
   return { amount: a, kind: sx < -0.3 ? 'lock' : sx > 0.3 ? 'spin' : 'side', load: Math.min(1.5, c.load[i]! / (c.spec.mass * 9.81 / 4)) }; }
-/** the exhaust's tips in the world (where the body is drawn now) and the way each points (unit) */
-function tipsOf(c: Vehicle, q: { x: number; y: number; z: number; yaw: number }): { x: number; y: number; z: number; d: [number, number, number] }[] {
-  const L = c.spec.wheelbase * c.spec.frontShare + 0.9, cy = Math.cos(q.yaw), sy = Math.sin(q.yaw); return [{ x: c.x - cy * L, y: c.y - sy * L, z: T.height(c.s, c.off) + 0.35, d: [-cy, -sy, 0] }]; }
+/** the exhaust's tips in the world, where the body is drawn now, and the way each points (unit): found on the car's own
+ *  mesh (render/live/exhaust.ts: twin, quad, side exits each theirs); a mesh without an exhaust part, the old guess (the
+ *  tail's middle, low) */
+function tipsOf(c: Vehicle, q: { x: number; y: number; z: number; yaw: number; g: { len: number } }, M: Mesh): { x: number; y: number; z: number; d: [number, number, number] }[] {
+  const cy = Math.cos(q.yaw), sy = Math.sin(q.yaw); let mt = tipsMesh.get(M); if (!mt) { mt = exhaustTips(M); tipsMesh.set(M, mt); }
+  if (!mt.length) { const L = c.spec.wheelbase * c.spec.frontShare + 0.9; return [{ x: c.x - cy * L, y: c.y - sy * L, z: T.height(c.s, c.off) + 0.35, d: [-cy, -sy, 0] }]; }
+  return mt.map(t => { const f = (q.g.len / 2 - t.p[0]) / 1000, l = t.p[1] / 1000;   /* as placeMesh lays the mesh: forward from its middle, to the left */
+    return { x: q.x + f * cy - l * sy, y: q.y + f * sy + l * cy, z: q.z + t.p[2] / 1000, d: [-t.d[0] * cy - t.d[1] * sy, -t.d[0] * sy + t.d[1] * cy, t.d[2]] as [number, number, number] }; }); }
+const tipsMesh = new WeakMap<Mesh, ExhaustTip[]>();
 const bfState = backfireState(); let flameLeft = 0;
 let markTick = 0;
 /** each car's drawn tyres (along the heading and to the left of the middle, m; the drawn middle less the physics' x, y),

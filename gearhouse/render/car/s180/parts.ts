@@ -61,12 +61,17 @@ const HEAD: Pt[] = [[108, 476, 603, 0, 0.98], [118, 520, 668, 0.08, 0.6], [140, 
 const GRILLE: [number, number, number][] = [[150, 0, 790], [156, 300, 790], [170, 428, 786], [140, 408, 700], [110, 380, 630], [96, 340, 598], [88, 200, 596], [84, 0, 595]];
 /** the tail lamp: its inner end on the boot lid (the inner edge leaning in to a wider foot), round the corner to the
  *  wing, where its leading edge leans forward to a point at the foot */
-const TAIL: Pt[] = [[4738, 505, 922, 0, 0], [4722, 690, 922, 0.42, 0], [4662, 778, 922, 0.66, 0], [4592, 808, 918, 0.86, 0.02], [4540, 826, 800, 0.95, 0.5], [4478, 838, 708, 1, 0.98], [4640, 806, 706, 0.8, 1], [4742, 730, 706, 0.6, 1], [4788, 560, 706, 0.3, 1], [4795, 352, 706, 0, 1], [4775, 420, 800, 0.02, 0.56]];
+const TAIL: Pt[] = [[4736, 560, 922, 0.2, 0], [4722, 690, 922, 0.42, 0], [4670, 772, 918, 0.64, 0.02], [4560, 822, 800, 0.9, 0.5], [4478, 838, 708, 1, 0.98], [4640, 806, 706, 0.8, 1], [4742, 730, 706, 0.6, 1], [4788, 560, 706, 0.3, 1], [4795, 352, 706, 0, 1], [4770, 470, 810, 0.1, 0.52]];
 const mirrorU = (o: Pt[]): Pt[] => o;
 
 export function headLamp(L: Layer): void { L.b.name('headLamp').mat('#e8ecef', 0.8, 'lens'); const O = patch(L, HEAD, 4, 's180Head'); L.b.name('lampBezel').mat('#2a2c30', 0.3, 'plain'); rim(L, O, 7, 6, 4); }
-export function tailLamp(L: Layer, trim: Trim): void { L.b.name('tailLamp').mat(trim === 'olympic' ? '#5c1012' : '#b3261e', 0.6, 'lens'); const O = patch(L, mirrorU(TAIL), 8, trim === 'olympic' ? 's180TailSmoke' : 's180Tail');   // (the lens stands clear of the corner it wraps)
-  L.b.name('tailBezel').mat('#2a2c30', 0.3, 'plain'); rim(L, O, 6, 10, 8); }
+/** the tail lamp in layers (the Royal's and the Athlete's rear photographs): a dark bezel standing 14 mm, the lens's floor
+ *  sunk inside it with its picture, a chrome bar over the clear strip along the foot, a dark upright where the boot lid
+ *  cuts it, and on each side of the cut a raised stop-lamp block (the formal trim's: the smoked lamp shows none) */
+export function tailLamp(L: Layer, trim: Trim): void { const smoke = trim === 'olympic', b = L.b; b.name('tailLamp').mat(smoke ? '#5c1012' : '#b3261e', 0.6, 'lens'); const O = patch(L, TAIL, 6, smoke ? 's180TailSmoke' : 's180Tail');
+  b.name('tailBezel').mat('#232427', 0.3, 'plain'); rim(L, O, 7, 14, 6); bar(L, [4725, 690, 760], [4722, 690, 916], 9, 13, 2);
+  b.name('tailTrim').mat(...CHROME); bar(L, [4795, 380, 734], [4745, 730, 734], 7, 12, 4); bar(L, [4745, 730, 734], [4510, 832, 732], 7, 12, 4);
+  if (!smoke) { b.name('tailBlock').mat('#dc3a2c', 0.7, 'lens'); patch(L, [[4770, 620, 880], [4762, 665, 880], [4764, 665, 770], [4790, 500, 770]], 10); patch(L, [[4700, 718, 880], [4660, 770, 880], [4580, 812, 770], [4712, 722, 770]], 10); } }
 
 /** the grille (both sides at once): a dark floor in its outline; the formal one a broad chrome bar under the bonnet's
  *  edge, a chrome frame, four chrome bars across and fine uprights; the sporting one a slim body-colour frame over a black
@@ -93,9 +98,9 @@ export function bumperFront(b: Build, skin: Skin, f: Frame, trim: Trim, paint: s
     const fy = trim === 'tsar' ? [580, 772] : [628, 806]; b.name('fogLamp').mat('#e8ecef', 0.8, 'lens'); const O = patch(L, box(fy[0]!, fy[1]!, 296, 392), 4, 'fogClear'); b.name('fogBezel').mat('#2a2c30', 0.3, 'plain'); rim(L, O, 5, 6, 4); } }
 
 /** the rear bumper's exhaust cut-outs with a chrome oval tip in each (both trims; the formal one's stand a little proud) */
-export function bumperRear(b: Build, skin: Skin, f: Frame, trim: Trim): void { for (const s of [1, -1] as const) { const L: Layer = { b, skin, f, s }, cy = 560, cz = 312, N = 12;
+export function bumperRear(b: Build, skin: Skin, f: Frame, trim: Trim): void { for (const s of [1, -1] as const) { const L: Layer = { b, skin, f, s }, cy = 600, cz = 326, N = 12;
     const oval = (rx: number, rz: number): Pt[] => Array.from({ length: N }, (_, i) => { const t = i / N * Math.PI * 2; return [4800, cy + Math.cos(t) * rx, cz + Math.sin(t) * rz] as Pt; });
-    b.name('exhaustCut').mat('#111214', 0.05, 'plain'); patch(L, oval(88, 46), 3);
+    b.name('exhaustCut').mat('#111214', 0.05, 'plain'); patch(L, oval(92, 54), 3);
     const c = drop(L, [4800, cy, cz]), ax: V = [1, 0, 0], reach = trim === 'tsar' ? 46 : 22, ring = (rx: number, rz: number, h: number): V[] => Array.from({ length: N }, (_, i) => { const t = i / N * Math.PI * 2; return [c.p[0] - 30 + h, c.p[1] + Math.cos(t) * rx, c.p[2] + Math.sin(t) * rz] as V; });
     b.name('exhaustTip').mat(...CHROME); const R = [ring(60, 34, 0), ring(62, 36, reach), ring(52, 27, reach), ring(50, 25, 0)];
     for (let r = 0; r < 3; r++) for (let i = 0; i < N; i++) { const j = (i + 1) % N, o: V = r === 1 ? ax : r === 0 ? unit([0, R[0]![i]![1] - c.p[1], R[0]![i]![2] - c.p[2]]) : unit([0, c.p[1] - R[0]![i]![1], c.p[2] - R[0]![i]![2]]); quad(L, R[r]![i]!, R[r]![j]!, R[r + 1]![j]!, R[r + 1]![i]!, o); }

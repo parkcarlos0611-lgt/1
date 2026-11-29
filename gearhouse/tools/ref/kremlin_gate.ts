@@ -58,7 +58,7 @@ const SHOTS: Shot[] = [
   { name: 'front_silver', w: 1024, h: 768, p: [-14771.3, 9585.5, 1518.8, -0.5176, 0.0206, 0.0207, 8.4897], marks: marks(1, [[hubF, [477, 603]], [hubR, [143, 567]], [footF, [473, 690]], [footR, [140, 628]],
     [[2078, 545, 1392], [390, 317]], [[2078, -545, 1392], [640, 320]], [[1345, 700, 1010], [437, 417]], [[2494, 598, 1412], [317, 307]], [[110, 0, 690], [777, 522]]]) },
   // the white car from behind (its right flank): hubs, tyres' feet, the back window's corners, the lid's badge
-  { name: 'rear_white', w: 1000, h: 750, rear: true, p: [12533.6, 9726.7, 887.5, -2.3580, 0.0113, 0.0016, 7.9699], marks: marks(1, [[hubR, [502, 473]], [hubF, [898, 455]], [footR, [500, 543]], [footF, [897, 520]],
+  { name: 'rear_white', w: 1000, h: 750, rear: true, p: [11919.8, 9113.8, 775.3, -2.3576, 0.0028, 0.0021, 7.9044], marks: marks(1, [[hubR, [502, 473]], [hubF, [898, 455]], [footR, [500, 543]], [footF, [897, 520]],
     [[3560, 600, 1368], [470, 235]], [[3560, -600, 1368], [293, 235]], [[4195, 683, 1102], [377, 295]], [[4195, -683, 1102], [180, 295]], [[2494, 598, 1412], [623, 230]], [[4740, 0, 985], [170, 317]], [[2490, 808, 1000], [670, 317]], [[3600, 800, 1014], [500, 308]], [[1375, 800, 984], [817, 335]]]) },
 ];
 if (process.argv.includes('fit')) for (const s of SHOTS) { if (process.argv.includes('fitrear') && !s.rear) continue; const err = (q: number[]) => { const c = persp(s.w, s.h, q); let e = 0; for (const [p, m] of s.marks) { const a = c.pr(p); e += (a[0] - m[0]) ** 2 + (a[1] - m[1]) ** 2; } return e; };

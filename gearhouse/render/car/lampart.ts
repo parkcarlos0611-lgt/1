@@ -65,12 +65,12 @@ export function lampPaint(k: LampArt, x: number, y: number, flat: boolean): RGBA
     case 'fogClear': { if (flat) return [0.86, 0.88, 0.9, 1]; const rib = 0.07 * Math.sign(Math.sin(x * Math.PI * 9)); let c = grey(0.8 + rib);
       c = over(c, [1, 0.98, 0.92, 1], 1 - sm(0.18, 0.3, Math.hypot(x * 2, y))); return over(c, grey(0.3), Math.max(sm(0.9, 0.98, Math.abs(x)), sm(0.82, 0.96, Math.abs(y)))); }
     case 's180Tail': case 's180TailSmoke': { const smoke = k === 's180TailSmoke', red: RGBA = smoke ? [0.36, 0.05, 0.06, 1] : [0.78, 0.1, 0.08, 1], deep: RGBA = smoke ? [0.24, 0.03, 0.04, 1] : [0.56, 0.06, 0.05, 1];
-      if (flat) return y < -0.56 ? [0.84, 0.84, 0.86, 1] : red;
+      if (flat) return y < -0.76 ? (smoke ? [0.6, 0.6, 0.62, 1] : [0.84, 0.84, 0.86, 1]) : red;
       // the red glass in fine upright ribs, a brighter block (the stop lamp) on each side of the lid's cut, the clear strip along the foot
       let c = over(red, deep, 0.5 + 0.5 * Math.sign(Math.sin(x * Math.PI * 34)));
       for (const cx of [-0.42, 0.34]) c = over(c, smoke ? [0.5, 0.08, 0.08, 1] : [0.95, 0.24, 0.16, 1], (1 - sm(0.2, 0.24, Math.abs(x - cx))) * (1 - sm(0.42, 0.5, Math.abs(y - 0.18))) * 0.8);
       c = over(c, [0.1, 0.02, 0.02, 1], 1 - sm(0.012, 0.022, Math.abs(x + 0.03)));
-      if (y < -0.52) c = over(grey(0.88), grey(0.3), 1 - sm(0.02, 0.05, Math.abs(y + 0.54)));
+      if (y < -0.74) c = grey(smoke ? 0.62 : 0.88);
       return over(c, [0.16, 0.02, 0.02, 1], Math.max(sm(0.95, 0.99, Math.abs(x)), sm(0.9, 0.98, Math.abs(y)))); }
   } }
 

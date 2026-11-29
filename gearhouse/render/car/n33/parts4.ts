@@ -66,7 +66,7 @@ function grille(b: Build, at: (p: V) => V, paint: string): void { const lead = n
   const topIn = mix(lead[3]!, lead[4]!, 0.2), T0: V = [lead[0]![0] + 4, 0, lead[0]![2] - 4], T1: V = [topIn[0] + 3, topIn[1] - 4, topIn[2] - 4], F0: V = [foot[0]![0], 0, 590], F1 = mix(foot[2]!, foot[3]!, 0.3);
   // the body colour surround as the photographs have it: a thin bar under the bonnet's edge, a broad slanted pillar at
   // each side (the slot is wider at its top), a sill sloping up and back from the ledge; the mesh a trapezoid set back in it
-  const top = 5, pil = 32, sill = 27, d = 30, T0i: V = [T0[0] + 3, 0, T0[2] - top], T1i: V = [T1[0] + 3 - pil * 0.25, T1[1] - pil, T1[2] - top], F0i: V = [F0[0] + 16, 0, F0[2] + sill], F1i: V = [F1[0] + 16 - pil * 0.3, F1[1] - pil, F1[2] + sill], back = (p: V): V => [p[0] + d, p[1], p[2]];
+  const top = 5, pil = 42, sill = 27, d = 30, T0i: V = [T0[0] + 3, 0, T0[2] - top], T1i: V = [T1[0] + 3 - pil * 0.25, T1[1] - pil, T1[2] - top], F0i: V = [F0[0] + 16, 0, F0[2] + sill], F1i: V = [F1[0] + 16 - pil * 0.3, F1[1] - pil, F1[2] + sill], back = (p: V): V => [p[0] + d, p[1], p[2]];
   // each named once, both sides in it: the halves meet on the centre line as one part (no line is drawn between them)
   const P = pens(b, at); b.name('grilleFrame').mat(paint, 0.6, 'paint');
   for (const p of P) { p.quad(T0, T1, T1i, T0i); p.quad(T1, F1, F1i, T1i); p.quad(F1, F0, F0i, F1i);
@@ -91,11 +91,13 @@ function tailLamps(b: Build, at: (p: V) => V): void { for (const p of pens(b, at
     // the panel as the shell lays it (v4.ts: above the lamps' middle it leans to the deck's edge); a disc is laid on its mean plane there, 5 mm proud
     const px = (y: number, z: number) => { const x0 = tailX(0, z); return x0 - (x0 - tailX(y, z)) * (z > 810 ? 1 - 0.15 * Math.min(1, (z - 810) / 85) : 1); };
     for (const y of [432, 602]) { const z = 810, e = 55, n: V = [1, -(px(y + e, z) - px(y - e, z)) / (2 * e), -(px(y, z + e) - px(y, z - e)) / (2 * e)], x = (px(y + e, z) + px(y - e, z) + px(y, z + e) + px(y, z - e)) / 4;
-      roundLamp(b, p, [x, y, z], n, 70, { bezel: ['tailLampRim', '#191a1c'], lens: ['tailLamp', '#b3261e', 'tailRings'], h: 5, seg: 14 }); }
+      roundLamp(b, p, [x, y, z], n, 80, { bezel: ['tailLampRim', '#191a1c'], lens: ['tailLamp', '#b3261e', 'tailRings'], h: 6, seg: 16 }); }   // radius 80: the blue car's photograph through its camera (the two nearly touch; the blueprint's 70 is the lens alone)
     // the clear strip under them (the reversing and the turn lamps), a hand proud of the panel
-    b.name('tailStrip').mat('#c9c4c0', 0.6, 'lens'); const ys = [318, 455, 574, 690], q = (y: number, z: number): V => [tailX(y, z) + 5 - (y > 600 ? 22 : 0), y, z];
+    // (to the tail's corner, as the photograph has it; the panel is flat between its last column and the corner, so the
+    // strip's last piece is laid straight to the corner's own points; that piece amber)
+    b.name('tailStrip').mat('#c9c4c0', 0.6, 'lens'); const ys = [318, 455, 574], q = (y: number, z: number): V => [tailX(y, z) + 5, y, z], end = (z: number): V => [4494 - (z - 690) * 8 / 35 + 4, 702, z];
     for (let i = 0; i + 1 < ys.length; i++) p.quad(q(ys[i]!, 730), q(ys[i]!, 694), q(ys[i + 1]!, 694), q(ys[i + 1]!, 730));
-    b.name('tailStripAmber').mat('#d9861c', 0.6, 'lens'); p.quad(add(q(574, 730), [1, 0, 0]), add(q(574, 694), [1, 0, 0]), add(q(690, 694), [3, 0, 0]), add(q(690, 730), [3, 0, 0])); } }
+    b.name('tailStripAmber').mat('#d9861c', 0.6, 'lens'); p.quad(q(574, 730), q(574, 694), end(694), end(730)); } }
 
 // ---------------------------------------------------------------- the wing
 function wing(b: Build, at: (p: V) => V, paint: string): void {

@@ -34,14 +34,15 @@ type Pt = [number, number, number, number?, number?];   // x, y, z and the pictu
 /** a patch over an outline: the outline cut into pieces no longer than `piece` mm and a ring drawn half way in to its
  *  middle, every point on the skin and `h` above it (so the patch follows a curved panel; round a corner the pieces are
  *  shorter); `art`: the picture laid on it */
-function patch(L: Layer, out0: Pt[], h: number, art?: LampArt, piece = 120): On[] { const out: Pt[] = [];
+function patch(L: Layer, out0: Pt[], h: number, art?: LampArt, piece = 120, rings: number[] = [0.55]): On[] { const out: Pt[] = [];
   out0.forEach((a, i) => { const c = out0[(i + 1) % out0.length]!, k = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]) / piece)); for (let q = 0; q < k; q++) out.push(a.map((v, j) => (v ?? 0) + ((c[j] ?? 0) - (v ?? 0)) * q / k) as unknown as Pt); });
   const n = out.length, mid: Pt = [0, 0, 0, 0, 0]; for (const q of out) for (let k = 0; k < 5; k++) mid[k] = (mid[k] ?? 0) + (q[k] ?? 0) / n;
-  const ringAt = (t: number) => out.map(q => q.map((v, k) => (v ?? 0) + ((mid[k] ?? 0) - (v ?? 0)) * t) as unknown as Pt), Q = [out, ringAt(0.55)], D = Q.map(r => r.map(q => drop(L, [q[0], q[1], q[2]]))), M = drop(L, [mid[0], mid[1], mid[2]]);
+  const ringAt = (t: number) => out.map(q => q.map((v, k) => (v ?? 0) + ((mid[k] ?? 0) - (v ?? 0)) * t) as unknown as Pt), Q = [out, ...rings.map(ringAt)], D = Q.map(r => r.map(q => drop(L, [q[0], q[1], q[2]]))), M = drop(L, [mid[0], mid[1], mid[2]]);
   const uv = (q: Pt) => lampUV(art!, q[3] ?? 0, q[4] ?? 0);
   const t3 = (a: On, qa: Pt, b: On, qb: Pt, c: On, qc: Pt) => { const A = up(a, h), B = up(b, h), C = up(c, h), f = dot(cross(sub(B, A), sub(C, A)), a.n) >= 0;
     if (f) L.b.tri(A, B, C); else L.b.tri(A, C, B); if (art) L.b.art(f ? [...uv(qa), ...uv(qb), ...uv(qc)] : [...uv(qa), ...uv(qc), ...uv(qb)]); };
-  for (let i = 0; i < n; i++) { const j = (i + 1) % n; t3(D[0]![i]!, Q[0]![i]!, D[0]![j]!, Q[0]![j]!, D[1]![j]!, Q[1]![j]!); t3(D[0]![i]!, Q[0]![i]!, D[1]![j]!, Q[1]![j]!, D[1]![i]!, Q[1]![i]!); t3(D[1]![i]!, Q[1]![i]!, D[1]![j]!, Q[1]![j]!, M, mid); }
+  const last = Q.length - 1; for (let i = 0; i < n; i++) { const j = (i + 1) % n; for (let r = 0; r < last; r++) { t3(D[r]![i]!, Q[r]![i]!, D[r]![j]!, Q[r]![j]!, D[r + 1]![j]!, Q[r + 1]![j]!); t3(D[r]![i]!, Q[r]![i]!, D[r + 1]![j]!, Q[r + 1]![j]!, D[r + 1]![i]!, Q[r + 1]![i]!); }
+    t3(D[last]![i]!, Q[last]![i]!, D[last]![j]!, Q[last]![j]!, M, mid); }
   return D[0]!; }
 /** a rim round an outline: a band `w` wide standing `h` off the skin, its outer wall down to the skin, its inner down to `h0` */
 function rim(L: Layer, O: On[], w: number, h: number, h0: number): void { const n = O.length, c = O.reduce((s, o) => add(s, o.p, 1 / n), [0, 0, 0] as V), inn = O.map(o => { const d = sub(c, o.p), l = Math.hypot(d[0], d[1], d[2]) || 1; return add(o.p, d, w / l); });
@@ -67,11 +68,11 @@ const mirrorU = (o: Pt[]): Pt[] => o;
 export function headLamp(L: Layer): void { L.b.name('headLamp').mat('#e8ecef', 0.8, 'lens'); const O = patch(L, HEAD, 5, 's180Head', 80); L.b.name('lampBezel').mat('#2a2c30', 0.3, 'plain'); rim(L, O, 7, 6, 4); }
 /** the tail lamp in layers (the Royal's and the Athlete's rear photographs): a dark bezel standing 14 mm, the lens's floor
  *  sunk inside it with its picture, a chrome bar over the clear strip along the foot, a dark upright where the boot lid
- *  cuts it, and on each side of the cut a raised stop-lamp block (the formal trim's: the smoked lamp shows none) */
-export function tailLamp(L: Layer, trim: Trim): void { const smoke = trim === 'olympic', b = L.b; b.name('tailLamp').mat(smoke ? '#5c1012' : '#b3261e', 0.6, 'lens'); const O = patch(L, TAIL, 6, smoke ? 's180TailSmoke' : 's180Tail', 95);
-  b.name('tailBezel').mat('#232427', 0.3, 'plain'); rim(L, O, 7, 14, 6); bar(L, [4725, 690, 760], [4722, 690, 916], 9, 13, 2);
-  b.name('tailTrim').mat(...CHROME); bar(L, [4795, 380, 734], [4745, 730, 734], 7, 12, 4); bar(L, [4745, 730, 734], [4510, 832, 732], 7, 12, 4);
-  if (!smoke) { b.name('tailBlock').mat('#dc3a2c', 0.7, 'lens'); patch(L, [[4770, 620, 880], [4762, 665, 880], [4764, 665, 770], [4790, 500, 770]], 10); patch(L, [[4706, 712, 880], [4676, 752, 880], [4690, 752, 770], [4716, 716, 770]], 10, undefined, 60); } }
+ *  cuts it, and on the lid's side of the cut a raised stop-lamp block (the formal trim's: the smoked lamp shows none) */
+export function tailLamp(L: Layer, trim: Trim): void { const smoke = trim === 'olympic', b = L.b; b.name('tailLamp').mat(smoke ? '#5c1012' : '#b3261e', 0.6, 'lens'); const O = patch(L, TAIL, 9, smoke ? 's180TailSmoke' : 's180Tail', 60, [0.25, 0.5, 0.78]);   // (it wraps the tail's corner: cut fine and clear of it)
+  b.name('tailBezel').mat('#232427', 0.3, 'plain'); rim(L, O, 7, 16, 9); bar(L, [4725, 690, 760], [4722, 690, 916], 9, 15, 2);
+  b.name('tailTrim').mat(...CHROME); bar(L, [4795, 380, 734], [4745, 730, 734], 7, 14, 4); bar(L, [4745, 730, 734], [4660, 790, 734], 7, 14, 2);
+  if (!smoke) { b.name('tailBlock').mat('#dc3a2c', 0.7, 'lens'); patch(L, [[4770, 620, 880], [4762, 665, 880], [4764, 665, 770], [4790, 500, 770]], 13); } }
 
 /** the grille (both sides at once): a dark floor in its outline; the formal one a broad chrome bar under the bonnet's
  *  edge, a chrome frame, four chrome bars across and fine uprights; the sporting one a slim body-colour frame over a black

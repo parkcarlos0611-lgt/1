@@ -82,9 +82,12 @@ function wing(b: Build, at: (p: V) => V, paint: string): void {
   const prof: [number, number][] = [[4085, 1008], [4170, 1036], [4245, 1090], [4292, 1140], [4312, 1170], [4526, 1178], [4522, 1128], [4500, 1060], [4480, 994]], y0 = 574, y1 = 644, lean = (z: number) => (z - 1000) * 0.06;
   for (const p of pens(b, at)) { b.name('wingStay').mat(paint, 0.6, 'paint'); const A = prof.map(([x, z]): V => [x, y0 - lean(z), z]), C = prof.map(([x, z]): V => [x, y1 - lean(z) - (z > 1100 ? 8 : 0), z]), n = prof.length;
     for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (i !== n - 1) p.quad(A[i]!, A[j]!, C[j]!, C[i]!); }
-    for (let i = 1; i + 1 < n; i++) { p.tri(C[0]!, C[i]!, C[i + 1]!); p.tri(A[0]!, A[i + 1]!, A[i]!); } }
+    // each face swollen: a ring set in from the outline and stood out, a point over the middle
+    const cen = (Q: V[]) => mul(Q.reduce((q, v) => add(q, v), [0, 0, 0] as V), 1 / n), swell = (Q: V[], dy: number, flip: boolean) => { const c = cen(Q), I = Q.map(q => add(mix(q, c, 0.42), [0, dy, 0])), top = add(c, [0, dy * 1.35, 0]);
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (flip) { p.quad(Q[i]!, I[i]!, I[j]!, Q[j]!); p.tri(I[i]!, top, I[j]!); } else { p.quad(Q[i]!, Q[j]!, I[j]!, I[i]!); p.tri(I[i]!, I[j]!, top); } } };
+    swell(C, 16, false); swell(A, -12, true); }
   // the blade: a wing section between the stays' heads, its trailing edge raised
-  const sec: [number, number][] = [[4284, 1140], [4312, 1154], [4400, 1164], [4522, 1172], [4520, 1162], [4400, 1146], [4312, 1133]], ys = [0, 300, 570];
+  const sec: [number, number][] = [[4280, 1138], [4310, 1160], [4400, 1170], [4505, 1172], [4526, 1184], [4524, 1160], [4400, 1136], [4310, 1128]], ys = [0, 300, 572];
   for (const p of pens(b, at)) { b.name('wingBlade').mat(paint, 0.6, 'paint');
     for (let k = 0; k + 1 < ys.length; k++) for (let i = 0; i < sec.length; i++) { const j = (i + 1) % sec.length, q = (m: number, yy: number): V => [sec[m]![0], yy, sec[m]![1]]; p.quad(q(i, ys[k]!), q(i, ys[k + 1]!), q(j, ys[k + 1]!), q(j, ys[k]!)); } }
   // the lip along the lid's trailing edge, the high stop lamp in its back

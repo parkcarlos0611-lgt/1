@@ -73,8 +73,8 @@ function tailLamps(b: Build, at: (p: V) => V): void { for (const p of pens(b, at
     for (const y of [432, 602]) { const z = 810, e = 4, n: V = [1, -(tailX(y + e, z) - tailX(y - e, z)) / (2 * e), -(tailX(y, z + e) - tailX(y, z - e)) / (2 * e)]; roundLamp(b, p, [tailX(y, z), y, z], n, 70, { bezel: ['tailLampRim', '#191a1c'], lens: ['tailLamp', '#b3261e', 'tailRings'] }); }
     // the clear strip under them (the reversing and the turn lamps), a hand proud of the panel
     b.name('tailStrip').mat('#c9c4c0', 0.6, 'lens'); const ys = [318, 455, 574, 690], q = (y: number, z: number): V => [tailX(y, z) + 5 - (y > 600 ? 22 : 0), y, z];
-    for (let i = 0; i + 1 < ys.length; i++) p.quad(q(ys[i]!, 722), q(ys[i]!, 694), q(ys[i + 1]!, 694), q(ys[i + 1]!, 722));
-    b.name('tailStripAmber').mat('#d9861c', 0.6, 'lens'); p.quad(add(q(574, 722), [1, 0, 0]), add(q(574, 694), [1, 0, 0]), add(q(690, 694), [3, 0, 0]), add(q(690, 722), [3, 0, 0])); } }
+    for (let i = 0; i + 1 < ys.length; i++) p.quad(q(ys[i]!, 730), q(ys[i]!, 694), q(ys[i + 1]!, 694), q(ys[i + 1]!, 730));
+    b.name('tailStripAmber').mat('#d9861c', 0.6, 'lens'); p.quad(add(q(574, 730), [1, 0, 0]), add(q(574, 694), [1, 0, 0]), add(q(690, 694), [3, 0, 0]), add(q(690, 730), [3, 0, 0])); } }
 
 // ---------------------------------------------------------------- the wing
 function wing(b: Build, at: (p: V) => V, paint: string): void {

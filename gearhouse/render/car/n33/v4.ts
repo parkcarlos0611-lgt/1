@@ -114,14 +114,14 @@ const zSHk = pw([[290, 700], [380, 760], [600, 816], [1000, 880], [1490, 926]], 
 const yCR = pw([[322, 690], [600, 738], [1000, 748], [1400, 728], [1490, 700]], [[1490, 700], [1600, 725]], [[1600, 725], [2150, 515]], [[2150, 515], [2600, 530], [3230, 520]], [[3230, 520], [3600, 590], [3950, 650]], [[3950, 650], [4440, 640]]);
 const zCRk = pw([[322, 703], [420, 763], [600, 819], [1000, 883], [1490, 929]], [[1490, 933], [1600, 954]], [[1600, 954], [1870, 1132], [2150, 1304]], [[2150, 1304], [3230, 1268]], [[3230, 1268], [3600, 1148], [3950, 1012]], [[3950, 1012], [4440, 986]]);
 const zCR = (x: number) => x > 2150 && x < 3230 ? zC(x) - 26 : zCRk(x);
-const yS1 = pw([[362, 752], [600, 802], [950, 804], [1300, 797], [1545, 790], [1720, 800]], [[1720, 800], [2160, 562]], [[2160, 562], [2600, 568], [2890, 562]], [[2890, 562], [3020, 585], [3150, 625], [3285, 680], [XQ, 765]], [[XQ, 765], [3670, 770], [3925, 755], [4410, 690], [4455, 672]]);
+const yS1 = pw([[362, 752], [600, 802], [950, 804], [1300, 797], [1545, 790], [1720, 800]], [[1720, 800], [2160, 562]], [[2160, 562], [2600, 568], [2890, 562]], [[2890, 562], [3020, 585], [3150, 625], [3285, 680], [XQ, 765]], [[XQ, 765], [3670, 770], [3925, 755], [4290, 722], [4410, 690], [4455, 668]]);
 const zS1 = pw([[362, 700], [450, 760], [600, 814], [950, 868], [1300, 904], [1545, 922], [1720, 925]], [[1720, 925], [1940, 1090], [2160, 1250]], [[2160, 1250], [2400, 1280], [2600, 1286], [2800, 1282], [2890, 1270]], [[2890, 1270], [3020, 1235], [3150, 1180], [3285, 1105], [XQ, 985]], [[XQ, 985], [3925, 975], [4455, 970]]);
-const yBL = pw([[438, 824], [600, 866], [950, 870], [1300, 854], [1545, 828], [1720, 800]], [[1720, 800], [2890, 802], [3285, 795], [XQ, 765]], [[XQ, 765], [3600, 832], [3925, 838], [4410, 752], [4475, 700]]);
+const yBL = pw([[438, 824], [600, 866], [950, 870], [1300, 854], [1545, 828], [1720, 800]], [[1720, 800], [2890, 802], [3285, 795], [XQ, 765]], [[XQ, 765], [3600, 832], [3925, 838], [4290, 800], [4410, 752], [4475, 697]]);
 const zBL = pw([[438, 668], [500, 707], [600, 749], [950, 802], [1300, 853], [1545, 890], [1720, 925]], [[1720, 925], [2890, 937], [3150, 950], [XQ, 985]], [[XQ, 985], [3600, 925], [3925, 915], [4410, 898], [4475, 895]]);
 /** column 8: half way between 7 and 9, but its own line on the wings */
-const yS2 = pw([[402, 797], [600, 838], [950, 842], [1300, 830], [1545, 812], [1720, 800]], [[1720, 800], [2160, 690]], [[2160, 690], [2890, 690]], [[2890, 690], [3285, 742], [XQ, 765]], [[XQ, 765], [3600, 800], [3925, 800], [4410, 722], [4465, 690]]);
+const yS2 = pw([[402, 797], [600, 838], [950, 842], [1300, 830], [1545, 812], [1720, 800]], [[1720, 800], [2160, 690]], [[2160, 690], [2890, 690]], [[2890, 690], [3285, 742], [XQ, 765]], [[XQ, 765], [3600, 800], [3925, 800], [4290, 766], [4410, 722], [4465, 686]]);
 const zS2 = pw([[402, 688], [480, 740], [600, 788], [950, 842], [1300, 886], [1545, 910], [1720, 925]], [[1720, 925], [1940, 1010], [2160, 1090]], [[2160, 1090], [2600, 1112], [2890, 1110]], [[2890, 1110], [3150, 1068], [3285, 1040], [XQ, 985]], [[XQ, 985], [3600, 958], [3925, 952], [4465, 946]]);
-const yU1 = pw([[455, 833], [600, 876], [950, 882], [1300, 866], [1545, 846], [1720, 828]], [[1720, 828], [2890, 828], [XQ, 838], [3670, 870], [3925, 868], [4410, 766], [4485, 704]]);
+const yU1 = pw([[455, 833], [600, 876], [950, 882], [1300, 866], [1545, 846], [1720, 828]], [[1720, 828], [2890, 828], [XQ, 838], [3670, 870], [3925, 868], [4290, 822], [4410, 766], [4485, 702]]);
 const zU1 = pw([[455, 648], [600, 714], [764, 756], [950, 773], [1300, 810], [1545, 850], [1720, 870]], [[1720, 870], [2890, 876], [XQ, 905], [3670, 882], [3925, 850], [4410, 812], [4485, 810]]);
 const yWA = pc([[464, 837], [679, 880], [950, 886], [1205, 880], [1545, 850], [2890, 848], [XQ, 874], [3670, 886], [3925, 880], [4165, 843], [4290, 812], [4410, 772], [4490, 705]]);
 const zWA = pc([[464, 628], [679, 700], [764, 732], [950, 745], [1205, 742], [1545, 742], [2400, 758], [3285, 768], [3670, 776], [3925, 772], [4410, 738], [4490, 725]]);
@@ -139,7 +139,7 @@ export function mainPoint(i: number, j: number): V | null {
   // ---- the leading edge: the bonnet's, then back along the lamp's top to its tip
   const LEAD: V[] = [[290, 645, 700], [322, 690, 703], [362, 752, 700], [402, 797, 688], [438, 824, 668], [455, 833, 648], [464, 837, 628], [467, 838, 608], [468, 838, 590]];
   // ---- the deck's corner, carried down the tail's corner
-  const CORNER: V[] = [[4470, 575, 994], [4440, 640, 986], [4455, 672, 970], [4465, 690, 946], [4476, 700, 895], [4487, 704, 810], [4494, 705, 725], [4498, 705, 690]];
+  const CORNER: V[] = [[4470, 575, 994], [4436, 640, 986], [4442, 668, 970], [4447, 686, 946], [4453, 697, 895], [4466, 702, 810], [4486, 705, 725], [4494, 705, 690]];
   if (j <= 5) { // the top surfaces: between the centre line and column 5, a crowned line across
     const x0 = XT[i]!, x5 = i === 42 ? CORNER[0]![0] : XH[i]!, z0 = zC(x0), y5 = i === 42 ? CORNER[0]![1] : ySH(x5), z5 = i === 0 ? 700 : i === 42 ? CORNER[0]![2] : zSH(x5);
     const bon = i <= 12 ? 1 : i >= 14 ? 0 : 0.5, cr = (283 + (x0 - 105) * 0.095) / y5, tb = [0, cr / 2, cr, cr + 28 / y5, (cr + 28 / y5 + 1) / 2, 1], tr = [0, 0.2, 0.4, 0.6, 0.8, 1], t = lerp(tr[j]!, tb[j]!, bon);
@@ -189,7 +189,7 @@ export function buildShellV4(o: V4Opts = {}): Shell959 { const fr = frameOf(o.di
   const MI = W.patch(main, (i, j) => mainTag(i, j, glass));
   // ---- the tail's face: the top surface's columns 0 .. 6 carried down, its rows the side's columns 6 .. 12 round the corner
   const TZ = [1002, 978, 950, 895, 810, 725, 690], tail: G = TZ.map((z, k) => { if (k === 0) return main[42]!.slice(0, 7); const c3 = [0, 338, 345, 360, 330, 303, 300][k]!, ys = [0, 115, 230, c3, 455, 574];
-    return [...ys.map(y => [tailX(y, z), y, z] as V), main[42]![6 + k]!]; });
+    const sc = [0.5, 0.6, 0.7, 0.85, 1, 1, 1][k]!, x0 = tailX(0, z); return [...ys.map(y => [x0 - (x0 - tailX(y, z)) * sc, y, z] as V), main[42]![6 + k]!]; });
   W.patch(tail, (k, j) => k < 3 ? T(j < 5 ? 'bootLid' : 'wingR') : k < 5 ? (j < 3 ? T('bootLid') : T('tailPanel', 'paint', 'shell', { socket: 'tailLamp' })) : j < 3 ? T('bootLid') : T('tailPanel'));
   const { bumperF, bumperR } = bumpers(W, main, tail);
   const nSub = W.F.length;
@@ -197,7 +197,7 @@ export function buildShellV4(o: V4Opts = {}): Shell959 { const fr = frameOf(o.di
   // ---- creases: the character lines and the panels' hard edges
   const col = (j: number, i0: number, i1: number) => main.slice(i0, i1 + 1).map(r => r[j] ?? null), row = (i: number, j0: number, j1: number) => main[i]!.slice(j0, j1 + 1);
   W.hard(col(11, 0, 42)); W.hard(col(17, 8, 31)); W.hard(col(19, 8, 31)); W.hard(col(16, 8, 31));   // the waist, the door's foot, the skirt's edge, the lower crease
-  W.hard(col(6, 13, 37)); W.hard(row(42, 0, 6)); W.hard(tail.map(r => r[6]!).slice(0, 5)); W.hard(col(9, 31, 42)); W.hard(col(18, 8, 31));   // the roof's edge down both pillars; the deck's trailing edge
+  W.hard(col(6, 13, 37)); W.hard(row(42, 0, 6)); W.hard(tail.map(r => r[6]!).slice(0, 3)); W.hard(col(9, 31, 42)); W.hard(col(18, 8, 31));   // the roof's edge down both pillars; the deck's trailing edge
   W.hard(row(0, 0, 13));   // the leading edge
   W.hard(tail[5]!); W.hard(tail[3]!.slice(3));   // the tail lamps' foot (the waist carried round), their top
   for (const bm of [bumperF, bumperR]) for (const p of bm.hard) W.hard(p);
@@ -219,7 +219,7 @@ export function buildShellV4(o: V4Opts = {}): Shell959 { const fr = frameOf(o.di
   for (const right of [false, true]) opening(W, nSub, t => (t.panel === 'door' || t.panel === 'doorGlass') && !!t.right === right, 'door', { thick: 0, jamb: 48, skin: false, right });
   // the underside: every open edge low on the car is on the floor's outline; each is joined to the centre line
   { const centre = new Map<string, number>(), cOf = (v: number) => { const p = W.P[v]!; if (Math.abs(p[1]) < 1e-6) return v; const key = `${Math.round(p[0] * 10)},${Math.round(p[2] * 10)}`; let c = centre.get(key); if (c === undefined) { c = W.P.push([p[0], 0, p[2]]) - 1; centre.set(key, c); } return c; };
-    for (const [u, v, k] of W.open()) { const a = W.P[u]!, b = W.P[v]!, t = W.tag[k]!; if (k >= nSub || Math.max(a[2], b[2]) > 345 + fr.ride || hubs.some(([ax, hz]) => isArch(a, ax, hz) && isArch(b, ax, hz))) continue;
+    for (const [u, v, k] of W.open()) { const a = W.P[u]!, b = W.P[v]!, t = W.tag[k]!; if (k >= nSub || Math.max(a[2], b[2]) > 380 + fr.ride || hubs.some(([ax, hz]) => isArch(a, ax, hz) && isArch(b, ax, hz))) continue;
       const cu = cOf(u), cv = cOf(v), f = [v, u, cu, cv].filter((w, q, l) => l.indexOf(w) === q); if (f.length < 3) continue; W.F.push(f); W.tag.push({ region: t.region, mat: 'dark', panel: 'floor', right: a[1] + b[1] < 0 }); W.crease.add(ekey(u, v)); } }
 
   // ---- the hard folds of the helper faces, and where the material changes
@@ -251,7 +251,7 @@ export const noseFoot = (): V[] => [...TOPX.map((x, s) => [x, TOPY[s]!, 590] as 
 /** the leading edge: the bonnet's, then the wing's along the lamp's top to its tip (the main grid's row 0) */
 export const noseLead = (): V[] => Array.from({ length: 14 }, (_, j) => mainPoint(0, j)!);
 /** the tail's face: how far back it is at a place across and a height */
-export const tailX = (y: number, z: number) => 4490 + (1002 - z) * 0.35 - 60 * Math.pow(Math.abs(y) / 700, 3);
+export const tailX = (y: number, z: number) => 4490 + (1002 - z) * 0.35 - 95 * Math.pow(Math.abs(y) / 700, 3.2);
 // ================================================================== the bumpers
 interface Bumper { hard: (V | null)[][]; lines: [string, (V | null)[]][]; /** the top inner edge across the nose, centre to the lamp's tip */ top: V[] }
 function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper } {
@@ -283,19 +283,22 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
   // ---- the rear bumper: rows from the centre line round the corner (6) to the upright seam (7) and on to the arch (11),
   //      columns down: 0 the seam under the tail panel, 1 the ledge's edge, 2 the face's top, 3 the crease, 4, 5, 6 its foot
   const RY = [0, 115, 230, 300, 455, 574], RX = [4656, 4656, 4655, 4653, 4638, 4602];
-  const RSEC: [number, number][] = [[0, 690], [-12, 688], [0, 664], [2, 508], [-34, 470], [-50, 360], [-58, 292]];
+  const RSEC: [number, number][] = [[0, 690], [-38, 689], [-16, 674], [-2, 640], [2, 520], [-16, 400], [-46, 300]];
   const side = [41, 40, 39, 38, 37].map(i => main[i]!), upright = [12, 13, 14, 15].map(j => main[41]![j]!);
   const rear: G = Array.from({ length: 12 }, (_, s) => Array.from({ length: 7 }, (_, c): V | null => {
     if (s < 6) { if (c === 0) return tail[6]![s]!; const [dx, z] = RSEC[c]!; return [RX[s]! + dx, RY[s]! - (c >= 4 ? 0 : 0), z]; }
-    if (s === 6) { const t0 = tail[6]![6]!; return c === 0 ? t0 : c === 1 ? [4524, 710, 681] : c === 2 ? [4528, 692, 656] : c === 3 ? [4530, 690, 508] : [4530 + RSEC[c]![0] * 0.6, 690 + RSEC[c]![0] * 0.4, RSEC[c]![1]]; }
+    if (s === 6) { const t0 = tail[6]![6]!; return c === 0 ? t0 : c === 1 ? [4518, 714, 684] : c === 2 ? [4530, 708, 652] : c === 3 ? [4535, 702, 578] : [4536 + RSEC[c]![0] * 0.6, 700 + RSEC[c]![0] * 0.4, RSEC[c]![1] - (c === 4 ? 30 : 0)]; }
     if (s === 7) return c <= 3 ? upright[c]! : [4410, upright[3]![1] - (c - 3) * 5, RSEC[c]![1] + (c === 4 ? -40 : 0)];
     if (c < 3) return null; const top = side[s - 7]![15]!; if (c === 3) return top;
-    const th = 65.7 + (c - 3) * 10, lipP: V = [AR + R * Math.sin(th * RAD), 889, HZ + R * Math.cos(th * RAD)], t = (s - 7) / 4, zn = [0, 0, 0, 0, 430, 360, 292][c]!;
+    const th = 65.7 + (c - 3) * 10, lipP: V = [AR + R * Math.sin(th * RAD), 889, HZ + R * Math.cos(th * RAD)], t = (s - 7) / 4, zn = [0, 0, 0, 0, 480, 400, 300][c]!;
     return s === 11 ? lipP : [lerp(4410, lipP[0], t), lerp(upright[3]![1] - (c - 3) * 5, lipP[1], Math.sqrt(t)), lerp(zn, lipP[2], t * t)]; }));
   // laid with its columns as the patch's rows, so that it faces out
   const rearT: G = rear[0]!.map((_, c) => rear.map(r => r[c] ?? null));
   W.patch(rearT, () => T('bumperR', 'paint', 'bumperR'), { cols: [6] });
-  const bumperR: Bumper = { hard: [rear.slice(0, 8).map(r => r[3]!), rear.slice(0, 8).map(r => r[4]!), rear.slice(0, 7).map(r => r[1]!), rear.map(r => r[6]!), rear.slice(7).map(r => r[3]!), rear[6]!.slice(0, 4)], lines: [['bumperRSeam', [...tail[6]!, ...upright, ...side.slice(1).map(r => r[15]!)]]], top: [] };
+    // the plate's recess across the middle; the exhaust's cut-out in the foot, on the left
+  sink(W, [0, 1].map(q => [rear[q]![4]!, rear[q + 1]![4]!, rear[q + 1]![5]!, rear[q]![5]!]), 16, 10, 'plateRim', T('bumperR', 'paint', 'bumperR'), true);
+  for (const q of [2, 3, 4]) { const i = W.has(rear[q]![6]!); if (i !== undefined) W.P[i] = W.at([rear[q]![6]![0] + 14, rear[q]![6]![1], 368]); }
+  const bumperR: Bumper = { hard: [rear.map(r => r[6]!), rear.slice(7).map(r => r[3]!), rear.slice(0, 8).map(r => r[1]!), rear[6]!.slice(0, 3)], lines: [['bumperRSeam', [...tail[6]!, ...upright, ...side.slice(1).map(r => r[15]!)]]], top: [] };
   return { bumperF, bumperR }; }
 
 /** an opening sunk in a set of cells (given as their corner points): the loop round them stays, a wall steps in and

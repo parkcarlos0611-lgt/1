@@ -102,5 +102,5 @@ export function cabinClosure(M: Mesh, A: CabinAnchors, T: ClosureTrim, o: Closur
 
 /** the trim's colours for the closure from the interior's own: the pillars in the door cards' colour, the headliner a
  *  step lighter (a cloth lining) */
-export function closureTrim(door: string): ClosureTrim { const v = parseInt(door.slice(1), 16), c = [(v >> 16) & 255, (v >> 8) & 255, v & 255], h = c.map(x => Math.round(x + (196 - x) * 0.38));
+export function closureTrim(door: string): ClosureTrim { const v = parseInt(door.slice(1), 16), c = [(v >> 16) & 255, (v >> 8) & 255, v & 255], h = c.map(x => Math.round(x + (200 - x) * 0.5));
   return { pillar: door, headliner: '#' + h.map(x => x.toString(16).padStart(2, '0')).join('') }; }

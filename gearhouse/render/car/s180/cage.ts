@@ -146,7 +146,7 @@ export function buildCage(o: CageOpts = {}): Cage959 {
   let wound: boolean | undefined;
   for (let m = 0; m < BF.length; m++) { const up = m ? BF[m - 1]! : M[0]!; for (let k = 0; k < 6; k++) wound = face([up[k]!, up[k + 1]!, BF[m]![k + 1]!, BF[m]![k]!], FL.sunk && (m === 3 ? k >= FL.sunk[0] && k < FL.sunk[1] + (o.bumper === 'olympic' ? 1 : 0) : (m === 2 || (m === 4 && o.bumper === 'olympic')) && k >= FL.sunk[0] && k <= FL.sunk[1]) ? { region: 'bumperF', mat: 'dark', panel: 'bumperIntake' } : bF, m === 0 ? (k === 5 ? undefined : wound) : wound); }
   // the rear bumper's lines; over its seam the rear wing's foot (the side) and the tail panel (the boot lid's between its cuts)
-  for (let m = 1; m < BR.length; m++) for (let n = 0; n < 7; n++) face([BR[m - 1]![n]!, BR[m - 1]![n + 1]!, BR[m]![n + 1]!, BR[m]![n]!], bR);
+  for (let m = 1; m < BR.length; m++) for (let n = 0; n < 7; n++) face([BR[m - 1]![n]!, BR[m - 1]![n + 1]!, BR[m]![n + 1]!, BR[m]![n]!], m === 4 && n >= 4 ? { region: 'bumperR', mat: 'dark', panel: 'valanceR' } : bR);   // (the valance between the tail's corners is dark, the exhausts' tips in it: the rear photograph)
   face([M[15]![5]!, M[15]![6]!, BR[0]![1]!, M[16]![5]!], paint('wingR')); face([M[16]![5]!, BR[0]![1]!, BR[0]![2]!, M[17]![5]!], paint('wingR'));
   for (let k = 0; k < 5; k++) face([M[17]![5 - k]!, M[17]![4 - k]!, BR[0]![3 + k]!, BR[0]![2 + k]!], k >= 3 ? paint('bootLid') : paint('wingR'));
 
@@ -155,7 +155,7 @@ export function buildCage(o: CageOpts = {}): Cage959 {
   const path = (p: number[], s = 1, split = false) => { for (let q = 0; q + 1 < p.length; q++) { const k = ekey(p[q]!, p[q + 1]!); sharp.set(k, Math.max(sharp.get(k) ?? 0, s)); if (split) crease.add(k); } };
   const seamF = rowPath(0, 0, 6), seamR = [...BR[0]!], tailEdge = rowPath(17, 0, 5);
   path(seamF, 1, true); path(seamR, 1, true);
-  path(BF[0]!, 0.75, true); path(BR[1]!, 0.75, true);
+  path(BF[0]!, 0.75, true); path(BR[1]!, 0.75, true); path(BR[3]!, 0.7, true);   // (the rear bumper's lower crease: the face's foot over the valance and the corners' skirt)
   if (FL.sunk) { const k0 = Math.max(0, FL.sunk[0] - 1), k1 = FL.sunk[1] + 1; for (const m of [1, 2, 3, 4]) path(BF[m]!.slice(k0, k1 + 1), 1, true);   // the intake's lips and its floor's edges
     for (const k of [FL.sunk[0] - 1, FL.sunk[0], FL.sunk[1], FL.sunk[1] + 1]) if (k > 0) path([BF[2]![k]!, BF[3]![k]!], 1, true);
     if (o.bumper === 'tsar') path(BF[4]!, 0.7, true); }   // the formal trim's crease along the opening's foot, across the face and round to the arch                                     // the bumpers' edges

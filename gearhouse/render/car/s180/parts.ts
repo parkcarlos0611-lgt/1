@@ -55,6 +55,14 @@ function bar(L: Layer, a0: V, b0: V, w: number, h: number, seg = 4): void { for 
     const a1 = add(up(A, h), t, w / 2), a2 = add(up(A, h), t, -w / 2), b1 = add(up(B, h), t, w / 2), b2 = add(up(B, h), t, -w / 2);
     quad(L, a1, b1, b2, a2, n); quad(L, add(up(A, 0), t, w / 2), add(up(B, 0), t, w / 2), b1, a1, t); quad(L, a2, b2, add(up(B, 0), t, -w / 2), add(up(A, 0), t, -w / 2), [-t[0], -t[1], -t[2]]); } }
 
+/** a strip of rounded section on the skin between two of the car's points (a chrome moulding, a grip): `w` across, its crown `h` off the
+ *  skin and `skew` of the half width above the middle (a crown set low turns most of the strip up to the sky), in four facets, so a
+ *  bright metal's bands run along it (a flat chrome face mirrors one band only: docs/systems/127 §2) */
+function strip(L: Layer, a0: V, b0: V, w: number, h: number, seg = 4, skew = 0): void { const prof: [number, number][] = [[1, 0], [(1 + skew) / 2 + 0.16, 0.72], [skew, 1], [(skew - 1) / 2 - 0.16, 0.72], [-1, 0]], S: V[][] = [];
+  for (let q = 0; q <= seg; q++) { const A = drop(L, mix(a0, b0, q / seg)), B = drop(L, mix(a0, b0, Math.min(1, (q + 0.5) / seg))), C = drop(L, mix(a0, b0, Math.max(0, (q - 0.5) / seg))), t = unit(cross(A.n, sub(B.p, C.p))); S.push(prof.map(([u, v]) => add(up(A, h * v), t, u * w / 2))); }
+  for (let q = 0; q < seg; q++) for (let k = 0; k < 4; k++) quad(L, S[q]![k]!, S[q + 1]![k]!, S[q + 1]![k + 1]!, S[q]![k + 1]!, sub(mix(S[q]![k]!, S[q + 1]![k + 1]!, 0.5), mix(S[q]![0]!, S[q + 1]![4]!, 0.5)));
+  for (const q of [0, seg]) for (let k = 1; k < 4; k++) tri(L, S[q]![0]!, S[q]![k]!, S[q]![k + 1]!, q ? sub(b0, a0) : sub(a0, b0)); }
+
 // ---- the outlines (the left side's; x from the nose, y out, z up), read off the references
 /** the head lamp's outline, traced on both front photographs (each pixel's ray through that photograph's camera onto the
  *  shell; the two agree within about 10 mm): the inner point low by the grille, the long slanting edge up from it along
@@ -174,17 +182,23 @@ function frontLip(L: Layer, paint: string): void { const OUT = 20, S = LIP_AT.ma
 /** the sporting trim's parking sensors: four small dark discs on the bumper's face at the plate's top (its front photograph) */
 function sensors(L: Layer): void { L.b.name('parkSensor').mat('#8d9197', 0.3, 'plain'); for (const y of [255, 772]) { const c = L.skin.hit(side(L, L.f.at([-600, y, 478])), [1, 0, 0], 2400); if (!c) continue; const o: On = { p: c.p, n: c.n[0] > 0 ? [-c.n[0], -c.n[1], -c.n[2]] : c.n }, R = ringOn(o, 10, 1.5, 6); cap(L, R, up(o, 2.5), o); } }
 
-/** the rear bumper's exhaust cut-outs with a chrome oval tip in each (both trims; the formal one's stand a little proud) */
-export function bumperRear(b: Build, skin: Skin, f: Frame, trim: Trim): void { for (const s of [1, -1] as const) { const L: Layer = { b, skin, f, s }, cy = 600, cz = 326, N = 12;
-    const oval = (rx: number, rz: number): Pt[] => Array.from({ length: N }, (_, i) => { const t = i / N * Math.PI * 2; return [4800, cy + Math.cos(t) * rx, cz + Math.sin(t) * rz] as Pt; });
-    b.name('exhaustCut').mat('#111214', 0.05, 'plain'); patch(L, oval(92, 54), 3);
-    const c = drop(L, [4800, cy, cz]), ax: V = [1, 0, 0], reach = trim === 'tsar' ? 46 : 22, ring = (rx: number, rz: number, h: number): V[] => Array.from({ length: N }, (_, i) => { const t = i / N * Math.PI * 2; return [c.p[0] - 30 + h, c.p[1] + Math.cos(t) * rx, c.p[2] + Math.sin(t) * rz] as V; });
-    b.name('exhaustTip').mat(...CHROME); const R = [ring(60, 34, 0), ring(62, 36, reach), ring(52, 27, reach), ring(50, 25, 0)];
+/** the exhausts' chrome oval tips in the rear bumper's dark valance, under the face's foot (both trims' rear photographs; the formal one's stand a little proud) */
+export function bumperRear(b: Build, skin: Skin, f: Frame, trim: Trim): void { for (const s of [1, -1] as const) { const L: Layer = { b, skin, f, s }, cy = 600, cz = 308, N = 12;
+    const c = drop(L, [4800, cy, cz]), ax: V = [1, 0, 0], reach = trim === 'tsar' ? 52 : 30, ring = (rx: number, rz: number, h: number): V[] => Array.from({ length: N }, (_, i) => { const t = i / N * Math.PI * 2; return [c.p[0] - 30 + h, c.p[1] + Math.cos(t) * rx, c.p[2] + Math.sin(t) * rz] as V; });
+    b.name('exhaustTip').mat(...CHROME); const R = [ring(60, 32, 0), ring(62, 34, reach), ring(52, 25, reach), ring(50, 23, 0)];
     for (let r = 0; r < 3; r++) for (let i = 0; i < N; i++) { const j = (i + 1) % N, o: V = r === 1 ? ax : r === 0 ? unit([0, R[0]![i]![1] - c.p[1], R[0]![i]![2] - c.p[2]]) : unit([0, c.p[1] - R[0]![i]![1], c.p[2] - R[0]![i]![2]]); quad(L, R[r]![i]!, R[r]![j]!, R[r + 1]![j]!, R[r + 1]![i]!, o); }
     b.name('exhaustBore').mat('#0c0c0d', 0.05, 'plain'); for (let i = 0; i < N; i++) tri(L, R[3]![i]!, R[3]![(i + 1) % N]!, [c.p[0] - 30, c.p[1], c.p[2]], ax); } }
 
+/** the sporting trim's boot lip spoiler (its rear photograph): a low blade along the lid's trailing edge from side cut to side cut, its
+ *  top a flat band rising to the back, its rear face carried down on to the tail panel, its ends run out on the lid; on the lid (it opens with it) */
+export function bootSpoiler(b: Build, skin: Skin, f: Frame, paint: string): void { const L: Layer = { b, skin, f, s: 1 }, YS = [-672, -640, -470, -240, 0, 240, 470, 640, 672];
+  const S = YS.map(y => { const k = Math.abs(y) > 650 ? 0.12 : 1, xt = 4725 - 13 * (y / 690) ** 2, zt = 1058 - 11 * (y / 690) ** 2, dk = (x: number) => zt + (xt - x) * 0.103;
+    return [up(drop(L, [xt - 108, y, dk(xt - 108)]), 1), up(drop(L, [xt - 78, y, dk(xt - 78)]), 24 * k + 1), up(drop(L, [xt - 4, y, dk(xt - 4)]), 34 * k + 1), up(drop(L, [xt + 5, y, zt - 22]), 3)]; });
+  b.name('bootSpoiler').mat(paint, 0.6, 'paint'); for (let i = 0; i + 1 < S.length; i++) { const a = S[i]!, c = S[i + 1]!; quad(L, a[0]!, c[0]!, c[1]!, a[1]!, [-1, 0, 1]); quad(L, a[1]!, c[1]!, c[2]!, a[2]!, [0, 0, 1]); quad(L, a[2]!, c[2]!, c[3]!, a[3]!, [1, 0, 0]); }
+  for (const [e, sg] of [[S[0]!, -1], [S[S.length - 1]!, 1]] as const) quad(L, e[0]!, e[1]!, e[2]!, e[3]!, [0, sg, 0]); }
+
 /** the boot lid's garnish (a chrome bar over the plate's recess) and the recess's outline as a dark step */
-export function garnish(b: Build, skin: Skin, f: Frame): void { const L: Layer = { b, skin, f, s: 1 }; b.name('garnish').mat(...CHROME); bar(L, [4790, -362, 918], [4790, 362, 918], 30, 14, 8);
+export function garnish(b: Build, skin: Skin, f: Frame): void { const L: Layer = { b, skin, f, s: 1 }; b.name('garnish').mat(...CHROME); strip(L, [4790, -362, 918], [4790, 362, 918], 30, 14, 8);
   b.name('plateRecess').mat('#1b1c1e', 0.05, 'plain'); patch(L, [[4790, -228, 898], [4790, 0, 898], [4790, 228, 898], [4790, 196, 716], [4790, 0, 716], [4790, -196, 716]], 2); }
 
 /** the cowl: the dark panel under the screen's foot (laid on the glass's lowest 75 mm) with the two wipers parked on it */
@@ -208,9 +222,10 @@ export function mirror(L: Layer, paint: string): void { const b = L.b, s = L.s, 
   void foot; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(L, top[i]!, top[j]!, dn[j]!, dn[i]!, unit(sub(mix(top[i]!, dn[j]!, 0.5), mix(c(top), c(dn), 0.5)))); }
   b.name('mirrorGlass').mat('#20262c', 0.9, 'glass'); const g = sec(1674, 0.86); for (let i = 0; i < 8; i++) tri(L, g[i]!, g[(i + 1) % 8]!, c(g), [1, 0, 0]); void s; }
 
-/** the chrome door handles (a grip on the shoulder crease's line, both doors) and the rubbing strip's chrome insert */
-export function sideTrim(L: Layer): void { const b = L.b; for (const x of [2290, 3150]) { b.name(x < 2500 ? 'handleF' : 'handleR').mat(...CHROME); bar(L, [x, 890, 868 + (x - 2290) * 0.03], [x + 150, 890, 871 + (x - 2290) * 0.03], 26, 16, 2); }
-  for (const [n, x0, x1] of [['rubStrip', 1262, 1352], ['rubStripF', 1360, 2486], ['rubStripR', 2494, 3240]] as const) { b.name(n).mat(...CHROME); bar(L, [x0, 890, 522], [x1, 890, 522], 14, 5, n === 'rubStrip' ? 1 : 4); } }
+/** the chrome door handles (a grip on the shoulder crease's line, both doors) and the rubbing strip along the doors: a moulding of rounded
+ *  section, bright on the formal trim (its rear photograph), the body's colour on the sporting one (none bright on its photographs) */
+export function sideTrim(L: Layer, trim: Trim, paint: string): void { const b = L.b; for (const x of [2290, 3150]) { b.name(x < 2500 ? 'handleF' : 'handleR').mat(...CHROME); strip(L, [x, 890, 868 + (x - 2290) * 0.03], [x + 150, 890, 871 + (x - 2290) * 0.03], 26, 16, 2); }
+  for (const [n, x0, x1] of [['rubStrip', 1262, 1352], ['rubStripF', 1360, 2486], ['rubStripR', 2494, 3240]] as const) { if (trim === 'tsar') b.name(n).mat(...CHROME); else b.name(n).mat(paint, 0.6, 'paint'); strip(L, [x0, 890, 522], [x1, 890, 522], 16, 6, n === 'rubStrip' ? 1 : 3, -0.35); } }
 
 /** a road wheel (the hub's place is the tyre's outer face, as the other lumps'): the tyre, the rim, a dark disc behind the
  *  spokes and the trim's face. 올림픽: five broad spokes, each widening to the rim with a raised middle; 차르: sixteen slim

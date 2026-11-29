@@ -79,12 +79,12 @@ function tailLamps(b: Build, at: (p: V) => V): void { for (const p of pens(b, at
 // ---------------------------------------------------------------- the wing
 function wing(b: Build, at: (p: V) => V, paint: string): void {
   // a stay in side view (x, z): its foot along the deck's corner, its swept leading edge, its head carrying the blade
-  const prof: [number, number][] = [[4095, 1008], [4190, 1040], [4275, 1105], [4330, 1168], [4352, 1204], [4566, 1212], [4560, 1160], [4535, 1075], [4512, 992]], y0 = 598, y1 = 640, lean = (z: number) => (z - 1000) * 0.06;
+  const prof: [number, number][] = [[4085, 1008], [4170, 1036], [4245, 1090], [4292, 1140], [4312, 1170], [4526, 1178], [4522, 1128], [4500, 1060], [4480, 994]], y0 = 574, y1 = 644, lean = (z: number) => (z - 1000) * 0.06;
   for (const p of pens(b, at)) { b.name('wingStay').mat(paint, 0.6, 'paint'); const A = prof.map(([x, z]): V => [x, y0 - lean(z), z]), C = prof.map(([x, z]): V => [x, y1 - lean(z) - (z > 1100 ? 8 : 0), z]), n = prof.length;
     for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (i !== n - 1) p.quad(A[i]!, A[j]!, C[j]!, C[i]!); }
     for (let i = 1; i + 1 < n; i++) { p.tri(C[0]!, C[i]!, C[i + 1]!); p.tri(A[0]!, A[i + 1]!, A[i]!); } }
   // the blade: a wing section between the stays' heads, its trailing edge raised
-  const sec: [number, number][] = [[4322, 1172], [4350, 1188], [4440, 1198], [4562, 1206], [4560, 1196], [4440, 1178], [4350, 1166]], ys = [0, 300, 592];
+  const sec: [number, number][] = [[4284, 1140], [4312, 1154], [4400, 1164], [4522, 1172], [4520, 1162], [4400, 1146], [4312, 1133]], ys = [0, 300, 570];
   for (const p of pens(b, at)) { b.name('wingBlade').mat(paint, 0.6, 'paint');
     for (let k = 0; k + 1 < ys.length; k++) for (let i = 0; i < sec.length; i++) { const j = (i + 1) % sec.length, q = (m: number, yy: number): V => [sec[m]![0], yy, sec[m]![1]]; p.quad(q(i, ys[k]!), q(i, ys[k + 1]!), q(j, ys[k + 1]!), q(j, ys[k]!)); } }
   // the lip along the lid's trailing edge, the high stop lamp in its back

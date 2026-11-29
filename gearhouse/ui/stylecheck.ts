@@ -13,7 +13,7 @@ import { setPartStyle, styleForLook } from '../render/car/powertrain';
 import { STYLE, screenPx, makeAtlas } from '../render/live/style';
 import { hardEdgeLines } from '../render/car/edges';
 import type { Mesh } from '../render/car/mesh';
-import type { GpuMesh } from '../render/live/gpu';
+import { skinReady, type GpuMesh } from '../render/live/gpu';
 import { dialState, stepDials, type DialState } from '../render/car/interior/gauges';
 import { restPose, poseCabin, gate } from '../render/car/interior/rig';
 import { meshToWorld, CABIN_FOV, CABIN_TILT } from './drivecam';
@@ -78,4 +78,5 @@ function frame(now: number) { const dt = Math.min(0.1, (now - last) / 1000); las
     frames++; $('stat').textContent = `${M.n.toLocaleString()} 삼각형 · 선 ${lineN}개${M.lines?.length ? ' (모델에 표시한 선)' : ' (각진 모서리에서 찾은 선)'} · ${W}×${H} · 외곽선 ${screenPx(st.outPx, H, dpr).toFixed(1)} px, 선 ${screenPx(st.linePx, H, dpr).toFixed(1)} px · ${Math.round(performance.now() - t0)} ms`; }
   requestAnimationFrame(frame); }
 useCar(st.car); requestAnimationFrame(frame);
+skinReady.fn = () => { dirty = true; };   /* a part's picture loaded (docs/systems/132 §3) */
 (globalThis as { __style?: unknown }).__style = { st, get frames() { return frames; }, redraw() { dirty = true; }, useCar };   // for the page tests

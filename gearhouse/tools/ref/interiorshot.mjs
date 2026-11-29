@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [dir, ...rest] = process.argv.slice(2), views = rest.filter(a => a.includes(':')), q = Object.fromEntries(rest.filter(a => !a.includes(':')).map(a => a.split('='))), w = +(q.w ?? 1280), h = +(q.h ?? 800); delete q.w; delete q.h;
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), page = await browser.newPage({ viewport: { width: w + 330, height: h + 120 }, deviceScaleFactor: 1 });
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files'] }), page = await browser.newPage({ viewport: { width: w + 330, height: h + 120 }, deviceScaleFactor: 1 });
 page.on('pageerror', e => console.error('page error', String(e)));
 await page.route(/^https?:/, r => r.abort());   // the page's web fonts are not needed for a picture
 await page.goto('file://' + resolve(dir, 'index.html') + '?still=1&' + new URLSearchParams(q), { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => globalThis.__style?.frames > 0, null, { timeout: 120000 });

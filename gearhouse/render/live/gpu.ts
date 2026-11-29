@@ -59,7 +59,9 @@ export function skinCorners(M: Mesh, tris: readonly number[]): Float32Array | nu
 function skinTexture(gl: WebGL2RenderingContext, S: SkinTex): { tex: WebGLTexture; ready: boolean } { const tex = gl.createTexture()!, o = { tex, ready: false };
   const params = () => { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.generateMipmap(gl.TEXTURE_2D); };
   if ('rgba' in S) { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, S.w, S.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, S.rgba); params(); o.ready = true; return o; }
-  if (typeof Image === 'undefined') return o; const img = new Image(); img.onload = () => { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img); params(); o.ready = true; }; img.src = S.url; return o; }
+  if (typeof Image === 'undefined') return o; const img = new Image(); img.onload = () => { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img); params(); o.ready = true; skinReady.fn?.(); }; img.src = S.url; return o; }
+/** told when a car's picture has loaded (a page that draws only on demand redraws then; the game draws every frame) */
+export const skinReady: { fn?: () => void } = {};
 /** the faces of the lamps (review 117): the glass over a head lamp (glass in a part called a lens or lamp) or a lamp's
  *  lens; each lamp found as such faces that touch; for each corner the lamp's own flat coordinates (u, v across its face,
  *  -1..1 to its rim), which lamp (1 head, 2 tail: a red lens or a part called tail), its axis and its 'right', so the

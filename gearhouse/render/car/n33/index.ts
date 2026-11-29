@@ -71,7 +71,8 @@ export function n33Model(o: N33Opts = {}): P959Model { const fr = frameOf(o.dims
   const crests = skin ? drawPlaced(b, skin, o.placed, paint, [], { fits: parts, cut: C?.done ?? new Set() }).crests : [];
   const M: Mesh = b.mesh(o.dims ? fr.length : DIM.length);
   if (crests.length) M.uv = crestUV(M, crests);
-  const lines = p959Lines(S, !o.glass) as MeshLine[];
+  // a bumper taken off takes its drawn lines with it (its seam, its lip's top, its openings' rounds)
+  const lines = (p959Lines(S, !o.glass) as MeshLine[]).filter(l => { const l2 = l as { kind?: string; name?: string }; return l2.kind !== 'bumper' || !off.has(/^bumperR/.test(l2.name ?? '') ? 'bumperR' : 'bumperF'); });
   M.lines = C ? [...clipLines(lines, skin!, holes.filter(h => C.done.has(h.key))), ...C.rims] : lines;
   M.hinges = n33Hinges(fr);
   M.creases = [...S.crease].map(k => { const [a, c] = k.split('|').map(Number) as [number, number]; return [S.P[a]!, S.P[c]!] as [V, V]; });

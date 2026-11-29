@@ -64,7 +64,9 @@ export function driveScreen(ctx: ShellCtx): Screen<DriveParams> & { readonly api
     const tabBar = r.querySelector('.tabs')!, dials = r.querySelector('.dials')!, dev = el('section'); dev.dataset.tab = 'dev'; dev.append(el('p', 'note', '개발자용 세부 효과입니다. 게임 설정은 타이틀의 "설정"에 있습니다.'));
     for (const [tab, name] of [['gfx', '빛과 재질, 선'], ['fx', '효과와 시대감'], ['wear', '차 상태 (녹, 바램, 먼지)']] as const) { const sec = r.querySelector<HTMLElement>(`.dials section[data-tab="${tab}"]`), b = r.querySelector<HTMLElement>(`.tabs button[data-tab="${tab}"]`); if (!sec) continue;
       const d = el('details', 'gh-dev', el('summary', '', name)); d.append(...Array.from(sec.childNodes)); dev.append(d); sec.remove(); b?.remove(); }
-    r.querySelector(`.tabs button[data-tab="sound"]`)?.remove(); r.querySelector(`.dials section[data-tab="sound"]`)?.remove(); dials.append(dev);
+    r.querySelector(`.tabs button[data-tab="sound"]`)?.remove();
+    // the sound's section kept, out of sight: its fields are how apply() turns the drive's sound on (removing them left the drive silent)
+    const sndSec = r.querySelector<HTMLElement>(`.dials section[data-tab="sound"]`); if (sndSec) { sndSec.hidden = true; sndSec.dataset.tab = 'shell-sound'; } dials.append(dev);
     const tb = el('button', '', '개발자'); tb.type = 'button'; tb.setAttribute('role', 'tab'); tb.dataset.tab = 'dev'; tb.setAttribute('aria-selected', 'false'); tabBar.append(tb);
     tb.addEventListener('click', () => { r.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === tb))); r.querySelectorAll<HTMLElement>('.dials section').forEach(s => s.classList.toggle('on', s.dataset.tab === 'dev')); });
     // the pause button (a phone has no Esc): beside the drawer's

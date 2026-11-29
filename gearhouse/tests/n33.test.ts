@@ -40,7 +40,9 @@ describe('the lump (차체 B)', () => {
   it('its triangles (recorded, not cut to a number: docs/decisions.md 2026-11-25): the cage, the shell, the drawn mesh with its bands cut finer', () => {
     const D = drawn(S); console.log(`N33 lump drawn: shell ${D.triangles} ${JSON.stringify(D.by)}, whole lump ${lump.mesh.n}`);
     // docs/decisions.md 2026-11-28: 5,000 the target, 6,000 allowed, never over 6,300 (the skin, the bumpers and the inside's finish together)
-    expect(D.triangles).toBeGreaterThan(3500); expect(D.triangles).toBeLessThanOrEqual(6000); expect((D.by.body ?? 0) + (D.by.bumperF ?? 0) + (D.by.bumperR ?? 0)).toBeLessThanOrEqual(5000); void tris; });
+    // docs/decisions.md 2026-11-29: the numbers are warning lines (quality first): over them the reason is written in docs/systems/117; a runaway count still fails
+    const outer = (D.by.body ?? 0) + (D.by.bumperF ?? 0) + (D.by.bumperR ?? 0); if (D.triangles > 6000 || outer > 5000) console.warn(`N33 shell over its warning line: whole ${D.triangles} (6,000), outer ${outer} (5,000)`);
+    expect(D.triangles).toBeGreaterThan(3500); expect(D.triangles).toBeLessThanOrEqual(9000); void tris; });
   it('has no thin triangle on its paint as drawn (docs/systems/108 S9)', () => expect(thin(S)).toBe(0));
   it('keeps the surface rules', () => { const M = rules(S, 'stock'); console.log(`N33 folds: 20-35 unmarked ${M.mushy.length} (worst ${Math.max(0, ...M.mushy.map(e => e.deg)).toFixed(1)})`); });
   it('the panel lines are faint until a glass set is picked; the glass sets are tags on the same faces', () => {

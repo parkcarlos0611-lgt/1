@@ -20,6 +20,7 @@ import { tierOf, tierLabel } from '../../race/tiers';
 import { TRACKS } from '../../race/tracks';
 import { titleCar } from './titleset';
 import { carThumbs } from './carthumbs';
+import { FEATURES, NEW_BUILDER_OFF } from '../features';
 import { FRAMES } from '../../core/frames';
 import pbrMeta from '../../assets/textures/pbr/pbr.json';
 import groundMeta from '../../assets/textures/ground/ground.json';
@@ -53,7 +54,8 @@ export function titleScreen(ctx: ShellCtx): Screen<never> {
       if (l?.screen === 'builder' || l?.screen === 'drive') await r.go('builder', { design: des });
       if (l?.screen === 'drive') await r.go('drive', { design: des, track: l.track, from: 'builder' }); })(); };
     const nav = el('nav', 'gh-menu gh-tmenu', button('이어하기', cont, { kind: 'menu', tilt: true, icon: 'play', sub: last ? `${SCREEN_NAME[last.screen] ?? ''} · ${cur?.name ?? d.name}` : cur ? `차 빌더 · ${cur.name}` : '아직 이어 할 것이 없습니다', disabled: !last && !cur }),
-      button('자유 설계', go('garage'), { kind: 'menu', tilt: true, icon: 'wrench', sub: '차고: 설계 목록, 새 차 설계, 엔진 공방' }), button('시험장', go('pick', { mode: 'test' }), { kind: 'menu', tilt: true, icon: 'flag', sub: '트랙을 골라 시험 주행' }),
+      button('자유 설계', go('garage'), { kind: 'menu', tilt: true, icon: 'wrench', sub: FEATURES.newBuilder ? '차고: 설계 목록, 새 차 설계, 엔진 공방' : '차고: 설계 목록, 엔진 공방' }),
+      button('차량 둘러보기', go('viewer'), { kind: 'menu', tilt: true, icon: 'body', sub: '차를 돌려 보고, 문을 열고, 제원을 봅니다' }), button('시험장', go('pick', { mode: 'test' }), { kind: 'menu', tilt: true, icon: 'flag', sub: '트랙을 골라 시험 주행' }),
       button('레이스', go('pick', { mode: 'race' }), { kind: 'menu', tilt: true, icon: 'trophy', sub: '599 원메이크: 상대, 바퀴 수' }));
     nav.setAttribute('aria-label', '메인 메뉴'); (nav.querySelector('button:not([disabled])') as HTMLElement | null)?.setAttribute('data-first', '');
     const corner = el('div', 'gh-tcorner', button('정보', go('about'), { kind: 'ghost', icon: 'info', square: true, title: `정보: ${VERSION_NAME}, 바뀐 점, 출처` }),
@@ -67,7 +69,7 @@ export function garageScreen(ctx: ShellCtx): Screen<never> {
   const s = ctx.store; let root: HTMLElement;
   const open = (d: Design) => { keepCurrent(s, d); void ctx.router.go('builder', { design: d }); };
   // a new design goes straight to the builder: its class first, then the body lump (docs/systems/115 C1, F1); no body asked here
-  const fresh = () => { const d = newDesign(ENABLED_BODIES[0] as BodyBase); saveDesign(s, d); open(d); };
+  const fresh = () => { if (!FEATURES.newBuilder) return; const d = newDesign(ENABLED_BODIES[0] as BodyBase); saveDesign(s, d); open(d); };
   const thumbs = carThumbs();
   /** the design's figures as the kit's bars (power, weight, top speed; grip has no figure of the design's yet), its engine and class line, its runs */
   const lines = (d: Design): (string | HTMLElement)[] => { const out: (string | HTMLElement)[] = [], m = measured(s, d.id), meas = m && m.sig === designSig(d) ? m : null;
@@ -92,13 +94,15 @@ export function garageScreen(ctx: ShellCtx): Screen<never> {
       thumbs.want(c.querySelector<HTMLElement>('.gh-card-pic')!, d);
       if (!saved) pin(c, badge('hot', '저장 안 됨', true)); else if (working) pin(c, badge('beta', '작업 중', true));
       grid.append(c); }
-    if (!list.length) grid.append(el('p', 'gh-empty', '아직 설계가 없습니다. "새 차 설계"로 시작하세요.'));
-    const acts = el('div', 'gh-gacts', button('새 차 설계', fresh, { kind: 'main', icon: 'body', big: true, tilt: true, sub: '차급을 고르고 차체 덩어리부터' }),
+    if (!list.length) grid.append(el('p', 'gh-empty', FEATURES.newBuilder ? '아직 설계가 없습니다. "새 차 설계"로 시작하세요.' : `아직 설계가 없습니다. ${NEW_BUILDER_OFF}.`));
+    // the new-car builder held back (ui/features.ts): a short note where its button was
+    const acts = el('div', 'gh-gacts', FEATURES.newBuilder ? button('새 차 설계', fresh, { kind: 'main', icon: 'body', big: true, tilt: true, sub: '차급을 고르고 차체 덩어리부터' }) : el('p', 'gh-note gh-offnote', NEW_BUILDER_OFF),
+      button('차량 둘러보기', () => void ctx.router.go('viewer'), { id: 'gh-viewerbtn', kind: 'main', icon: 'body', big: true, tilt: true, sub: '순정 차와 내 설계를 돌려 봅니다' }),
       button('엔진 공방', () => void ctx.router.go('engine', {}), { id: 'gh-engineshop', title: '엔진 설계와 엔진 보관함', icon: 'engine', kind: 'watch', big: true, tilt: true, sub: '엔진 설계와 보관함' }),
       button('가져오기', () => void pickFile().then(t => { if (t === null) return; const d = parseDesign(t); if (!d) { toast('설계 파일이 아닙니다'); return; } saveDesign(s, d); toast(`가져왔습니다: ${d.name}`); fill(); }), { kind: 'alt', title: '설계 파일(.json) 가져오기' }));
     root.append(topbar('차고', () => ctx.router.back(), slotsChip(all.length)), el('div', 'gh-body', acts,
       secHead('내 설계', 'body', el('span', 'gh-note', `설계 ${all.length}개${old ? ` · 옛 방식 ${old}개` : ''} · 이 브라우저에 저장`)), grid));
-    root.querySelector('.gh-gacts .gh-main')?.setAttribute('data-first', ''); };
+    (root.querySelector('.gh-gacts .gh-main') ?? root.querySelector('.gh-gacts button'))?.setAttribute('data-first', ''); };
   const m = menu(ctx, 'garage', r => { root = r; fill(); }, { leave: () => { thumbs.clear(); ctx.backdrop.pre = null; } }); return m; }
 
 // ---- the test track's and the race's choices ----

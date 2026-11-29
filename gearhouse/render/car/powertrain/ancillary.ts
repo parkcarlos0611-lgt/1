@@ -4,7 +4,7 @@
 // set along it), the battery in the nose; and the chassis the powertrain hangs in: the rear subframe (two rails, cross
 // members, a tower over each rear wheel) with the engine's and the gearbox's mounts, the front subframe.
 import { add, bendPath, clamp, mix, rsec, type V } from './geo';
-import { floorAt, type Ctx } from './layout';
+import { aheadOfCabin, floorAt, type Ctx } from './layout';
 
 const ALU = '#c3c6ca', CORE = '#2c2f33', HOSE = '#1c1c1f', FRAME = '#3b3e43', TANK = '#34373b', RUBBER = '#141416', STEEL = '#b9bcc1';
 
@@ -13,8 +13,6 @@ export function nosePlace(x: Ctx): { W: number; rx: number; bx: number; by: numb
   const W = clamp(520 + 45 * (S.litres - 3) + 35 * S.turbos, 480, 2 * (wf.y - wf.w / 2) - 420), rx = Math.max(170, wf.x - wf.r - 230);
   return { W, rx, bx: rx + 170, by: -Math.min(W / 2 - 100, 230), bz: site.foot + 90 }; }
 
-/** the engine stands ahead of the cabin (along the car, behind the nose): its bay's fittings stay ahead of the cabin's front wall */
-const aheadOfCabin = (x: Ctx): boolean => { const cab = x.site.cabin; return !!cab && (x.eb.min[0] + x.eb.max[0]) / 2 < (cab.x[0] + cab.x[1]) / 2; };
 
 export function cooling(x: Ctx): void {
   const { g, S, site, det, E } = x, wf = site.wheels.f, cab = site.cabin;
@@ -57,7 +55,7 @@ export function fuelAndOil(x: Ctx): void {
   if (!x.long && roomAhead >= 90) { const xa = Math.max(wall, x.eb.min[0] - 25 - 230), xb = x.eb.min[0] - 25, hw = (xb - xa) / 2, hh = 125, yy = Math.min(bh - 40, 430), a: V = [(xa + xb) / 2, -yy, z0 + hh], b: V = [(xa + xb) / 2, yy, z0 + hh];
     g.part('fuelTank', TANK, 0.35).prism(a, b, rsec(hw, hh, det === 0 ? 6 : 8, 4), [0, 0, 1]); strap(a, b, hw, hh, [0, 0, 1]);
     if (det > 0) g.part('fuelFiller', STEEL, 0.6, 'metal').tube([[a[0], yy * 0.7, z0 + 2 * hh - 10], [a[0], yy + 20, z0 + 2 * hh + 60], [a[0] + 40, Math.min(bh + 60, yy + 110), z0 + 2 * hh + 150]], 24, 5); }
-  else for (const s of [1, -1]) { const y0 = Math.max(eh + 45, x.out.railY + 30), y1 = Math.min(bh - 15, y0 + 190); if (y1 - y0 < 60) break; const xa = x.long ? x.eb.min[0] + 10 : wall, xb = Math.min(xa + 330, wr.x - wr.r - 20), hh = 110, zs = site.foot + 60, a: V = [xa, s * (y0 + y1) / 2, zs + hh], b: V = [xb, s * (y0 + y1) / 2, zs + hh];
+  else for (const s of [1, -1]) { const y0 = Math.max(eh + 45, x.out.railY + 30), y1 = Math.min(bh - 15, y0 + 190); if (y1 - y0 < 60) break; const xa = x.long ? Math.max(x.eb.min[0] + 10, site.cabin && !aheadOfCabin(x) ? wall : -1e9) : wall, xb = Math.max(xa + 220, Math.min(xa + 330, wr.x - wr.r - 20)), hh = 110, zs = site.foot + 60, a: V = [xa, s * (y0 + y1) / 2, zs + hh], b: V = [xb, s * (y0 + y1) / 2, zs + hh];
     g.part('fuelTank', TANK, 0.35).prism(a, b, rsec((y1 - y0) / 2, hh, det === 0 ? 6 : 8, 4), [0, 0, 1]); strap(a, b, (y1 - y0) / 2, hh, [0, 0, 1]);
     if (det === 2 && s === 1) g.part('fuelLine', '#55585d', 0.5, 'metal').tube([[xa + 30, y0 + 4, zs + 30], [xa - 14, y0 - 40, zs + 24], [xa - 14, -(y0 - 40), zs + 24], [xa + 30, -(y0 + 4), zs + 30]], 9, 4); }   // the pipe that levels the two tanks
   // ---- the oil: a cooler standing at the bay's side behind a rear wheel's arch line (never ahead of the cabin's rear wall),
@@ -82,7 +80,7 @@ export function fuelAndOil(x: Ctx): void {
 export function chassis(x: Ctx): void {
   const { g, site, det, E, o } = x, wr = site.wheels.r, wf = site.wheels.f, t = 44;
   // ---- the rear subframe: a rail each side under the engine, cross members at its ends and under the clutch, a tower over each wheel ----
-  const ry = x.out.railY, rz = x.out.railZ, xa = Math.min(x.eb.min[0], wr.x - 250) - 30, xb0 = Math.max(x.out.gearboxEnd[0] - 40, wr.x + 230);
+  const behindCab = !!site.cabin && !aheadOfCabin(x), wall = behindCab ? site.cabin!.x[1] + 24 : -1e9, ry = x.out.railY, rz = x.out.railZ, xa = Math.max(wall, Math.min(x.eb.min[0], wr.x - 250) - 30), xb0 = Math.max(x.out.gearboxEnd[0] - 40, wr.x + 230);
   let xb = xb0; while (xb > wr.x + 160 && floorAt(site, xb + t / 2) > rz - t / 2 - 12) xb -= 10;   // not past where the underbody rises to the tail
   g.part('subframe', FRAME, 0.3);
   for (const s of [1, -1]) g.bar([xa, s * ry, rz], [xb, s * ry, rz], t, t * 1.3);
@@ -91,7 +89,7 @@ export function chassis(x: Ctx): void {
   const tw = (w: typeof wr, railY: number, railZ: number, rise: number) => { for (const s of [1, -1]) { const top: V = [w.x, s * (w.y - w.w / 2 - 105), w.r + rise];
       g.part(w === wr ? 'subframe' : 'subframeFront', FRAME, 0.3);
       if (det < 2) { g.bar([w.x, s * railY, railZ], top, 36, 36, false); continue; }
-      for (const dx of [-150, 150]) g.tube([[w.x + dx, s * railY, railZ + 10], [w.x + dx * 0.45, s * (railY + (Math.abs(top[1]) - railY) * 0.75), w.r + rise * 0.72], top], 17, 4);
+      for (const dx of [w === wr ? Math.max(-150, wall + 20 - w.x) : -150, 150]) g.tube([[w.x + dx, s * railY, railZ + 10], [w.x + dx * 0.45, s * (railY + (Math.abs(top[1]) - railY) * 0.75), w.r + rise * 0.72], top], 17, 4);
       g.box(top[0] - 58, top[0] + 58, top[1] - 44, top[1] + 44, top[2] - 8, top[2] + 8); } };
   tw(wr, ry, rz, 330);
   // a brace between the towers when it clears the engine

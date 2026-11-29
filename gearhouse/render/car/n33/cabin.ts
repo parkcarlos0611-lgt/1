@@ -10,7 +10,7 @@ import { InteriorBuild, leaning, at, unit, type Frame } from '../interior/build'
 import { SEGS, CONTROLS, HAND_HOME, type CabinRig, type Control } from '../interior/rig';
 import { TRIMS, type CabinAnchors, type Trim } from '../interior/anchors';
 import { gaugeSet, P959_GAUGES, DASH_GLOW, type DialBone, type DialRig } from '../interior/gauges';
-import { seat, pedals, floorAndRear, driver, cage } from '../interior/parts';
+import { seat, pedals, floorAndRear, driver, cage, tunnelCover } from '../interior/parts';
 import type { InteriorOptions } from '../interior';
 import { layCabin, layDials, laySmallDials, wheelFrame, type BlCabin, type BlPart } from '../interior/blender';
 import CLOSE from './blender/cabin.json';
@@ -26,6 +26,8 @@ function tintOf(T: Trim): (p: BlPart) => [string, number, Kind] | null {
 export function n33Cabin(o: N33CabinOpts): Mesh { const A = o.cabin, T: Trim = typeof o.trim === 'string' ? TRIMS[o.trim] : o.trim ?? TRIMS.black, b = new InteriorBuild(), J = (o.lod === 'race' ? RACE : CLOSE) as unknown as BlCabin;
   const faces = gaugeSet({ ...(o.gauges ?? P959_GAUGES), set: 'coupe' }), hipF = (side: number): Frame => leaning([A.hip[0], side * Math.abs(A.hip[1]), A.hip[2]], 0), floorDz = A.floorZ - A.hip[2], P = (p: number[]): V => o.at ? o.at(p as V) : p as V, bucket = o.seats === 'bucket';
   if (o.shellTrim !== false) { floorAndRear(b, { ...A, rear: undefined }, T);                    // the floor, the sills, the step under the rear places (the places themselves are the file's)
+    // the tunnel's tall front over the clutch's bell and the transfer case, from under the centre stack to where it meets the file's own tunnel ahead of the lever (docs/systems/117 §26)
+    if (A.tunnelAt && A.tunnelAt.length > 2) tunnelCover(b, A, T, A.dashX - 40, A.tunnelAt[2]![0]);
     // the shelf from the rear backs' top to the rear screen's foot, the trim on the body's sides behind the doors
     if (A.rear) { const [bx, bz] = A.rear.backTop, [sx, sz, sh] = A.rear.shelf, hr = A.rearHalf ?? A.half, xw = A.wellX ?? A.rearX;
       b.part('cabinShelf', T.tunnel, 0.1).loft([[bx + 30, hr, bz - 4], [(bx + sx) / 2, (hr + sh) / 2 + 8, (bz + sz) / 2], [sx, sh, sz]].map(([x, h, z]) => [[x!, -h!, z!], [x!, h!, z!], [x!, h!, z! - 24], [x!, -h!, z! - 24]] as V[]));

@@ -10,6 +10,7 @@ import { DESIGN_P959, DESIGN_S180, normalise, type Design } from '../core/design
 import { stockN33 } from '../core/bodies';
 import type { Mesh } from '../render/car/mesh';
 import type { CabinAnchors } from '../render/car/interior';
+import { underTunnel } from '../render/car/interior/anchors';
 
 const SUSP = /^(wishbone|upright|hubFlange|caliper|brakeDisc|tieRod|toeLink|damper|spring|antiRoll|arb)/;
 const PT = new Set(Object.keys(PART_KIND).filter(n => !SUSP.test(n)));
@@ -20,7 +21,7 @@ export function inCabin(M: Mesh, A: CabinAnchors, m = 20): Record<string, number
     for (let k = 0; k < 3; k++) { const x = M.pos[t * 9 + k * 3]!, y = M.pos[t * 9 + k * 3 + 1]!, z = M.pos[t * 9 + k * 3 + 2]!;
       const h = (A.wellX !== undefined && x > A.wellX ? A.rearHalf ?? A.half : A.half) - m;   // between the rear wells, the cabin narrows
       if (x < x0 || x > x1 || Math.abs(y) > h || z < z0 || z > z1) continue;
-      if (Math.abs(y) < A.tunnelHalf + m && z < A.tunnelZ + m) continue;   // the tunnel's
+      if (underTunnel(A, x, y, z, m)) continue;   // the tunnel's (its cover's section at x, as the cabin draws it)
       out[nm] = (out[nm] ?? 0) + 1; } }
   return out; }
 
@@ -29,11 +30,10 @@ const CARS: Record<string, () => Design> = {
   frameA: () => ({ ...DESIGN_P959, body: { ...DESIGN_P959.body, frame: { id: 'A959', dims: { overhangF: 40, wheelbase: 150, overhangR: 40, width: 60, roof: 40, ride: 0 } } } }),
   n33Long: () => { const d = normalise(stockN33()); return { ...d, body: { ...d.body, frame: { id: 'B33', dims: { overhangF: 40, wheelbase: 150, overhangR: 40, width: 60, roof: 40, ride: 0 } } } }; } };
 
-/** what breaks the box today and is not yet fixed (this list may only shrink; docs/systems/117 §26): the drivetrain and
- *  the exhaust stand higher than the cabin's drawn tunnel (the front-engined car's gearbox, its mount, the catalyst), and
- *  the rear-engined car's saddle fuel tanks and its subframe reach the band between its rear wells and its rear wall */
-const N33_KNOWN = ['catalyst', 'centreDiff', 'clutchHousing', 'cvBoot', 'cvJoint', 'differential', 'driveshaft', 'engineMount', 'exhaustPipe', 'gearbox', 'propJoint', 'propShaft', 'shiftLinkage'];
-const KNOWN: Record<string, string[]> = { p959: ['gearbox', 'fuelTank', 'subframe'], frameA: ['gearbox', 'fuelTank', 'subframe'], n33: N33_KNOWN, n33Long: N33_KNOWN };
+/** what still breaks the box (this list may only shrink; docs/systems/117 §26): nothing. The front-engined car's
+ *  gearbox, transfer case and pipes run down its tall tunnel to the rear axle, the rear-engined car's tanks and subframe
+ *  stand behind its rear wall and its transaxle's nose under the rear bulkhead's step */
+const KNOWN: Record<string, string[]> = {};
 
 describe('no powertrain in the cabin', () => {
   for (const [id, mk] of Object.entries(CARS)) for (const det of [0, 1, 2] as const) it(`${id} at detail ${det}`, () => {

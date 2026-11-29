@@ -7,7 +7,7 @@
 // short lever, a hydraulic handbrake, a cage.
 import type { V } from '../mesh';
 import { InteriorBuild, add, sub, mul, dot, cross, unit, len, lerp, ring, leaning, within, at, dir, type Frame } from './build';
-import type { CabinAnchors, Trim } from './anchors';
+import { tunnelAt, type CabinAnchors, type Trim } from './anchors';
 import type { DialBone, GaugeFace } from './gauges';
 import { HAND_HOME, type DriverRest, type Seg } from './rig';
 import { CABIN_CLOSURE } from '../closure';
@@ -139,9 +139,15 @@ export function pedals(b: InteriorBuild, o: V, T: Trim, bones: [number, number, 
   b.onBone(0);
   return { clutch: at(f, [30, 95, 150]), throttle: at(f, [30, -100, 120]), rest }; }
 
+/** the tunnel cover's section at x (its profile's: the floor's width, the top's, the top; docs/systems/117 §26) */
+function tunnelSec(A: CabinAnchors, x: number, top?: number): V[] { const t = tunnelAt(A, x), z = top ?? t.z; return [[x, -t.base, A.floorZ], [x, -t.top, z], [x, t.top, z], [x, t.base, A.floorZ]]; }
+/** the tunnel cover between two stations of its profile only (a cabin that draws its own lower tunnel adds the tall part over the gearbox's bell this way) */
+export function tunnelCover(b: InteriorBuild, A: CabinAnchors, T: Trim, x0: number, x1: number): void { if (!A.tunnelAt) return;
+  b.frame({ o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }).part('tunnelCover', T.tunnel, 0.12).loft([x0, ...A.tunnelAt.map(p => p[0]).filter(x => x > x0 && x < x1), x1].map(x => tunnelSec(A, x))); }
 // ---- the cabin's fixed trim: tunnel, floor, the rear, door cards (the last three stand in for the body's own until it is fitted) ----
 export function tunnel(b: InteriorBuild, A: CabinAnchors, T: Trim): void { const th = A.tunnelHalf, sec = (x: number, top: number): V[] => [[x, -th, A.floorZ], [x, -th + 18, top], [x, th - 18, top], [x, th, A.floorZ]];
-  b.frame({ o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }).part('tunnel', T.tunnel, 0.12).loft([sec(A.screenFoot[0] + 30, A.tunnelZ + 60), sec(A.dashX + 60, A.tunnelZ), sec(A.rearX, A.tunnelZ)]);
+  if (A.tunnelAt) { const t0 = tunnelAt(A, A.dashX + 60); b.frame({ o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }).part('tunnel', T.tunnel, 0.12).loft([tunnelSec(A, A.screenFoot[0] + 30, t0.z + 60), ...[A.dashX + 60, ...A.tunnelAt.map(p => p[0]).filter(x => x > A.dashX + 60 && x < A.rearX), A.rearX].map(x => tunnelSec(A, x))]); }
+  else b.frame({ o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }).part('tunnel', T.tunnel, 0.12).loft([sec(A.screenFoot[0] + 30, A.tunnelZ + 60), sec(A.dashX + 60, A.tunnelZ), sec(A.rearX, A.tunnelZ)]);
   b.part('tunnelConsole', '#141416', 0.2).plate([A.hip[0] - 245, 0, A.tunnelZ + 7], [0, -1, 0], [-1, 0, 0], [0, 0, 1], 118, 74, 7, 'console'); }
 export function floorAndRear(b: InteriorBuild, A: CabinAnchors, T: Trim): void { const x0 = A.screenFoot[0], h = A.half, xw = Math.min(A.rearX, A.wellX ?? A.rearX), hr = A.rearHalf ?? h;
   // the floor to the rear wheels' wells at the full width, between them behind (the 959's: its rear seats sit between the wells)

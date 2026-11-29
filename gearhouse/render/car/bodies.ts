@@ -77,7 +77,7 @@ function frameFor(d: Design): Frame { const f = d.body.frame; return f && Object
  *  cabin's floor and tunnel (the same place as the style page's, render/car/styleparts.ts) */
 const siteOf = (f: Frame): Site => { const z = (v: number) => f.at([0, 0, v])[2], tip = f.at([4258, 335, 256]);
   return { length: f.length, foot: 150 + f.ride, wheels: { f: { x: f.axleF, y: f.trackF / 2, r: DIM.tyreR, w: 235, z: DIM.hubZ }, r: { x: f.axleR, y: f.trackR / 2, r: DIM.tyreR - 2, w: 255, z: DIM.hubZ - 2 } },
-    engine: { at: [f.axleR + 112, 0, z(440)], dir: '+x' }, tips: { x: tip[0], z: tip[2], y: [-tip[1], tip[1]], r: 40 }, cabin: { floor: z(170), x: [f.x(1350), f.x(2900)], tunnel: [f.x(1350), 110, z(330)] } }; };
+    engine: { at: [f.axleR + 112, 0, z(440)], dir: '+x' }, tips: { x: tip[0], z: tip[2], y: [-tip[1], tip[1]], r: 40 }, cabin: { floor: z(170), x: [f.x(1350), f.x(P959_CABIN.rearX)], tunnel: [f.x(1350), 110, z(330)] } }; };
 /** the 959's speed-effect anchors (render/live/trails.ts): the wing blade's outer trailing corners (its top, where the
  *  air leaves it) and the tail-lamp bar's outer halves, a little behind their faces; left (+y) first */
 const anchorsOf = (f: Frame): CarAnchors => ({ tips: [f.at([4215, 760, 885]), f.at([4215, -760, 885])], lamps: [f.at([4262, 560, 623]), f.at([4262, -560, 623])] });
@@ -87,7 +87,8 @@ export function cabinOf(f: Frame, A: CabinAnchors = P959_CABIN): CabinAnchors { 
   return { ...A, floorZ: z(A.floorZ), dashX: f.x(A.dashX), dashTopZ: z(A.dashTopZ), screenFoot: [f.x(A.screenFoot[0]), z(A.screenFoot[1])], screenTop: [f.x(A.screenTop[0]), z(A.screenTop[1])], screenHalf: [y(A.screenHalf[0]), y(A.screenHalf[1])],
     wheel: f.at(A.wheel), hip: f.at(A.hip), half: y(A.half), doorX: [f.x(A.doorX[0]), f.x(A.doorX[1])], sillZ: z(A.sillZ), beltZ: z(A.beltZ), tunnelZ: z(A.tunnelZ), rearX: f.x(A.rearX), shelfZ: z(A.shelfZ), roofZ: z(A.roofZ), roofHalf: y(A.roofHalf),
     ...(A.cowl ? { cowl: A.cowl.map(([w, x]) => [y(w), f.x(x)] as [number, number]) } : {}), ...(A.rear ? { rear: { seatX: [f.x(A.rear.seatX[0]), f.x(A.rear.seatX[1])] as [number, number], backTop: [f.x(A.rear.backTop[0]), z(A.rear.backTop[1])] as [number, number], shelf: [f.x(A.rear.shelf[0]), z(A.rear.shelf[1]), y(A.rear.shelf[2])] as [number, number, number] } } : {}),
-    ...(A.doorIn ? { doorIn: A.doorIn.map(([h, w]) => [z(h), y(w)] as [number, number]) } : {}), ...(A.wellX !== undefined ? { wellX: f.x(A.wellX) } : {}), ...(A.rearHalf !== undefined ? { rearHalf: y(A.rearHalf) } : {}) }; }
+    ...(A.doorIn ? { doorIn: A.doorIn.map(([h, w]) => [z(h), y(w)] as [number, number]) } : {}), ...(A.wellX !== undefined ? { wellX: f.x(A.wellX) } : {}), ...(A.rearHalf !== undefined ? { rearHalf: y(A.rearHalf) } : {}),
+    ...(A.tunnelAt ? { tunnelAt: A.tunnelAt.map(([x, b, t, h]) => [f.x(x), y(b), y(t), z(h)] as [number, number, number, number]) } : {}) }; }
 const P959: ModelBody = { name: CAR_599, length: DIM.length, cabin: P959_CABIN, anchors: P959_ANCHORS, wheels: p959Wheels, open: ['engineGrille', 'engineLid', 'rearWindow'],
   logos: d => { const f = frameFor(d); return logoSlotsOf({ front: [f.at([215, 0, 588]), [-0.4, 0, 0.92], 70, 70], rear: [f.at([4258, 0, 622]), [1, 0, 0], 160, 60], hubs: sockets(f).hubs, cabin: f === STOCK_FRAME ? P959_CABIN : cabinOf(f) }); },
   gauges: (d, topKmh) => ({ ...P959_GAUGES, redline: d.engine.redline, topKmh: topKmh ?? P959_GAUGES.topKmh, ...(d.engine.turbo ? { boostBar: d.engine.boost } : { boostBar: undefined }) }),
@@ -115,6 +116,9 @@ export const N33_CABIN: CabinAnchors = { side: -1, floorZ: 200, dashX: 1720, das
   hip: [2410, -372, 505], recline: 23, half: 780, doorX: [1530, 2855], sillZ: 400, beltZ: 918, tunnelHalf: 110, tunnelZ: 340, rearX: 3330, shelfZ: 700, roofZ: 1310, roofHalf: 510,
   // the door skin's inside (the skin less 24 mm: 836 at the elbow, 812 at z 800, the belt's 732), the card's front edge nearly upright
   doorIn: [[400, 812], [560, 818], [700, 815], [800, 790], [860, 756], [918, 708]], doorLean: 50, wellX: 3300, rearHalf: 610,
+  // the transmission tunnel (docs/systems/117 §26): tall and wide under the centre stack over the clutch's bell and the
+  // transfer case beside the gearbox, narrowing ahead of the seats to the console's (the cabin file's tunnel, 112 wide, 500 high)
+  tunnelAt: [[1680, 200, 150, 590], [1925, 200, 150, 560], [1975, 118, 104, 510], [2950, 112, 100, 500], [3330, 112, 100, 470]],
   // the screen's foot as the cowl bows (measured on the shell: 1425 on the centre line, 1575 at the glass's corner)
   cowl: [[0, 1428], [200, 1440], [300, 1456], [400, 1486], [500, 1538], [560, 1566], [612, 1590], [700, 1612]],
   // the 2+2's rear seats between the doors' rear edge and the rear wells, their backs' top under the rear screen, the shelf to the screen's foot

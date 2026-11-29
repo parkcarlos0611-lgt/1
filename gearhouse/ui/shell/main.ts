@@ -21,6 +21,7 @@ import { titleScreen, garageScreen, pickScreen, settingsScreen, aboutScreen, kit
 import { installKit, setPalette } from '../kit/style';
 import { builderScreen, driveScreen, resultsScreen } from './play';
 import { engineScreen } from './engine';
+import { viewerScreen } from './viewer';
 import { closeDialog, dialogBox, navKey, padKeys, uiSounds, blip } from './ui';
 import { TIPS } from './tips';
 import { VERSION_NAME } from '../../core/version';
@@ -68,9 +69,9 @@ function applySettings() { const t = settings.screen.theme; if (t === 'auto') de
   uiSounds(settings.sound.ui); setSceneryDensity(settings.graphics.scenery); backdrop.calm = settings.screen.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
   backdrop.look = LOOK_NUM[settings.graphics.look] ?? 4; backdrop.glassRefl = GLASS_REFL[settings.graphics.glassRefl]; backdrop.redraw(); screens.drive?.apply?.(); }   // the title's car in the game's look (drift by default), not PBR (docs/systems/110 G4)
 
-const drive = driveScreen(ctx), builder = builderScreen(ctx), engine = engineScreen(ctx);
-Object.assign(screens, { title: titleScreen(ctx), garage: garageScreen(ctx), pick: pickScreen(ctx), settings: settingsScreen(ctx), about: aboutScreen(ctx), kit: kitScreen(ctx), builder, drive, engine, results: resultsScreen(ctx) });
-router.onChange = s => { if (s.id !== 'builder' && s.id !== 'drive' && s.id !== 'engine') document.title = s.id === 'title' ? 'GEARHOUSE' : `GEARHOUSE · ${({ garage: '차고', pick: '시험장', settings: '설정', about: '정보', kit: '디자인 견본', results: '레이스 결과' } as Record<string, string>)[s.id] ?? ''}`;
+const drive = driveScreen(ctx), builder = builderScreen(ctx), engine = engineScreen(ctx), viewer = viewerScreen(ctx);
+Object.assign(screens, { title: titleScreen(ctx), garage: garageScreen(ctx), pick: pickScreen(ctx), settings: settingsScreen(ctx), about: aboutScreen(ctx), kit: kitScreen(ctx), builder, drive, engine, viewer, results: resultsScreen(ctx) });
+router.onChange = s => { if (s.id !== 'builder' && s.id !== 'drive' && s.id !== 'engine') document.title = s.id === 'title' ? 'GEARHOUSE' : `GEARHOUSE · ${({ garage: '차고', pick: '시험장', settings: '설정', about: '정보', kit: '디자인 견본', results: '레이스 결과', viewer: '차량 둘러보기' } as Record<string, string>)[s.id] ?? ''}`;
   if (s.id === 'garage') ctx.keepLast({ screen: 'garage' }); };
 
 // ---- keys: Esc back (a dialog first, a text field let go of), the arrows through the menus; a pad's cross the same ----
@@ -99,4 +100,4 @@ async function boot() { loading(true, '불러오는 중', 0.02); applySettings()
   await Promise.all(jobs); const left = 900 - (performance.now() - t0); if (left > 0) await wait(left);   // the cover long enough to read its tip
   await router.reset('title'); loading(false); }
 void boot();
-(globalThis as { __shell?: unknown }).__shell = { router, stage, backdrop, ctx, get builder() { return builder.api; }, get drive() { return drive.api; }, get engine() { return engine.api; } };   // for the page tests (tools)
+(globalThis as { __shell?: unknown }).__shell = { router, stage, backdrop, ctx, get builder() { return builder.api; }, get drive() { return drive.api; }, get engine() { return engine.api; }, get viewer() { return viewer.api; } };   // for the page tests (tools)

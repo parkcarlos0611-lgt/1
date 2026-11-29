@@ -1,0 +1,48 @@
+// The vehicle viewer's cars and their data (docs/systems/138): the stock models the game has (as they left the works),
+// then the player's own saved designs on an enabled body. Pure of the page: the list and the info panel's lines are
+// made here (the viewer screen, ui/shell/viewer.ts, draws them; tests/viewer.test.ts checks them).
+import type { Design } from '../../core/design';
+import { DESIGN_S180, normalise } from '../../core/design';
+import { stockP959, stockN33, enabledDesign } from '../../core/bodies';
+import { savedDesigns, currentDesign, type KeyStore } from '../../core/designstore';
+import { CAR_KREMLIN, TRIM_OLYMPIC, TRIM_TSAR, BODY_NAME } from '../../core/names';
+import { designFigures, designSpec } from '../../race/design';
+import { tierOf, tierLabel } from '../../race/tiers';
+
+export type Trim = 'olympic' | 'tsar';
+export interface ViewerCar { id: string; name: string; kind: 'stock' | 'saved'; /** the design for a trim (the trim ignored by a car without trims) */ design(trim?: Trim): Design; trims?: [Trim, string][] }
+
+/** the large saloon in one of its trims (its stock paint for each, as the style check shows them) */
+export function kremlin(trim: Trim = 'olympic'): Design {
+  return normalise({ ...structuredClone(DESIGN_S180), id: 'kremlinstock', name: CAR_KREMLIN, body: { ...DESIGN_S180.body, paint: trim === 'tsar' ? '#e9e6dc' : '#b9bdc3', model: { ...DESIGN_S180.body.model!, trim } } }); }
+
+/** the cars the viewer offers: the stock models first, then the saved designs (and the one on the bench) on enabled bodies */
+export function viewerCars(s: KeyStore | null): ViewerCar[] {
+  const p = stockP959(), n = stockN33();
+  const out: ViewerCar[] = [
+    { id: p.id, name: p.name, kind: 'stock', design: () => structuredClone(p) },
+    { id: n.id, name: n.name, kind: 'stock', design: () => structuredClone(n) },
+    { id: 'kremlinstock', name: CAR_KREMLIN, kind: 'stock', design: t => kremlin(t), trims: [['olympic', TRIM_OLYMPIC], ['tsar', TRIM_TSAR]] } ];
+  const all = savedDesigns(s), cur = currentDesign(s), list = cur && !all.some(d => d.id === cur.id) ? [cur, ...all] : all;
+  for (const d of list) if (enabledDesign(d) && !out.some(c => c.id === d.id)) out.push({ id: d.id, name: d.name, kind: 'saved', design: () => structuredClone(d) });
+  return out; }
+
+/** what a body is (the screens' words) */
+const BODY_TYPE: Record<string, string> = { p959: '2도어 쿠페 · 뒤 엔진', bnr33: '2도어 쿠페 · 앞 엔진', s180: '4도어 세단 · 앞 엔진' };
+const ENGINE_AT: Record<string, string> = { p959: 'R', bnr33: 'F', s180: 'F' };
+const GEARBOX: Record<Design['drive']['gearbox'], string> = { manual: '수동', f1: '반자동 (패들)', auto: '자동 (토크 컨버터)' };
+
+/** the info panel's rows: [label, value] (a row the figures cannot give is left out); `box`: the model's outside size (mm) */
+export function carInfo(d: Design, box?: { l: number; w: number; h: number }): [string, string][] {
+  const rows: [string, string][] = [['이름', d.name], ['차체', BODY_NAME[d.body.base] ?? d.body.base], ['형식', BODY_TYPE[d.body.base] ?? '-']];
+  try { const f = designFigures(d), sp = designSpec(d), E = d.engine, at = ENGINE_AT[d.body.base] ?? 'F', wheels = d.drive.awd ? 'AWD' : 'RWD';
+    rows.splice(1, 0, ['등급', tierLabel(tierOf(f))]);
+    if (box) rows.push(['크기 (길이×폭×높이)', `${Math.round(box.l).toLocaleString()} × ${Math.round(box.w).toLocaleString()} × ${Math.round(box.h).toLocaleString()} mm`]);
+    rows.push(['축간거리', `${Math.round(sp.wheelbase * 1000).toLocaleString()} mm`], ['무게', `${Math.round(f.mass).toLocaleString()} kg (앞 ${Math.round(f.front * 100)} %)`],
+      ['엔진', `${E.layout} ${(E.cc / 1000).toFixed(1)} L${E.turbo ? ` · 터보 ${E.turbo}개${E.sequential ? ' (순차)' : ''}` : ' · 자연흡기'}`],
+      ['출력', `${Math.round(f.hp)} hp @ ${sp.hpRpm.toLocaleString()} rpm`], ['토크', `${Math.round(f.torque)} N·m @ ${sp.torqueRpm.toLocaleString()} rpm`], ['레드라인', `${E.redline.toLocaleString()} rpm`],
+      ['구동', `${at === 'R' ? '뒤' : '앞'} 엔진 · ${wheels} (${at}${wheels === 'AWD' ? '4' : 'R'})`], ['변속기', `${GEARBOX[d.drive.gearbox]} ${d.drive.gears}단${d.drive.lsd ? ' · LSD' : ''}`],
+      ['최고 속도 (계산)', `${f.topKmh} km/h${f.limiter ? ` (제한 ${f.limiter})` : ''}`], ['0-100 km/h (계산)', `${f.zeroTo100} s`],
+      ['타이어', `앞 ${d.kit.tyres[0]} · 뒤 ${d.kit.tyres[1]} mm, ${d.kit.rim}인치 휠`]); }
+  catch { rows.push(['엔진', `${d.engine.layout} ${(d.engine.cc / 1000).toFixed(1)} L`]); }
+  return rows; }

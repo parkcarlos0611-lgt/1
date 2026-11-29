@@ -43,3 +43,6 @@ export const dirs = (d: Dir): { U: V; Vx: V } => d === '-x' ? { U: [-1, 0, 0], V
 export function floorAt(site: Site, x: number): number { const F = site.floor; if (!F || !F.length) return site.foot; if (x <= F[0]![0]) return F[0]![1];
   for (let i = 1; i < F.length; i++) if (x <= F[i]![0]) { const a = F[i - 1]!, b = F[i]!; return a[1] + (b[1] - a[1]) * (x - a[0]) / Math.max(1e-6, b[0] - a[0]); } return F[F.length - 1]![1]; }
 export const floorOver = (site: Site, x0: number, x1: number): number => { let z = Math.max(floorAt(site, x0), floorAt(site, x1)); for (const [x, h] of site.floor ?? []) if (x > x0 && x < x1) z = Math.max(z, h); return z; };
+/** the engine stands ahead of the cabin (along the car, behind the nose): its bay's fittings stay ahead of the cabin's front
+ *  wall, its gearbox and shafts run back down the tunnel to a differential on the rear axle */
+export const aheadOfCabin = (x: Ctx): boolean => { const cab = x.site.cabin; return !!cab && (x.eb.min[0] + x.eb.max[0]) / 2 < (cab.x[0] + cab.x[1]) / 2; };

@@ -33,6 +33,7 @@ import { STEPS, FIT_STEP, stepNo, isStep, stepFrom, seenFrom, type StepId } from
 import { suspFigures, suspPanel } from './builder_susp';
 import { savedEngines, joinEngine, withEngine } from '../core/engines';
 import { ENABLED_BODIES, enabledDesign, starterDesign } from '../core/bodies';
+import { FEATURES, NEW_BUILDER_OFF } from './features';
 import { hingeRig, panelState, stepPanels, type HingeRig, type PanelState } from '../render/car/hinge';
 import { randomPlate, currentDesign, keepCurrent, savedDesigns, saveDesign, deleteDesign, fromPreset, newDesign, encodeDesign, designJson, parseDesign, measured, designSig, newId, KEYS, type KeyStore } from '../core/designstore';
 import { installKit } from './kit/style';
@@ -456,7 +457,7 @@ add('kit', check('ABS', () => D.kit.abs, v => { D.kit.abs = v; }, 'abs'), check(
   const file = document.createElement('input'); file.type = 'file'; file.accept = '.json,application/json'; file.hidden = true; file.id = 'file';
   file.addEventListener('change', () => { const f = file.files?.[0]; if (!f) return; void f.text().then(t => { const d = parseDesign(t); if (d) { if (use(d)) flash(`불러옴: ${d.name}`); } else flash('설계 파일이 아닙니다'); file.value = ''; }); });
   add('files', h2('저장된 설계'), list,
-    h2('새 설계'), row(btn('새 설계 (차급부터)', () => { use(newDesign(ENABLED_BODIES[0]!)); flash('새 설계: 차급을 고르세요'); }), btn('지금 설계 복사', () => { use({ ...structuredClone(D), id: newId(), name: `${D.name} 사본`.slice(0, 40) }); flash('사본을 만들었습니다 (아직 저장 전)'); })),
+    h2('새 설계'), row(FEATURES.newBuilder ? btn('새 설계 (차급부터)', () => { use(newDesign(ENABLED_BODIES[0]!)); flash('새 설계: 차급을 고르세요'); }) : note(NEW_BUILDER_OFF), btn('지금 설계 복사', () => { use({ ...structuredClone(D), id: newId(), name: `${D.name} 사본`.slice(0, 40) }); flash('사본을 만들었습니다 (아직 저장 전)'); })),
     h2('파일'), row(btn('JSON 파일 받기', download), btn('파일 열기', () => file.click()), btn('JSON 보기', () => { ta.value = designJson(D); ta.select(); try { void navigator.clipboard?.writeText(ta.value).catch(() => {}); } catch { /* no clipboard */ } }),
       btn('붙여넣은 JSON 불러오기', () => { const d = parseDesign(ta.value); if (d) { if (use(d)) flash(`불러옴: ${d.name}`); } else flash('JSON이 설계가 아닙니다'); })), ta, file,
     note('설계는 이 브라우저에만 저장됩니다. 다른 기기로 옮기려면 JSON 파일을 받거나 복사하세요.')); }

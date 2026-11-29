@@ -2,12 +2,14 @@
 // catalyst and a middle pipe to one silencer across the tail, and from it a tail pipe into each of the body's own
 // tips, so the pipes end where the body's exhausts are.
 //   an engine along the car   a pipe each side back beside the gearbox, a catalyst in each
+//   an engine ahead of the cabin  each pipe down beside the sump and in under the bell, the catalysts side by side
+//                             low in the tunnel under the gearbox's tail, the middle pipes back under the floor
 //   an engine across the car  the front bank's pipe down and back under the sump, the rear bank's down behind it, the
 //                             two catalysts side by side behind the axle
 // The silencer lies across the tail when there is room behind the gearbox before the tips; where the gearbox reaches
 // the tail there is a can each side of it instead, each with its side's tail pipes.
 import { add, bendPath, clamp, rsec, type V } from './geo';
-import { floorOver, type Ctx } from './layout';
+import { aheadOfCabin, floorOver, type Ctx } from './layout';
 
 const PIPE = '#9a9da1', CAT = '#b9b2a0', MUFF = '#8f9296', HOT = '#6f5f53';
 
@@ -36,9 +38,12 @@ export function exhaust(x: Ctx): void {
       can(c, [1, 0, 0], (x1 - x0) / 2, ha, hz); for (const y of T.y) if ((y >= 0 ? 1 : -1) === s) tail([x1 - 14, y, c[2]], y); }
     into = (sy) => { const s = sy >= 0 ? 1 : -1; return { p: [x0 + 12, s * Math.max(cy(s), 104 + 80 + 14), Math.max(T.z, floorOver(site, x0, x1) + clamp(T.z - floorOver(site, x0, x1) - 12, 50, 70) + 12)], d: [1, 0, 0] }; }; }
   // ---- each stream: the pipe from the engine, the catalyst, the middle pipe into the silencer ----
-  outs.forEach((q, k) => { const sy = outs.length === 1 ? (across ? 0 : 1) : long && Math.abs(q.p[1]) > 40 ? Math.sign(q.p[1]) : k === 0 ? 1 : -1;
+  const front = long && aheadOfCabin(x);
+  outs.forEach((q, k) => { const sy = outs.length === 1 ? (across ? 0 : 1) : long && !front && Math.abs(q.p[1]) > 40 ? Math.sign(q.p[1]) : k === 0 ? 1 : -1;
     let a: V, pre: V[];
-    if (long) { const y = sy * Math.max(Math.abs(q.p[1]), 104 + catR + 24); a = [catX, y, clamp(q.p[2], floorOver(site, catX, catX + catL) + catR + 14, Math.max(floorOver(site, catX, catX + catL) + catR + 14, x.out.gearboxTop - 40))]; pre = bendPath(q.p, q.d, a, [1, 0, 0], n, 0.45); }
+    if (front) { const zc = site.foot + catR * 0.86 + 6, y = outs.length > 1 ? sy * 62 : 0, w: V = [o[0] - 40, (sy || 1) * 160, zc + 30]; a = [o[0] + 300, y, zc];
+      pre = [...bendPath(q.p, q.d, w, [1, 0, 0], n, 0.45), a]; }
+    else if (long) { const y = sy * Math.max(Math.abs(q.p[1]), 104 + catR + 24); a = [catX, y, clamp(q.p[2], floorOver(site, catX, catX + catL) + catR + 14, Math.max(floorOver(site, catX, catX + catL) + catR + 14, x.out.gearboxTop - 40))]; pre = bendPath(q.p, q.d, a, [1, 0, 0], n, 0.45); }
     else { const y = (x.eb.min[1] + x.eb.max[1]) / 2 * 0.3 + sy * (catR + 22); a = [catX, y, zUnder];
       pre = q.p[0] < o[0] ? [...bendPath(q.p, q.d, [o[0] - 150, y, zUnder], [1, 0, 0], n, 0.5), a] : bendPath(q.p, q.d, a, [1, 0, 0], n, 0.5); }
     g.part('exhaustPipe', HOT, 0.4, 'metal').tube(pre, q.r, ps);

@@ -10,6 +10,7 @@ import { p959Mesh } from './p959';
 import { designMesh } from './design';
 import { DESIGN_P959, normalise } from '../../core/design';
 import { stockN33 } from '../../core/bodies';
+import { s180Mesh } from './s180';
 
 export interface StyleCar { id: string; name: string; mesh: () => Mesh; /** not a whole car (an interior on its own): it has no body panels to find lines on */ part?: boolean }
 export const STYLE_CARS: StyleCar[] = [
@@ -22,6 +23,9 @@ export const STYLE_CARS: StyleCar[] = [
   { id: 'p959game', name: '959: 게임의 차 (서스펜션·엔진·실내)', mesh: () => designMesh(DESIGN_P959, 0, 0, 0, 1) },
   // the game's N33 (docs/systems/117): its stock design's car with the right-hand-drive cabin
   { id: 'n33game', name: 'N33: 게임의 차 (실내)', mesh: () => designMesh(normalise(stockN33()), 0, 0, 0, 1) },
+  // the large saloon's two trims as the body builds them (docs/systems/119 K1c: the lamps' close pictures in the game's own renderer)
+  { id: 'kremlinOlympic', name: '크렘린: 올림픽 (차체와 순정 부품)', mesh: () => s180Mesh({ glass: 'stock', trim: 'olympic', paint: '#b9bdc3' }) },
+  { id: 'kremlinTsar', name: '크렘린: 차르 (차체와 순정 부품)', mesh: () => s180Mesh({ glass: 'stock', trim: 'tsar', paint: '#e9e6dc' }) },
   { id: 'nsx', name: '1990 Honda NSX (키트)', mesh: () => nsxKitMesh() },
   { id: 'f355', name: '1994 Ferrari F355 (키트)', mesh: () => f355KitMesh() },
   { id: 'eb110', name: '1991 Bugatti EB110 (키트)', mesh: () => eb110KitMesh() },

@@ -673,10 +673,13 @@ void main() { vec3 wp = (uModel * vec4(posed(aP), 1.)).xyz, wq = (uModel * vec4(
   /* the groove (docs/systems/132 §2): the line's side on the surface (s = along x normal) and how many pixels a millimetre of it spans across the ribbon */
   vec3 nw = normalize(mat3(uModel) * posedN(aN.xyz) + 1e-9), t = wq - wp; vec3 sw = cross(t, nw); float sl = length(sw); sw = sl > 1e-9 ? sw / sl : vec3(0.);
   vec4 cs = uVP * vec4(wp + e * uLift + sw * 0.01, 1.); vec2 perp = vec2(-d.y, d.x); float pmm = dot((cs.xy / cs.w - cp.xy / cp.w) * uVpx * 0.5, perp) / 10.;
-  vGr = aN.w * step(0.002, abs(pmm)); vPmm = abs(pmm); float h = max(hw, vGr * 8.5 * vPmm) + 0.5;
-  vec2 off = perp * aS.x * h - d * (hw + 0.5); gl_Position = cp;   /* the ends pushed out by the ink's half only: the groove's shade must not pile up where segments overlap */ gl_Position.xy += off * 2. / uVpx * cp.w; vD = aS.x * h; vH = hw; vMM = vGr > 0.5 ? vD / pmm : 0.;
+  float cs0 = dot(aQ - aP, vec3(1., 1e-3, 1e-6)) > 0. ? 1. : -1.;   /* the segment's two ends see it run opposite ways: one side named the same from both */
+  vPmm = abs(pmm); vH = hw; vGr = aN.w * step(0.25, vPmm);   /* a groove only where a millimetre is a quarter pixel or more: from afar the plain ink line */
+  if (vGr > 0.5) { float W = max(8.5, (hw + 0.5) / vPmm); vec3 tn = normalize(t);   /* the ribbon laid on the surface's tangent plane (mm wide), not facing the eye: a wide band on a tilted or rolling face keeps its depth */
+    gl_Position = uVP * vec4(wp + e * uLift + (sw * aS.x * W - tn * (hw + 0.5) / vPmm) * 0.001, 1.); vMM = aS.x * W * cs0; vD = aS.x * W * vPmm; }
+  else { float h = hw + 0.5; vec2 off = perp * aS.x * h - d * h; gl_Position = cp; gl_Position.xy += off * 2. / uVpx * cp.w; vD = aS.x * h; vMM = 0.; }
   /* which side lies in the groove's shade: the side toward the sun (that edge rolls down away from it), the upper side when the sun runs along the line */
-  float k = dot(uSunL, sw) + 0.25 * sw.z; vK = k; }`;
+  vec3 sc = sw * cs0; vK = dot(uSunL, sc) + 0.25 * sc.z; }`;
 const LINE_FS = `#version 300 es
 precision highp float; in float vD, vMM, vK; flat in float vH, vPmm, vGr; uniform vec3 uInk; layout(location=0) out vec4 oCol;
 void main() { if (vGr < 0.5) { float a = clamp(vH + 0.5 - abs(vD), 0., 1.); if (a < 0.01) discard; oCol = vec4(uInk, a); return; }

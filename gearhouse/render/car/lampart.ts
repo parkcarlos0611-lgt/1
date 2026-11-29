@@ -1,4 +1,4 @@
-// Lamp pictures (docs/decisions 2026-11-25, in the crest's manner: docs/systems/116 option C): a lamp's rim and lens are
+// Lamp pictures (docs/decisions 2026-11-25; since 2026-11-29 painted soft: SOFT below, in the crest's manner: docs/systems/116 option C): a lamp's rim and lens are
 // geometry, so its outline is crisp; what is seen through the lens (the housing, reflectors, projector rings, a tail
 // lamp's rings) is a picture on the style's atlas, laid on the lens's face. Each picture is drawn by rule in its region
 // of the atlas's 'lamps' cell (render/live/style.ts), twice: in detail for the near levels, and in a few flat colours
@@ -102,12 +102,42 @@ export function lampPaint(k: LampArt, x: number, y: number, flat: boolean): RGBA
       return over(c, [0.1, 0.02, 0.02, 1], 1 - sm(3.5, 4.7, Math.abs(cut))); }
   } }
 
-/** the sheet at `W` pixels wide and half as high (straight RGBA, clear outside the regions), each pixel the mean of `ss` x `ss` samples */
+/** How soft the near pictures are (docs/decisions 2026-11-29, "lamp insides as soft blurred paintings", after the drift game's
+ *  S13 lamp: docs/reference/frl_style/frl_lamp_s13_front.jpg): every picture is painted at a low resolution and blurred, so
+ *  only its large masses stay (the bright reflectors, the dark housing, the amber section, the corner lamp's band) and its
+ *  rings, dots and thin lines melt into them; then faint upright lens stripes go over it at the sheet's own resolution.
+ *  `blur`: the gaussian's sigma as a part of the region's smaller side; `stripe`: the stripes' period (the same part) and
+ *  strength. Shared by every picture; a picture may set its own in LAMP_SOFT. A new car's lamps get it with nothing to do */
+export const SOFT = { blur: 0.07, stripe: 0.09, strength: 0.022 };
+export const LAMP_SOFT: Partial<Record<LampArt, Partial<typeof SOFT>>> = {};
+
+/** a picture's soft painting: a grid of `nx` x `ny` points over its region (-1..1 each way, y up), each the mean of the
+ *  picture over its grid cell, blurred by a separable gaussian of `sg` grid steps (clamped at the region's edge) */
+function softGrid(k: LampArt, rw: number, rh: number) { const o = { ...SOFT, ...LAMP_SOFT[k] }, sig = o.blur * Math.min(rw, rh), step = Math.max(1, sig / 2), sg = sig / step;
+  const nx = Math.max(2, Math.ceil(rw / step) + 1), ny = Math.max(2, Math.ceil(rh / step) + 1), g = new Float32Array(nx * ny * 4), n = 3;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const acc = [0, 0, 0, 0];
+    for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const x = (i + (a + 0.5) / n - 0.5) / (nx - 1) * 2 - 1, y = 1 - (j + (b + 0.5) / n - 0.5) / (ny - 1) * 2, c = lampPaint(k, Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y)), false); for (let q = 0; q < 4; q++) acc[q]! += c[q]!; }
+    for (let q = 0; q < 4; q++) g[(j * nx + i) * 4 + q] = acc[q]! / (n * n); }
+  const R = Math.ceil(sg * 3), w = Array.from({ length: 2 * R + 1 }, (_, t) => Math.exp(-((t - R) ** 2) / (2 * sg * sg))), ws = w.reduce((p, q) => p + q, 0);
+  const pass = (src: Float32Array, dx: number, dy: number) => { const dst = new Float32Array(src.length);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) for (let t = -R; t <= R; t++) { const ii = Math.max(0, Math.min(nx - 1, i + t * dx)), jj = Math.max(0, Math.min(ny - 1, j + t * dy)), wt = w[t + R]! / ws;
+      for (let q = 0; q < 4; q++) dst[(j * nx + i) * 4 + q]! += src[(jj * nx + ii) * 4 + q]! * wt; }
+    return dst; };
+  const G = pass(pass(g, 1, 0), 0, 1);
+  /** the soft picture at (u, v), each 0..1 across the region (v down), with the lens's faint stripes */
+  return (u: number, v: number): RGBA => { const fx = Math.max(0, Math.min(1, u)) * (nx - 1), fy = Math.max(0, Math.min(1, v)) * (ny - 1), i0 = Math.min(nx - 2, Math.floor(fx)), j0 = Math.min(ny - 2, Math.floor(fy)), tx = fx - i0, ty = fy - j0, c: RGBA = [0, 0, 0, 0];
+    const st = 1 + o.strength * Math.sin(u * rw / (o.stripe * Math.min(rw, rh)) * Math.PI * 2);
+    for (let q = 0; q < 4; q++) { const at = (i: number, j: number) => G[(j * nx + i) * 4 + q]!; c[q] = ((at(i0, j0) * (1 - tx) + at(i0 + 1, j0) * tx) * (1 - ty) + (at(i0, j0 + 1) * (1 - tx) + at(i0 + 1, j0 + 1) * tx) * ty) * (q < 3 ? st : 1); }
+    return c; }; }
+
+/** the sheet at `W` pixels wide and half as high (straight RGBA, clear outside the regions). Near (`flat` false): each
+ *  picture's soft painting (softGrid); `flat`: the few plain colours, each pixel the mean of `ss` x `ss` samples */
 export function lampSheet(W: number, flat = false, ss = 2): Uint8Array { const H = W / 2, out = new Uint8Array(W * H * 4), k = LAMP_SHEET[0] / W;
-  for (const [name, [rx, ry, rw, rh]] of Object.entries(LAMP_ART) as [LampArt, readonly [number, number, number, number]][]) {
-    for (let py = Math.floor(ry / k); py < Math.ceil((ry + rh) / k); py++) for (let px = Math.floor(rx / k); px < Math.ceil((rx + rw) / k); px++) { if (px >= W || py >= H) continue; const acc = [0, 0, 0, 0];
+  for (const [name, [rx, ry, rw, rh]] of Object.entries(LAMP_ART) as [LampArt, readonly [number, number, number, number]][]) { const soft = flat ? null : softGrid(name, rw, rh);
+    for (let py = Math.floor(ry / k); py < Math.ceil((ry + rh) / k); py++) for (let px = Math.floor(rx / k); px < Math.ceil((rx + rw) / k); px++) { if (px >= W || py >= H) continue; const acc = [0, 0, 0, 0], o = (py * W + px) * 4;
+      if (soft) { const c = soft(((px + 0.5) * k - rx) / rw, ((py + 0.5) * k - ry) / rh); for (let q = 0; q < 4; q++) out[o + q] = Math.round(Math.max(0, Math.min(1, c[q]!)) * 255); continue; }
       for (let j = 0; j < ss; j++) for (let i = 0; i < ss; i++) { const u = ((px + (i + 0.5) / ss) * k - rx) / rw, v = ((py + (j + 0.5) / ss) * k - ry) / rh, c = lampPaint(name, Math.max(-1, Math.min(1, u * 2 - 1)), Math.max(-1, Math.min(1, 1 - v * 2)), flat); for (let q = 0; q < 4; q++) acc[q]! += c[q]!; }
-      const o = (py * W + px) * 4; for (let q = 0; q < 4; q++) out[o + q] = Math.round(Math.max(0, Math.min(1, acc[q]! / (ss * ss))) * 255); } }
+      for (let q = 0; q < 4; q++) out[o + q] = Math.round(Math.max(0, Math.min(1, acc[q]! / (ss * ss))) * 255); } }
   return out; }
 
 /** a lens corner's atlas coordinates (u, v, the cell + 1: Mesh.uv) at (x, y), each 0..1 across the picture (y down from

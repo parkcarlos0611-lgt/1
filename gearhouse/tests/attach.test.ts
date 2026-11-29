@@ -82,7 +82,11 @@ describe('the stock sets', () => {
     const lm = A.mips!.filter(m => m.w === 2 * m.h); expect(lm.map(m => m.level)).toEqual([2, 3, 4, 5, 6, 7, 8]); expect(lm[0]).toMatchObject({ x: 0, y: 64, w: 128, h: 64 });
     for (const [k, [x, y, w, h]] of Object.entries(LAMP_ART)) { const [u, v, c] = lampUV(k as LampArt, 0.5, 0.5); expect(c).toBe(i + 1); expect(u * 0.992 + 0.004).toBeCloseTo((x + w / 2) / 512, 5); expect(v * 0.992 + 0.004).toBeCloseTo((y + h / 2) / 256, 5); }
     // the head lamp's picture: the main beam's panel pale; the tail lamp's middle brighter than its outer ring
-    expect(lampPaint('n33Head', -98 / 300, 0.3, false)[2]).toBeGreaterThan(0.8); expect(lampPaint('tailRings', 0.4, 0, false)[0]).toBeGreaterThan(lampPaint('tailRings', 0.8, 0, false)[0] + 0.1); });
+    expect(lampPaint('n33Head', -98 / 300, 0.3, false)[2]).toBeGreaterThan(0.8); expect(lampPaint('tailRings', 0.4, 0, false)[0]).toBeGreaterThan(lampPaint('tailRings', 0.8, 0, false)[0] + 0.1);
+    // the near sheet is soft (docs/decisions 2026-11-29): the large masses stay (the main beam's bright bowl, the dark housing
+    // after it) but no crisp edge anywhere in the head lamp's picture: neighbouring pixels differ little
+    const L = lampSheet(512), at = (x: number, y: number) => L[(y * 512 + x) * 4]!; expect(at(118, 48)).toBeGreaterThan(200); expect(at(196, 48)).toBeLessThan(80);
+    let step = 0; for (let y = 0; y < 95; y++) for (let x = 0; x < 511; x++) step = Math.max(step, Math.abs(at(x + 1, y) - at(x, y)), Math.abs(at(x, y + 1) - at(x, y))); expect(step).toBeLessThan(40); });
 });
 
 describe('format 6: the free parts', () => {

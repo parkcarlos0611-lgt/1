@@ -134,8 +134,13 @@ const DOOR_R = [2890, 2893, 2895, 2893, 2888, 2872, 2845, 2790, 2715, 2715, 2715
 /** the lip's angles down the back of the front arch and the front of the rear arch (columns 13 .. 20), down the rear arch's back (13 .. 15) */
 const LIP_TH = Array.from({ length: 8 }, (_, k) => 40 + k * 76 / 7), LIP_BACK = [40, 53, 65.7];
 
-/** the main grid's point (null: none there) */
-export function mainPoint(i: number, j: number): V | null {
+/** the main grid's point (null: none there). On the front wing the shoulder's columns 8 .. 10 are laid again on its
+ *  round (docs/systems/117 §22): the turn from the wing's top to the waist in even steps of some 18 degrees (it was 26,
+ *  23, 16, 15), the points stood out on the round by 4 mm; the waist's crease takes the last step */
+export function mainPoint(i: number, j: number): V | null { const p = mainPoint0(i, j); if (!p || j < 8 || j > 10 || i < 1 || i > 11) return p;
+  const f = i === 1 ? 0.5 : i === 10 ? 0.66 : i === 11 ? 0.33 : 1, o = (k: number) => mainPoint0(i, k)!, out = (a: V, b: V): V => unit([0, -(b[2] - a[2]), b[1] - a[1]]);
+  const q: V = j === 10 ? o(9) : j === 8 ? add(mixv(o(7), o(8), 0.64), mul(out(o(7), o(8)), 4.5)) : add(mixv(o(8), o(9), 0.34), mul(out(o(8), o(9)), 4.5)); return mixv(p, q, f); }
+function mainPoint0(i: number, j: number): V | null {
   // ---- the leading edge: the bonnet's, then back along the lamp's top to its tip
   const LEAD: V[] = [[290, 645, 700], [322, 690, 703], [362, 752, 700], [402, 797, 688], [438, 824, 668], [455, 833, 648], [464, 837, 628], [467, 838, 608], [468, 838, 590]];
   // ---- the deck's corner, carried down the tail's corner

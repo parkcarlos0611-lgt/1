@@ -138,8 +138,14 @@ const LIP_TH = Array.from({ length: 8 }, (_, k) => 40 + k * 76 / 7), LIP_BACK = 
  *  round (docs/systems/117 §22): the turn from the wing's top to the waist in even steps of some 18 degrees (it was 26,
  *  23, 16, 15), the points stood out on the round by 4 mm; the waist's crease takes the last step */
 export function mainPoint(i: number, j: number): V | null { const p = mainPoint0(i, j); if (!p || j < 8 || j > 10 || i < 1 || i > 11) return p;
-  const f = i === 1 ? 0.5 : i === 10 ? 0.66 : i === 11 ? 0.33 : 1, o = (k: number) => mainPoint0(i, k)!, out = (a: V, b: V): V => unit([0, -(b[2] - a[2]), b[1] - a[1]]);
-  const q: V = j === 10 ? o(9) : j === 8 ? add(mixv(o(7), o(8), 0.64), mul(out(o(7), o(8)), 4.5)) : add(mixv(o(8), o(9), 0.34), mul(out(o(8), o(9)), 4.5)); return mixv(p, q, f); }
+  const f = i === 1 ? 0.5 : i === 10 ? 0.66 : i === 11 ? 0.33 : 1, o = (k: number) => mainPoint0(i, k)!, sl = (a: V, b: V) => Math.atan2(a[2] - b[2], b[1] - a[1]);
+  // a chain of four bands from column 7 to the waist, each turned the same step more than the last (the waist's crease takes a little over half a step)
+  const A = o(7), E = o(11), t0 = sl(o(6), A), t1 = sl(E, o(12)), d = (t1 - t0) / 4.6, S = [1, 2, 3, 4].map(k => t0 + k * d), dy = E[1] - A[1], dz = A[2] - E[2], D = Math.hypot(dy, dz), det = Math.cos(S[2]!) * Math.sin(S[3]!) - Math.cos(S[3]!) * Math.sin(S[2]!);
+  // the first two bands as long as the chain allows (shorter where the flank under the shoulder is steep)
+  for (let k = 1; k > 0.25; k -= 0.05) { const a = 0.186 * D * k, b = 0.214 * D * k, ry = dy - a * Math.cos(S[0]!) - b * Math.cos(S[1]!), rz = dz - a * Math.sin(S[0]!) - b * Math.sin(S[1]!), c = (ry * Math.sin(S[3]!) - rz * Math.cos(S[3]!)) / det, e = (rz * Math.cos(S[2]!) - ry * Math.sin(S[2]!)) / det;
+    if (!(c > 0.8 * b && e > 8)) continue; const L = [a, b, c, e], n = j - 7; let y = A[1], z = A[2], u = 0; for (let m = 0; m < n; m++) { y += L[m]! * Math.cos(S[m]!); z -= L[m]! * Math.sin(S[m]!); u += L[m]!; }
+    return mixv(p, [lerp(A[0], E[0], u / (a + b + c + e)), y, z], f); }
+  return p; }
 function mainPoint0(i: number, j: number): V | null {
   // ---- the leading edge: the bonnet's, then back along the lamp's top to its tip
   const LEAD: V[] = [[290, 645, 700], [322, 690, 703], [362, 752, 700], [402, 797, 688], [438, 824, 668], [455, 833, 648], [464, 837, 628], [467, 838, 608], [468, 838, 590]];

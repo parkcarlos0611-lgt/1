@@ -6,6 +6,8 @@ import { Vehicle } from '../race/vehicle';
 import { racingLine, lineOff } from '../race/ai/line';
 import { carLimits, speedProfile, optimiseLine } from '../race/ai/profile';
 import { Pilot } from '../race/ai/pilot';
+import { DIFFICULTY, RUBBER_BAND, gripOf, lapVariation, skillOf } from '../race/ai/skill';
+import { Race, SKILL } from '../race/race';
 
 describe('the race AI (docs/systems/133)', () => {
   const T = roadCourse(), spec = raceSpec('nsx'), car = new Vehicle(spec, T), C = carLimits(spec, car.tyre), L = racingLine(T, car.box.hw, C.mu, C.vTop), P = speedProfile(L, C);
@@ -35,5 +37,16 @@ describe('the race AI (docs/systems/133)', () => {
     expect(dist).toBeGreaterThan(T.length * 2); expect(worst).toBeLessThan(T.spec.width / 2 + 1.5); expect(car.auto).toBe(false); expect(gears.size).toBeGreaterThan(3);
     expect(trail).toBeGreaterThan(50);
     const flying = t - lap1; expect(flying).toBeLessThan(100); expect(flying).toBeGreaterThan(d.P!.lap);   // the old driver: about 120 s; the profile's ideal is the floor
+  });
+  it('step 3: skill and difficulty: lap-to-lap variation within the consistency, a mistake in a braking zone, harder drivers plan more grip, no rubber-banding', () => {
+    let r = 5; const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
+    const v = new Float32Array(L.n), steady = { pace: 0.85, brake: 0.9, consistency: 0.8, mistakes: 0, aggression: 0.5, defence: 0.5 };
+    expect(lapVariation(v, P.ax, steady, rnd)).toBe(-1); for (const x of v) expect(Math.abs(x - 1)).toBeLessThanOrEqual(0.2 * 0.03 + 1e-6);
+    const z = lapVariation(v, P.ax, { ...steady, mistakes: 1 }, rnd); expect(z).toBeGreaterThanOrEqual(0); expect(P.ax[z]!).toBeLessThan(-3); expect(Math.max(...v)).toBeGreaterThan(1.05);
+    expect(gripOf(SKILL.easy.dare[0], SKILL.easy.pace[0])).toBeLessThan(gripOf(SKILL.hard.dare[1], SKILL.hard.pace[1]) - 0.08); expect(gripOf(0.75, 1)).toBeLessThanOrEqual(0.9);
+    for (const k of ['easy', 'normal', 'hard'] as const) { const s = skillOf(0.7, 1, k, rnd); expect(s.consistency).toBeGreaterThanOrEqual(DIFFICULTY[k].consistency[0]); expect(s.mistakes).toBeLessThanOrEqual(DIFFICULTY[k].mistakes[1]); }
+    expect(RUBBER_BAND).toBe(0);
+    const R = new Race(T, ['nsx', 'f355', 'eb110'], 2, null, 3, 'scratch', 'hard'); for (const e of R.cars) { expect(e.driver).toBeInstanceOf(Pilot); expect((e.driver as Pilot).skill.consistency).toBeGreaterThanOrEqual(DIFFICULTY.hard.consistency[0]); }
+    expect(new Race(T, ['nsx', 'f355'], 1, null, 3, 'scratch', 'normal', {}, 'classic').cars[0]!.driver).not.toBeInstanceOf(Pilot);
   });
 });

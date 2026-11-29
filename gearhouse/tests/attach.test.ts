@@ -83,10 +83,11 @@ describe('the stock sets', () => {
     for (const [k, [x, y, w, h]] of Object.entries(LAMP_ART)) { const [u, v, c] = lampUV(k as LampArt, 0.5, 0.5); expect(c).toBe(i + 1); expect(u * 0.992 + 0.004).toBeCloseTo((x + w / 2) / 512, 5); expect(v * 0.992 + 0.004).toBeCloseTo((y + h / 2) / 256, 5); }
     // the head lamp's picture: the main beam's panel pale; the tail lamp's middle brighter than its outer ring
     expect(lampPaint('n33Head', -98 / 300, 0.3, false)[2]).toBeGreaterThan(0.8); expect(lampPaint('tailRings', 0.4, 0, false)[0]).toBeGreaterThan(lampPaint('tailRings', 0.8, 0, false)[0] + 0.1);
-    // the near sheet is soft (docs/decisions 2026-11-29): the large masses stay (the main beam's bright bowl, the dark housing
-    // after it) but no crisp edge anywhere in the head lamp's picture: neighbouring pixels differ little
+    // the near sheet (docs/decisions 2026-11-29): soft inside each section, the large masses kept (the main beam's bright bowl,
+    // the dark housing after it), no crisp step inside the main beam's section, but its edge against the housing crisp
     const L = lampSheet(512), at = (x: number, y: number) => L[(y * 512 + x) * 4]!; expect(at(118, 48)).toBeGreaterThan(200); expect(at(196, 48)).toBeLessThan(80);
-    let step = 0; for (let y = 0; y < 95; y++) for (let x = 0; x < 511; x++) step = Math.max(step, Math.abs(at(x + 1, y) - at(x, y)), Math.abs(at(x, y + 1) - at(x, y))); expect(step).toBeLessThan(40); });
+    let step = 0; for (let y = 20; y < 76; y++) for (let x = 75; x < 160; x++) step = Math.max(step, Math.abs(at(x + 1, y) - at(x, y)), Math.abs(at(x, y + 1) - at(x, y))); expect(step).toBeLessThan(30);
+    let edge = 0; for (let x = 52; x < 66; x++) edge = Math.max(edge, Math.abs(at(x + 1, 48) - at(x, 48))); expect(edge).toBeGreaterThan(60); });
 });
 
 describe('format 6: the free parts', () => {

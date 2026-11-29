@@ -143,10 +143,24 @@ def wheel(cab):
     cab.anchors['wheel'] = {'centre': list(A['wheel']), 'rake': A['rake'], 'rimR': R, 'grip': 17.5, 'logo': [round(v, 1) for v in f.at((8.6, 0, -8))]}
 
 def seats(cab):
-    pass
+    # the front seats (the catalogue's picture and the photographs show the cushions): sports seats with deep sides on the cushion
+    # and the back, a separate head restraint; the two rear places of the 2+2 either side of the tunnel's hump
+    fdz = A['floorZ'] - A['hip'][2]
+    for side, nm in ((-1, 'seatR'), (1, 'seatL')):
+        seat(cab, Frame((A['hip'][0], side * abs(A['hip'][1]), A['hip'][2])), nm, CLOTH, A['recline'], fdz,
+             [(-460, -82, -170, 10, 236, 150), (-400, -62, -195, 36, 250, 150), (-60, -88, -200, 50, 250, 150), (100, -104, -195, 30, 240, 150)],
+             [(0, 236, 36, 120, 140), (150, 252, 72, 128, 140), (400, 250, 68, 116, 140), (560, 236, 40, 96, 130), (650, 198, 12, 80, 100)], (700, 880, 118, 100))
+    bench(cab, 2900, 3290, A['floorZ'] + 215, A['floorZ'], 610, 100, (3445, 905), CLOTH, heads=[], roll_k=1.2, mid_k=2.5)
 
 def doors(cab):
-    pass
+    # the doors' trim (the catalogue's picture: a cloth panel let into the card, the inner handle in its dark bezel, the armrest with the
+    # pull's hollow; the photograph: the window switches on the armrest, the bin low at the card's rear)
+    az = A['hip'][2] + 170; d0, d1 = A['doorX']
+    for sg, nm in ((1, 'doorCardL'), (-1, 'doorCardR')):
+        door_trim(cab, nm, sg, d0 + 10, d1 - 10, door_face, A['sillZ'], A['beltZ'], PLASTIC,
+                  [(x, az + r, 66 * k, 64) for x, r, k in ((d0 + 330, 0, 0.4), (d0 + 400, 0, 1), (d1 - 360, 10, 1), (d1 - 280, 16, 0.4))],
+                  inserts=[(d0 + 300, d1 - 200, az + 60, A['beltZ'] - 70, '#3b3d44', 0.1, 'canvas', 3)], handle=(d0 + 560, az + 150, 150),
+                  plates=[(d0 + 520, az, 130, 46, '#121214', 0.3, 'plain', 56)], pocket=(d1 - 420, d1 - 120, A['sillZ'] + 30, A['sillZ'] + 170))
 
 def build():
     cab = Cabin('n33')

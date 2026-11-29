@@ -111,9 +111,9 @@ export function lampPaint(k: LampArt, x: number, y: number, flat: boolean): RGBA
  *  its top (depth), a thin light line just under its top edge (the lens's edge), a soft specular glint, faint reflector
  *  streaks in the bright parts, faint upright lens stripes. Shared by every picture; LAMP_SOFT tunes one. A new car's lamp
  *  gets it all by adding its case to lampPaint and lampShape */
-export const SOFT = { blur: 0.07, stripe: 0.09, strength: 0.022, facet: 0, wall: 0.22, wallW: 12, top: 0.14, topW: 22, edge: 0.16, glint: 0.55 };
+export const SOFT = { blur: 0.07, stripe: 0.09, strength: 0.022, facet: 0, wall: 0.22, wallW: 12, top: 0.14, topW: 22, edge: 0.16, glint: 0.4 };
 export const LAMP_SOFT: Partial<Record<LampArt, Partial<typeof SOFT>>> = {
-  n33Head: { strength: 0.04, facet: 0.06 }, s180Head: { strength: 0.04, facet: 0.05 },
+  n33Head: { strength: 0.04, facet: 0.045 }, s180Head: { strength: 0.04, facet: 0.04 },
 };
 /** a picture's sections at (x, y) (-1..1, y up): `id` its section (0: the dark housing: no depth, no glint), `wall` and `top`
  *  the distances (mm) to the section's nearest edge and to its top, `line` a divider drawn crisp over it, `glint` 0..1 */
@@ -173,7 +173,7 @@ function softGrid(k: LampArt, rw: number, rh: number) { const o = { ...SOFT, ...
     let f = 1 + o.strength * Math.sin(u * rw / (o.stripe * Math.min(rw, rh)) * Math.PI * 2), add = 0;
     if (S.id !== 0) { const X = x * MM[k][0], Y = y * MM[k][1], lum = (c[0] + c[1] + c[2]) / 3;
       f *= (1 - o.wall * (1 - sm(0, o.wallW, S.wall))) * (1 - o.top * (1 - sm(0, o.topW, S.top)));                                     // depth: walls and the top in shadow
-      if (o.facet) f *= 1 + o.facet * sm(0.5, 0.75, lum) * Math.sin((X / 13 + 0.35 * Math.sin(Y / 17)) * Math.PI * 2);                    // reflector streaks
+      if (o.facet) f *= 1 + o.facet * sm(0.5, 0.75, lum) * Math.sin((X / 13 + 0.12 * Math.sin(Y / 23)) * Math.PI * 2);                    // reflector streaks
       add = o.edge * sm(1, 2, S.top) * (1 - sm(3, 4.5, S.top)) * sm(2, 4, S.wall) + o.glint * S.glint; }                                // the lens's edge, the glint
     c = [c[0] * f + add, c[1] * f + add, c[2] * f + add, c[3]];
     return S.line ? over(c, S.line, S.line[3]) : c; }; }

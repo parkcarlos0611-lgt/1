@@ -30,7 +30,7 @@ def door_face(z):
 D = Frame((A['dashX'], 0, A['dashTopZ'])); WY = A['wheel'][1]
 POCKET = dict(half=222, foot=-140, back=-70)
 # the cameras fitted to the photographs (tools/blender/interior_lib.py fit_camera: the wheel's rim and the display's corners)
-CAMS = {'black': ({'eye': [2812, -195, 1228], 'at': [1981, -275, 858], 'fov': 38}, 'dash_black_driver_front.jpg', 736, 552),
+CAMS = {'rear': ({'eye': [2900, -760, 1080], 'at': [3480, 60, 620], 'fov': 58, 'cut_y': -700}, 'rear_seat_beige.webp', 800, 536), 'black': ({'eye': [2812, -195, 1228], 'at': [1981, -275, 858], 'fov': 38}, 'dash_black_driver_front.jpg', 736, 552),
         'grey': ({'eye': [2610, -740, 1024], 'at': [1960, -349, 815], 'fov': 46, 'roll': 7.9}, 'dash_royal_grey_rhd.jpg', 798, 600)}
 
 def dash(cab):
@@ -138,10 +138,28 @@ def wheel(cab):
     cab.anchors['wheel'] = {'centre': list(A['wheel']), 'rake': A['rake'], 'rimR': R, 'grip': 16, 'logo': [round(v, 1) for v in f.at((6.5, 0, -6))]}
 
 def seats(cab):
-    pass
+    # the front seats (the rear seat photographs show their backs, the black cabin's their cushions): broad and flat with low
+    # sides, the head restraint apart on two posts; the rear bench with its folding armrest's section and three head restraints
+    fdz = A['floorZ'] - A['hip'][2]
+    for side, nm in ((-1, 'seatR'), (1, 'seatL')):
+        seat(cab, Frame((A['hip'][0], side * abs(A['hip'][1]), A['hip'][2])), nm, LEATHER, A['recline'], fdz,
+             [(-470, -92, -178, 6, 258, 176), (-420, -68, -205, 20, 266, 180), (-60, -92, -210, 30, 266, 180), (110, -108, -205, 18, 256, 176)],
+             [(0, 256, 20, 124, 176), (140, 264, 42, 126, 176), (420, 262, 36, 112, 172), (600, 246, 18, 94, 150), (668, 214, 4, 78, 110)], (716, 896, 128, 104))
+    hr = 640; am = 118
+    bench(cab, 2940, 3420, A['floorZ'] + 250, A['floorZ'], hr, am, (3680, 1040), LEATHER, heads=[(-(hr + am) / 2 + 10, 150, 1), (0, 108, 0.72), ((hr + am) / 2 - 10, 150, 1)])
 
 def doors(cab):
-    pass
+    # the doors' trim (the rear seat photographs, the black cabin's right edge): the finish strip under the glass, the armrest with its
+    # finish pull, the bright inner handle in its recess, the switches' panel on the armrest (the front door's a long finish oval)
+    az = A['hip'][2] + 200; sz = A['beltZ'] - 50
+    for nm, d0, d1 in (('doorFCard', A['doorX'][0], A['doorX'][1]), ('doorRCard', A['doorX'][1], A['rearX'] + 10)):
+        fr = nm == 'doorFCard'; xa = d0 + (330 if fr else 110); xb = d1 - (90 if fr else 130); rise = (0, 0, 0, 10) if fr else (0, 0, 34, 70)
+        for sg in (-1, 1):
+            door_trim(cab, nm, sg, d0 + 6, d1 - 6, door_face, A['sillZ'], A['beltZ'], LEATHER,
+                      [(x, az + rise[i], 74 * (0.45 if i in (0, 3) else 1), 70) for i, x in enumerate((xa, xa + 70, xb - 60, xb))],
+                      inserts=[(d0 + (150 if fr else 50), d1 - 60, sz - 19, sz + 19, *FIN, 4)], handle=(xa + 20, sz - 78, 120),
+                      plates=[(xa + 170, az, 190 if fr else 120, 54, *FIN, 62), (xa + 170, az + 3, 120 if fr else 70, 30, '#101012', 0.3, 'plain', 62)],
+                      pocket=(d0 + 180, d1 - 170, A['sillZ'] + 60, A['sillZ'] + 190) if fr else None)
 
 def build():
     cab = Cabin('kremlin')

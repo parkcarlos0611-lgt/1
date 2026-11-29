@@ -106,7 +106,7 @@ class Cabin:
             if d < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
         me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(ob)
         bpy.context.view_layer.objects.active = ob
-        sub = max(0, sub - (1 if RACE['on'] and sub > 1 else 0))
+        if RACE['on']: sub = 0; bevel = bevel if bevel >= 7 and group not in ('seats', 'doors') else 0; segs = 1
         if sub:
             if crease is not None:
                 a = me.attributes.new('crease_edge', 'FLOAT', 'EDGE'); b2 = bmesh.new(); b2.from_mesh(me); b2.edges.ensure_lookup_table()
@@ -221,28 +221,56 @@ def plate(cab, f, outline, name, col, gloss=0.3, kind='plain', proud=3.0, back=-
     loft(bm, [a, b], caps=False); bm.faces.new([bm.verts.new(C(p)) for p in b])
     return cab.add(bm, name, col, gloss, kind, bevel=0 if (bevel < 2 or (RACE['on'] and bevel < 3)) else bevel, segs=1, group=group, bone=bone, toward=f.x)
 
-def seat(cab, f, name, col, recline, floor_dz, cushion, back, head, col2=None, rail_col='#3a3b3f', posts=True, group='seats'):
-    """a front seat about its hip point (the frame: x back, y left, z up), from a mirrored cage.
+def seat(cab, f, name, col, recline, floor_dz, cushion, back, head, rail_col='#3a3b3f', posts=True, group='seats', seams=True):
+    """a front seat about its hip point (the frame: x back, y left, z up), from a mirrored cage, subdivided once.
     cushion: sections along x: (x, top z at the middle, underside z, bolster rise, half width, flat half width);
     back: sections up the back: (distance up, half width, bolster depth, thickness, flat half width); head: (foot s, top s, half width, depth)"""
     th = math.radians(recline); U = Vector((math.sin(th), 0, math.cos(th))); Bk = Vector((math.cos(th), 0, -math.sin(th))); pv = Vector((70, 0, -125))
-    P = lambda s, y, d: tuple(pv + U * s + Vector((0, y, 0)) + Bk * d)
+    P = lambda s, y, d: tuple(pv + U * s + Vector((0, y, 0)) + Bk * d); sub = lod(1, 0); bev = lod(0, 9)
     bm = bmesh.new()
-    loft(bm, [[f.at((x, y, z)) for y, z in whole([(0, zc), (pw, zc), (hw - 46, zc + bol * 0.55), (hw - 20, zc + bol), (hw, zc + bol * 0.45), (hw + 2, max(zb + 20, zc - 50)), (hw - 14, zb), (0, zb)])] for x, zc, zb, bol, hw, pw in cushion])
-    cab.add(bm, name, col, 0.22, 'leather', sub=2, crease=75, bevel=0, sharp=50, group=group)
+    loft(bm, [[f.at((x, y, z)) for y, z in whole([(0, zc), (pw, zc), (hw - 26, zc + bol), (hw, zc + bol * 0.35), (hw - 8, zb), (0, zb)])] for x, zc, zb, bol, hw, pw in cushion])
+    cab.add(bm, name, col, 0.22, 'leather', sub=sub, crease=80, bevel=bev, segs=1, sharp=50, group=group)
     bm = bmesh.new()
-    loft(bm, [[f.at(P(s, y, d)) for y, d in whole([(0, 0), (pw, 0), (hw - 48, -bol * 0.55), (hw - 20, -bol), (hw, -bol * 0.35), (hw, t * 0.55), (hw - 44, t), (0, t)])] for s, hw, bol, t, pw in back])
-    cab.add(bm, name + 'Back', col, 0.22, 'leather', sub=2, crease=75, sharp=50, group=group)
+    loft(bm, [[f.at(P(s, y, d)) for y, d in whole([(0, 0), (pw, 0), (hw - 26, -bol), (hw, -bol * 0.3), (hw - 30, t), (0, t)])] for s, hw, bol, t, pw in back])
+    cab.add(bm, name + 'Back', col, 0.22, 'leather', sub=sub, crease=80, bevel=bev, segs=1, sharp=50, group=group)
+    if seams:
+        (s0, hw0, _, _, pw0), (s1, hw1, _, _, pw1) = back[1], back[-2]
+        cab.line([f.at(P(s0, pw0 + 6, -8)), f.at(P(s1, pw1 + 4, -8)), f.at(P(s1, -pw1 - 4, -8)), f.at(P(s0, -pw0 - 6, -8))], part=name + 'Back')
+        for sg in (-1, 1): cab.line([f.at((cushion[1][0] + 10, sg * (cushion[1][5] + 6), cushion[1][1] + 6)), f.at((cushion[-1][0] - 30, sg * (cushion[-1][5] + 6), cushion[-2][1] + 6))], part=name)
     if head:
-        s0, s1, hw, dp = head; bm = bmesh.new(); hr = lambda s, k, d0: [f.at(P(s, y * k, d0 + d * k)) for y, d in rrect(-hw, hw, 0, dp, dp * 0.38, 1)]
-        loft(bm, [hr(s0, 0.8, 16), hr(s0 + 34, 1.0, 8), hr(s1 - 40, 1.0, 6), hr(s1, 0.78, 14)]); cab.add(bm, name + 'Head', col, 0.22, 'leather', sub=1, sharp=50, group=group)
+        s0, s1, hw, dp = head; bm = bmesh.new(); hr = lambda s, k, d0: [f.at(P(s, y * k, d0 + d * k)) for y, d in rrect(-hw, hw, 0, dp, dp * 0.36, 1)]
+        loft(bm, [hr(s0, 0.82, 16), hr(s0 + 36, 1.0, 8), hr(s1 - 40, 1.0, 6), hr(s1, 0.8, 14)]); cab.add(bm, name + 'Head', col, 0.22, 'leather', sharp=62, group=group)
         if posts:
-            top = back[-1][0]
-            for y in (-62, 62):
-                bm = bmesh.new(); sweep(bm, [f.at(P(top - 20, y, 46)), f.at(P(s0 + 20, y, 52))], [(5, 5), (-5, 5), (-5, -5), (5, -5)], hint=(0, 1, 0)); cab.add(bm, name + 'Rail', '#b9bcc1', 0.7, 'metal', group=group)
+            top = back[-1][0]; bm = bmesh.new()
+            for y in (-62, 62): sweep(bm, [f.at(P(top - 20, y, 46)), f.at(P(s0 + 20, y, 52))], [(5, 5), (-5, 5), (-5, -5), (5, -5)], hint=(0, 1, 0), caps=False)
+            cab.add(bm, name + 'Rail', '#b9bcc1', 0.7, 'metal', group=group)
     bm = bmesh.new()
     for y in (-185, 185): box(bm, f, cushion[0][0] + 60, cushion[-1][0] - 30, y - 14, y + 14, floor_dz, cushion[1][2] + 6)
     cab.add(bm, name + 'Rail', rail_col, 0.4, 'metal', group=group)
+    return P
+
+def bench(cab, x0, x1, zc, fz, hr, am, back_top, col, name='seatRear', heads=(), group='seats', roll_k=1.0, mid_k=1.0):
+    """a rear bench (car mm): one cushion across the car from x0 to x1 (its top at zc, the floor at fz, half width hr), a
+    dished place each side of a middle section `am` half wide; the back leaning up to back_top (x, z); head restraints:
+    (y, half width, scale)"""
+    def across(z, roll, mid): return [(0, z + mid * mid_k), (am - 14, z + mid * mid_k), (am + 14, z), (hr - 110, z), (hr - 46, z + roll * roll_k), (hr - 8, z + roll * 0.6 * roll_k)]
+    def ring3(Rg, lowL, lowR, pt): return [pt(*q) for q in Rg] + [lowR, lowL] + [pt(-y, z) for y, z in reversed(Rg[1:])]
+    sub = 0; bev = 9; bm = bmesh.new()
+    cush = [(x0, zc - 110, 0, 0), (x0 + 16, zc - 30, 6, 4), (x0 + 60, zc + 8, 16, 8), (x0 + 250, zc, 30, 12), (x1 + 40, zc - 34, 14, 6)]
+    loft(bm, [ring3(across(z, roll, mid), (x, -hr + 8, fz + 60), (x, hr - 8, fz + 60), lambda y, zz, x=x: (x, y, zz)) for x, z, roll, mid in cush])
+    cab.add(bm, name, col, 0.22, 'leather', sub=sub, crease=80, bevel=bev, segs=1, sharp=50, group=group)
+    foot = Vector((x1 - 10, 0, zc - 20)); top = Vector((back_top[0], 0, back_top[1])); L = (top - foot).length; U = (top - foot).normalized(); Bk = Vector((U.z, 0, -U.x))
+    P = lambda t, y, d: tuple(foot + U * (t * L) + Vector((0, y, 0)) + Bk * d)
+    bm = bmesh.new(); loft(bm, [ring3(across(0, roll, mid), P(t, -hr + 8, th), P(t, hr - 8, th), lambda y, d, t=t: P(t, y, -d)) for t, roll, mid, th in [(0, 10, 4, 100), (0.14, 40, 8, 104), (0.6, 44, 10, 92), (0.92, 26, 8, 70), (1, 4, 0, 44)]])
+    cab.add(bm, name + 'Back', col, 0.22, 'leather', sub=sub, crease=80, bevel=bev, segs=1, sharp=50, group=group)
+    for sg in (-1, 1):
+        cab.line([P(0.1, sg * am, -12), P(0.9, sg * am, -12)], w=0.8, part=name + 'Back'); cab.line([(x0 + 60, sg * am, zc + 17), (x1, sg * am, zc + 2)], w=0.8, part=name)
+        for t in (0.36, 0.68): cab.line([P(t, sg * (am + 14), -3), P(t, sg * (hr - 112), -3)], part=name + 'Back')
+        cab.line([(x0 + 210, sg * (am + 14), zc + 2), (x0 + 210, sg * (hr - 112), zc + 2)], part=name)
+    cab.line([P(0.46, am, -12), P(0.46, -am, -12)], w=0.8, part=name + 'Back')
+    for y, hw, k in heads:
+        bm = bmesh.new(); hrg = lambda t, w: [P(t, y + a * w, 10 + d * w) for a, d in rrect(-hw, hw, 0, 78, 26, 1)]
+        loft(bm, [hrg(1.0, 0.9), hrg(1.05, 1.0), hrg(1.0 + 0.2 * k, 1.0), hrg(1.0 + 0.25 * k, 0.82)]); cab.add(bm, name + 'Head', col, 0.22, 'leather', sharp=62, group=group)
     return P
 
 def console(cab, sections, name, col, gloss=0.12, kind='plain', bevel=8, group='console', sub=0):
@@ -262,25 +290,31 @@ def gaiter(cab, f, base, top, knob, name='shifter', col='#17171a', knob_col='#1c
     bm = bmesh.new(); lathe(bm, kf, knob_prof or [(L - 36, 11), (L - 22, 19), (L, 24), (L + 16, 20), (L + 24, 0)], n); cab.add(bm, name + 'Knob', knob_col, 0.3, 'leather', bone=bone, sharp=50, group='console')
     return f.at(tuple(t)), f.at(tuple(kn + ax * 10))
 
-def door_trim(cab, name, sg, x0, x1, face, z_sill, z_belt, col, armrest, group='doors', top_roll=26, bone='', pocket=None, insert=None, lean_front=0):
-    """a door's inner trim on the body's card: `face(z)` the card's half width, sg the side (1 the car's left).
-    The card: a flat panel from the sill to a rolled top under the glass; `armrest`: sections (x, z, reach, drop) lofted
-    along the door; `insert`: (x0, x1, z0, z1, colour, gloss, kind) a panel let into the card; `pocket`: (x0, x1, z0, z1) a bin at its foot"""
-    Y = lambda z, d: sg * (face(z) - d)
-    zs = [z_sill, z_sill + 40, (z_sill + z_belt) / 2, z_belt - top_roll - 40, z_belt - top_roll, z_belt - 8, z_belt]
-    ds = [10, 16, 18, 20, 30, 34, 12]
-    bm = bmesh.new(); xs = [x0, x0 + 30, x1 - 30, x1]
-    loft(bm, [[(x + (lean_front * (z - z_sill) / (z_belt - z_sill) if i < 2 else 0), Y(z, d if 0 < i < 3 else d * 0.3), z) for z, d in zip(zs, ds)] for i, x in enumerate(xs)], ring_closed=False, caps=False)
-    cab.add(bm, name, col, 0.15, 'leather', toward=(0, -sg, 0), bevel=0, sharp=30, group=group, bone=bone, recalc=False)
-    bm = bmesh.new(); loft(bm, [[(x, Y(z, 16), z), (x, Y(z, 16 + r), z + 2), (x, Y(z, 20 + r), z - dr * 0.45), (x, Y(z, 16 + r * 0.55), z - dr), (x, Y(z, 14), z - dr - 14)] for x, z, r, dr in armrest])
-    cab.add(bm, name, col, 0.15, 'leather', bevel=7, group=group, bone=bone)
-    if insert:
-        a0, a1, z0, z1, ic, ig, ik = insert; bm = bmesh.new(); zm = (z0 + z1) / 2
-        loft(bm, [[(x, Y(zm, 14), z0), (x, Y(zm, 14), z1), (x, Y(zm, 22 + (3 if 0 < i < 3 else 0)), z1 - 3), (x, Y(zm, 22 + (3 if 0 < i < 3 else 0)), z0 + 3)] for i, x in enumerate([a0, a0 + 6, a1 - 6, a1])])
-        cab.add(bm, name, ic, ig, ik, bevel=1.5, segs=1, group=group, bone=bone)
+def door_trim(cab, name, sg, x0, x1, face, z_sill, z_belt, col, armrest, group='doors', bone='', pocket=None, inserts=(), plates=(), handle=None, arm_col=None):
+    """a door's inner trim: `face(z)` the door's inside half width, sg the side (1 the car's left). The card: a flat panel
+    from the sill up to a rolled top under the glass, its ends turned out to the shut faces; `armrest`: sections
+    (x, z, reach, drop) lofted along the door; `inserts`: (x0, x1, z0, z1, colour, gloss, kind, proud) panels laid on the
+    card; `plates`: (x, z, w, h, colour, gloss, kind, reach) small plates on the armrest's top (switches);
+    `handle`: (x, z, w) the inner handle: a dark recess plate with a bright pull; `pocket`: (x0, x1, z0, z1) a bin at its foot"""
+    Y = lambda z, d: sg * (face(z) - d); zs = [z_sill, z_sill + 40, (z_sill + z_belt) / 2, z_belt - 70, z_belt - 30, z_belt - 8, z_belt]; ds = [12, 18, 20, 22, 32, 34, 14]
+    bm = bmesh.new(); xs = [x0, x0 + 24, x1 - 24, x1]
+    loft(bm, [[(x, Y(z, d if 0 < i < 3 else -6), z) for z, d in zip(zs, ds)] for i, x in enumerate(xs)], ring_closed=False, caps=False)
+    cab.add(bm, name, col, 0.15, 'leather', toward=(0, -sg, 0), sharp=30, group=group, bone=bone, recalc=False)
+    bm = bmesh.new(); loft(bm, [[(x, Y(z, 16), z + 4), (x, Y(z, 20 + r * 0.8), z + 4), (x, Y(z, 20 + r), z - 6), (x, Y(z, 20 + r), z - dr * 0.5), (x, Y(z, 18 + r * 0.5), z - dr), (x, Y(z, 16), z - dr - 16)] for x, z, r, dr in armrest])
+    cab.add(bm, name, arm_col or col, 0.15, 'leather', bevel=7, segs=1, group=group, bone=bone)
+    def lay(a0, a1, z0, z1, d, proud, r=8):
+        zm = (z0 + z1) / 2; fr = Frame(((a0 + a1) / 2, Y(zm, d), zm), (0, -sg, 0), (sg, 0, 0), (0, 0, 1)); return fr, rrect(-(a1 - a0) / 2, (a1 - a0) / 2, -(z1 - z0) / 2, (z1 - z0) / 2, r, 1)
+    for a0, a1, z0, z1, ic, ig, ik, proud in inserts:
+        fr, o = lay(a0, a1, z0, z1, 21, proud); plate(cab, fr, o, name, ic, ig, ik, proud=proud, back=-3, bevel=0, group=group, bone=bone)
+    if handle:
+        hx, hz, hwd = handle; fr, o = lay(hx - hwd / 2, hx + hwd / 2, hz - 26, hz + 26, 26, 3, r=6); plate(cab, fr, o, name, '#0e0e10', 0.2, proud=3, back=-2, bevel=0, group=group, bone=bone)
+        fr2, o2 = lay(hx - hwd * 0.3, hx + hwd * 0.3, hz - 9, hz + 9, 29, 5, r=4); plate(cab, fr2, o2, name, '#d4d8dc', 0.95, 'chrome', proud=5, back=-1, bevel=0, group=group, bone=bone)
+    for px, pz, w, h, pc, pg, pk, reach in plates:
+        fr = Frame((px, Y(pz, reach), pz), (0, 0, 1), (sg, 0, 0), (0, sg, 0)) if False else Frame((px, Y(pz, reach), pz + 4), (0, 0, 1), (0, 1, 0), (-1, 0, 0))
+        plate(cab, fr, rrect(-h / 2, h / 2, -w / 2, w / 2, 4, 1), name, pc, pg, pk, proud=3, back=-1, bevel=0, group=group, bone=bone)
     if pocket:
-        a0, a1, z0, z1 = pocket; bm = bmesh.new(); loft(bm, [[(x, Y(z0, 12), z0), (x, Y(z0, 12), z1 - 20), (x, Y(z0, 12 + r), z1), (x, Y(z0, 16 + r), z0 + 10)] for x, r in ((a0, 18), (a0 + 40, 44), (a1 - 40, 44), (a1, 18))])
-        cab.add(bm, name, col, 0.15, 'leather', bevel=5, group=group, bone=bone)
+        a0, a1, z0, z1 = pocket; bm = bmesh.new(); loft(bm, [[(x, Y(z0, 14), z0), (x, Y(z0, 14), z1 - 16), (x, Y(z0, 14 + r), z1), (x, Y(z0, 18 + r), z0 + 10)] for x, r in ((a0, 14), (a0 + 40, 42), (a1 - 40, 42), (a1, 14))])
+        cab.add(bm, name, col, 0.15, 'leather', bevel=5, segs=1, group=group, bone=bone)
 
 # ---- the gate: a camera where a photograph's stood, a soft render, the sheet -----------------------------------------
 def camera_axes(cam):
@@ -310,6 +344,7 @@ def render(cab, cam, out, W, H, samples=24, exposure=0.0, hide=None, only=None, 
         o.data.materials.clear()
         for nm, col, gloss, kind in json.loads(o['slots']): o.data.materials.append(mat(col, gloss, kind))
         nm = json.loads(o['slots'])[0][0]; o.hide_render = bool((hide and re.search(hide, nm)) or (only and not re.search(only, nm)))
+        if 'cut_y' in cam and all((-v.co.y < cam['cut_y']) == (cam['cut_y'] < 0) for v in o.data.vertices): o.hide_render = True          # the near side's trim out of the way (a photograph through an open door)
     if lines:
         lm = bpy.data.materials.new('line'); lm.use_nodes = True; lm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.004, 0.004, 0.005, 1)
         for i, L in enumerate(cab.lines):

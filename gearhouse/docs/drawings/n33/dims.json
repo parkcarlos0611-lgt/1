@@ -2,14 +2,16 @@
  "frame": "mm; x from the nose back (front wheel centre 950), y from the centre line (+y = the car's left), z up",
  "sources": "see tools/drawings/n33/data.py",
  "counts": {
-  "SPEC": 14,
-  "BP-S": 148,
+  "SPEC": 9,
+  "BP-S": 145,
   "BP-F": 12,
-  "BP-P": 81,
+  "BP-P": 58,
   "MISSING": 22,
   "BP-R": 30,
   "photo": 64,
-  "mixed": 8
+  "BP + photo": 8,
+  "SPEC~": 5,
+  "BP (two views)": 26
  },
  "counts_by_tag": {
   "SPEC": 9,
@@ -3023,7 +3025,7 @@
   {
    "photo": "차체 단면 자료(공장 도면의 단면이나 위에서 본 직각 사진)",
    "fills": "유리·지붕·데크의 가로 볼록, 문·문턱의 가로 위치(텀블홈 아래쪽)",
-   "ids": "02 단면의 MISSING 구간"
+   "ids": "03 단면의 MISSING 구간"
   }
  ]
 }

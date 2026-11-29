@@ -67,7 +67,7 @@ const FACE_Z = [548, 440, 290, 215], FACE_Y = [0, 220, 430, 670, 800, 868], FACE
  *  one's deeper chin (the valance's foot lower and further forward) */
 export type BumperForm = 'blank' | 'tsar' | 'olympic';
 const INTAKE = { top: 404, foot: 288, depth: 46 };
-function frontLines(form: BumperForm): { rows: (V | null)[][]; sunk: [number, number] | null } { const sunk: [number, number] | null = form === 'olympic' ? [0, 3] : form === 'tsar' ? [1, 2] : null, chin = form === 'olympic' ? 30 : 0;
+function frontLines(form: BumperForm): { rows: (V | null)[][]; sunk: [number, number] | null } { const sunk: [number, number] | null = form === 'olympic' ? [0, 3] : form === 'tsar' ? [1, 3] : null, chin = form === 'olympic' ? 30 : 0;
   const xAt = (k: number, z: number) => { let i = 0; while (i < 2 && z < FACE_Z[i + 1]!) i++; const t = (FACE_Z[i]! - z) / (FACE_Z[i]! - FACE_Z[i + 1]!); return FACE_X[i]![k]! + (FACE_X[i + 1]![k]! - FACE_X[i]![k]!) * t; };
   const onLip = (z: number): V => { const a = 180 - Math.asin((z - DIM.hubZ) / DIM.archR) * 180 / Math.PI; return ring(true, a, z < 230 ? 866 : z < 300 ? 884 : 888); };
   /** a line of the face: its height by the intake (`z`) and, two columns or more clear of the intake, spread out (`far`) */

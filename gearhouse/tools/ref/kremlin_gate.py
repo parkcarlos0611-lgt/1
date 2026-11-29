@@ -37,7 +37,10 @@ def sheet(rows, title, out):
         y += h + 20
     o.save(out); print(out, o.size)
 name = {'shell': '차체 껍질', 'stock_tsar': '순정 차르', 'stock_olympic': '순정 올림픽'}.get(TAG, TAG)
-sheet([shot('front_silver', REF + 'photo_front34_athlete_silver.webp', (30, 250, 1000, 720)), shot('rear_white', REF + 'photo_rear34_athlete.webp', (30, 170, 990, 600))], f'크렘린 K1 — {name}: 앞 3/4·뒤 3/4 사진 대조', f'{OUT}_{TAG}_photo.png')
+# the formal trim is laid over its own photograph (the pearl car, close and wide); the others over the sporting trim's two
+rows = [shot('front_pearl', REF + 'photo_front34_royal_pearl.webp', (20, 120, 1010, 640))] if TAG == 'stock_tsar' else []
+rows += [shot('front_silver', REF + 'photo_front34_athlete_silver.webp', (30, 250, 1000, 720)), shot('rear_white', REF + 'photo_rear34_athlete.webp', (30, 170, 990, 600))]
+sheet(rows, f'크렘린 K1 — {name}: 앞 3/4·뒤 3/4 사진 대조', f'{OUT}_{TAG}_photo.png')
 side = bp('side', 4, 15.6, 4.047, -920.6, '(측면 직각 투영)'); plan = bp('plan', 4, 7.6, 3.867, 450 - 113 * 3.867, '(평면)', True)
 front = bp('front', 3.889, 450 - 665 * 3.889, 4.141, -953.2, '(정면)'); rear = bp('rear', 3.889, 450 - 664 * 3.889, 4.141, -170.5, '(후면)')
 sheet([side, plan, front + rear], f'크렘린 K1 — {name}: 선 도면 대조 (측면·평면·정면·후면)', f'{OUT}_{TAG}_bp.png')

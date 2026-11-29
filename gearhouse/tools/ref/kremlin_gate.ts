@@ -60,6 +60,9 @@ const SHOTS: Shot[] = [
   // the white car from behind (its right flank): hubs, tyres' feet, the back window's corners, the lid's badge
   { name: 'rear_white', w: 1000, h: 750, rear: true, p: [11919.8, 9113.8, 775.3, -2.3576, 0.0028, 0.0021, 7.9044], marks: marks(1, [[hubR, [502, 473]], [hubF, [898, 455]], [footR, [500, 543]], [footF, [897, 520]],
     [[3560, 600, 1368], [470, 235]], [[3560, -600, 1368], [293, 235]], [[4195, 683, 1102], [377, 295]], [[4195, -683, 1102], [180, 295]], [[2494, 598, 1412], [623, 230]], [[4740, 0, 985], [170, 317]], [[2490, 808, 1000], [670, 317]], [[3600, 800, 1014], [500, 308]], [[1375, 800, 984], [817, 335]]]) },
+  // the pearl car (the formal trim) from the front, close and wide (its left flank): hubs, tyres' feet, the screen's corners, the belt at the pillars, the emblem
+  { name: 'front_pearl', w: 1024, h: 768, p: [-2109.2, -3019.0, 933.7, 0.6709, 0.0822, 0.0146, 7.1491], marks: marks(-1, [[hubF, [547, 475]], [hubR, [919, 420]], [footR, [919, 480]],
+    [[2078, 545, 1392], [690, 162]], [[2078, -545, 1392], [465, 170]], [[2490, 808, 1000], [802, 262]], [[1375, 800, 984], [655, 275]], [[2494, 598, 1412], [770, 165]], [[110, 0, 690], [162, 365]]]) },
 ];
 if (process.argv.includes('fit')) for (const s of SHOTS) { if (process.argv.includes('fitrear') && !s.rear) continue; const err = (q: number[]) => { const c = persp(s.w, s.h, q); let e = 0; for (const [p, m] of s.marks) { const a = c.pr(p); e += (a[0] - m[0]) ** 2 + (a[1] - m[1]) ** 2; } return e; };
   // Nelder-Mead from a few starts round a guess (the eye ahead of the nose on the visible side, at head height)

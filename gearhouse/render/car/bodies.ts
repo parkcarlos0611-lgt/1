@@ -38,16 +38,16 @@ export interface ModelBody { name: string; length: number; cabin: CabinAnchors; 
  *  kept (zero where a mesh has none), its lines joined; the first mesh's rigs and creases stay */
 export function joinMeshes(length: number, ...ms: Mesh[]): Mesh {
   const n = ms.reduce((s, m) => s + m.n, 0), names: string[] = [], pos = new Float32Array(n * 9), col = new Uint8Array(n * 3), gloss = new Float32Array(n), part = new Int16Array(n), kind = new Uint8Array(n), tex = new Uint8Array(n);
-  const anyUv = ms.some(m => m.uv && m.uv.length === m.n * 9), uv = anyUv ? new Float32Array(n * 9) : undefined, anyDial = ms.some(m => m.dial), dial = anyDial ? new Uint8Array(n) : undefined;
+  const anyUv = ms.some(m => m.uv && m.uv.length === m.n * 9), uv = anyUv ? new Float32Array(n * 9) : undefined, shade = ms.some(m => m.shade?.length === m.n * 9) ? new Float32Array(n * 9) : undefined, anyDial = ms.some(m => m.dial), dial = anyDial ? new Uint8Array(n) : undefined;
   const lines: MeshLine[] = [], partLines: MeshLine[] = [], creases: NonNullable<Mesh['creases']> = []; let t0 = 0;
   for (const m of ms) { const off = names.length; pos.set(m.pos, t0 * 9); col.set(m.col, t0 * 3); gloss.set(m.gloss, t0); kind.set(m.kind, t0); tex.set(m.tex, t0);
     for (let t = 0; t < m.n; t++) part[t0 + t] = m.part[t]! + off;
     names.push(...(m.names ?? Array.from({ length: Math.max(...m.part) + 1 }, () => '')));
-    if (uv && m.uv && m.uv.length === m.n * 9) uv.set(m.uv, t0 * 9); if (dial && m.dial) dial.set(m.dial, t0);
+    if (uv && m.uv && m.uv.length === m.n * 9) uv.set(m.uv, t0 * 9); if (shade && m.shade?.length === m.n * 9) shade.set(m.shade, t0 * 9); if (dial && m.dial) dial.set(m.dial, t0);
     lines.push(...(m.lines ?? [])); partLines.push(...(m.partLines ?? [])); creases.push(...(m.creases ?? [])); t0 += m.n; }
   const first = ms[0]!;
   return { n, pos, col, gloss, part, kind, tex, length, names, decals: ms.flatMap(m => m.decals ?? []), ...(lines.length ? { lines } : {}), ...(partLines.length ? { partLines } : {}), ...(creases.length ? { creases } : {}),
-    ...(uv ? { uv } : {}), ...(dial ? { dial } : {}), ...(first.susp ? { susp: first.susp } : {}), ...(ms.find(m => m.dials) ? { dials: ms.find(m => m.dials)!.dials } : {}) }; }
+    ...(uv ? { uv } : {}), ...(shade ? { shade } : {}), ...(dial ? { dial } : {}), ...(first.susp ? { susp: first.susp } : {}), ...(ms.find(m => m.dials) ? { dials: ms.find(m => m.dials)!.dials } : {}) }; }
 
 /** the interior a design asks for: its set (docs/systems/115 §4-3: the stock cabin or the drift one, buckets and a cage)
  *  in its trim; an older design's from its kit (stripped: the drift set; as built: stock in black; luxurious: in tan) */

@@ -13,7 +13,9 @@ const len = (a: V) => Math.hypot(a[0], a[1], a[2]), unit = (a: V): V => { const 
 export interface ShellLine { kind: Cage959['lines'][number]['kind']; name: string; pts: V[]; closed?: boolean; w?: number }
 export interface Shell959 { P: V[]; F: number[][]; tag: Tag[]; /** shading normals per face corner */ N: V[][]; /** edges whose shading is split, as point pairs */ crease: Set<string>;
   lines: ShellLine[]; /** the modules' boundary loops (the points a replacement must meet), left side; mirror y for the right */ loops: Record<string, V[]>;
-  cage: Cage959; fine: Fine; /** how many of the faces came from the subdivision (the rest are lips, wells, socket walls, the floor) */ nSub: number }
+  cage: Cage959; fine: Fine; /** how many of the faces came from the subdivision (the rest are lips, wells, socket walls, the floor) */ nSub: number;
+  /** shading normals that replace the computed ones at these points: an empty socket's (a module's cells painted over,
+   *  Tag.was) take the surrounding surface's, so a part taken off leaves no flat patch of its own shade (fillNormals) */ nFix?: Map<number, V> }
 
 /** the fine points along a path of cage points */
 function finePath(c: Cage959, f: Fine, path: number[], closed = false): number[] { const out: number[] = []; const n = path.length;
@@ -82,7 +84,7 @@ export function shellFrom(cage: Cage959, o: ShellFinish): Shell959 {
   { const cls = (t: Tag) => { const m = t.was === 'glass' ? 'glass' : t.mat; return m === 'paint' || m === 'dark' ? 'body' : m; }, first = new Map<string, number>();
     F.forEach((f, k) => f.forEach((a, q) => { const key = ekey(a, f[(q + 1) % f.length]!), o2 = first.get(key); if (o2 === undefined) first.set(key, k); else if (cls(tag[o2]!) !== cls(tag[k]!)) crease.add(key); })); }
   const split = new Set<string>(crease);
-  const N = cornerNormals(P, F, split);
+  const N = cornerNormals(P, F, split), nFix = emptySockets(P, F, tag);   // N the surface's own (the parts are fitted on it); nFix only for the drawn shade
   const faceOf = new Map<string, number>(); cage.F.forEach((f, k) => faceOf.set(f.slice().sort((a, b) => a - b).join(','), k));
   const lerp = (a: V, b: V, t: number): V => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   /** a line between two cage paths: it runs over the fine points of a, of the row between them, and of b */
@@ -94,8 +96,31 @@ export function shellFrom(cage: Cage959, o: ShellFinish): Shell959 {
     return pts; };
   const lines: ShellLine[] = cage.lines.map(l => ({ kind: l.kind, name: l.name, pts: l.between ? between(l.between.a, l.between.b, l.between.t, l.between.span) : finePath(cage, fine, l.path, l.closed).map(v => P[v]!), closed: l.closed, w: l.w }));
   const loops: Record<string, V[]> = {}; for (const [k, p] of Object.entries(cage.loops)) loops[k] = finePath(cage, fine, p, k === 'headLamp' || k === 'sideIntake' || k === 'tailLamp').map(v => P[v]!);
-  return { P, F, tag, N, crease, lines, loops, cage, fine, nSub };
+  return { P, F, tag, N, crease, lines, loops, cage, fine, nSub, ...(nFix.size ? { nFix } : {}) };
 }
+
+/** the module cells a lump paints over (their tag's `was` a lamp's, a lens's or a grille's; not the glass, whose painted
+ *  cabin keeps its own folds): their points' shading normals as if the surrounding surface ran on over them. The cells
+ *  keep their place (a hole part cut there later meets the same flat), only their shade follows the panel round them:
+ *  each point on the socket's edge takes the outside faces' normal, each point inside a blend of the edge's by inverse
+ *  square distance. Without it a socket's own flat (a head lamp's face, tilted against the pod) shows as a patch of its
+ *  own shade, a dark mark where the part was */
+export function emptySockets(P: V[], F: number[][], tag: Tag[]): Map<number, V> {
+  const out = new Map<number, V>(), inS = new Map<number, boolean[]>();
+  F.forEach((f, k) => { const e = emptySocket(tag[k]!); for (const v of f) (inS.get(v) ?? inS.set(v, []).get(v)!).push(e); });
+  const fn = F.map(f => unit(faceNormal(P, f))), ring = new Map<number, V>(), inner: number[] = [];
+  for (const [v, ss] of inS) { if (!ss.includes(true)) continue; if (ss.includes(false)) ring.set(v, [0, 0, 0]); else inner.push(v); }
+  if (!ring.size) return out;
+  F.forEach((f, k) => { if (emptySocket(tag[k]!)) return; for (const v of f) { const r = ring.get(v); if (r) ring.set(v, add(r, fn[k]!)); } });
+  for (const [v, n] of ring) out.set(v, unit(n));
+  const rs = [...out.entries()];
+  for (const v of inner) { let s: V = [0, 0, 0]; for (const [u, n] of rs) { const d = len(sub(P[u]!, P[v]!)); if (d > 400) continue; s = add(s, mul(n, 1 / (d * d + 1))); } if (len(s) > 0) out.set(v, unit(s)); }
+  return out; }
+/** a cell a lump paints over where a module would sit (an empty socket) */
+export const emptySocket = (t: Tag): boolean => !!t.was && t.was !== 'glass' && !!t.socket;
+/** per-corner normals with the fixed points' set over them, in the empty sockets' faces (the faces round them keep their
+ *  own: the socket's edge is a crease, so theirs are the outside's already) */
+export function fixCorners(F: number[][], tag: Tag[], N: V[][], fix?: Map<number, V>): V[][] { if (!fix?.size) return N; return N.map((c, k) => emptySocket(tag[k]!) ? c.map((n, q) => fix.get(F[k]![q]!) ?? n) : c); }
 
 /** the shell's edges and how many faces use each (a closed surface: every edge twice) */
 export function edgeUse(F: number[][]): Map<string, number> { const m = new Map<string, number>(); for (const f of F) f.forEach((a, q) => { const k = ekey(a, f[(q + 1) % f.length]!); m.set(k, (m.get(k) ?? 0) + 1); }); return m; }

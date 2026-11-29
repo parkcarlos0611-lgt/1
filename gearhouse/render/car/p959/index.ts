@@ -2,7 +2,7 @@
 // modules on their sockets, and the mesh the game draws, with the drawn lines and the creases.
 import { Build, type Mesh, type MeshLine } from '../mesh';
 import { DIM } from './cage';
-import { buildShell, cut, type Shell959, type ShellOpts } from './shell';
+import { buildShell, cut, emptySocket, type Shell959, type ShellOpts } from './shell';
 import { sockets } from './sockets';
 import { cornerNormals, type V } from './subdiv';
 import { frameOf, type Frame } from './frame';
@@ -46,13 +46,14 @@ export const P959_LUMP: P959Opts = { lamp: 'none', details: false, bumperF: 'bla
 export const MAT: Record<string, [string, number, Parameters<Build['mat']>[2]]> = { glass: ['#20262c', 0.9, 'glass'], grille: ['#17181a', 0.1, 'grille'], dark: ['#1b1c1e', 0.05, 'plain'], lamp: ['#b3261e', 0.5, 'lens'], amber: ['#d9861c', 0.5, 'lens'], lens: ['#17181a', 0.1, 'plain'] };
 
 /** the faces of a shell laid into a builder, a part per panel and material */
-export function emitShell(b: Build, S: Shell959, paint: string, normals?: number[]): void { const groups = new Map<string, number[]>();
+export function emitShell(b: Build, S: Shell959, paint: string, normals?: number[], shade?: number[]): void { const groups = new Map<string, number[]>();
   S.tag.forEach((t, k) => { const key = `${t.panel}|${t.mat}`; (groups.get(key) ?? groups.set(key, []).get(key)!).push(k); });
   // the triangles (each quad cut once) and their normals: weighted by the corner angles of the triangles, split at the creases
   const T: [number, number, number][][] = S.F.map(f => cut(S.P, f)), flat = T.flat(), first: number[] = []; let n = 0; for (const t of T) { first.push(n); n += t.length; }
-  const N = normals ? cornerNormals(S.P, flat, S.crease) : [];
+  const N = normals ? cornerNormals(S.P, flat, S.crease) : [], fix = S.nFix;   // `shade`: nine numbers a triangle, the fixed ones (zero: the renderer's own)   // an empty socket's faces shade as the surface round them (shell.ts emptySockets)
   for (const [key, fs] of groups) { const [panel, mat] = key.split('|') as [string, string], m = MAT[mat]; b.name(panel); if (m) b.mat(m[0], m[1], m[2]); else b.mat(paint, 0.6, 'paint');
-    for (const k of fs) T[k]!.forEach((t, q) => { b.tri(S.P[t[0]]!, S.P[t[1]]!, S.P[t[2]]!); if (normals) for (const c of N[first[k]! + q]!) normals.push(...c); }); } }
+    for (const k of fs) { const e = fix && emptySocket(S.tag[k]!); T[k]!.forEach((t, q) => { b.tri(S.P[t[0]]!, S.P[t[1]]!, S.P[t[2]]!); if (normals) N[first[k]! + q]!.forEach((c, i) => normals.push(...(e ? fix!.get(t[i]!) ?? c : c)));
+      if (shade) for (let i = 0; i < 3; i++) shade.push(...(e ? fix!.get(t[i]!) ?? [0, 0, 0] : [0, 0, 0])); }); } } }
 
 /** a head lamp in its socket on the stretched car: the socket's centre and its axes carried by the frame (across, up the
  *  lamp's slope), the lamp's half-axes scaled as its socket's are, so a lengthened nose takes an oval socket with an oval lamp */
@@ -75,7 +76,7 @@ export function p959Model(o: P959Opts = {}): P959Model { const lamps = o.lamp !=
     if (f && f.gap < 150) { fits.push(f); plates.push(() => drawPlate(b, f, o.plate)); } else plates.push(() => plate(b, m, o.plate)); }
   const parts = skin ? fitAll(skin, o.placed!, fits.map(f => ({ F: f.F, hw: PLATE_W / 2 * f.s, hh: PLATE_H / 2 * f.s, twin: false })).flatMap(footprints)) : [];
   const holes = parts.filter(f => f.hole && f.ok).flatMap(f => f.hole!.cuts), C = holes.length ? cutShell(S0, skin!, holes) : null, S = C?.S ?? S0;
-  emitShell(b, S, paint, nn); const crests: CrestFrame[] = [];
+  const sh: number[] = []; emitShell(b, S, paint, nn, sh); const crests: CrestFrame[] = [];
   if (!o.bare) { const sl = 38.7 * Math.PI / 180;
     for (const h0 of K.hubs) { const w = o.tyres ? o.tyres[h0.front ? 0 : 1] : h0.width, s = h0.o[1] > 0 ? 1 : -1, h = { ...h0, width: w, o: [h0.o[0], h0.o[1] + s * (w - h0.width) / 2, h0.o[2]] as V };
       wheel(b, h, o.wheel ?? 'hollow5', o.brake !== false); }
@@ -88,6 +89,7 @@ export function p959Model(o: P959Opts = {}): P959Model { const lamps = o.lamp !=
     if (marks) for (const m of K.marks) { if (m.name === 'badge' && smalls) crests.push(crestPlate(b, m, skinNear(S.P, S.F, m.o, 120))); else if (m.name === 'porscheLettering') lettering(b, m, skinNear(S.P, S.F, m.o, 420)); } }
   const M = b.mesh(o.dims ? fr.length : DIM.length);
   if (crests.length) M.uv = crestUV(M, crests);
+  if (S.nFix?.size) { const A = new Float32Array(M.n * 9); A.set(sh); M.shade = A; }   // an empty socket shades as the panel round it (shell.ts emptySockets)
   const lines = p959Lines(S, o.glass === null).filter(l => !marks || o.bare || !/^tailLampWordBar/.test(l.name)) as MeshLine[];   // the bar drawn where the word goes, gone once the word is there
   M.lines = C ? [...clipLines(lines, skin!, holes.filter(h => C.done.has(h.key))), ...C.rims] : lines;
   M.creases = [...S.crease].map(k => { const [a, c] = k.split('|').map(Number) as [number, number]; return [S.P[a]!, S.P[c]!] as [V, V]; });

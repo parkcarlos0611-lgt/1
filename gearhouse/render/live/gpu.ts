@@ -42,7 +42,7 @@ function upload(gl: WebGL2RenderingContext, M: Mesh, tris: number[], about?: [nu
     let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     for (let k = 0; k < 3; k++) { const v = j * 3 + k; P[v * 3] = p[q + k * 3]! - (about?.[0] ?? 0); P[v * 3 + 1] = p[q + k * 3 + 1]! - (about?.[1] ?? 0); P[v * 3 + 2] = p[q + k * 3 + 2]! - (about?.[2] ?? 0);
       N[v * 3] = nx; N[v * 3 + 1] = ny; N[v * 3 + 2] = nz; C[v * 3] = M.col[t * 3]!; C[v * 3 + 1] = M.col[t * 3 + 1]!; C[v * 3 + 2] = M.col[t * 3 + 2]!; G[v] = M.gloss[t]!; K[v] = M.kind[t]!; Q[v] = M.part[t]!; } });
-  const S = smoothNormals(P, N, K, Q), LP = lampFaces(P, N, K, Q, C, M.names);
+  const S = shadeOver(smoothNormals(P, N, K, Q), M, tris), LP = lampFaces(P, N, K, Q, C, M.names);
   const vao = gl.createVertexArray()!; gl.bindVertexArray(vao); const bufs: WebGLBuffer[] = [];
   const buf = (loc: number, data: ArrayBufferView, size: number, type: number, normalized = false) => { const b = gl.createBuffer()!; bufs.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, type, normalized, 0, 0); };
   buf(ATTR.pos, P, 3, gl.FLOAT); buf(ATTR.nor, N, 3, gl.FLOAT); buf(ATTR.col, C, 3, gl.UNSIGNED_BYTE, true); buf(ATTR.gloss, G, 1, gl.FLOAT); buf(ATTR.kind, K, 1, gl.FLOAT); buf(ATTR.part, Q, 1, gl.FLOAT); buf(ATTR.smooth, S, 3, gl.FLOAT); buf(ATTR.lamp, LP.uv, 4, gl.FLOAT); buf(ATTR.lampAx, LP.ax, 3, gl.FLOAT); buf(ATTR.lampRt, LP.rt, 3, gl.FLOAT);
@@ -70,6 +70,9 @@ function lampFaces(P: Float32Array, N: Float32Array, K: Float32Array, Q: Float32
       uv.set([(dx * r[0] + dy * r[1] + dz * r[2]) / R, (dx * u[0] + dy * u[1] + dz * u[2]) / R, f, R], v * 4); ax.set(a, v * 3); rt.set(r, v * 3); }
     if (R > 35 && !lamps.some(l => Math.hypot(l.c[0] - cx, l.c[1] - cy, l.c[2] - cz) < Math.max(l.R, R))) lamps.push({ c: [cx, cy, cz], ax: a, R, flag: f }); }
   return { uv, ax, rt, lamps }; }
+/** the model's own shading normals (Mesh.shade) over the found ones, where it brings them (not zero) */
+function shadeOver(S: Float32Array, M: Mesh, tris: number[]): Float32Array { const A = M.shade; if (!A || A.length !== M.n * 9) return S;
+  tris.forEach((t, j) => { for (let k = 0; k < 3; k++) { const q = t * 9 + k * 3; if (A[q] || A[q + 1] || A[q + 2]) S.set(A.subarray(q, q + 3), (j * 3 + k) * 3); } }); return S; }
 /** each corner's normal averaged over the faces that meet there, of the same part and kind, bent less than 40 degrees
  *  from its own face (review 116): a rounded wing or windscreen shades and mirrors smoothly, a crease stays sharp */
 function smoothNormals(P: Float32Array, N: Float32Array, K: Float32Array, Q: Float32Array): Float32Array {
@@ -136,7 +139,7 @@ const PAINT_K = KINDS.indexOf('paint'), PLAIN_K = KINDS.indexOf('plain');
 /** a piece's style layers added to its vertex array (once) */
 export function styleUp(gl: WebGL2RenderingContext, p: Part): void { if (p.styled || !p.src) return; p.styled = true; const { M, tris } = p.src, nt = tris.length; if (!nt) return;
   const P = new Float32Array(nt * 9), K = new Uint8Array(nt), grp = new Int32Array(nt); tris.forEach((t, j) => { P.set(M.pos.subarray(t * 9, t * 9 + 9), j * 9); K[j] = M.kind[t]!; grp[j] = K[j] === PLAIN_K ? PAINT_K : K[j]!; });   /* paint and the plain trim beside it shade as one surface where they meet flush; any fold still splits them */
-  const S = surfaceNormals(P, nt, grp, { creases: M.creases }), Hn = hullNormals(P, nt), H = new Float32Array(nt * 12);
+  const S = shadeOver(surfaceNormals(P, nt, grp, { creases: M.creases }), M, tris), Hn = hullNormals(P, nt), H = new Float32Array(nt * 12);
   tris.forEach((t, j) => { const nm = M.names?.[M.part[t]!] ?? '', w = nm === 'seam' ? -1 : outlineShare(nm, M.kind[t]!); for (let k = 0; k < 3; k++) H.set([Hn[j * 9 + k * 3]!, Hn[j * 9 + k * 3 + 1]!, Hn[j * 9 + k * 3 + 2]!, w], (j * 3 + k) * 4); });
   const auto = autoAtlasUV(P, K, nt); let A: Float32Array | null = auto;   /* a mesh's own coordinates where it has them (a cell given), the grilles' found ones elsewhere */
   if (M.uv && M.uv.length === M.n * 9) { A = new Float32Array(nt * 9); tris.forEach((t, j) => A!.set(M.uv![t * 9 + 2]! > 0 || !auto ? M.uv!.subarray(t * 9, t * 9 + 9) : auto.subarray(j * 9, j * 9 + 9), j * 9)); }

@@ -45,6 +45,10 @@ if (process.argv.includes('plates')) { const skin = n33Skin(S); for (const m of 
 const M: Mesh = b.mesh(DIM.length), NN = new Float32Array(nn);
 M.lines = [...(p959Lines(S, false) as MeshLine[]).filter(l => !(OFF.has('bumperF') && /bumperF|lipTop/.test((l as { name?: string }).name ?? '')) && !(OFF.has('bumperR') && /bumperR/.test((l as { name?: string }).name ?? ''))), ...PARTS.lines];
 void wheel; void V4; void makeAtlas;
+// `dump=<file>`: the front bumper's region as drawn (triangles by panel) and the car's named lines, as JSON: the envelope tools/blender/n33_bumper.py builds into
+{ const d = arg('dump'); if (d) { const bb = new Build(), bn: number[] = []; emitShellV4(bb, S, '#b9bdc3', bn, t => t.region !== 'bumperF'); const m = bb.mesh(DIM.length), r1 = (v: number) => Math.round(v * 10) / 10;
+    writeFileSync(d, JSON.stringify({ tris: Array.from({ length: m.n }, (_, t) => ({ panel: m.names![m.part[t]!], kind: KINDS[m.kind[t]!], p: Array.from(m.pos.subarray(t * 9, t * 9 + 9), r1), n: bn.slice(t * 9, t * 9 + 9).map(v => Math.round(v * 1000) / 1000) })),
+      lines: (M.lines ?? []).map(l => ({ name: (l as { name?: string }).name ?? '', kind: (l as { kind?: string }).kind ?? '', pts: l.pts.map(q => q.map(r1)) })) })); console.log(`dumped ${m.n} front bumper triangles to ${d}`); } }
 // drawn as the game draws it (+y on the left of the heading: render/live/gpu.ts placeMesh), so the plates and whatever is on one side read as they do in the game
 for (let i = 1; i < M.pos.length; i += 3) M.pos[i] = -M.pos[i]!; for (let i = 1; i < NN.length; i += 3) NN[i] = -NN[i]!; M.lines = (M.lines ?? []).map(l => ({ ...l, pts: l.pts.map(p => [p[0], -p[1], p[2]] as V3d) }));
 // the atlas coordinates as the game lays them (render/live/gpu.ts styleUp): a mesh's own where it has them, the grilles' found ones elsewhere

@@ -72,14 +72,18 @@ export function lampPaint(k: LampArt, x: number, y: number, flat: boolean): RGBA
       return c; }
     case 'fogClear': { if (flat) return [0.86, 0.88, 0.9, 1]; const rib = 0.07 * Math.sign(Math.sin(x * Math.PI * 9)); let c = grey(0.8 + rib);
       c = over(c, [1, 0.98, 0.92, 1], 1 - sm(0.18, 0.3, Math.hypot(x * 2, y))); return over(c, grey(0.3), Math.max(sm(0.9, 0.98, Math.abs(x)), sm(0.82, 0.96, Math.abs(y)))); }
-    case 's180Tail': case 's180TailSmoke': { const smoke = k === 's180TailSmoke', red: RGBA = smoke ? [0.36, 0.05, 0.06, 1] : [0.78, 0.1, 0.08, 1], deep: RGBA = smoke ? [0.24, 0.03, 0.04, 1] : [0.56, 0.06, 0.05, 1];
-      if (flat) return y < -0.76 ? (smoke ? [0.6, 0.6, 0.62, 1] : [0.84, 0.84, 0.86, 1]) : red;
-      // the red glass in fine upright ribs, a brighter block (the stop lamp) on each side of the lid's cut, the clear strip along the foot
-      let c = over(red, deep, 0.5 + 0.5 * Math.sign(Math.sin(x * Math.PI * 34)));
-      for (const cx of [-0.42, 0.34]) c = over(c, smoke ? [0.5, 0.08, 0.08, 1] : [0.95, 0.24, 0.16, 1], (1 - sm(0.2, 0.24, Math.abs(x - cx))) * (1 - sm(0.42, 0.5, Math.abs(y - 0.18))) * 0.8);
-      c = over(c, [0.1, 0.02, 0.02, 1], 1 - sm(0.012, 0.022, Math.abs(x + 0.03)));
-      if (y < -0.74) c = grey(smoke ? 0.62 : 0.88);
-      return over(c, [0.16, 0.02, 0.02, 1], Math.max(sm(0.95, 0.99, Math.abs(x)), sm(0.9, 0.98, Math.abs(y)))); }
+    case 's180Tail': case 's180TailSmoke': { // in the drift game's manner (docs/decisions 2026-11-29), laid out as the two rear photographs show the real lamps:
+      // red glass in fine level ribs, a dark band where the boot lid cuts it, a pale strip along the foot under a light line; the smoked
+      // one dark, its round lamps soft shapes behind the glass (one each side of the cut, the wing's the plainer), the strip's outer end dark
+      const smoke = k === 's180TailSmoke', red: RGBA = smoke ? [0.36, 0.05, 0.06, 1] : [0.8, 0.1, 0.08, 1], deep: RGBA = smoke ? [0.28, 0.035, 0.045, 1] : [0.66, 0.07, 0.06, 1];
+      const X = x * 339.5, Y = y * 108, cut = X + 10.5 - Y * 0.05, strip = Y < -66;
+      if (flat) return strip && !(smoke && X > 120) ? (smoke ? [0.6, 0.6, 0.62, 1] : [0.84, 0.84, 0.86, 1]) : red;
+      const rib = 0.5 + 0.5 * Math.sign(Math.sin(Y / 11 * Math.PI * 2)); let c = over(red, deep, rib);
+      if (smoke) { const q = Math.hypot(X - 84, Y - 30), q2 = Math.hypot(X + 80, Y - 30); c = over(c, [0.62, 0.13, 0.11, 1], (1 - sm(20, 34, q)) * 0.9); c = over(c, [0.95, 0.72, 0.66, 1], 1 - sm(4, 8, Math.hypot(X - 78, Y - 36))); c = over(c, [0.52, 0.09, 0.08, 1], (1 - sm(18, 38, q2)) * 0.7); }
+      else c = over(c, [0.95, 0.24, 0.16, 1], (1 - sm(30, 70, Math.abs(X - 70))) * (1 - sm(40, 70, Math.abs(Y - 20))) * 0.55);   // (the formal one: a brighter soft zone in the wing's part, as its photograph)
+      if (strip) { c = grey((smoke ? 0.6 : 0.86) + 0.05 * Math.sign(Math.sin(Y / 7 * Math.PI * 2))); if (smoke && X > 120) c = grey(0.2); }
+      c = over(c, grey(smoke ? 0.5 : 0.9), 1 - sm(2.5, 4, Math.abs(Y + 64)));
+      return over(c, [0.1, 0.02, 0.02, 1], 1 - sm(3.5, 5, Math.abs(cut))); }
   } }
 
 /** the sheet at `W` pixels wide and half as high (straight RGBA, clear outside the regions), each pixel the mean of `ss` x `ss` samples */

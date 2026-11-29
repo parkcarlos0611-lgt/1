@@ -62,8 +62,10 @@ const HEAD: Pt[] = [[108, 476, 603, 0, 1], [118, 520, 668, 0.077, 0.683], [140, 
 /** the grille: under the bonnet's edge, its sides drawn in to a narrower foot below the lamps' (the seam dips there: cage.ts row 0) */
 const GRILLE: [number, number, number][] = [[150, 0, 790], [156, 300, 790], [170, 428, 786], [140, 408, 700], [112, 385, 630], [86, 345, 572], [72, 200, 563], [68, 0, 562]];
 /** the tail lamp: its inner end on the boot lid (the inner edge leaning in to a wider foot), round the corner to the
- *  wing, where its leading edge leans forward to a point at the foot */
-const TAIL: Pt[] = [[4736, 560, 922, 0.2, 0], [4722, 690, 922, 0.42, 0], [4670, 772, 918, 0.64, 0.02], [4560, 822, 800, 0.9, 0.5], [4478, 838, 708, 1, 0.98], [4640, 806, 706, 0.8, 1], [4742, 730, 706, 0.6, 1], [4788, 560, 706, 0.3, 1], [4795, 352, 706, 0, 1], [4770, 470, 810, 0.1, 0.52]];
+ *  wing, where its leading edge leans forward to a point at the foot; the top's corner is soft (the formal trim's rear photograph) */
+const TAIL: { inner: Pt; tip: Pt; st: [Pt, Pt][] } = { inner: [4795, 352, 698, 0, 1], tip: [4478, 838, 700, 1, 1], st: [   // (the picture's u along the foot round the corner, 679 mm; v down from the top, 216 mm; each station its foot and its top)
+  [[4788, 560, 698, 0.306, 1], [4736, 560, 922, 0.306, 0]], [[4775, 650, 698, 0.44, 1], [4726, 650, 922, 0.44, 0]], [[4742, 730, 698, 0.568, 1], [4706, 726, 918, 0.568, 0.02]],
+  [[4690, 775, 698, 0.67, 1], [4672, 770, 908, 0.67, 0.065]], [[4640, 806, 698, 0.757, 1], [4640, 786, 884, 0.757, 0.176]], [[4560, 826, 698, 0.878, 1], [4560, 822, 800, 0.878, 0.565]]] };
 const mirrorU = (o: Pt[]): Pt[] => o;
 
 /** a ring of `seg` points round a place on the skin: radius r in the skin's plane there, h off it */
@@ -78,14 +80,16 @@ const cap = (L: Layer, A: V[], m: V, c: On) => { for (let i = 0; i < A.length; i
 export function headLamp(L: Layer): void { const b = L.b;
   b.name('headLamp').mat('#c9ced4', 0.9, 'lens'); const O = patch(L, HEAD, 9, 's180Head', 150, [0.3]); b.name('lampBezel').mat('#232427', 0.3, 'plain'); rim(L, O, 7, 12, 12, true);
   b.name('turnLamp').mat('#d9861c', 0.6, 'lens'); patch(L, [[111, 484, 610, 0.012, 0.965], [117, 511, 653, 0.066, 0.755], [142, 572, 610, 0.185, 0.965]], 11, 's180Head', 400, []); }
-/** the tail lamp in layers (the Royal's and the Athlete's rear photographs): a dark bezel standing 14 mm, the lens's floor
- *  sunk inside it with its picture, a chrome bar over the clear strip along the foot, a dark upright where the boot lid
- *  cuts it, and on the lid's side of the cut a raised stop-lamp block (the formal trim's: the smoked lamp shows none) */
-export function tailLamp(L: Layer, trim: Trim): void { const smoke = trim === 'olympic', b = L.b; b.name('tailLamp').mat(smoke ? '#5c1012' : '#b3261e', 0.6, 'lens'); const O = patch(L, TAIL, 9, smoke ? 's180TailSmoke' : 's180Tail', 60, [0.25, 0.5, 0.78]);   // (it wraps the tail's corner: cut fine and clear of it)
-  b.name('tailBezel').mat('#232427', 0.3, 'plain'); rim(L, O, 7, 16, 9); bar(L, [4725, 690, 760], [4722, 690, 916], 9, 15, 2);
-  b.name('tailTrim').mat(...CHROME); bar(L, [4795, 380, 734], [4745, 730, 734], 7, 14, 4); bar(L, [4745, 730, 734], [4660, 790, 734], 7, 14, 2);
-  if (!smoke) { b.name('tailBlock').mat('#dc3a2c', 0.7, 'lens'); patch(L, [[4770, 620, 880], [4762, 665, 880], [4764, 665, 770], [4790, 500, 770]], 13); } }
-
+/** the tail lamp in the drift game's manner (docs/decisions 2026-11-29; the two rear photographs): a flat lens on the
+ *  body's surface, laid in upright strips round the tail's corner (each strip a station of TAIL: so it wraps the corner
+ *  without the skin coming through), a dark rim round it, its inside a picture (render/car/lampart.ts: the formal trim's
+ *  red glass, the sporting one's smoked glass with its round lamps; the lid's cut, the pale strip along the foot) */
+export function tailLamp(L: Layer, trim: Trim): void { const art: LampArt = trim === 'olympic' ? 's180TailSmoke' : 's180Tail', b = L.b, H = 9, at = (q: Pt): [On, Pt] => [drop(L, [q[0], q[1], q[2]]), q], mid = (a: Pt, c: Pt): Pt => a.map((v, k) => ((v ?? 0) + (c[k] ?? 0)) / 2) as unknown as Pt;
+  const t3 = (a: [On, Pt], c: [On, Pt], d: [On, Pt]) => { const A = up(a[0], H), B = up(c[0], H), C = up(d[0], H), f = dot(cross(sub(B, A), sub(C, A)), a[0].n) >= 0, uv = (q: Pt) => lampUV(art, q[3] ?? 0, q[4] ?? 0); if (f) b.tri(A, B, C); else b.tri(A, C, B); b.art(f ? [...uv(a[1]), ...uv(c[1]), ...uv(d[1])] : [...uv(a[1]), ...uv(d[1]), ...uv(c[1])]); };
+  b.name('tailLamp').mat(trim === 'olympic' ? '#5c1012' : '#b3261e', 0.6, 'lens'); const S = TAIL.st.map(([lo, hi]) => [at(lo), at(mid(lo, hi)), at(hi)] as const), A = at(TAIL.inner), T = at(TAIL.tip), last = S[S.length - 1]!;
+  t3(A, S[0]![0], S[0]![1]); t3(A, S[0]![1], S[0]![2]); t3(last[0], T, last[1]); t3(last[1], T, last[2]);
+  for (let i = 0; i + 1 < S.length; i++) for (let r = 0; r < 2; r++) { t3(S[i]![r]!, S[i + 1]![r]!, S[i + 1]![r + 1]!); t3(S[i]![r]!, S[i + 1]![r + 1]!, S[i]![r + 1]!); }
+  b.name('tailBezel').mat('#232427', 0.3, 'plain'); rim(L, [A[0], ...S.map(s => s[0][0]), T[0], ...S.map(s => s[2][0]).reverse()], 7, 12, 12, true); }
 /** the grille (both sides at once): a dark floor in its outline; the formal one a broad chrome bar under the bonnet's
  *  edge, a chrome frame, four chrome bars across and fine uprights; the sporting one a slim body-colour frame over a black
  *  mesh (the mesh the grille material's own); both with the emblem's plinth in the middle */

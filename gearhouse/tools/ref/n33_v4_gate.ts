@@ -35,8 +35,7 @@ const shellTris = nn.length / 9; for (const t of ST.thin ?? []) console.log('   
 const HUBS = [1, -1].flatMap(s => [[DIM.axleF, DIM.trackF], [DIM.axleR, DIM.trackR]].map(([x, tr]) => ({ o: [x!, s * (tr! / 2 + 122.5), DIM.hubZ] as V3d, tyreR: DIM.tyreR, rimR: DIM.rimR, width: 245 })));
 const PARTS = drawStock(b, PICK, '#b9bdc3', OFF, undefined, HUBS);
 const M: Mesh = b.mesh(DIM.length), NN = new Float32Array(nn);
-// the clear lens over a lamp's unit is not drawn here (this picture draws glass opaque; the game draws it see-through)
-{ const lens = M.names!.map(n => n === 'headLampLens'); for (let t = 0; t < M.n; t++) if (lens[M.part[t]!]) for (let q = 0; q < 9; q++) M.pos[t * 9 + q] = 0; } M.lines = [...(p959Lines(S, false) as MeshLine[]).filter(l => !(OFF.has('bumperF') && /bumperF|lipTop/.test((l as { name?: string }).name ?? '')) && !(OFF.has('bumperR') && /bumperR/.test((l as { name?: string }).name ?? ''))), ...PARTS.lines];
+M.lines = [...(p959Lines(S, false) as MeshLine[]).filter(l => !(OFF.has('bumperF') && /bumperF|lipTop/.test((l as { name?: string }).name ?? '')) && !(OFF.has('bumperR') && /bumperR/.test((l as { name?: string }).name ?? ''))), ...PARTS.lines];
 void wheel; void V4; void makeAtlas;
 // drawn as the game draws it (+y on the left of the heading: render/live/gpu.ts placeMesh), so the plates and whatever is on one side read as they do in the game
 for (let i = 1; i < M.pos.length; i += 3) M.pos[i] = -M.pos[i]!; for (let i = 1; i < NN.length; i += 3) NN[i] = -NN[i]!; M.lines = (M.lines ?? []).map(l => ({ ...l, pts: l.pts.map(p => [p[0], -p[1], p[2]] as V3d) }));

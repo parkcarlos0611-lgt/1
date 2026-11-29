@@ -58,7 +58,7 @@ function bar(L: Layer, a0: V, b0: V, w: number, h: number, seg = 4): void { for 
 // ---- the outlines (the left side's; x from the nose, y out, z up), read off the references
 /** the head lamp: its inner point low by the grille, its inner edge leaning out to the bonnet's edge, the top along the
  *  bonnet's edge and round the corner to the tip on the wing, the trailing edge down to the bumper's seam, the foot */
-const HEAD: Pt[] = [[108, 476, 603, 0, 0.98], [118, 520, 668, 0.08, 0.6], [140, 590, 770, 0.22, 0.1], [200, 700, 791, 0.48, 0.03], [318, 790, 806, 0.74, 0], [452, 846, 806, 1, 0.06], [395, 852, 700, 0.95, 0.55], [320, 836, 613, 0.84, 0.98], [185, 700, 604, 0.46, 1]];
+const HEAD: Pt[] = [[108, 476, 603, 0, 1], [118, 520, 668, 0.077, 0.683], [140, 590, 770, 0.209, 0.178], [200, 700, 791, 0.449, 0.074], [318, 790, 806, 0.739, 0], [452, 846, 806, 1, 0], [395, 852, 700, 0.933, 0.525], [320, 836, 613, 0.808, 0.955], [185, 700, 604, 0.429, 1]];   // (the picture's u along the chord from the inner point to the tip, 505 mm; v down from the top, 202 mm)
 /** the grille: under the bonnet's edge, its sides drawn in to a narrower foot below the lamps' (the seam dips there: cage.ts row 0) */
 const GRILLE: [number, number, number][] = [[150, 0, 790], [156, 300, 790], [170, 428, 786], [140, 408, 700], [112, 385, 630], [86, 345, 572], [72, 200, 563], [68, 0, 562]];
 /** the tail lamp: its inner end on the boot lid (the inner edge leaning in to a wider foot), round the corner to the
@@ -70,23 +70,14 @@ const mirrorU = (o: Pt[]): Pt[] => o;
 const ringOn = (c: On, r: number, h: number, seg = 8): V[] => { const u = unit(cross(c.n, Math.abs(c.n[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])), v = cross(c.n, u); return Array.from({ length: seg }, (_, i) => { const t = i / seg * Math.PI * 2; return add(add(add(c.p, u, Math.cos(t) * r), v, Math.sin(t) * r), c.n, h); }); };
 const band = (L: Layer, A: V[], B: V[], c: On) => { for (let i = 0; i < A.length; i++) { const j = (i + 1) % A.length, o = unit(sub(mix(A[i]!, B[j]!, 0.5), add(c.p, c.n, -200))); quad(L, A[i]!, A[j]!, B[j]!, B[i]!, o); } };
 const cap = (L: Layer, A: V[], m: V, c: On) => { for (let i = 0; i < A.length; i++) tri(L, A[i]!, A[(i + 1) % A.length]!, m, c.n); };
-/** a round bowl standing on the skin, its mouth `R` wide and `h` off the skin, falling steeply inside the rim and flat
- *  towards its middle at `h0` (a reflector's section); it returns the inner ring, which the caller closes (a bulb, a lens) */
-function bowl(L: Layer, c: On, R: number, h: number, h0: number, seg: number): V[] { const A = ringOn(c, R, h, seg), B = ringOn(c, R * 0.74, h0 + (h - h0) * 0.3, seg), C = ringOn(c, R * 0.46, h0, seg); band(L, A, B, c); band(L, B, C, c); return C; }
-/** the head lamp as a unit of geometry (both trims' front photographs): the chrome housing's floor in the lamp's outline
- *  inside a dark bezel that stands 20 mm (the clear cover's edge); on the floor two round chrome bowls that fill most of
- *  the housing: towards the wing the larger, the dipped beam's, with the projector's dark lens in its middle; towards the
- *  grille the main beam's reflector round its bulb; the amber turn lamp in the inner point, the clear lamp in the tip;
- *  over it all the clear cover, glass as the other lumps' covers are (drawn see-through: render/car/n33/parts4.ts) */
+/** the head lamp in the drift game's manner (docs/decisions 2026-11-29): a flat lens on the body's surface in the lamp's
+ *  outline, a dark rim round it, and the lamp's inside a picture on the lens (render/car/lampart.ts s180Head, laid out as
+ *  both trims' front photographs show the real lamp: the main beam's round bowl towards the grille, the dipped beam's
+ *  larger one towards the wing, dark bands between the sections, the clear corner lamp in the tip); the amber turn
+ *  lamp in the inner point is a lens of its own (it blinks) */
 export function headLamp(L: Layer): void { const b = L.b;
-  b.name('lampHousing').mat(...CHROME); const O = patch(L, HEAD, 5, undefined, 150); b.name('lampBezel').mat('#232427', 0.3, 'plain'); rim(L, O, 7, 20, 5, true);
-  const rf = drop(L, [186, 652, 700]), pj = drop(L, [290, 778, 714]), SEG = 12;
-  b.name('lampReflector').mat(...CHROME); const RI = bowl(L, rf, 64, 20, 8, SEG), PI = bowl(L, pj, 84, 21, 8, SEG);
-  b.name('lampBulb').mat('#fbf7e8', 0.9, 'lens'); cap(L, RI, up(rf, 14), rf);
-  b.name('headLamp').mat('#8fa3b8', 0.9, 'lens'); cap(L, PI, up(pj, 17), pj);
-  b.name('turnLamp').mat('#d9861c', 0.6, 'lens'); patch(L, [[110, 484, 612], [121, 535, 668], [150, 590, 612]], 12, undefined, 400, []);
-  b.name('cornerLamp').mat('#e8ecef', 0.8, 'lens'); patch(L, [[400, 836, 780], [436, 846, 786], [392, 848, 706], [338, 836, 632]], 12, undefined, 400, []);
-  b.name('headLampLens').mat('#dfe8ee', 0.95, 'glass'); const m = drop(L, HEAD.reduce((t, q) => [t[0] + q[0] / HEAD.length, t[1] + q[1] / HEAD.length, t[2] + q[2] / HEAD.length] as V, [0, 0, 0] as V)); for (let i = 0; i < O.length; i++) tri(L, up(O[i]!, 20), up(O[(i + 1) % O.length]!, 20), up(m, 30), m.n); }
+  b.name('headLamp').mat('#c9ced4', 0.9, 'lens'); const O = patch(L, HEAD, 9, 's180Head', 150); b.name('lampBezel').mat('#232427', 0.3, 'plain'); rim(L, O, 7, 12, 12, true);
+  b.name('turnLamp').mat('#d9861c', 0.6, 'lens'); patch(L, [[113, 490, 614, 0.03, 0.94], [122, 532, 660, 0.09, 0.7], [146, 586, 614, 0.2, 0.95]], 11, 's180Head', 400, []); }
 /** the tail lamp in layers (the Royal's and the Athlete's rear photographs): a dark bezel standing 14 mm, the lens's floor
  *  sunk inside it with its picture, a chrome bar over the clear strip along the foot, a dark upright where the boot lid
  *  cuts it, and on the lid's side of the cut a raised stop-lamp block (the formal trim's: the smoked lamp shows none) */

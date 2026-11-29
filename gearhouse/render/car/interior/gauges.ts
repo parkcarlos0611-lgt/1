@@ -30,7 +30,7 @@ const nice = (v: number, steps: number[]) => steps.find(s => v / s <= 9) ?? step
  *  counter, the large speedometer in the middle (a figure every 20 from the needle's rest at nine o'clock: 20, 40, 60
  *  up its left, 80 at the top), the fuel and the water in one dial at the right; each in a thin bright ring. The
  *  largest face takes the sheet's largest region */
-function saloonSet(car: GaugeCar): GaugeFace[] { const tachMax = Math.max(7000, Math.ceil((car.redline + 900) / 1000) * 1000), vMax = Math.max(180, Math.ceil(car.topKmh * 1.04 / 20) * 20);
+function saloonSet(car: GaugeCar): GaugeFace[] { const tachMax = Math.max(7000, Math.ceil((car.redline + 900) / 1000) * 1000), vMax = Math.max(180, Math.ceil(car.topKmh / 20) * 20);
   return [
     { region: 'speedo', R: 50, ring: true, scales: [{ id: 'tach', min: 0, max: tachMax, a0: -95, a1: 110, major: 1000, minor: 500, num: 1000, div: 1000, red: [car.redline, tachMax], c: [0, 0], r: 0.86, unit: 'X1000', rest: 0, tau: 0.06 }] },
     { region: 'tach', R: 62, ring: true, odo: { total: car.odoKm ?? 0, trip: car.tripKm ?? 0 }, scales: [{ id: 'speedo', min: 0, max: vMax, a0: -95, a1: 125, major: 20, minor: 10, num: 20, c: [0, 0], r: 0.86, unit: 'KM/H', rest: 0, tau: 0.18 }] },

@@ -3,7 +3,7 @@
 // game draws it, with the interior's sheet on the faces that carry a picture. tools/ref/kremlin_cabin_gate.py lays the
 // picture beside the photograph and over it.
 //   npx tsx tools/ref/kremlin_cabin_gate.ts <out.png> eye=x,y,z at=x,y,z [fov=50] [roll=0] [w=800] [h=536] [trim=tsar|olympic]
-//       [driver] [night] [hide=<regex of part names>] [only=<regex>] [report]
+//       [driver] [night] [ycut=<y: nothing past it on that side>] [hide=<regex of part names>] [only=<regex>] [report]
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { KINDS, type Mesh } from '../../render/car/mesh';
@@ -13,8 +13,9 @@ import { interiorSheet, SHEET } from '../../render/car/interior/atlas';
 type V3 = [number, number, number];
 const arg = (k: string, d: string) => (process.argv.slice(3).find(a => a.startsWith(k + '=')) ?? `${k}=${d}`).slice(k.length + 1), has = (k: string) => process.argv.slice(3).includes(k);
 const out = process.argv[2]!, eye = arg('eye', '2900,1500,1100').split(',').map(Number) as V3, at = arg('at', '3300,0,700').split(',').map(Number) as V3, fov = +arg('fov', '50'), W = +arg('w', '800'), H = +arg('h', '536'), SS = 2;
+const YCUT = arg('ycut', '') ? +arg('ycut', '') : null;
 const trim = arg('trim', 'tsar') as 'tsar' | 'olympic', hide = arg('hide', ''), only = arg('only', ''), NIGHT = has('night');
-const M: Mesh = kremlinCabin({ trim, driver: has('driver') });
+const M: Mesh = kremlinCabin({ trim, driver: has('driver'), colour: arg('colour', 'black') as 'black' | 'tan' });   // colour=tan: the leather in a pale colour, to read the shapes against a pale photograph
 if (has('report')) { console.log(JSON.stringify(kremlinCabinBudget(M))); const c: Record<string, number> = {}; for (let t = 0; t < M.n; t++) { const n = M.names?.[M.part[t]!] ?? ''; c[n] = (c[n] ?? 0) + 1; } console.log(Object.entries(c).sort((a, b) => b[1] - a[1]).map(([n, v]) => `${n} ${v}`).join(', ')); }
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], crs = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], un = (a: V3): V3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 // the car's axes are left-handed (x back, y to the left, z up): the picture's right is up x forward
@@ -30,8 +31,9 @@ function clip(P: Cv[]): Cv[] { const o: Cv[] = []; for (let i = 0; i < P.length;
 for (let t = 0; t < M.n; t++) { const name = M.names?.[M.part[t]!] ?? ''; if (hideRe?.test(name) || (onlyRe && !onlyRe.test(name))) continue;
   const q = [0, 1, 2].map(k => [M.pos[t * 9 + k * 3]!, M.pos[t * 9 + k * 3 + 1]!, M.pos[t * 9 + k * 3 + 2]!] as V3), n = un(crs(sub(q[1]!, q[0]!), sub(q[2]!, q[0]!)));
   if (dot(n, sub(q[0]!, eye)) > 0) continue;                                    // facing away
+  if (YCUT !== null && (YCUT < 0 ? (q[0]![1] + q[1]![1] + q[2]![1]) / 3 < YCUT : (q[0]![1] + q[1]![1] + q[2]![1]) / 3 > YCUT)) continue;   // the near side's trim out of the way (a photograph through an open door)
   const tex = !!M.uv && M.uv[t * 9 + 2]! > 0.5, poly = clip(q.map((p, k) => ({ c: cam(p), uv: tex ? [M.uv![t * 9 + k * 3]!, M.uv![t * 9 + k * 3 + 1]!] : [0, 0] as [number, number] }))); if (poly.length < 3) continue;
-  const base: V3 = [M.col[t * 3]!, M.col[t * 3 + 1]!, M.col[t * 3 + 2]!], nl = dot(n, light), lit = nl > 0.2 ? 1 : nl > -0.25 ? 0.84 : 0.7, glow = M.kind[t] === GLOW;
+  const base: V3 = [M.col[t * 3]!, M.col[t * 3 + 1]!, M.col[t * 3 + 2]!], nl = dot(n, light), lit = 0.66 + 0.34 * Math.round(Math.max(0, Math.min(1, nl * 0.75 + 0.3)) * 4) / 4, glow = M.kind[t] === GLOW;
   for (let k = 1; k + 1 < poly.length; k++) { const T = [poly[0]!, poly[k]!, poly[k + 1]!], [A, B, C] = T.map(v => scr(v.c)) as [V3, V3, V3], den = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]); if (Math.abs(den) < 1e-9) continue;
     const x0 = Math.max(0, Math.floor(Math.min(A[0], B[0], C[0]))), x1 = Math.min(w - 1, Math.ceil(Math.max(A[0], B[0], C[0]))), y0 = Math.max(0, Math.floor(Math.min(A[1], B[1], C[1]))), y1 = Math.min(h - 1, Math.ceil(Math.max(A[1], B[1], C[1])));
     for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) { const X = px + 0.5, Y = py + 0.5, l0 = ((B[1] - C[1]) * (X - C[0]) + (C[0] - B[0]) * (Y - C[1])) / den, l1 = ((C[1] - A[1]) * (X - C[0]) + (A[0] - C[0]) * (Y - C[1])) / den, l2 = 1 - l0 - l1; if (l0 < -1e-5 || l1 < -1e-5 || l2 < -1e-5) continue;
@@ -47,7 +49,7 @@ const edge = new Uint8Array(w * h); for (let y = 1; y < h - 1; y++) for (let x =
 const ink = (x: number, y: number, r: number, a: number) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const i = (Y * w + X) * 3; img[i] = img[i]! * (1 - a) + 16 * a; img[i + 1] = img[i + 1]! * (1 - a) + 16 * a; img[i + 2] = img[i + 2]! * (1 - a) + 20 * a; } };
 for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (edge[y * w + x]) ink(x, y, 1, NIGHT ? 0.2 : 0.75);
 for (const L of M.lines ?? []) { const P = L.closed ? [...L.pts, L.pts[0]!] : L.pts; for (let i = 0; i + 1 < P.length; i++) { const a = cam(P[i] as V3), b = cam(P[i + 1] as V3); if (a[2] < NEAR || b[2] < NEAR) continue; const A = scr(a), B = scr(b), n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]));
-    for (let s = 0; s <= n; s++) { const t = s / (n || 1), x = Math.round(A[0] + (B[0] - A[0]) * t), y = Math.round(A[1] + (B[1] - A[1]) * t), z = 1 / (1 / A[2] + (1 / B[2] - 1 / A[2]) * t); if (x < 0 || y < 0 || x >= w || y >= h || z > zb[y * w + x]! + 14) continue; ink(x, y, 0, NIGHT ? 0.15 : 0.6); } } }
+    for (let s = 0; s <= n; s++) { const t = s / (n || 1), x = Math.round(A[0] + (B[0] - A[0]) * t), y = Math.round(A[1] + (B[1] - A[1]) * t), z = 1 / (1 / A[2] + (1 / B[2] - 1 / A[2]) * t); if (x < 0 || y < 0 || x >= w || y >= h || z > zb[y * w + x]! + 14) continue; ink(x, y, (L.w ?? 1) >= 1.5 ? 1 : 0, NIGHT ? 0.15 : 0.8); } } }
 // down to the picture's size
 const rgb = new Uint8Array(W * H * 3); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let k = 0; k < 3; k++) { let s = 0; for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) s += img[((y * SS + j) * w + x * SS + i) * 3 + k]!; rgb[(y * W + x) * 3 + k] = Math.round(s / SS / SS); }
 const raw = Buffer.alloc((W * 3 + 1) * H); for (let y = 0; y < H; y++) rgb.subarray(y * W * 3, (y + 1) * W * 3).forEach((v, i) => { raw[y * (W * 3 + 1) + 1 + i] = v; });

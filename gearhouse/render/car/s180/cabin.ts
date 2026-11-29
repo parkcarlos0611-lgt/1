@@ -32,7 +32,7 @@ export const S180_CABIN: CabinAnchors = { side: -1, floorZ: 265, dashX: 1730, da
   hip: [2330, -380, 560], recline: 23, half: 838, doorX: [1360, 2490], sillZ: 420, beltZ: 1000, tunnelHalf: 122, tunnelZ: 400, rearX: 3320, shelfZ: 1000, roofZ: 1420, roofHalf: 545,
   doorIn: [[420, 838], [520, 842], [690, 841], [850, 832], [940, 796], [1000, 760]], doorLean: 30, wellX: 3300, rearHalf: 640,
   cowl: [[0, 1292], [340, 1298], [545, 1324], [700, 1352], [760, 1368]],
-  rear: { seatX: [2880, 3360], backTop: [3600, 1010], shelf: [4230, 1095, 600] } };
+  rear: { seatX: [2880, 3360], backTop: [3610, 1040], shelf: [4230, 1095, 600] } };
 
 export interface KremlinCabinOpts { cabin?: CabinAnchors; /** the trim's own finish: the formal one's wood strips, the sporting one's dark metal */ trim?: 'tsar' | 'olympic'; /** the leather's colour (black as the user chose) */ colour?: TrimName | Trim; driver?: boolean; gauges?: GaugeCar; length?: number; helmet?: string; suit?: string; gloves?: string }
 const WORLD: Frame = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, RAD = Math.PI / 180;
@@ -105,7 +105,7 @@ function seat(b: InteriorBuild, f: Frame, name: string, T: Trim, recline: number
   b.frame(f).part(name, T.seat, 0.22, 'leather').loft(cushion.map(([x, zc, zb, bol, hw, pw]) => whole([[0, zc!], [pw!, zc!], [hw! - 50, zc! + bol! * 0.5], [hw! - 22, zc! + bol!], [hw!, zc! + bol! * 0.5], [hw! + 4, Math.max(zb! + 20, zc! - 45)], [hw! - 12, zb!], [0, zb!]]).map(([y, z]) => [x!, y, z] as V)));
   const U: V = [Math.sin(th), 0, Math.cos(th)], Bk: V = [Math.cos(th), 0, -Math.sin(th)], pv: V = [70, 0, -125], P = (s: number, y: number, d: number): V => add(add(pv, mul(U, s)), add([0, y, 0], mul(Bk, d)));
   const back = [[0, 256, 20, 124, 176], [140, 264, 40, 126, 176], [420, 262, 34, 112, 172], [600, 246, 18, 94, 150], [668, 214, 4, 78, 110]];
-  b.loft(back.map(([s, hw, bol, t, pw]) => whole([[0, 0], [pw!, 0], [hw! - 50, -bol! * 0.5], [hw! - 22, -bol!], [hw!, -bol! * 0.4], [hw!, t! * 0.55], [hw! - 45, t!], [0, t!]]).map(([y, d]) => P(s!, y, d))));
+  b.part(`${name}Back`, T.seat, 0.22, 'leather').loft(back.map(([s, hw, bol, t, pw]) => whole([[0, 0], [pw!, 0], [hw! - 50, -bol! * 0.5], [hw! - 22, -bol!], [hw!, -bol! * 0.4], [hw!, t! * 0.55], [hw! - 45, t!], [0, t!]]).map(([y, d]) => P(s!, y, d))));
   // the seams of the middle panels (the cushion's and the back's), the map pocket's edge on the back's rear
   b.line('trim', [P(150, 176, -2), P(590, 150, -2), P(590, -150, -2), P(150, -176, -2)], { w: 0.7 }).line('trim', [[-420, 180, -68], [80, 176, -100]], { w: 0.7 }).line('trim', [[-420, -180, -68], [80, -176, -100]], { w: 0.7 }).line('trim', [P(330, 190, 114), P(330, -190, 114)], { w: 0.7 });
   const hr = (s: number, k: number): V[] => ([[128, 14], [128, 84], [96, 104], [-96, 104], [-128, 84], [-128, 14], [-96, -2], [96, -2]] as const).map(([y, d]) => P(s, y * k, 8 + d * k));
@@ -120,15 +120,16 @@ function rearBench(b: InteriorBuild, A: CabinAnchors, T: Trim): void { const R =
   b.frame(WORLD);
   // across the car: the outer edge, the outer place's side roll, its dished middle, the middle section's edge and top
   const across = (z: number, roll: number, mid: number): [number, number][] => whole([[0, z + mid], [am - 14, z + mid], [am + 14, z], [hr - 110, z], [hr - 46, z + roll], [hr - 8, z + roll * 0.6]]);
-  const cush: [number, number, number, number][] = [[x0, zc - 62, 0, 0], [x0 + 34, zc + 6, 12, 8], [x0 + 250, zc, 22, 14], [x1 + 40, zc - 34, 10, 6]];
+  const cush: [number, number, number, number][] = [[x0, zc - 110, 0, 0], [x0 + 16, zc - 30, 6, 4], [x0 + 60, zc + 8, 16, 8], [x0 + 250, zc, 30, 12], [x1 + 40, zc - 34, 14, 6]];
   b.part('seatRear', T.seat, 0.22, 'leather').loft(cush.map(([x, z, roll, mid]) => [...across(z, roll, mid).map(([y, zz]) => [x, y, zz] as V), [x, -hr + 8, fz + 60] as V, [x, hr - 8, fz + 60] as V]));
   const foot: V = [x1 - 10, 0, zc - 20], top: V = [bx, 0, bz], L = Math.hypot(top[0] - foot[0], top[2] - foot[2]), U = unit(sub(top, foot)), Bk: V = [U[2], 0, -U[0]], P = (t: number, y: number, d: number): V => add(add(foot, mul(U, t * L)), add([0, y, 0], mul(Bk, d)));
-  const backS: [number, number, number, number][] = [[0, 8, 4, 100], [0.14, 24, 10, 104], [0.6, 26, 12, 92], [0.92, 14, 8, 70], [1, 0, 0, 44]];
-  b.loft(backS.map(([t, roll, mid, th]) => [...across(0, roll, mid).map(([y, d]) => P(t, y, -d)), P(t, -hr + 8, th), P(t, hr - 8, th)]));
+  const backS: [number, number, number, number][] = [[0, 10, 4, 100], [0.14, 40, 8, 104], [0.6, 44, 10, 92], [0.92, 26, 8, 70], [1, 4, 0, 44]];
+  b.part('seatRearBack', T.seat, 0.22, 'leather').loft(backS.map(([t, roll, mid, th]) => [...across(0, roll, mid).map(([y, d]) => P(t, y, -d)), P(t, -hr + 8, th), P(t, hr - 8, th)]));
   b.line('trim', [P(0.1, am, -12), P(0.9, am, -12)], { w: 0.8 }).line('trim', [P(0.1, -am, -12), P(0.9, -am, -12)], { w: 0.8 }).line('trim', [P(0.46, am, -12), P(0.46, -am, -12)], { w: 0.8 });
-  for (const sg of [-1, 1]) b.line('trim', [[x0 + 40, sg * am, zc + 16], [x1, sg * am, zc + 2]], { w: 0.8 });
+  for (const sg of [-1, 1]) { b.line('trim', [[x0 + 60, sg * am, zc + 17], [x1, sg * am, zc + 2]], { w: 0.8 }).line('trim', [[x0 + 210, sg * (am + 14), zc + 2], [x0 + 210, sg * (hr - 112), zc + 2]], { w: 0.7 });
+    for (const t of [0.36, 0.68]) b.line('trim', [P(t, sg * (am + 14), -2), P(t, sg * (hr - 112), -2)], { w: 0.7 }); }
   // the head restraints: the outer ones over the places, the middle one smaller
-  for (const [y, k] of [[-(hr + am) / 2 + 20, 1], [0, 0.8], [(hr + am) / 2 - 20, 1]] as const) b.part('seatRearHead', T.seat, 0.22, 'leather').loft([[1.03, 0.9], [1.1, 1], [1.26, 1], [1.31, 0.8]].map(([t, w]) => ([[120, 4], [120, 70], [-120, 70], [-120, 4]] as const).map(([dy, d]) => P(t! * (k < 1 ? 0.97 : 1), y + dy * k * w!, d * w! + 14))));
+  for (const [y, k] of [[-(hr + am) / 2 + 10, 1], [0, 0.72], [(hr + am) / 2 - 10, 1]] as const) b.part('seatRearHead', T.seat, 0.22, 'leather').loft([[1.0, 0.92], [1.06, 1], [1.2, 1], [1.25, 0.8]].map(([t, w]) => ([[150, 0], [150, 78], [-150, 78], [-150, 0]] as const).map(([dy, d]) => P(t! * (k < 1 ? 0.98 : 1), y + dy * k * w!, d * w! + 10))));
   // the shelf to the window's foot, and the wall under the cushion's front
   b.part('cabinShelf', T.tunnel, 0.1).loft([[bx + 30, hr, bz - 4], [(bx + sx) / 2, (hr + sh) / 2 + 8, (bz + sz) / 2], [sx, sh, sz]].map(([x, h, z]) => [[x!, -h!, z!], [x!, h!, z!], [x!, h!, z! - 24], [x!, -h!, z! - 24]] as V[]));
   b.part('cabinRear', T.carpet, 0.05).box(x1 + 40, bx + 40, -hr, hr, fz, zc - 60); }

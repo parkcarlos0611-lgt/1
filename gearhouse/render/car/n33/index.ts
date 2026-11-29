@@ -5,7 +5,7 @@ import { Build, type Mesh, type MeshLine } from '../mesh';
 import type { Shell959 } from '../p959/shell';
 import type { P959Model } from '../p959';
 import { buildShellV4, emitShellV4, type V4Opts } from './v4';
-import { drawStock, type StockPick } from './parts4';
+import { drawStock, STOCK_PARTS, type StockPick } from './parts4';
 import type { PanelHinge } from '../hinge';
 import { sized, wheelDims, type RimInch } from '../wheelsize';
 import { p959Lines } from '../p959/lines';
@@ -61,10 +61,10 @@ export function n33Model(o: N33Opts = {}): P959Model { const fr = frameOf(o.dims
       if (f && f.gap < 150) fits.push(f); } }
   const parts = skin && freeParts(o.placed).length ? fitAll(skin, o.placed!, fits.flatMap(f => footprints({ F: f.F, hw: PLATE_W / 2 * f.s, hh: PLATE_H / 2 * f.s, twin: false }))) : [];
   const holes = parts.filter(f => f.hole && f.ok).flatMap(f => f.hole!.cuts), C = holes.length ? cutShell(S0, skin!, holes) : null, S = C?.S ?? S0;
-  const off = new Set(o.off ?? []), own = o.bare ? [] : o.stock ?? [], ownWheels = own.includes('all') || own.includes('wheels');
+  const off = new Set(o.off ?? []), own = o.bare ? [] : o.stock ?? [], ownWheels = (own.includes('all') || own.includes('wheels')) && (o.wheel === undefined || o.wheel === 'n5');
   emitShellV4(b, S, paint, nn, off.size ? t => off.has(t.region) || off.has(t.panel) || off.has(t.panel.replace(/Inner$/, '')) : undefined);
   const hubs = n33Hubs(fr, o.tyres).map(h => o.rim !== undefined || o.tyres ? sized(h, wheelDims({ tyreR: DIM.tyreR, rimR: DIM.rimR, width: 245, rim: 17 }, h.width, o.rim ?? 17)) : h);
-  drawStock(b, own, paint, off, fr, hubs);
+  drawStock(b, ownWheels ? own : own.flatMap(k => k === 'all' ? STOCK_PARTS.filter(q => q !== 'wheels') : k === 'wheels' ? [] : [k]), paint, off, fr, hubs);
   if (!o.bare && !ownWheels) for (const h of n33Hubs(fr, o.tyres)) wheel(b, o.rim !== undefined || o.tyres ? sized(h, wheelDims({ tyreR: DIM.tyreR, rimR: DIM.rimR, width: 245, rim: 17 }, h.width, o.rim ?? 17)) : h, o.wheel ?? 'steel', o.brake !== false);
   for (const f of fits) drawPlate(b, f, o.plate);
   // the free parts (docs/systems/115 P1, P2: render/car/attach), measured for overlap against the plates

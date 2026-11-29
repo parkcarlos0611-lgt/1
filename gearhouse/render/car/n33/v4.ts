@@ -128,7 +128,7 @@ const zWA = pc([[464, 628], [679, 700], [764, 732], [950, 745], [1205, 742], [15
 /** the side below the waist: how far the flares stand out of the doors' face along the car */
 const swell = (x: number) => { const a = Math.max(0, 1 - Math.abs(x - AF) / 520), b = Math.max(0, 1 - Math.abs(x - AR) / 560), s = (t: number) => t * t * (3 - 2 * t); return 40 * Math.max(s(a), s(b)); };
 /** the lower side's columns 12 .. 20 between the arches: heights, and widths on the doors */
-const LOWZ = [697, 640, 560, 480, 400, 300, 248, 190, 168], LOWY = [848, 848, 847, 846, 845, 832, 850, 846, 812];
+const LOWZ = [697, 640, 560, 480, 400, 300, 248, 190, 168], LOWY = [848, 847.4, 846.6, 845.8, 845, 832, 850, 846, 812];
 /** the door's rear edge leans forward toward its foot (columns 9 ..) */
 const DOOR_R = [2890, 2893, 2895, 2893, 2888, 2872, 2845, 2790, 2715, 2715, 2715, 2715];
 /** the lip's angles down the back of the front arch and the front of the rear arch (columns 13 .. 20), down the rear arch's back (13 .. 15) */
@@ -273,7 +273,7 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
   W.patch(front, (_s, c) => c >= 8 ? T('lipF', 'dark', 'bumperF') : T('bumperF', 'paint', 'bumperF'));
   // its openings, sunk: the middle intake, the pockets beside it, the small ducts in the bar
   const cells = (s0: number, s1: number, c0: number, c1: number) => { const out: V[][] = []; for (let s = s0; s < s1; s++) for (let c = c0; c < c1; c++) out.push([front[s]![c]!, front[s + 1]![c]!, front[s + 1]![c + 1]!, front[s]![c + 1]!]); return out; };
-  sink(W, cells(0, 3, 5, 7), 70, 6, 'intakeRim', T('intake', 'grille', 'bumperF'), true);
+  sink(W, cells(0, 3, 5, 7), 48, 6, 'intakeRim', T('intake', 'grille', 'bumperF'), true);
   sink(W, cells(4, 6, 5, 7), 55, 8, 'pocketRim', T('pocket', 'dark', 'bumperF'), false);
   sink(W, cells(2, 3, 3, 4), 26, 5, 'ductRim', T('duct', 'dark', 'bumperF'), false);
   const bumperF: Bumper = { hard: [front.map(r => r[8]!), front.map(r => r[9]!), front.slice(0, 9).map(r => r[4]!), front.slice(0, 9).map(r => r[1]!), front.slice(0, 8).map(r => r[5]!), front[8]!.slice(0, 5), front[7]!.slice(0, 2)],
@@ -286,7 +286,7 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
   const side = [41, 40, 39, 38, 37].map(i => main[i]!), upright = [12, 13, 14, 15].map(j => main[41]![j]!);
   const rear: G = Array.from({ length: 12 }, (_, s) => Array.from({ length: 7 }, (_, c): V | null => {
     if (s < 6) { if (c === 0) return tail[6]![s]!; const [dx, z] = RSEC[c]!; return [RX[s]! + dx, RY[s]! - (c >= 4 ? 0 : 0), z]; }
-    if (s === 6) { const t0 = tail[6]![6]!; return c === 0 ? t0 : c === 1 ? [4512, 700, 684] : c === 2 ? [4528, 692, 656] : c === 3 ? [4530, 690, 508] : [4530 + RSEC[c]![0] * 0.6, 690 + RSEC[c]![0] * 0.4, RSEC[c]![1]]; }
+    if (s === 6) { const t0 = tail[6]![6]!; return c === 0 ? t0 : c === 1 ? [4524, 710, 681] : c === 2 ? [4528, 692, 656] : c === 3 ? [4530, 690, 508] : [4530 + RSEC[c]![0] * 0.6, 690 + RSEC[c]![0] * 0.4, RSEC[c]![1]]; }
     if (s === 7) return c <= 3 ? upright[c]! : [4410, upright[3]![1] - (c - 3) * 5, RSEC[c]![1] + (c === 4 ? -40 : 0)];
     if (c < 3) return null; const top = side[s - 7]![15]!; if (c === 3) return top;
     const th = 65.7 + (c - 3) * 10, lipP: V = [AR + R * Math.sin(th * RAD), 889, HZ + R * Math.cos(th * RAD)], t = (s - 7) / 4, zn = [0, 0, 0, 0, 430, 360, 292][c]!;
@@ -335,7 +335,7 @@ import { MAT } from '../p959';
 import { cut } from '../p959/shell';
 const angle = (u: V, v: V) => Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / ((len(u) * len(v)) || 1)))) / RAD;
 export const minAngle = (a: V, b: V, c: V) => Math.min(angle(sub(b, a), sub(c, a)), angle(sub(a, b), sub(c, b)), angle(sub(a, c), sub(b, c)));
-export interface DrawStat { triangles: number; /** by region, then by panel */ by: Record<string, number>; /** painted triangles with an angle under 5 degrees */ slivers: number }
+export interface DrawStat { triangles: number; /** by region, then by panel */ by: Record<string, number>; /** painted triangles with an angle under 5 degrees */ slivers: number; thin?: [string, V, V, V][] }
 /** the shell's faces as triangles, each panel a part of its own (the hinges turn them by name); `skip`: faces left out
  *  (a bumper taken off, a panel drawn by its hinge). A quad is cut as the style standard has it (T3), the other way
  *  where that leaves a thin triangle */
@@ -348,7 +348,7 @@ export function emitShellV4(b: Build, S: Shell959, paint: string, normals?: numb
       else T3 = Array.from({ length: f.length - 2 }, (_, i) => [f[0]!, f[i + 1]!, f[i + 2]!] as [number, number, number]);
       for (const u of T3) { const [x, y, z] = u.map(v => P[v]!) as [V, V, V]; b.tri(x, y, z); if (normals) for (const v of u) normals.push(...N[f.indexOf(v)]!); st.triangles++;
         const grp = /wheelWell|floor|Inner$|Shut$|Wall$/.test(t.panel) ? 'inner' : t.region === 'shell' ? 'body' : t.region; st.by[grp] = (st.by[grp] ?? 0) + 1;
-        if (t.mat === 'paint' && grp !== 'inner' && minAngle(x, y, z) < 5) st.slivers++; } } }
+        if (t.mat === 'paint' && grp !== 'inner' && minAngle(x, y, z) < 5) { st.slivers++; (st.thin ??= []).push([t.panel, x, y, z]); } } } }
   return st; }
 
 /** an opening panel's inside (docs/systems/117 §18). The panel's own: its edge's wall and its underside (a copy of its

@@ -41,10 +41,10 @@ export function lampPaint(k: LampArt, x: number, y: number, flat: boolean): RGBA
       { const m = box(-150, 0, 78, 42, 16); if (m > 0) { c = over(c, grey(flat ? 0.8 : 0.9), m); c = over(c, grey(flat ? 0.8 : 0.74 + 0.1 * Math.sign(Math.sin(X / 13 * Math.PI * 2)) - 0.12 * sm(10, 40, Math.abs(Y))), box(-150, 0, 72, 36, 12));
         if (!flat) { c = over(c, grey(0.55), ring(d(-150, 0), 13, 16)); c = over(c, [1, 0.98, 0.9, 1], 1 - sm(10, 12, d(-150, 0))); } } }
       // the dipped beam's projector: a chrome bezel in a square frame, a dark shroud, the clear lens with a glint
-      { const m = box(38, 0, 76, 42, 16); if (m > 0) { c = over(c, grey(flat ? 0.5 : 0.62), m); c = over(c, grey(flat ? 0.3 : 0.2), box(38, 0, 70, 36, 12)); const q = d(38, -1);
-        c = over(c, grey(0.88), ring(q, 30, 35)); c = over(c, [0.72, 0.84, 0.95, 1], 1 - sm(30, 30 + e, q)); if (!flat) { c = over(c, [0.5, 0.64, 0.8, 1], sm(8, 30, q) * (1 - sm(30, 30 + e, q)) * 0.6); c = over(c, [1, 1, 1, 1], 1 - sm(5, 7, d(28, 10))); } } }
+      { const m = box(38, 0, 76, 42, 16); if (m > 0) { c = over(c, grey(flat ? 0.8 : 0.62), m); c = over(c, grey(flat ? 0.13 : 0.2), box(38, 0, 70, 36, 12)); const q = d(38, -1);
+        c = over(c, grey(flat ? 0.8 : 0.88), ring(q, 30, 35)); c = over(c, [0.72, 0.84, 0.95, 1], 1 - sm(30, 30 + e, q)); if (!flat) { c = over(c, [0.5, 0.64, 0.8, 1], sm(8, 30, q) * (1 - sm(30, 30 + e, q)) * 0.6); c = over(c, [1, 1, 1, 1], 1 - sm(5, 7, d(28, 10))); } } }
       // the corner lamp to the tip: clear glass in slanted ribs over a bright bowl, the amber bulb
-      { const m = sm(128, 128 + e * 2, X) * (1 - sm(40, 44, Math.abs(Y))); if (m > 0) { c = over(c, grey(flat ? 0.78 : 0.78 + 0.08 * Math.sign(Math.sin((X + Y * 0.5) / 12 * Math.PI * 2))), m); if (!flat) c = over(c, [0.93, 0.6, 0.16, 1], 1 - sm(11, 14, d(168, -2))); } }
+      { const m = sm(128, 128 + e * 2, X) * (1 - sm(42 - e * 2, 42, Math.abs(Y))); if (m > 0) { c = over(c, grey(flat ? 0.8 : 0.78 + 0.08 * Math.sign(Math.sin((X + Y * 0.5) / 12 * Math.PI * 2))), m); if (!flat) c = over(c, [0.93, 0.6, 0.16, 1], 1 - sm(11, 14, d(168, -2))); } }
       return c; }
     case 'tailRings': { if (flat) return r < 0.6 ? [0.8, 0.16, 0.11, 1] : [0.54, 0.09, 0.07, 1];
       const groove = 0.05 * Math.sign(Math.sin(r * Math.PI * 26)); let c: RGBA = r > 0.64 ? [0.55 + groove, 0.09 + groove * 0.3, 0.07 + groove * 0.3, 1] : [0.79 + groove * 0.6, 0.15, 0.11, 1];

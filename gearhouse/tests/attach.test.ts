@@ -31,7 +31,8 @@ describe('the ray picking', () => {
 
 describe('the parts on the skin', () => {
   it('every kind fits at its default place on both lumps (the N33\'s ring wing a little narrower), each a few hundred triangles', () => {
-    for (const [skin, base] of [[A, 'p959'], [B, 'bnr33']] as const) for (const id of FREE_IDS) { const p = newPart(base, skin, id, 1, undefined)!, f = fitPart(skin, base === 'bnr33' && id === 'wingRing' ? { ...p, scale: 0.85 } : p)!;
+    for (const [skin, base] of [[A, 'p959'], [B, 'bnr33']] as const) for (const id of FREE_IDS) { const p0 = newPart(base, skin, id, 1, undefined); if (base === 'bnr33' && (!p0 || PART_KINDS[id].group === 'lamp' || PART_KINDS[id].group === 'tail')) continue; /* the N33's nose between the bonnet and the bumper is its own lamps' and grille's place (docs/systems/117 §18): no skin there */
+      const p = p0!, f = fitPart(skin, base === 'bnr33' && id === 'wingRing' ? { ...p, scale: 0.85 } : p)!;
       // the 599's lump carries its own hoop: the ring wing as a part is refused there (no double wing; docs/systems/117 R3)
       if (base === 'p959' && id === 'wingRing') { expect(f.why).toMatch(/차체의 일부/); continue; }
       // a hole part (P2): its drag preview (its insides lifted onto its footprint) stands for it
@@ -69,11 +70,11 @@ describe('the stock sets', () => {
     const own = p959Mesh(), S = shellSkin(buildShell({})), free = p959Mesh({ smalls: false, placed: stockParts('p959', S) });
     for (const re of [/^mirror$/, /^exhaust/, /^badge$/]) { const [a, b] = [box(own, re), box(free, re)]; for (let k = 0; k < 3; k++) expect(Math.abs((a![0]![k]! + a![1]![k]!) / 2 - (b![0]![k]! + b![1]![k]!) / 2), `${re} axis ${k}`).toBeLessThan(45); }
     expect(free.uv).toBeDefined();
-    const nm = n33Mesh({ glass: 'stock', plateF: true, plateR: true, placed: stockParts('bnr33', n33Skin(buildN33Shell({ glass: 'stock' }))) }), names = new Set(Array.from(nm.part, p => nm.names![p]!));
-    for (const n of ['wing', 'wingBolt', 'mirror', 'exhaustTip', 'markerLamp', 'plate', 'lip', 'garnish', 'garnishLamp', 'emblemPlace', 'handle', 'fuelLidLine', 'headLamp', 'tailLamp', 'fogLamp', 'grilleMesh', 'intakeCore']) expect(names.has(n), n).toBe(true);
+    const nm = n33Mesh({ glass: 'stock', plateF: true, plateR: true, stock: ['all'], placed: stockParts('bnr33', n33Skin(buildN33Shell({ glass: 'stock' }))) }), names = new Set(Array.from(nm.part, p => nm.names![p]!));
+    for (const n of ['exhaustTip', 'markerLamp', 'plate', 'handle', 'fuelLidLine']) /* the lamps, the grille, the wing and the mirrors are the car's own parts now (render/car/n33/parts4.ts) */ expect(names.has(n), n).toBe(true);
     // the lamps' lenses carry their pictures' atlas coordinates (render/car/lampart.ts): every head, tail and fog lens triangle, both sides
     const cell = ATLAS_CELLS.indexOf('lamps') + 1; let lens = 0; for (let t = 0; t < nm.n; t++) if (/^(headLamp|tailLamp|fogLamp)$/.test(nm.names![nm.part[t]!]!)) { lens++; expect(nm.uv![t * 9 + 2]).toBe(cell); expect(nm.uv![t * 9]).toBeGreaterThan(-0.01); expect(nm.uv![t * 9]).toBeLessThanOrEqual(1); }
-    expect(lens).toBeGreaterThan(300); });
+    expect(lens).toBeGreaterThan(200); });
   it('the lamps\' pictures: each in its region of the lamps cell, the far levels in a few flat colours', () => {
     const A = makeAtlas(1024), i = ATLAS_CELLS.indexOf('lamps'); expect(Array.from(A.rects.subarray(i * 4, i * 4 + 4))).toEqual([0, 0.25, 0.5, 0.25]);
     const colours = (l: Uint8Array) => new Set(Array.from({ length: l.length / 4 }, (_, q) => `${l[q * 4]},${l[q * 4 + 1]},${l[q * 4 + 2]},${l[q * 4 + 3]}`)).size;

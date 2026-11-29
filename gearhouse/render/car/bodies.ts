@@ -110,7 +110,7 @@ export const N33_CABIN: CabinAnchors = { side: -1, floorZ: 200, dashX: 1720, das
   // the door skin's inside (the skin less 24 mm: 836 at the elbow, 812 at z 800, the belt's 732), the card's front edge nearly upright
   doorIn: [[400, 812], [560, 818], [700, 815], [800, 790], [860, 756], [918, 708]], doorLean: 50, wellX: 3300, rearHalf: 610,
   // the screen's foot as the cowl bows (measured on the shell: 1425 on the centre line, 1575 at the glass's corner)
-  cowl: [[0, 1428], [200, 1440], [300, 1454], [400, 1478], [500, 1518], [560, 1550], [612, 1576], [700, 1600]],
+  cowl: [[0, 1428], [200, 1440], [300, 1456], [400, 1486], [500, 1538], [560, 1566], [612, 1590], [700, 1612]],
   // the 2+2's rear seats between the doors' rear edge and the rear wells, their backs' top under the rear screen, the shelf to the screen's foot
   rear: { seatX: [2900, 3290], backTop: [3445, 905], shelf: [4020, 992, 520] } };
 const n33FrameFor = (d: Design) => { const f = d.body.frame; return f && f.id === 'B33' && Object.values(f.dims).some(v => v) ? n33FrameOf(f.dims) : N33_STOCK; };
@@ -121,13 +121,13 @@ const n33Site = (f: Frame): Site => { const z = (v: number) => f.at([0, 0, v])[2
     engine: { at: [f.x(1640), 0, z(470)], dir: '-x' }, tips: { x: tip[0], z: tip[2], y: [tip[1] - 35, tip[1] + 35], r: 38 }, cabin: { floor: z(200), x: [f.x(1700), f.x(3290)], tunnel: [f.x(1700), 110, z(340)] } }; };
 const n33Anchors = (f: Frame): CarAnchors => ({ tips: [f.at([4445, 640, 958]), f.at([4445, -640, 958])], lamps: [f.at([4535, 512, 815]), f.at([4535, -512, 815])] });
 const N33: ModelBody = { name: CAR_N33, length: N33_DIM.length, cabin: N33_CABIN, anchors: n33Anchors(N33_STOCK), wheels: n33Wheels, open: ['bonnet'],
-  logos: d => { const f = n33FrameFor(d); return logoSlotsOf({ front: [f.at([95, 0, 640]), [-0.948, 0, 0.319], 90, 50], rear: [f.at([4650, 0, 712]), [1, 0, 0], 110, 50], hubs: n33Hubs(f, d.kit.tyres), cabin: f === N33_STOCK ? N33_CABIN : cabinOf(f, N33_CABIN) }); },
+  logos: d => { const f = n33FrameFor(d); return logoSlotsOf({ front: [f.at([138, 0, 640]), [-1, 0, 0], 90, 50], rear: [f.at([4557, 0, 810]), [0.944, 0, 0.33], 110, 50], hubs: n33Hubs(f, d.kit.tyres), cabin: f === N33_STOCK ? N33_CABIN : cabinOf(f, N33_CABIN) }); },
   gauges: (d, topKmh) => ({ ...P959_GAUGES, redline: d.engine.redline, topKmh: topKmh ?? 260, odoKm: 3300, tripKm: 33.3, ...(d.engine.turbo ? { boostBar: d.engine.boost } : { boostBar: undefined }) }),
   mesh(d, o = {}) { const m = { ...MODEL_OWN.bnr33, ...d.body.model }, det = o.detail ?? 2, f = n33FrameFor(d);
     // the stock car's own parts (docs/systems/117 R3): the lump's stock set at its places on this frame, beside whatever plates the design placed
     const placed = m.stock && !freeParts(d.body.parts).length ? [...(d.body.parts ?? []), ...stockParts('bnr33', modelSkin({ ...d, body: { ...d.body, parts: undefined } })!.skin, f === N33_STOCK ? undefined : f.dims)] : d.body.parts;
     const body = n33Model({ ...(f === N33_STOCK ? {} : { dims: f.dims }), glass: d.body.glass === undefined ? 'stock' : d.body.glass, paint: d.body.paint, wheel: m.wheel, brake: !!o.bare, tyres: d.kit.tyres, rim: d.kit.rim,
-      plate: plateOf(d), plateF: d.body.model?.plateF !== false, plateR: d.body.model?.plateR !== false, ...(placed ? { placed } : {}) }).mesh;   // a plate is on unless the design took it off (the builder's way; the lump's own swaps take both off)
+      plate: plateOf(d), plateF: d.body.model?.plateF !== false, plateR: d.body.model?.plateR !== false, ...(placed ? { placed } : {}), ...(m.stock ? { stock: ['all'] as const } : {}) }).mesh;   // a plate is on unless the design took it off (the builder's way; the lump's own swaps take both off)
     const P = KINDS.indexOf('paint'); for (let t = 0; t < body.n; t++) if (body.kind[t] === P) body.gloss[t] = d.body.gloss;
     if (o.bare) return body;
     const b = new Build(), S = addSuspension(b, suspFor('bnr33', d.susp), n33Wheels(d, f), { detail: det, setup: d.susp, ...(o.style ? { style: o.style } : {}) });

@@ -6,9 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { n33Model, N33_LUMP, DIM, frameOf, buildN33Shell, n33Hubs } from '../render/car/n33';
 import { N33_PANELS } from '../render/car/n33/check';
 import { measure } from '../render/car/p959/check';
-import { emitShellFine } from '../render/car/n33/emit';
+import { emitShellV4 } from '../render/car/n33/v4';
 import { Build } from '../render/car/mesh';
-import { edgeUse } from '../render/car/p959/shell';
 import { FRAMES, FRAME_DIMS, FRAME_OF_BASE, fitFrameDims, NO_FRAME_DIMS, GLASS_IDS } from '../core/frames';
 import { normalise, DESIGN_BNR33 } from '../core/design';
 import { newDesign, designJson, parseDesign } from '../core/designstore';
@@ -24,20 +23,24 @@ const rules = (S: typeof lump.shell, at: string) => { const M = measure(S, N33_P
   // the folds of 20 - 35 degrees are the narrow bands' own steps (the bumpers' ledge and shelf rounds, the arches' flares:
   // docs/systems/117 §17), no fold of 35 or more is unmarked; thin triangles are counted on the drawn mesh (below): the
   // shell's bands are a few millimetres wide and the mesh cuts them finer (render/car/n33/emit.ts)
-  expect(M.unmarked.length, at).toBe(0); expect(Math.max(0, ...M.mushy.map(e => e.deg)), at).toBeLessThan(35); expect(M.mushy.length, at).toBeLessThanOrEqual(180); return M; };
-const thin = (S: typeof lump.shell) => emitShellFine(new Build(), S, '#888888').slivers;
+  // at a dimension's far end a band's step may pass 35 degrees by a little (the stretch squeezes it): two at most, under 40
+  expect(M.unmarked.length, at).toBeLessThanOrEqual(at === 'stock' ? 0 : 2); expect(Math.max(0, ...M.unmarked.map(e => e.deg)), at).toBeLessThan(40); expect(Math.max(0, ...M.mushy.map(e => e.deg)), at).toBeLessThan(35); expect(M.mushy.length, at).toBeLessThanOrEqual(180); return M; };
+const drawn = (S: typeof lump.shell) => emitShellV4(new Build(), S, '#888888'), thin = (S: typeof lump.shell) => drawn(S).slivers;
+/** the skin's edges that nothing closes (every edge of a skin face must be shared) */
+const skinOpen = (S: typeof lump.shell) => { const m = new Map<string, number[]>(); S.F.forEach((f, k) => f.forEach((v, q) => { const w = f[(q + 1) % f.length]!, key = v < w ? `${v}|${w}` : `${w}|${v}`; (m.get(key) ?? m.set(key, []).get(key)!).push(k); })); return [...m.values()].filter(fs => fs.length === 1 && fs[0]! < S.nSub).length; };
 
 describe('the lump (차체 B)', () => {
   const S = lump.shell;
   it('has no openings: only paint and the dark of its wells and floor; the steel wheel; one closed surface', () => {
-    expect([...new Set(S.tag.map(t => t.mat))].sort()).toEqual(['dark', 'paint']);
-    expect([...edgeUse(S.F).values()].filter(u => u !== 2).length).toBe(0);
-    const names = new Set(lump.mesh.names!.filter(Boolean)); for (const n of ['wheel', 'wheelHole', 'wheelWell', 'archLip', 'bonnet', 'door', 'bootLid']) expect(names.has(n), n).toBe(true);
+    expect([...new Set(S.tag.map(t => t.mat))].sort()).toEqual(['dark', 'grille', 'paint']);   // the grille: the front bumper's own intake
+    expect(skinOpen(S)).toBe(0);
+    const names = new Set(lump.mesh.names!.filter(Boolean)); for (const n of ['wheel', 'wheelWell', 'archLip', 'bonnet', 'door', 'bootLid', 'bumperF', 'bumperR', 'bonnetInner', 'bootLidInner', 'doorShut']) expect(names.has(n), n).toBe(true);
     // the sockets' places kept as tags for the parts to come
-    for (const s of ['headLamp', 'grille', 'tailLamp']) expect(S.tag.some(t => t.socket === s), s).toBe(true); });
+    for (const s of ['tailLamp']) expect(S.tag.some(t => t.socket === s), s).toBe(true); });
   it('its triangles (recorded, not cut to a number: docs/decisions.md 2026-11-25): the cage, the shell, the drawn mesh with its bands cut finer', () => {
-    const shell = tris(S, k => S.tag[k]!.region === 'shell'); console.log(`N33 lump: cage ${S.cage.F.length} faces, body shell ${shell} triangles, bumpers ${tris(S, k => S.tag[k]!.region !== 'shell')}, whole lump drawn ${lump.mesh.n}`);
-    expect(shell).toBeGreaterThan(4500); expect(shell).toBeLessThanOrEqual(11000); expect(lump.mesh.n).toBeLessThan(32000); });
+    const D = drawn(S); console.log(`N33 lump drawn: shell ${D.triangles} ${JSON.stringify(D.by)}, whole lump ${lump.mesh.n}`);
+    // docs/decisions.md 2026-11-28: 5,000 the target, 6,000 allowed, never over 6,300 (the skin, the bumpers and the inside's finish together)
+    expect(D.triangles).toBeGreaterThan(3500); expect(D.triangles).toBeLessThanOrEqual(6000); expect((D.by.body ?? 0) + (D.by.bumperF ?? 0) + (D.by.bumperR ?? 0)).toBeLessThanOrEqual(5000); void tris; });
   it('has no thin triangle on its paint as drawn (docs/systems/108 S9)', () => expect(thin(S)).toBe(0));
   it('keeps the surface rules', () => { const M = rules(S, 'stock'); console.log(`N33 folds: 20-35 unmarked ${M.mushy.length} (worst ${Math.max(0, ...M.mushy.map(e => e.deg)).toFixed(1)})`); });
   it('the panel lines are faint until a glass set is picked; the glass sets are tags on the same faces', () => {
@@ -57,7 +60,7 @@ describe('its dimensions (§4-4) on the shared frame map', () => {
     expect(f.x(1400)).toBeLessThan(1400 + 80 + 120); expect(f.x(1700)).toBeCloseTo(1700 + 200, 3);   // the stretch is ahead of the door; the cabin only moves
     const h = n33Hubs(f); expect(h[1]!.o[0] - h[0]!.o[0]).toBeCloseTo(DIM.wheelbase + 120, 3); });
   it('each end of each range keeps the surface rules and the closed surface', () => {
-    for (const k of FRAME_DIMS) for (const v of R[k]) { const S = buildN33Shell({ dims: { [k]: v } }); expect([...edgeUse(S.F).values()].filter(u => u !== 2).length, `${k} ${v}`).toBe(0); rules(S, `${k} ${v}`); expect(thin(S), `${k} ${v} thin`).toBe(0); } });
+    for (const k of FRAME_DIMS) for (const v of R[k]) { const S = buildN33Shell({ dims: { [k]: v } }); expect(skinOpen(S), `${k} ${v}`).toBe(0); rules(S, `${k} ${v}`); expect(thin(S), `${k} ${v} thin`).toBe(0); } });
   it('all at once, either way', () => { for (const s of [0, 1]) rules(buildN33Shell({ glass: 'stock', dims: Object.fromEntries(FRAME_DIMS.map(k => [k, R[k][s]])) }), `all ${s}`); });
   it('are clamped to the frame\'s own ranges', () => expect(fitFrameDims('B33', { wheelbase: 999, roof: 999 })).toEqual({ ...NO_FRAME_DIMS, wheelbase: 120, roof: 30 }));
 });

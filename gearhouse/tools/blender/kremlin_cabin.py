@@ -70,9 +70,9 @@ def paint_sheet(cab):
     gt = R['gate'] = S.region('gate', 96, 144, 1.5); gt.fill('#e6e8ea').rect(-44, -68, 44, 68, None, 9, outline='#9aa0a6', width=3)
     gt.line([(14, 46), (14, 26), (-4, 26), (-4, 4), (12, 4), (12, -20), (-8, -20), (-8, -46)], 9, '#050506').soften(0.5)
     # the instruments' panel: black, a pale blue ring's glow where each dial stands, a few soft tell-tales (the dials themselves are the game's)
-    cl = R['cluster'] = S.region('cluster', 460, 240, 0.9); cl.fill('#060608')
-    for dy, z, r in CLUSTER: cl.disc(-dy, z, r + 5, '#1d2a3a').disc(-dy, z, r + 1.5, '#9fc4e6').disc(-dy, z, r - 1, '#08080a')
-    for x, z, c in ((-58, 60, '#3fae4a'), (58, 60, '#3fae4a'), (-20, 52, '#c8a030'), (22, 52, '#b03a2a'), (150, 30, '#3fae4a'), (160, 6, '#c8a030')): cl.disc(x, z - 92, 4.5, c)
+    cl = R['cluster'] = S.region('cluster', 460, 200, 0.9); cl.fill('#060608')
+    for dy, z, r in [(a, b + 48, c) for a, b, c in CLUSTER]: cl.disc(-dy, z, r + 5, '#1d2a3a').disc(-dy, z, r + 1.5, '#9fc4e6').disc(-dy, z, r - 1, '#08080a')
+    for x, z, c in ((-58, 60, '#3fae4a'), (58, 60, '#3fae4a'), (-20, 52, '#c8a030'), (22, 52, '#b03a2a'), (150, 30, '#3fae4a'), (160, 6, '#c8a030')): cl.disc(x, z - 44, 4.5, c)
     cl.soften(1.2)
     # the wheel's keys, the pad's pressed line; the seats' and the cards' leather; the doors' cards
     k = R['wkeys'] = S.region('wkeys', 34, 44, 2.2); k.fill('#0d0d0f'); keys(k, -14, -19, 14, 19, 1, 3, '#26272b', mark='#a8acb2').soften(0.35)
@@ -138,7 +138,7 @@ def dash(cab):
     U = unit((-36, 0, 150)); N = unit((150, 0, 36))
     def panel(y, z, lift=0): return vadd(D.at((-30 + (z - K['foot']) * (-36 / 150), y, z)), vmul(D.dir(tuple(N)), lift))
     bm = bmesh.new(); pts = [panel(WY + K['half'] - 1, K['foot']), panel(WY - K['half'] + 1, K['foot'])] + [panel(WY + t * BW * 0.84, brow(t)[0] - 16) for t in (-1, -0.7, -0.35, 0, 0.35, 0.7, 1)]
-    bm.faces.new([bm.verts.new(C(p)) for p in pts]); cab.add(bm, 'gaugePanel', '#ffffff', 0.25, toward=tuple(N), group='dash', recalc=False, paint=[planar(R['cluster'], panel(WY, -92), (0, -1, 0), U)])
+    bm.faces.new([bm.verts.new(C(p)) for p in pts]); cab.add(bm, 'gaugePanel', '#ffffff', 0.25, toward=tuple(N), group='dash', recalc=False, paint=[planar(R['cluster'], panel(WY, -48), (0, -1, 0), U)])
     dials = []
     for i, (dy, z, Rr) in enumerate(CLUSTER):
         c = panel(WY + dy, z, 2.5); dials.append({'c': [round(v, 1) for v in c], 'n': [round(v, 4) for v in N], 'up': [round(v, 4) for v in U], 'R': Rr})

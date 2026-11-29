@@ -145,6 +145,7 @@ class Cabin:
             t = C(toward); d = sum((f.normal * f.calc_area()).dot(t) for f in bm.faces)
             if d < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
         me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(ob)
+        for _ in range(1 + len(slots or [])): me.materials.append(None)                          # the slots, so the faces' material numbers stand
         bpy.context.view_layer.objects.active = ob
         if RACE['on']: sub = 0; bevel = bevel if bevel >= 7 and group not in ('seats', 'doors') else 0; segs = 1
         if sub:

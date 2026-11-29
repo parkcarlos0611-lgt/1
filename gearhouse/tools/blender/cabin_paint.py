@@ -80,9 +80,9 @@ def wood(sheet, r, tone=1.0, along='a', burr=1.0):
     """a dark burr veneer as a modulation: long soft figure along the panel with slow swirls, a few lighter flecks"""
     r.fill((255, 255, 255)); H, W = r.im.height, r.im.width; n1 = sheet.noise((H, W), 9 * r.k * burr); n2 = sheet.noise((H, W), 2.2 * r.k); n3 = sheet.noise((H, W), 22 * r.k)
     def fn(A, B):
-        t = (B if along == 'a' else A) / 7.0; g = 0.5 + 0.5 * np.sin(2 * math.pi * (t + n1 * 5.0 * burr + n3 * 3.0)); g = g ** 1.5
-        m = 0.62 + 0.3 * g + 0.1 * (n2 - 0.5); return np.stack([m * tone * 1.02, m * tone, m * tone * 0.97], -1)
-    return r.shade(fn).soften(0.5)
+        t = (B if along == 'a' else A) / 16.0; g = 0.5 + 0.5 * np.sin(2 * math.pi * (t + n1 * 2.2 * burr + n3 * 2.0))
+        m = 0.76 + 0.2 * g + 0.07 * (n2 - 0.5); return np.stack([m * tone * 1.02, m * tone, m * tone * 0.97], -1)
+    return r.shade(fn).soften(1.1)
 def slats(r, a0, b0, a1, b1, n=4, vertical=False, ground='#050506', slat='#2c2d31', rad=3.0, tab=True):
     """a vent as a picture: a dark mouth, soft slats across it, a small tab in its middle"""
     r.rect(a0, b0, a1, b1, ground, rad)

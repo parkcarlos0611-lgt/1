@@ -31,12 +31,13 @@ const PANEL_KO: Record<PanelKind, string> = { door: '문', bonnet: '보닛', boo
 const CSS = `
 .gh-viewer { background: transparent; overflow: hidden; display: flex; flex-direction: column; }
 .gh-viewer .gh-bar { margin-bottom: 0; }
-.gh-vwrap { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px 1fr 330px; gap: 0; padding-top: 8px; }
+.gh-vwrap { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px 1fr 370px; gap: 0; padding-top: 8px; }
 .gh-vlist { display: flex; flex-direction: column; gap: 6px; padding: 10px; overflow-y: auto; }
 .gh-vcar { text-align: left; padding: 8px 10px; border: var(--gk-bw) solid var(--gk-ink); border-radius: 3px; background: var(--gk-t0); color: var(--gh-ink); font: inherit; cursor: pointer; transform: skewX(-8deg); }
 .gh-vcar > span { display: block; transform: skewX(8deg); } .gh-vcar small { display: block; opacity: 0.7; font-size: 0.78rem; }
 .gh-vcar[aria-pressed="true"] { background: linear-gradient(var(--gk-y0) 0 62%, var(--gk-y1) 62%); color: #141414; }
-.gh-vstage { position: relative; min-height: 0; touch-action: none; cursor: grab; }
+.gh-vstage { position: relative; min-height: 0; touch-action: none; cursor: grab; display: flex; flex-direction: column; }
+.gh-vpic { flex: 1; min-height: 0; }
 .gh-vstage:active { cursor: grabbing; }
 .gh-vtools { position: absolute; left: 8px; right: 8px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: center; padding: 8px 10px; cursor: default; }
 .gh-vtools .gh-row { margin: 0; } .gh-vtools .gh-label { display: none; }
@@ -45,16 +46,17 @@ const CSS = `
 .gh-vinfo { margin: 10px; padding: 12px 14px; overflow-y: auto; align-self: start; max-height: calc(100% - 20px); }
 .gh-vinfo h2 { margin: 0 0 8px; font-size: 1.25rem; }
 .gh-vinfo dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; font-size: 0.9rem; }
-.gh-vinfo dt { opacity: 0.7; white-space: nowrap; } .gh-vinfo dd { margin: 0; font-variant-numeric: tabular-nums; }
+.gh-vinfo dt { opacity: 0.7; white-space: nowrap; font-size: 0.82rem; } .gh-vinfo dd { margin: 0; font-variant-numeric: tabular-nums; }
 .gh-vinfo .gh-vdev { margin: 10px 0 0; font-size: 0.75rem; opacity: 0.6; }
 .gh-vtrim { margin-top: 10px; }
 @media (max-width: 760px) {
-  .gh-vwrap { grid-template-columns: 1fr; grid-template-rows: auto minmax(260px, 1fr) auto; padding-top: 6px; }
+  .gh-vwrap { grid-template-columns: 1fr; grid-template-rows: auto minmax(330px, 1fr) auto; padding-top: 6px; }
+  .gh-vpic { min-height: 190px; }
   .gh-vlist { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 6px 12px; scrollbar-width: none; }
   .gh-vcar { flex: 0 0 auto; padding: 6px 10px; }
-  .gh-vtools { left: 4px; right: 4px; bottom: 4px; gap: 4px 6px; padding: 6px; }
+  .gh-vtools { position: static; margin: 0 8px; gap: 4px 6px; padding: 6px; }
   .gh-vtools .gk-btn { min-height: 34px; padding: 2px 8px; font-size: 0.85rem; }
-  .gh-vinfo { margin: 0 12px 12px; max-height: 34vh; }
+  .gh-vinfo { margin: 8px 12px 12px; max-height: 30vh; }
   .gh-vinfo dl { grid-template-columns: auto 1fr; font-size: 0.84rem; }
 }`;
 
@@ -66,7 +68,7 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
   const cam = { ang: VIEW_PRESETS.three.ang as number, pitch: VIEW_PRESETS.three.pitch as number, zoom: 1, head: 0, headPitch: 0 };
   let cars: ViewerCar[] = [], car: ViewerCar | null = null, trim: Trim = 'olympic', D: Design | null = null, M: Mesh | null = null, g: GpuMesh | null = null;
   let rig: HingeRig | null = null, pan: PanelState | null = null, lamps = false, day = 1, spin = true, preset: Preset = 'three', dirty = true, raf = 0, last = 0, frames = 0;
-  let stageEl: HTMLElement, infoEl: HTMLElement, listEl: HTMLElement, panelBtns: HTMLElement, trimBox: HTMLElement, presetChips: HTMLElement & { set(v: Preset): void };
+  let picEl: HTMLElement, stageEl: HTMLElement, infoEl: HTMLElement, listEl: HTMLElement, panelBtns: HTMLElement, trimBox: HTMLElement, presetChips: HTMLElement & { set(v: Preset): void };
   const L = (): LiveRenderer | null => ctx.stage.L;
   const drop = () => { const R = L(); if (R && g && M) { try { freeGpu(R.gl, g); R.forget(M); } catch { /* gone with the context */ } } g = null; };
   /** the car on the floor: its close-up model (and the race one under it), its hinges, its data */
@@ -107,7 +109,7 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
     presetChips = chips<Preset>('시점', PRESET_NAME, preset, setPreset);
     const tools = el('div', 'gh-vtools gk-panel', presetChips, toggle('자동 회전', spin, v => { spin = v; dirty = true; }), toggle('라이트', lamps, v => { lamps = v; dirty = true; }),
       chips('시간', DAYS, day, v => { day = v; dirty = true; }), panelBtns);
-    stageEl = el('div', 'gh-vstage', el('p', 'gh-vhint', '끌어서 돌리기 · 휠/두 손가락으로 확대 · 두 번 눌러 처음 시점'), tools); wire(stageEl);
+    picEl = el('div', 'gh-vpic'); stageEl = el('div', 'gh-vstage', el('p', 'gh-vhint', '끌어서 돌리기 · 휠/두 손가락으로 확대 · 두 번 눌러 처음 시점'), picEl, tools); wire(stageEl);
     infoEl = el('div', 'gh-vinfobody'); const info = el('aside', 'gh-vinfo gk-panel', infoEl, trimBox);
     root.append(topbar('차량 둘러보기', () => ctx.router.back()), el('div', 'gh-vwrap', listEl, stageEl, info));
     listEl.querySelector<HTMLElement>('.gh-vcar')?.setAttribute('data-first', ''); }
@@ -118,9 +120,10 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
     const k = Math.min(1.5, devicePixelRatio || 1, Math.sqrt(2.4e6 / Math.max(1, cv.clientWidth * cv.clientHeight))), W = Math.max(2, Math.round(cv.clientWidth * k)), H = Math.max(2, Math.round(cv.clientHeight * k));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; dirty = true; } if (!dirty) return; dirty = false;
     g ??= R.car(M);
-    const len = M.length / 1000, fov = 28, tz = 0.55, sr = stageEl.getBoundingClientRect(), cr = cv.getBoundingClientRect(), sw = Math.max(80, sr.width), sh = Math.max(80, sr.height);
-    // stand off far enough for the car to fill about four fifths of the free part's width (or its height)
-    const need = len * 1.1 / Math.min(1, (sw / sh) * 0.9), dist = need / 2 / Math.tan(fov * Math.PI / 360) / cam.zoom * Math.max(1, cr.height / sh * 0.85);
+    const len = M.length / 1000, fov = 28, tz = 0.55, sr = picEl.getBoundingClientRect(), cr = cv.getBoundingClientRect(), sw = Math.max(80, sr.width), sh = Math.max(80, sr.height);
+    // stand off far enough for the car to fill about nine tenths of the free part's width, or half its length its height
+    // (the lens's angle spans the whole canvas's height; the free part is a share of it)
+    const dist = Math.max(len * 1.1 * cr.height / sw, len * 0.55 * cr.height / sh) / (2 * Math.tan(fov * Math.PI / 360)) / cam.zoom;
     const a = cam.ang, p = cam.pitch * Math.PI / 180, cp = Math.cos(p), sp = Math.sin(p);
     const ox = (sr.left + sr.width / 2) - (cr.left + cr.width / 2), oy = (sr.top + sr.height / 2) - (cr.top + cr.height / 2), mpp = 2 * dist * Math.tan(fov * Math.PI / 360) / Math.max(1, cr.height);
     const rx = Math.sin(a), ry = -Math.cos(a), ux = -sp * Math.cos(a), uy = -sp * Math.sin(a), uz = cp;

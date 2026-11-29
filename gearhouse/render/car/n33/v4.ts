@@ -220,6 +220,9 @@ export function buildShellV4(o: V4Opts = {}): Shell959 { const fr = frameOf(o.di
   // the underside: every open edge low on the car is on the floor's outline; each is joined to the centre line
   { const centre = new Map<string, number>(), cOf = (v: number) => { const p = W.P[v]!; if (Math.abs(p[1]) < 1e-6) return v; const key = `${Math.round(p[0] * 10)},${Math.round(p[2] * 10)}`; let c = centre.get(key); if (c === undefined) { c = W.P.push([p[0], 0, p[2]]) - 1; centre.set(key, c); } return c; };
     for (const [u, v, k] of W.open()) { const a = W.P[u]!, b = W.P[v]!, t = W.tag[k]!; if (k >= nSub || Math.max(a[2], b[2]) > 400 + fr.ride || hubs.some(([ax, hz]) => isArch(a, ax, hz) && isArch(b, ax, hz))) continue;
+      // the exhaust's cut-out in the rear bumper's foot (its edge stands above the foot): roofed straight in under the car.
+      // Joined to the centre line it made a sheet across the bumper's middle, through the plate's recess (docs/systems/117 §21)
+      if (t.region === 'bumperR' && Math.max(a[2], b[2]) > 330 + fr.ride) { W.F.push([v, u, W.P.push([a[0] - 160, a[1], a[2]]) - 1, W.P.push([b[0] - 160, b[1], b[2]]) - 1]); W.tag.push({ region: t.region, mat: 'dark', panel: 'floor', right: a[1] + b[1] < 0 }); W.crease.add(ekey(u, v)); continue; }
       const cu = cOf(u), cv = cOf(v), f = [v, u, cu, cv].filter((w, q, l) => l.indexOf(w) === q); if (f.length < 3) continue; W.F.push(f); W.tag.push({ region: t.region, mat: 'dark', panel: 'floor', right: a[1] + b[1] < 0 }); W.crease.add(ekey(u, v)); } }
 
   // ---- the hard folds of the helper faces, and where the material changes
@@ -252,8 +255,9 @@ export const noseFoot = (): V[] => [...TOPX.map((x, s) => [x, TOPY[s]!, 590] as 
 export const noseLead = (): V[] => Array.from({ length: 14 }, (_, j) => mainPoint(0, j)!);
 /** the tail's face: how far back it is at a place across and a height */
 export const tailX = (y: number, z: number) => 4490 + (1002 - z) * 0.35 - 95 * Math.pow(Math.abs(y) / 700, 3.2);
-/** the rear plate's recess as a step in the bumper: off, the generic plate rule refuses the place with it (docs/systems/117 §20) */
-const PLATE_STEP = false;
+/** the rear plate's recess as a step in the bumper (docs/systems/117 §21): from the face's fullest line down to its foot,
+ *  wider and taller than the plate's plinth, so the plate sits on its floor */
+const PLATE_STEP = true;
 // ================================================================== the bumpers
 interface Bumper { hard: (V | null)[][]; lines: [string, (V | null)[]][]; /** the top inner edge across the nose, centre to the lamp's tip */ top: V[] }
 function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper } {
@@ -298,16 +302,19 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
   const rearT: G = rear[0]!.map((_, c) => rear.map(r => r[c] ?? null));
   W.patch(rearT, () => T('bumperR', 'paint', 'bumperR'), { cols: [6] });
     // the plate's recess across the middle; the exhaust's cut-out in the foot, on the left
-  if (PLATE_STEP) sink(W, [0, 1].map(q => [rear[q]![4]!, rear[q + 1]![4]!, rear[q + 1]![5]!, rear[q]![5]!]), 22, 3, 'plateRim', T('bumperR', 'paint', 'bumperR'), true);
+  if (PLATE_STEP) { const mv = sink(W, [0, 1].flatMap(q => [4, 5].map(c => [rear[q]![c]!, rear[q + 1]![c]!, rear[q + 1]![c + 1]!, rear[q]![c + 1]!])), 22, 3, 'plateRim', T('bumperR', 'paint', 'bumperR'), false, true);
+    // the tuck's fold kept hard across the recess's floor: the plate stands on the upper face, as upright as that is
+    for (const sd of [1, -1]) { const ix = [0, 1, 2].map(q => { const v = W.has([rear[q]![5]![0], sd * rear[q]![5]![1], rear[q]![5]![2]])!; return mv.get(v) ?? v; }); W.crease.add(ekey(ix[0]!, ix[1]!)); W.crease.add(ekey(ix[1]!, ix[2]!)); } }
   for (const q of [3, 4]) for (const [c, dx, z] of [[5, 10, 420], [6, 60, 388]] as const) { const i = W.has(rear[q]![c]!); if (i !== undefined) W.P[i] = W.at([rear[q]![c]![0] + dx, rear[q]![c]![1], z]); }
   const bumperR: Bumper = { hard: [rear.map(r => r[6]!), rear.slice(7).map(r => r[3]!), rear.slice(0, 8).map(r => r[1]!), rear[6]!.slice(0, 3)], lines: [['bumperRSeam', [...tail[6]!, ...upright, ...side.slice(1).map(r => r[15]!)]]], top: [] };
   return { bumperF, bumperR }; }
 
 /** an opening sunk in a set of cells (given as their corner points): the loop round them stays, a wall steps in and
- *  the floor lies `depth` behind the skin; `flat`: the floor is made flat across (an intake's mesh) */
-function sink(W: Work, cells: V[][], depth: number, inset: number, rim: string, floor: Tag, flat: boolean): void {
+ *  the floor lies `depth` behind the skin; `flat`: the floor is made flat across (an intake's mesh); `across`: one
+ *  opening over the centre line (else one a side). Returns the border's points' copies on the floor */
+function sink(W: Work, cells: V[][], depth: number, inset: number, rim: string, floor: Tag, flat: boolean, across = flat): Map<number, number> { const copies = new Map<number, number>();
   // an opening across the centre line (`flat`) is sunk as one, the others a side at a time
-  for (const sides of flat ? [[1, -1]] : [[1], [-1]]) { const side = sides[0]!, idx = sides.flatMap(sd => cells.map(c => c.map(p => W.has([p[0], sd * p[1], p[2]])!))), S = new Set<number>();
+  for (const sides of across ? [[1, -1]] : [[1], [-1]]) { const side = sides[0]!, idx = sides.flatMap(sd => cells.map(c => c.map(p => W.has([p[0], sd * p[1], p[2]])!))), S = new Set<number>();
     W.F.forEach((f, k) => { if (f.length === 4 && idx.some(c => c.every(v => f.includes(v)))) S.add(k); }); if (!S.size) continue;
     const use = new Map<string, number>(), vn = new Map<number, V>(), vc = new Map<number, V>(), cnt = new Map<number, number>();
     for (const k of S) { const f = W.F[k]!, n = unit(faceNormal(W.P, f)), c = mul(f.reduce((q, v) => add(q, W.P[v]!), [0, 0, 0] as V), 1 / f.length);
@@ -319,7 +326,8 @@ function sink(W: Work, cells: V[][], depth: number, inset: number, rim: string, 
       if (!border.has(v)) { W.P[v] = add(base, down); continue; }
       const c = mul(vc.get(v)!, 1 / cnt.get(v)!), d = sub(c, base), fl = sub(d, mul(n, d[0] * n[0] + d[1] * n[1] + d[2] * n[2])), l = len(fl) || 1; moved.set(v, W.P.push(add(add(base, down), mul(fl, inset / l))) - 1); }
     for (const k of S) { W.F[k] = W.F[k]!.map(v => moved.get(v) ?? v); W.tag[k] = { ...floor, ...(W.tag[k]!.right ? { right: true } : {}) }; }
-    for (const [a, b] of edges) { W.lone([a, b, moved.get(b)!, moved.get(a)!], { region: floor.region, mat: 'paint', panel: rim, right: side < 0 }); W.crease.add(ekey(a, b)); W.crease.add(ekey(moved.get(a)!, moved.get(b)!)); } } }
+    for (const [a, b] of edges) { W.lone([a, b, moved.get(b)!, moved.get(a)!], { region: floor.region, mat: 'paint', panel: rim, right: side < 0 }); W.crease.add(ekey(a, b)); W.crease.add(ekey(moved.get(a)!, moved.get(b)!)); } for (const [k, v] of moved) copies.set(k, v); }
+  return copies; }
 
 // ================================================================== the inside
 /** the nose's inner wall in plan (docs/systems/117 §21): two flat upright sheets a side, set back behind the grille and
@@ -346,8 +354,10 @@ function inner(W: Work, main: G, tail: G, top: V[], kY: number): Set<number> { v
     const A = upB.filter(v => v[1] <= NOSE_FOLD[1] + 0.5).map(v => v[0]), C = upB.filter(v => v[1] >= NOSE_FOLD[1] - 0.5).map(v => v[0]);
     for (let q = 0; q + 1 < A.length; q++) face([A[q]!, A[q + 1]!, f0]); face([A[A.length - 1]!, f1, f0]);
     for (let q = 0; q + 1 < C.length; q++) face([C[q]!, C[q + 1]!, f1]); face([C[C.length - 1]!, f2, f1]);
-    // behind the rear bumper: a wall under the tail panel's seam and round the corner to the upright seam
-    { const t6 = tail[6]! as V[], tg2: Tag = { ...tg, panel: 'tailInner' }, top6 = t6.map(p => W.pt(m(p))), low6 = t6.map(p => W.P.push(at([p[0] - 8, p[1], 300])) - 1), put = (f: number[]) => { W.F.push(s > 0 ? f : f.slice().reverse()); W.tag.push(tg2); };
+    // behind the rear bumper: a wall under the tail panel's seam and round the corner to the upright seam. It leans in
+    // toward its foot, clear of the bumper's tuck and the plate's recess (straight down it stood through them: a plate's
+    // probes found it there and the place was refused)
+    { const t6 = tail[6]! as V[], tg2: Tag = { ...tg, panel: 'tailInner' }, top6 = t6.map(p => W.pt(m(p))), low6 = t6.map(p => W.P.push(at([p[0] - 8 - 90 * (1 - (p[1] / 705) ** 2), p[1], 300])) - 1), put = (f: number[]) => { W.F.push(s > 0 ? f : f.slice().reverse()); W.tag.push(tg2); };
       for (let q = 0; q + 1 < t6.length; q++) put([top6[q + 1]!, top6[q]!, low6[q]!, low6[q + 1]!]);
       const u0 = main[41]![12]!, u3 = main[41]![15]!; const u3l = W.P.push(at([u3[0], u3[1], 300])) - 1; put([W.pt(m(u0)), top6[6]!, low6[6]!, u3l]);
       // and along the side to the arch, so that the well's liner is not seen beside it

@@ -14,6 +14,8 @@ import { measure } from '../../render/car/p959/check';
 import { buildShellV4, emitShellV4, V4 } from '../../render/car/n33/v4';
 import { drawStock, type StockPick } from '../../render/car/n33/parts4';
 import { DIM } from '../../render/car/n33/frame';
+import { n33Marks, n33Skin } from '../../render/car/n33/index';
+import { drawPlate, fitPlate, stockPlace } from '../../render/car/p959/plates';
 import { autoAtlasUV, makeAtlas } from '../../render/live/style';
 
 type V3d = [number, number, number];
@@ -34,6 +36,8 @@ if (process.argv.includes('thin')) { const q = b.mesh(1); for (let t = 0; t < q.
 const shellTris = nn.length / 9; for (const t of ST.thin ?? []) console.log('   sliver', t[0], t.slice(1).map(p => (p as V3d).map(Math.round).join(' ')).join(' | '));
 const HUBS = [1, -1].flatMap(s => [[DIM.axleF, DIM.trackF], [DIM.axleR, DIM.trackR]].map(([x, tr]) => ({ o: [x!, s * (tr! / 2 + 122.5), DIM.hubZ] as V3d, tyreR: DIM.tyreR, rimR: DIM.rimR, width: 245 })));
 const PARTS = drawStock(b, PICK, '#b9bdc3', OFF, undefined, HUBS);
+// `plates`: the car's two plates at their own places, as the game fits them (render/car/n33/index.ts)
+if (process.argv.includes('plates')) { const skin = n33Skin(S); for (const m of n33Marks()) { const at = stockPlace(skin, m), f = at ? fitPlate(skin, { id: m.name as 'plateF' | 'plateR', at, rot: 0, tilt: 0, scale: 1 }) : null; console.log(`plate ${m.name}: ${f ? (f.ok ? 'fits' : f.why) + `, lift ${f.lift.toFixed(1)} mm, bracket ${f.gap.toFixed(1)} mm` : 'no place'}`); if (f?.ok) drawPlate(b, f); } }
 const M: Mesh = b.mesh(DIM.length), NN = new Float32Array(nn);
 M.lines = [...(p959Lines(S, false) as MeshLine[]).filter(l => !(OFF.has('bumperF') && /bumperF|lipTop/.test((l as { name?: string }).name ?? '')) && !(OFF.has('bumperR') && /bumperR/.test((l as { name?: string }).name ?? ''))), ...PARTS.lines];
 void wheel; void V4; void makeAtlas;

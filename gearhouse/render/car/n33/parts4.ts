@@ -15,7 +15,7 @@
 import { CHROME, type Build, type MeshLine, type V } from '../mesh';
 import { lampUV } from '../lampart';
 import { ATLAS_CELLS } from '../../live/style';
-import { noseFoot, noseLead, noseSecond, tailX } from './v4';
+import { noseFoot, noseLead, noseSecond, tailSkin } from './v4';
 import type { Frame } from './frame';
 
 export const STOCK_PARTS = ['headLamps', 'grille', 'fogLamps', 'tailLamps', 'wing', 'mirrors', 'wheels'] as const;
@@ -97,17 +97,17 @@ function roundLamp(b: Build, p: Pen, o: V, n0: V, r: number, o2: { bezel: [strin
   b.name(o2.lens[0]).mat(o2.lens[1], 0.6, 'lens');
   for (let i = 0; i < SEG; i++) { const j = (i + 1) % SEG; p.tri(R1[i]!, R1[j]!, top, [...uvAt(1, i), ...uvAt(1, i + 1), ...uvAt(0, 0)]); } }
 function fogLamps(b: Build, at: (p: V) => V): void { for (const p of pens(b, at)) roundLamp(b, p, [212, 690, 366], [-1, 0.35, 0], 32, { bezel: ['fogLampRim', '#1b1c1e'], lens: ['turnF', '#d9861c', 'fogAmber'], h: 3, seg: 10 }); }
-function tailLamps(b: Build, at: (p: V) => V): void { for (const p of pens(b, at)) {
-    // the panel as the shell lays it (v4.ts: above the lamps' middle it leans to the deck's edge); a disc is laid on its mean plane there, 5 mm proud
-    const px = (y: number, z: number) => { const x0 = tailX(0, z); return x0 - (x0 - tailX(y, z)) * (z > 810 ? 1 - 0.15 * Math.min(1, (z - 810) / 85) : 1); };
-    for (const y of [432, 602]) { const z = 810, e = 55, n: V = [1, -(px(y + e, z) - px(y - e, z)) / (2 * e), -(px(y, z + e) - px(y, z - e)) / (2 * e)], x = (px(y + e, z) + px(y - e, z) + px(y, z + e) + px(y, z - e)) / 4;
-      roundLamp(b, p, [x, y, z], n, 80, { bezel: ['tailLampRim', '#191a1c'], lens: ['tailLamp', '#b3261e', 'tailRings'], h: 6, seg: 16 }); }   // radius 80: the blue car's photograph through its camera (the two nearly touch; the blueprint's 70 is the lens alone)
-    // the clear strip under them (the reversing and the turn lamps), a hand proud of the panel
-    // (to the tail's corner, as the photograph has it; the panel is flat between its last column and the corner, so the
-    // strip's last piece is laid straight to the corner's own points; that piece amber)
-    b.name('tailStrip').mat('#c9c4c0', 0.6, 'lens'); const ys = [318, 455, 574], q = (y: number, z: number): V => [tailX(y, z) + 5, y, z], end = (z: number): V => [4494 - (z - 690) * 8 / 35 + 4, 702, z];
-    for (let i = 0; i + 1 < ys.length; i++) p.quad(q(ys[i]!, 730), q(ys[i]!, 694), q(ys[i + 1]!, 694), q(ys[i + 1]!, 730));
-    b.name('tailStripAmber').mat('#d9861c', 0.6, 'lens'); p.quad(q(574, 730), q(574, 694), end(694), end(730)); } }
+function tailLamps(b: Build, at: (p: V) => V, paint: string): void { const P = pens(b, at);
+  for (const p of P) {
+    // each a disc on the panel's mean plane where it stands (v4.ts tailSkin: the outer one reaches the start of the corner's radius), 6 mm proud
+    for (const y of [432, 602]) { const z = 810, e = 55, s = (dy: number, dz: number) => tailSkin(y + dy, z + dz), n = unit(cross(sub(s(0, e), s(0, -e)), sub(s(-e, 0), s(e, 0)))), o = mul(add(add(s(e, 0), s(-e, 0)), add(s(0, e), s(0, -e))), 0.25);
+      roundLamp(b, p, o, n[0] < 0 ? mul(n, -1) : n, 80, { bezel: ['tailLampRim', '#191a1c'], lens: ['tailLamp', '#b3261e', 'tailRings'], h: 6, seg: 16 }); }   // radius 80: the blue car's photograph through its camera (the two nearly touch; the blueprint's 70 is the lens alone)
+    // the clear strip under them (the reversing and the turn lamps), a hand proud of the panel, from the lid's edge round
+    // the corner to the housing's outer end (the tail lamp close-up; the blueprint's rear view); its outer part amber
+    const W = [301, 455, 574, 650, 742], q = (w: number, z: number): V => { const g = tailSkin(w, z), g2 = tailSkin(w + 6, z), g0 = tailSkin(w - 6, z), nn = unit(cross([0, 0, 1], sub(g2, g0))); return add(g, mul(nn[0] < 0 ? mul(nn, -1) : nn, 5)); };
+    for (let i = 0; i + 1 < W.length; i++) { if (i === 0) b.name('tailStrip').mat('#c9c4c0', 0.6, 'lens'); if (i === 2) b.name('tailStripAmber').mat('#d9861c', 0.6, 'lens'); p.quad(q(W[i]!, 730), q(W[i]!, 694), q(W[i + 1]!, 694), q(W[i + 1]!, 730)); } }
+  // the garnish across the lid between the strips (the real one carries the model's name: left blank), body colour, one part
+  b.name('tailGarnish').mat(paint, 0.6, 'paint'); for (const p of P) { const g = (y: number, z: number): V => { const t = tailSkin(y, z); return [t[0] + 4, y, z]; }, ys = [0, 150, 301]; for (let i = 0; i + 1 < ys.length; i++) p.quad(g(ys[i]!, 730), g(ys[i]!, 694), g(ys[i + 1]!, 694), g(ys[i + 1]!, 730)); } }
 
 // ---------------------------------------------------------------- the wing
 function wing(b: Build, at: (p: V) => V, paint: string): void {
@@ -167,6 +167,6 @@ function stockWheel(b: Build, h: StockHub): void { const s = h.o[1] > 0 ? 1 : -1
 export function drawStock(b: Build, pick: readonly StockPick[], paint: string, off: ReadonlySet<string> = new Set(), fr?: Frame, hubs?: readonly StockHub[]): StockDrawn { const at = fr ? fr.at : (p: V) => p, tris: Record<string, number> = {};
   const has = (k: StockPart) => pick.includes('all') || pick.includes(k), count = (k: StockPart, f: () => void) => { if (!has(k)) return; const n0 = b.mark(); f(); tris[k] = (b.mark() - n0) / 9; };
   count('headLamps', () => headLamps(b, at, paint)); count('grille', () => { if (!off.has('bumperF')) grille(b, at, paint); }); count('fogLamps', () => { if (!off.has('bumperF')) fogLamps(b, at); });
-  count('tailLamps', () => tailLamps(b, at)); count('wing', () => wing(b, at, paint)); count('mirrors', () => mirrors(b, at, paint));
+  count('tailLamps', () => tailLamps(b, at, paint)); count('wing', () => wing(b, at, paint)); count('mirrors', () => mirrors(b, at, paint));
   count('wheels', () => { for (const h of hubs ?? []) stockWheel(b, h); });
   return { tris, lines: [] }; }

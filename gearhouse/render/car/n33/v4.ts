@@ -191,7 +191,10 @@ export function buildShellV4(o: V4Opts = {}): Shell959 { const fr = frameOf(o.di
   // ---- the tail's face: the top surface's columns 0 .. 6 carried down, its rows the side's columns 6 .. 12 round the corner
   const TZ = [1002, 978, 950, 895, 810, 725, 690], tail: G = TZ.map((z, k) => { if (k === 0) return [...main[42]!.slice(0, 6), main[42]![6]!, main[42]![6]!]; const c3 = [0, 338, 345, 360, 330, 303, 300][k]!, ys = [0, 115, 230, c3, 455, 574];
     const sc = [0.5, 0.6, 0.7, 0.85, 1, 1, 1][k]!, x0 = tailX(0, z); return [...ys.map(y => [x0 - (x0 - tailX(y, z)) * sc, y, z] as V), [TAIL_P1[k]!, 650, z] as V, main[42]![6 + k]!]; });
-  W.patch(tail, (k, j) => k < 3 ? T(j < 5 ? 'bootLid' : 'wingR') : k < 5 ? (j < 3 ? T('bootLid') : T('tailPanel', 'paint', 'shell', { socket: 'tailLamp' })) : j < 3 ? T('bootLid') : T('tailPanel'));
+  W.patch(tail, (k, j) => k < 3 ? T(j < 5 ? 'bootLid' : 'wingR') : k === 3 && j === 6 ? null : k < 5 ? (j < 3 ? T('bootLid') : T('tailPanel', 'paint', 'shell', { socket: 'tailLamp' })) : j < 3 ? T('bootLid') : T('tailPanel'));
+  // the lamps' housing's outer top corner is cut off (the tail lamp close-up): that cell is laid as two triangles, the housing's and the wing's
+  for (const sd of [1, -1]) { const v = (k: number, j: number) => { const q = tail[k]![j]!; return W.pt([q[0], sd * q[1], q[2]]); }, a = v(3, 6), c = v(4, 6), d = v(4, 7), e = v(3, 7), r = sd < 0 ? { right: true } : {};
+    W.lone(sd > 0 ? [a, c, d] : [a, d, c], { ...T('tailPanel', 'paint', 'shell', { socket: 'tailLamp' }), ...r }); W.lone(sd > 0 ? [a, d, e] : [a, e, d], { ...T('wingR'), ...r }); }
   const { bumperF, bumperR } = bumpers(W, main, tail);
   const nSub = W.F.length;
   for (const [f, t] of bumperF.extra ?? []) { W.F.push(f); W.tag.push(t); }
@@ -201,7 +204,7 @@ export function buildShellV4(o: V4Opts = {}): Shell959 { const fr = frameOf(o.di
   W.hard(col(11, 0, 42)); W.hard(col(17, 8, 31)); W.hard(col(19, 8, 31)); W.hard(col(16, 8, 31));   // the waist, the door's foot, the skirt's edge, the lower crease
   W.hard(col(6, 13, 37)); W.hard(row(42, 0, 6)); W.hard(row(42, 6, 8)); W.hard([main[42]![6]!, tail[1]![6]!, tail[1]![7]!]); W.hard(col(9, 31, 42)); W.hard(col(18, 8, 31));   // the roof's edge down both pillars; the deck's trailing edge
   W.hard(row(0, 0, 13));   // the leading edge
-  W.hard(tail[5]!); W.hard(tail[3]!.slice(3));   // the tail lamps' foot (the waist carried round), their top
+  W.hard(tail[5]!); W.hard(tail[3]!.slice(3, 7));   // the tail lamps' foot (the waist carried round), their top
   for (const bm of [bumperF, bumperR]) for (const p of bm.hard) W.hard(p);
 
   // ---- the arches' lips (a return of 16 mm round each opening), the wells, the underside
@@ -237,7 +240,7 @@ export function buildShellV4(o: V4Opts = {}): Shell959 { const fr = frameOf(o.di
   // ---- the drawn lines
   const pts = (g: (V | null)[]) => g.filter((p): p is V => !!p).map(fr.at), L = (kind: ShellLine['kind'], name: string, g: (V | null)[], w?: number): ShellLine => ({ kind, name, pts: pts(g), ...(w ? { w } : {}) });
   const lines: ShellLine[] = [L('bonnet', 'bonnetSide', col(5, 0, 12)), L('bonnet', 'bonnetBack', row(12, 0, 5)), L('door', 'doorFront', row(12, 9, 17)), L('door', 'doorFoot', col(17, 12, 27)), L('door', 'doorRear', row(27, 9, 17)),
-    L('boot', 'bootSide', [...col(5, 37, 42), ...tail.slice(1, 4).map(r => r[5]!)]), L('boot', 'bootLamp', [tail[3]![5]!, tail[3]![4]!, tail[3]![3]!, tail[4]![3]!, tail[5]![3]!, tail[6]![3]!]), L('boot', 'bootBack', row(37, 0, 5)),
+    L('boot', 'bootSide', [...col(5, 37, 42), ...tail.slice(1, 4).map(r => r[5]!)]), L('boot', 'bootLamp', [tail[6]![7]!, tail[5]![7]!, tail[4]![7]!, tail[3]![6]!, tail[3]![5]!, tail[3]![4]!, tail[3]![3]!, tail[4]![3]!, tail[5]![3]!, tail[6]![3]!]), L('boot', 'bootBack', row(37, 0, 5)),
     L('glass', 'screen', [...row(13, 0, 5), ...col(5, 13, 20), ...row(20, 0, 5).reverse()], 1.7), L('glass', 'backWindow', [...row(29, 0, 5), ...col(5, 29, 37), ...row(37, 0, 5).reverse()], 1.7),
     L('glass', 'sideGlass', [...col(7, 14, 31), ...col(9, 14, 31).reverse()], 1.7), L('glass', 'pillarB', row(26, 7, 9)), L('glass', 'pillarB2', row(27, 7, 9)),
     L('crease', 'waist', col(11, 0, 42), 0.6), L('crease', 'lowerCrease', col(16, 8, 31), 0.5), L('crease', 'bonnetRise', col(2, 1, 12), 0.5),
@@ -259,6 +262,12 @@ export const noseLead = (): V[] => Array.from({ length: 14 }, (_, j) => mainPoin
 export const noseSecond = (): V[] => Array.from({ length: 14 }, (_, j) => mainPoint(1, j)!);
 /** the tail's face's column at y 650, where the corner's radius starts (x by the face's rows) */
 const TAIL_P1 = [0, 4438, 4456, 4470, 4490, 4517, 4522];
+/** a point of the tail's face and round its corner (docs/systems/117 §22), for what is laid on it: `w` is the place
+ *  across (y, to the column at 650) and beyond it the way along the skin round the corner (mm), z the height (690 .. 895) */
+export function tailSkin(w: number, z: number): V { const ZS = [895, 810, 725, 690], zc = Math.max(690, Math.min(895, z)); let k = 0; while (k < 2 && zc < ZS[k + 1]!) k++; const t = (ZS[k]! - zc) / (ZS[k]! - ZS[k + 1]!);
+  const at = (q: number): V[] => { const zq = ZS[q]!, x0 = tailX(0, zq), sc = q === 0 ? 0.85 : 1, f = (y: number): V => [x0 - (x0 - tailX(y, zq)) * sc, y, zq]; return [f(Math.min(w, 574)), f(574), [TAIL_P1[q + 3]!, 650, zq], mainPoint(42, 9 + q)!, mainPoint(41, 9 + q)!]; };
+  const A = at(k), B = at(k + 1), P = A.map((a, i) => mixv(a, B[i]!, t)); if (w <= 574) return [P[0]![0], w, z];
+  let d = w - 574; for (let i = 1; i + 1 < P.length; i++) { const l = len(sub(P[i + 1]!, P[i]!)); if (d <= l || i + 2 === P.length) return mixv(P[i]!, P[i + 1]!, d / l); d -= l; } return P[4]!; }
 /** the tail's face: how far back it is at a place across and a height */
 export const tailX = (y: number, z: number) => 4490 + (1002 - z) * 0.35 - 95 * Math.pow(Math.abs(y) / 700, 3.2);
 /** the rear plate's recess as a step in the bumper (docs/systems/117 §21): from the face's fullest line down to its foot,

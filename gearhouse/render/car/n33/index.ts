@@ -33,7 +33,7 @@ export function buildN33Shell(o: CageOpts = {}): Shell959 { return buildShellV4(
  *  bonnet is hinged at the screen's foot, the boot lid at the back window's foot, a door on its front edge */
 export function n33Hinges(f: Frame = STOCK_FRAME): PanelHinge[] { const at = f.at;
   return [{ id: 'bonnet', kind: 'bonnet', parts: ['bonnet', 'bonnetInner'], shutParts: ['bonnetInner'], axis: [at([1392, -600, 938]), at([1392, 600, 938])], open: 48 },
-    { id: 'boot', kind: 'boot', parts: ['bootLid', 'bootLidInner'], shutParts: ['bootLidInner'], axis: [at([4072, 560, 1026]), at([4072, -560, 1026])], open: 62 },
+    { id: 'boot', kind: 'boot', parts: ['bootLid', 'bootLidInner', 'tailGarnish'], shutParts: ['bootLidInner'], axis: [at([4072, 560, 1026]), at([4072, -560, 1026])], open: 62 },
     { id: 'doorL', kind: 'door', parts: ['door', 'doorGlass', 'mirror', 'mirrorFoot', 'mirrorGlass'], side: 1, axis: [at([1552, 846, 320]), at([1562, 838, 880])], open: 62 },
     { id: 'doorR', kind: 'door', parts: ['door', 'doorGlass', 'mirror', 'mirrorFoot', 'mirrorGlass'], side: -1, axis: [at([1552, -846, 320]), at([1562, -838, 880])], open: -62 }]; }
 export const n33Skin = (S: Shell959): Skin => subdivSkin({ P: S.P, F: S.F, N: S.N, tag: S.tag, nSub: S.nSub, parent: S.fine.parent });

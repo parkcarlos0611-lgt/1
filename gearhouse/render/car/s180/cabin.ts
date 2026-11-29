@@ -47,7 +47,7 @@ const LINING = '#7b7c80', DARK = '#141416';
 const cowlX = (A: CabinAnchors, y: number): number => { const C = A.cowl; if (!C) return A.screenFoot[0]; const q = Math.abs(y); for (let i = 1; i < C.length; i++) if (q <= C[i]![0]) { const [y0, x0] = C[i - 1]!, [y1, x1] = C[i]!; return x0 + (x1 - x0) * (q - y0) / (y1 - y0); } return C[C.length - 1]![1]; };
 /** the instruments' place in the dash (the dash's frame: x back from its face, z up from its top): the pocket's two
  *  sides, its floor and the brow's reach over it */
-const POCKET = { half: 214, foot: -132, back: -60, brow: 250, rise: 50, reach: 84 } as const;
+const POCKET = { half: 214, foot: -132, back: -60, brow: 250, rise: 62, reach: 84 } as const;
 /** the brow's height over the dash's top and its rear edge's reach at `t` (-1 .. 1 across it): its ends come down past
  *  the lip to the band, so the instruments' opening is a lens with a pointed corner each side (the photograph) */
 const brow = (t: number): [number, number] => [POCKET.rise * (1 - t * t) - 30 * t ** 6, 8 + POCKET.reach * (1 - t * t)];
@@ -60,11 +60,11 @@ function dashboard(b: InteriorBuild, A: CabinAnchors, T: Trim, trim: 'tsar' | 'o
   const cz = A.screenFoot[1] - A.dashTopZ, ys = [-hw, wy - K.half - 10, wy - K.half, wy, wy + K.half, wy + K.half + 10, 0, 160, 420, hw].map(y => s < 0 ? y : -y).sort((a, c) => a - c);
   const prof = (y: number): V[] => { const cx = cowlX(A, y) - A.dashX, pk = Math.abs(y - wy) <= K.half + 1, top = cz + 7 * (1 - (y / hw) ** 2);
     const P: [number, number][] = pk ? [[cx, top], [-60, 10], [K.back, 6], [K.back, -14], [K.back, -44], [K.back, -50], [K.back, K.foot], [10, K.foot - 6], [20, -225], [-4, -310], [-130, -340], [cx, -340]]
-      : [[cx, top], [-60, 10], [-6, 4], [8, -14], [6, -44], [-6, -50], [-6, -112], [10, -120], [20, -225], [-4, -310], [-130, -340], [cx, -340]];
+      : [[cx, top], [-60, 10], [-6, 4], [8, -12], [6, -32], [-6, -38], [-6, -100], [10, -108], [20, -225], [-4, -310], [-130, -340], [cx, -340]];
     return P.map(([x, z]) => [x, y, z] as V); };
   b.frame(f).onBone(0).part('dash', T.dash, 0.18, 'leather').loft(ys.map(prof));
   // the seam of the pad's lip, and the screen's foot: the demister's slot a line along the glass, a slatted grille in each corner
-  b.line('trim', [[7, -hw, -45], [7, wy - K.half - 10, -45]], { w: 0.7 }).line('trim', [[7, wy + K.half + 10, -45], [7, hw, -45]], { w: 0.7 });
+  b.line('trim', [[7, -hw, -33], [7, wy - K.half - 10, -33]], { w: 0.7 }).line('trim', [[7, wy + K.half + 10, -33], [7, hw, -33]], { w: 0.7 });
   b.line('trim', [-hw + 70, -420, 0, 420, hw - 70].map(y => [cowlX(A, y) - A.dashX + 46, y, cz + 2 + 6 * (1 - (y / hw) ** 2)] as V), { w: 0.8 });
   b.part('dashVent', DARK, 0.2); for (const sg of [-1, 1]) { const y = sg * (hw - 96), x = cowlX(A, y) - A.dashX + 96; b.plate([x, y, cz * 0.6 + 6], [0, -1, 0], [-1, 0, 0], [0.08, 0, 1], 120, 44, 3, 'vent'); }
   // the brow over the instruments: a low arch as wide as the wheel, its rear edge bowed toward the driver
@@ -74,8 +74,8 @@ function dashboard(b: InteriorBuild, A: CabinAnchors, T: Trim, trim: 'tsar' | 'o
   b.part('gaugePanel', '#0b0b0d', 0.25).fan(panel(wy, -60), [panel(wy + K.half - 1, K.foot), panel(wy - K.half + 1, K.foot), ...[-0.86, -0.45, 0, 0.45, 0.86].map(t => panel(wy + t * K.brow, brow(t)[0] - 12))], N);
   // the finish band under the lip (the passenger's side, from the stack to the door) with the vent at its end; the driver's vent in its own bezel
   const F = finish(trim), R: V = [0, -1, 0], Uz: V = [0, 0, 1], Nx: V = [1, 0, 0], py = (y: number) => -s * y;
-  b.part('dashBand', ...F).box(-6, -1, Math.min(py(152), py(hw - 4)), Math.max(py(152), py(hw - 4)), -110, -52);
-  b.part('dashVent', DARK, 0.2).plate([2, py(hw - 86), -81], R, Uz, Nx, 118, 44, 3, 'vent');
+  b.part('dashBand', ...F).box(-6, -1, Math.min(py(152), py(hw - 4)), Math.max(py(152), py(hw - 4)), -98, -40);
+  b.part('dashVent', DARK, 0.2).plate([2, py(hw - 86), -69], R, Uz, Nx, 118, 44, 3, 'vent');
   const dv = s * (hw - 84); b.part('dashBand', ...F).box(-6, 9, dv - 84, dv + 84, -126, -40); b.part('dashVent', DARK, 0.2).plate([12, dv + s * 8, -83], R, Uz, Nx, 128, 58, 3, 'vent');
   // the lower face: the glove box's lid before the passenger; on the knee panel beside the column the two round switches (the starter's button, the mirrors' knob)
   b.line('trim', [[19, py(250), -136], [19, py(hw - 60), -136], [21, py(hw - 60), -252], [21, py(250), -252]], { closed: true, w: 0.7 });

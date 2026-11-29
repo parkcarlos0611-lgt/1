@@ -135,7 +135,7 @@ export function lampShape(k: LampArt, x: number, y: number): Shape { const X = x
     case 's180Tail': case 's180TailSmoke': { // the boot lid's cut, the pale strip along the foot, the five rows' separators (the formal one)
       const smoke = k === 's180TailSmoke', cut = X - (-65.5 + Y * 0.272), strip = Y < -66, dark = smoke && X > 82;
       const id = strip ? (dark ? 2 : 1) : cut < 0 ? 3 : 4, wall = strip ? Math.min(-66 - Y, Math.abs(cut)) : Math.min(Math.abs(cut), Y + 66, 114 - Y);
-      const sep = Math.abs(((Y + 27) % 34 + 51) % 34 - 17) > 15.6 && !strip && !smoke && Y > -61;
+      const sep = Math.abs(((Y + 27) % 34 + 34) % 34 - 17) > 15.6 && !strip && !smoke && Y > -61;
       const line: RGBA | undefined = Math.abs(cut) < 4.2 ? [0.1, 0.02, 0.02, 1] : Math.abs(Y + 64.5) < 2 ? (dark ? [0.3, 0.3, 0.3, 1] : grey(smoke ? 0.55 : 0.95)) : sep ? [0.5, 0.05, 0.05, 0.9] : undefined;
       return { id, wall, top: strip ? wall : 114 - Y, line, glint: smoke && !strip ? blob(X, Y, 128, 48, 9) * 0.6 : 0 }; }
     case 'tailRings': { const r = Math.hypot(X, Y);   // the outer ring and the inner lamp, the dark band between them crisp

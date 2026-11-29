@@ -50,9 +50,10 @@ else:
     # ---- stage 3: fixed glass in its openings (seal band down to a sunk pane), the lamp and grille recesses
     for nm, tg, mr, sw in (('windscreen', 'windscreen', 'weld', 16.0), ('backlight', 'backlight', 'weld', 16.0), ('quarterGlass', 'quarterGlass', 'pair', 12.0)):
         g, s = glass_and_seal(G.faces(tg), seal=sw, recess=5.0, thick=4.0, e_pred=not_centre, src=G.bm); join(g, s); car.add(nm, g, '', mr)
-    lamp, rimL = glass_and_seal(G.faces('lampF'), seal=9.0, recess=16.0, thick=0.0, glass='lamp_lens', seal_mat='lamp_house'); join(lamp, rimL); car.add('lampF', lamp, '', 'pair')
-    gr, rimG = glass_and_seal(G.faces('grille'), seal=9.0, recess=30.0, thick=0.0, glass='mesh', seal_mat='trim_black', e_pred=not_centre); join(gr, rimG); car.add('grille', gr, '', 'weld')
-    # the tail lamps' recess: the lamp panel's faces sunk in a dark surround (the lamps themselves are a later stage)
-    tl, rimT = glass_and_seal([f for f in G.faces('tail') if f.calc_center_median().z > 700 and f.calc_center_median().z < 925], seal=10.0, recess=10.0, thick=0.0, glass='lamp_house', seal_mat='trim_black'); join(tl, rimT); car.add('tailLampRecess', tl, '', 'pair')
-    car.meta['openings'] = dict(lampF='recess 16 mm, lens placeholder', grille='recess 30 mm, mesh placeholder', tailLamp='recess 10 mm', bumper='shape only')
+    if STAGE < 5:
+        lamp, rimL = glass_and_seal(G.faces('lampF'), seal=9.0, recess=16.0, thick=0.0, glass='lamp_lens', seal_mat='lamp_house'); join(lamp, rimL); car.add('lampF', lamp, '', 'pair')
+        gr, rimG = glass_and_seal(G.faces('grille'), seal=9.0, recess=30.0, thick=0.0, glass='mesh', seal_mat='trim_black', e_pred=not_centre); join(gr, rimG); car.add('grille', gr, '', 'weld')
+        # the tail lamps' recess: the lamp panel's faces sunk in a dark surround (the lamps themselves are a later stage)
+        tl, rimT = glass_and_seal([f for f in G.faces('tail') if f.calc_center_median().z > 700 and f.calc_center_median().z < 925], seal=10.0, recess=10.0, thick=0.0, glass='lamp_house', seal_mat='trim_black'); join(tl, rimT); car.add('tailLampRecess', tl, '', 'pair')
+        car.meta['openings'] = dict(lampF='recess 16 mm, lens placeholder', grille='recess 30 mm, mesh placeholder', tailLamp='recess 10 mm', bumper='shape only')
 car.meta['door'] = dict(thickness=DOOR_T, frame=dict(width=FRAME_W, depth=FRAME_T), jamb_lip=JAMB_LIP, headliner_gap=HEAD_T)

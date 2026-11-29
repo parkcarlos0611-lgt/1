@@ -94,6 +94,9 @@ print('surface: faces by panel', {t: len(G.faces(t)) for t in G.tags()})
 
 # ------------------------------------------------------------------------------------------------ panels
 car = Car(); centre = lambda e: all(abs(v.co.y) < 0.6 for v in e.verts); not_centre = lambda e: not centre(e)
+def _arch_d(v): return min(abs(math.hypot(v.co.x - SH.ARCH[a]['c'][0], v.co.z - SH.ARCH[a]['c'][1]) - SH.ARCH[a]['r']) + (0 if v.co.z > SH.ARCH[a]['c'][1] - 40 else 99) for a in ('F', 'R'))
+def on_arch0(e): return all(_arch_d(v) < 4.0 for v in e.verts)          # an edge on an arch's circle: it gets the rolled lip (26 mm in)
+def near_arch0(e): return on_arch0(e) or any(_arch_d(v) < 4.0 and v.co.y < SH.Y_OUT(v.co.x) - 20 for v in e.verts)
 LINE_KIND = dict(fender='panel', bonnet='bonnet', boot='boot', bumperF='bumper', bumperR='bumper', door='door')
 BODY = ['cowl', 'roof', 'pillarA', 'pillarB', 'pillarC', 'rail', 'quarter', 'sill', 'tail']
 def panel(name, tags, group='', mirror='weld', mats=None, gap=GAP, ret=RET):
@@ -107,7 +110,9 @@ def panel(name, tags, group='', mirror='weld', mats=None, gap=GAP, ret=RET):
             if m: f[L] = m.encode()
     if gap: shrink(b, list(b.faces), gap, not_centre)
     if name in LINE_KIND: car.lines += [dict(kind=LINE_KIND[name], part=name, mirror=mirror, pts=q, closed=c) for q, c in CL.outline(b, not_centre)]
-    if ret: flange(b, ret, 'paint', not_centre)
+    if ret:
+        if name in ('fender', 'body'): flange(b, 26.0, 'paint', lambda e: not_centre(e) and on_arch0(e), direction=lambda v: Vector((0, -1, 0))); flange(b, ret, 'paint', lambda e: not_centre(e) and not near_arch0(e))
+        else: flange(b, ret, 'paint', not_centre)
     car.add(name, b, group, mirror); return b
 panel('body', BODY, mats={'cowl': 'trim_black', 'pillarB': 'trim_black'})
 panel('fender', ['fender'], mirror='pair')
@@ -129,6 +134,7 @@ car.hinges = [
   dict(id='HINGE_boot', group='boot', kind='boot', a=[4075.0, -480.0, 1000.0], b=[4075.0, 480.0, 1000.0], open=-68, shut=0)]
 car.meta = dict(stage=STAGE, arches={k: dict(centre=v['c'], r=v['r']) for k, v in SH.ARCH.items()}, wheelbase=2720, length=4675, width=1780, height=1360, derived=SH.DERIVED)
 exec(open(os.path.join(HERE, 'stage23.py')).read()) if STAGE >= 2 else None
+exec(open(os.path.join(HERE, 'face.py')).read()) if STAGE >= 5 else None
 # ---- the drawn lines that are not panel edges: the character lines, as the finished grid's own columns
 def column_line(c, i0, i1):
     q = [tuple(round(float(v), 1) for v in PF[i][c * K2]) for i in range(i0, i1 + 1) if tagF(min(i, len(PF) - 2), min(c * K2, len(PF[0]) - 2)) and np.linalg.norm(PF[i][c * K2] - PF[i][-1]) > 1]
@@ -153,7 +159,9 @@ for k in sorted(rep): print('   %-13s' % k, json.dumps(rep[k]))
 json.dump(dict(lod=LOD, grid=[len(PF), len(PF[0])], total=tot, panels=rep, arch_edge_off_circle_mm=arch_err, fits=[dict(n=n, rms=round(r, 2), max=round(m, 2)) for _, n, r, m in SH.FITS if m > 4]), open('render/car/n33/pkg/surface_%s.json' % LOD, 'w'), indent=1)
 
 # ------------------------------------------------------------------------------------------------ pictures, export
-CAMS = {'museum': dict(persp=[-2501.3, -3095.2, 1265.8, 0.6519, 0.1388, 0.0372, 7.3506], w=1280, W=1280, H=715), 'rear_blue': dict(persp=[7169.6, 1722.1, 1165.0, -2.7038, 0.1357, 0.0043, 7.1870], w=900, W=900, H=600)}
+# (the photographs' cameras were fitted, in tools/ref/n33_v4_gate.ts, in a frame whose y runs the other way: with them the car's left (+y: the exhaust's
+#  side) shows on the wrong side. So the picture is taken through the camera mirrored in y and then turned left to right: the same view of the mirrored car)
+CAMS = {'red': dict(persp=[-13600.0, -2.0, 450.0, 0.0, -0.0227, 0.0, 8.158], w=588, W=1176, H=786, flip=True), 'museum': dict(persp=[-2501.3, 3095.2, 1265.8, -0.6519, 0.1388, -0.0372, 7.3506], w=1280, W=1280, H=715, flip=True), 'rear_blue': dict(persp=[7169.6, -1722.1, 1165.0, 2.7038, 0.1357, -0.0043, 7.1870], w=900, W=900, H=600, flip=True)}
 K = 0.5       # ortho pictures: pixels a millimetre
 ORTHO = {'side': dict(ortho=((0, 1, 0), (2340, 0, 700), 5000), W=int(5000 * K), H=int(1500 * K)), 'plan': dict(ortho=((0, 0, -1), (2340, 0, 0), 5000), W=int(5000 * K), H=int(2000 * K)),
          'front': dict(ortho=((1, 0, 0), (0, 0, 700), 2000), W=int(2000 * K), H=int(1500 * K)), 'rear': dict(ortho=((-1, 0, 0), (0, 0, 700), 2000), W=int(2000 * K), H=int(1500 * K))}
@@ -167,6 +175,11 @@ which = [a for a in sys.argv[3:] if a in CAMS or a in ORTHO or a == 'open']
 for nm in which:
     if nm == 'open': continue
     c = CAMS.get(nm) or ORTHO[nm]; CL.render(os.path.join(PIC, 's%d_%s.png' % (STAGE, nm)), c, c['W'], c['H'], samples=10 if nm in ORTHO else 16)
+    if nm in CAMS and 'ids' in sys.argv: CL.render_ids(os.path.join(PIC, 's%d_%s_id.png' % (STAGE, nm)), c, c['W'], c['H'])
+    if c.get('flip'):
+        from PIL import Image as _I
+        for f_ in ('s%d_%s.png' % (STAGE, nm), 's%d_%s_id.png' % (STAGE, nm)):
+            if os.path.exists(os.path.join(PIC, f_)) and (f_.endswith('_id.png') == False or 'ids' in sys.argv): _I.open(os.path.join(PIC, f_)).transpose(_I.FLIP_LEFT_RIGHT).save(os.path.join(PIC, f_))
 if 'open' in which:
     objs = CL.build_objects(car, {'door_L': 62, 'door_R': -62, 'bonnet': 52, 'boot': -68})
     CL.render(os.path.join(PIC, 's%d_open.png' % STAGE), dict(persp=[-2600.0, 4600.0, 2500.0, -0.80, 0.33, 0.0, math.log(1500)], w=1400), 1400, 800, samples=24)

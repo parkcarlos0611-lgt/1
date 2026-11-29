@@ -5,6 +5,7 @@ import { Build, type Mesh, type MeshLine } from '../mesh';
 import { shellFrom, type Shell959 } from '../p959/shell';
 import type { P959Model } from '../p959';
 import { emitShellFine } from './emit';
+import { sized, wheelDims, type RimInch } from '../wheelsize';
 import { buildCageV3 } from './v3';
 import { p959Lines } from '../p959/lines';
 import { wheel, type WheelKind } from '../p959/parts';
@@ -38,7 +39,7 @@ export function n33Hubs(f: Frame = STOCK_FRAME, tyres: [number, number] = [245, 
 /** the plates' own places (docs/systems/115 P1a, by the generic skin): the front bumper's middle and the rear bumper's, on
  *  the stretched car; a plate is laid on the skin found along the car's axis from them (render/car/p959/plates.ts) */
 export const n33Marks = (f: Frame = STOCK_FRAME): Mark[] => [{ name: 'plateF', o: f.at([0, 0, 425]), n: [-1, 0, 0], w: 335, h: 170 }, { name: 'plateR', o: f.at([4650, 0, 455]), n: [1, 0, 0], w: 335, h: 170 }];
-export interface N33Opts extends CageOpts { paint?: string; wheel?: WheelKind; /** leave the wheels out (the skin alone) */ bare?: boolean; tyres?: [number, number]; brake?: boolean;
+export interface N33Opts extends CageOpts { paint?: string; wheel?: WheelKind; /** leave the wheels out (the skin alone) */ bare?: boolean; tyres?: [number, number]; /** the rim's diameter (inches; default 17): the drawn tyre's and rim's radii (docs/systems/127 §3) */ rim?: RimInch; brake?: boolean;
   /** the plates (default none: the lump's), their text, and their places when placed freely (core/placed.ts) */ plateF?: boolean; plateR?: boolean; plate?: PlateText; placed?: readonly Placed[] }
 /** the lump as the builder's first step shows it (everything else of the car is a part still to come) */
 export const N33_LUMP: N33Opts = { glass: null, wheel: 'steel' };
@@ -51,7 +52,7 @@ export function n33Model(o: N33Opts = {}): P959Model { const fr = frameOf(o.dims
   const parts = skin && freeParts(o.placed).length ? fitAll(skin, o.placed!, fits.flatMap(f => footprints({ F: f.F, hw: PLATE_W / 2 * f.s, hh: PLATE_H / 2 * f.s, twin: false }))) : [];
   const holes = parts.filter(f => f.hole && f.ok).flatMap(f => f.hole!.cuts), C = holes.length ? cutShell(S0, skin!, holes) : null, S = C?.S ?? S0;
   emitShellFine(b, S, paint, nn);   // the narrow bands cut finer (docs/systems/108 S9)
-  if (!o.bare) for (const h of n33Hubs(fr, o.tyres)) wheel(b, h, o.wheel ?? 'steel', o.brake !== false);
+  if (!o.bare) for (const h of n33Hubs(fr, o.tyres)) wheel(b, o.rim !== undefined || o.tyres ? sized(h, wheelDims({ tyreR: DIM.tyreR, rimR: DIM.rimR, width: 245, rim: 17 }, h.width, o.rim ?? 17)) : h, o.wheel ?? 'steel', o.brake !== false);
   for (const f of fits) drawPlate(b, f, o.plate);
   // the free parts (docs/systems/115 P1, P2: render/car/attach), measured for overlap against the plates
   const crests = skin ? drawPlaced(b, skin, o.placed, paint, [], { fits: parts, cut: C?.done ?? new Set() }).crests : [];

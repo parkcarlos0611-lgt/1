@@ -1,0 +1,157 @@
+// The large saloon's control cage (docs/systems/119 K1): a four-door three-box body for the style standard
+// (docs/systems/108): big near-flat panels whose points lie on a few straight or gently bowed lines, the curvature
+// kept to the bands between two neighbouring lines, the character lines hard or half-hard edges of the one level of
+// subdivision (render/car/p959/subdiv.ts). Every point is read off the references (docs/reference/kremlin): the side
+// view, the plan (scaled 0.967 across) and the front and rear views (0.939 across) of the line drawing at 9.34 mm a
+// pixel, the faces from the four photographs. The half y >= 0 is authored, the other mirrored.
+//
+//   columns   0 the centre line                      1 half way out (the bonnet, the roof, the deck)
+//             2 the bonnet's crease from the grille's corner to the screen's; the screen's side edge, the roof's
+//               edge, the back window's side edge, the boot lid's side cut
+//             3 the bonnet's shut line; the A pillar's outer edge and the side glass's top; the C pillar; the deck's shoulder
+//             4 the front wing's crest; the belt (the side glass's foot); the rear wing's crest
+//             5 the shoulder crease, from the head lamp's tip through the door handles to the tail lamp's top
+//             6 the side at its widest; over an arch the lip's ring      7 the rubbing strip's line
+//             8 the doors' foot (down an arch's end the lip)             9 the sill's foot
+//   rows      0 the head lamps' foot: the front bumper's seam, across the nose and round to the front arch
+//             1 the bonnet's leading edge and the lamps' top           2 .. 4 the bonnet, the front arch's spokes
+//             5 the front arch's rear end (the lip down columns 6 .. 9)
+//             6 the cowl (the bonnet's trailing edge, the screen's foot) and the front door's leading cut
+//             7 the screen's middle     8 the screen's top     9 the B pillar (the doors' cut)     10 the rear door
+//            11 the rear arch's front end (the lip down columns 6 .. 9) and the rear door glass's divider
+//            12 the back window's top; the side glass's point; the rear door's trailing cut     13 the back window's middle
+//            14 the back window's foot (the boot lid's leading edge)    15, 16 the deck    17 the deck's trailing edge
+// Under row 0 the front bumper hangs as a strip (its crease, its face, the valance's foot), each line ending on the
+// arch's lip. Behind the rear arch the rear bumper's lines (its seam, its edge, its face, its foot) run from the lip
+// round the tail to the centre line; the tail panel stands between the deck's trailing edge and the seam.
+import { ekey, type V } from '../p959/subdiv';
+import type { Cage959, CageLine, Mat, Tag } from '../p959/cage';
+import type { GlassId } from '../../../core/frames';
+import type { FrameDims } from '../frame';
+import { DIM, frameOf } from './frame';
+
+export const NR = 18, NC = 10;
+const T = (s: string): (V | null)[] => s.trim().split(/\s*;\s*/).map(r => r.trim() === '-' ? null : r.trim().split(/[\s,]+/).map(Number) as V);
+/** a point of an arch's lip: degrees round the hub from the rear horizontal over the top */
+const ring = (front: boolean, deg: number, y: number): V => { const a = deg * Math.PI / 180; return [(front ? DIM.axleF : DIM.axleR) + DIM.archR * Math.cos(a), y, DIM.hubZ + DIM.archR * Math.sin(a)]; };
+const rf = (deg: number, y = 888): string => ring(true, deg, y).map(v => v.toFixed(1)).join(' '), rr = (deg: number, y = 888): string => ring(false, deg, y).map(v => v.toFixed(1)).join(' ');
+
+/** the main grid: each row's points at columns 0 .. 9 (- none) */
+const ROWS: string[] = [
+  /* 0 */ `78 0 588; 84 220 589; 100 430 591; 158 640 597; 262 790 601; 400 866 604; ${rf(131, 884)}`,
+  /* 1 */ `150 0 796; 154 220 796; 172 440 793; 250 640 790; 345 775 803; 440 842 808; ${rf(108, 886)}`,
+  /* 2 */ `300 0 866; 302 236 864; 305 472 858; 400 712 872; 470 790 850; 560 862 812; ${rf(90, 887)}`,
+  /* 3 */ `540 0 922; 541 265 920; 545 530 914; 640 740 916; 720 806 893; 800 874 828; ${rf(68)}`,
+  /* 4 */ `805 0 966; 806 297 964; 808 594 958; 860 745 950; 930 812 932; 1000 878 838; ${rf(42)}`,
+  /* 5 */ `1050 0 1002; 1051 326 1000; 1053 652 994; 1090 746 984; 1130 815 960; 1160 880 843; ${rf(16)}; ${rf(0)}; ${rf(-5.4, 884)}; ${rf(-20, 866)}`,
+  /* 6 */ `1285 0 1030; 1290 340 1028; 1345 700 1010; 1362 745 1000; 1375 800 984; 1355 880 848; 1355 888 690; 1355 889 520; 1358 878 300; 1300 862 210`,
+  /* 7 */ `1650 0 1212; 1655 310 1208; 1705 628 1195; 1722 676 1180; 1750 804 990; 1750 880 858; 1750 889 690; 1750 890 520; 1750 879 300; 1750 863 210`,
+  /* 8 */ `2000 0 1388; 2008 285 1385; 2078 545 1392; 2090 600 1372; 2110 806 996; 2110 881 866; 2110 890 690; 2110 890 520; 2110 879 300; 2110 863 210`,
+  /* 9 */ `2500 0 1468; 2500 285 1463; 2496 546 1447; 2494 598 1412; 2490 808 1000; 2490 882 877; 2490 890 690; 2490 890 520; 2490 879 300; 2490 863 210`,
+  /* 10 */ `2950 0 1462; 2950 288 1457; 2940 552 1440; 2935 602 1405; 2900 808 1004; 2900 882 889; 2900 890 690; 2900 890 520; 2900 879 300; 2900 863 210`,
+  /* 11 */ `3320 0 1430; 3320 292 1425; 3320 572 1408; 3345 640 1295; 3330 806 1010; 3330 882 903; ${rr(164)}; ${rr(180)}; ${rr(185.4, 884)}; ${rr(200, 866)}`,
+  /* 12 */ `3570 0 1386; 3570 300 1381; 3560 600 1368; 3475 715 1160; 3600 800 1014; 3560 881 912; ${rr(128)}`,
+  /* 13 */ `3900 0 1252; 3890 320 1256; 3790 635 1270; 3740 735 1140; 3760 800 1022; 3690 879 917; ${rr(106)}`,
+  /* 14 */ `4270 0 1105; 4262 340 1104; 4195 683 1102; 3990 755 1095; 3960 797 1030; 3800 877 922; ${rr(84, 887)}`,
+  /* 15 */ `4390 0 1093; 4385 345 1092; 4330 694 1090; 4160 757 1082; 4130 793 1032; 3960 873 927; ${rr(60)}`,
+  /* 16 */ `4560 0 1075; 4555 348 1074; 4540 698 1071; 4420 750 1066; 4400 786 1030; 4260 862 936`,
+  /* 17 */ `4725 0 1058; 4722 350 1056; 4712 690 1047; 4695 738 1032; 4665 772 1000; 4600 800 950`,
+];
+/** the front bumper's lines under row 0, at its columns 0 .. 6 (the last on the arch's lip): the crease (the ledge's
+ *  edge, the car's foremost line), the face, the face's foot, the valance's foot */
+const FRONT: string[] = [
+  `2 0 548; 10 220 548; 36 430 549; 112 640 550; 225 790 548; 372 866 546; ${rf(144, 886)}`,
+  `4 0 440; 12 220 440; 38 430 440; 114 640 440; 227 790 440; 372 868 440; ${rf(163)}`,
+  `14 0 290; 22 220 290; 48 430 290; 122 640 290; 232 788 290; 368 866 292; ${rf(187, 884)}`,
+  `40 0 215; 46 220 215; 70 425 215; 140 630 215; 245 775 215; 372 852 215; ${rf(199.4, 866)}`,
+];
+/** the rear bumper's lines: from the rear arch's lip (the first: the seam's is row 15's ring point), a station along
+ *  the side, the corner under the tail lamp's end, then round the back under row 17's columns 4 .. 0 */
+const REAR: string[] = [
+  `- ; 4250 868 652; 4560 822 688; 4672 790 694; 4735 742 698; 4772 672 700; 4792 345 700; 4796 0 700`,
+  `${rr(38)}; 4250 872 575; 4500 826 590; 4640 790 592; 4715 738 594; 4760 660 595; 4826 340 596; 4840 0 596`,
+  `${rr(14)}; 4250 872 430; 4500 826 440; 4640 790 440; 4712 738 440; 4756 660 440; 4822 340 440; 4834 0 440`,
+  `${rr(-2, 886)}; 4250 868 326; 4495 820 335; 4630 784 338; 4700 732 340; 4742 655 340; 4805 338 340; 4815 0 340`,
+  `${rr(-13, 870)}; 4250 850 250; 4480 800 258; 4600 765 262; 4665 715 265; 4700 640 268; 4750 330 270; 4760 0 270`,
+];
+
+export interface CageOpts { /** the glass set (null: the lump's, the glass painted over) */ glass?: GlassId | null; dims?: Partial<FrameDims> }
+const paint = (panel: string, region: Tag['region'] = 'shell'): Tag => ({ region, mat: 'paint', panel });
+/** the main grid's cell between rows i, i + 1 and columns j, j + 1 */
+function cellOwn(i: number, j: number): Tag { const glass = (panel: string): Tag => ({ region: 'shell', mat: 'glass', panel });
+  if (i === 0) return paint('noseBand');
+  if (i < 6) return j < 3 ? paint('bonnet') : paint('wingF');
+  if (j < 2 && i < 8) return glass('windscreen');
+  if (j < 2 && i >= 12 && i < 14) return glass('rearWindow');
+  if (j === 3 && i < 12) return glass(i < 9 ? 'doorFGlass' : 'doorRGlass');
+  if (j >= 8) return paint('sill');
+  if (j >= 4 && i < 9) return paint('doorF');
+  if (j >= 4 && i < 12) return paint('doorR');
+  if (j < 3 && i >= 14) return j < 2 ? paint('bootLid') : paint('wingR');
+  if (j < 2) return paint('roof');
+  if (j === 2 && i < 8) return paint('pillarA');
+  if (j === 2 && i < 12) return paint('roofRail');
+  if (i < 14 && j < 4) return paint('pillarC');
+  return paint('wingR'); }
+
+export function buildCage(o: CageOpts = {}): Cage959 {
+  const P: V[] = [], F: number[][] = [], tag: Tag[] = [], sharp = new Map<string, number>(), crease = new Set<string>();
+  const pt = (p: V | null) => p ? P.push([p[0], p[1], p[2]]) - 1 : -1;
+  /** a face laid outward (away from the car's long axis at the cabin's height) */
+  const face = (f: number[], t: Tag) => { const g = f.filter((v, q) => v >= 0 && f.indexOf(v) === q); if (g.length < 3) return; let n: V = [0, 0, 0], c: V = [0, 0, 0];
+    for (let q = 0; q < g.length; q++) { const a = P[g[q]!]!, b = P[g[(q + 1) % g.length]!]!; n = [n[0] + a[1] * b[2] - a[2] * b[1], n[1] + a[2] * b[0] - a[0] * b[2], n[2] + a[0] * b[1] - a[1] * b[0]]; c = [c[0] + a[0] / g.length, c[1] + a[1] / g.length, c[2] + a[2] / g.length]; }
+    const ax = Math.max(700, Math.min(4100, c[0])), d = n[0] * (c[0] - ax) + n[1] * c[1] + n[2] * (c[2] - 620); F.push(d >= 0 ? g : g.slice().reverse()); tag.push(look(t)); };
+  const look = (t: Tag): Tag => t.mat === 'glass' && !o.glass ? { ...t, mat: 'paint', was: 'glass' } : t;
+  const M = ROWS.map(r => { const row = T(r).map(pt); while (row.length < NC) row.push(-1); return row; }), BF = FRONT.map(r => T(r).map(pt)), BR = REAR.map(r => T(r).map(pt));
+  BR[0]![0] = M[15]![6]!;
+  for (let i = 0; i + 1 < NR; i++) for (let j = 0; j + 1 < NC; j++) { const a = M[i]![j]!, b = M[i]![j + 1]!, c = M[i + 1]![j + 1]!, d = M[i + 1]![j]!; if (a >= 0 && b >= 0 && c >= 0 && d >= 0) face([a, b, c, d], cellOwn(i, j)); }
+  // the front bumper under row 0
+  const bF = paint('bumperF', 'bumperF'), bR = paint('bumperR', 'bumperR');
+  for (let m = 0; m < BF.length; m++) { const up = m ? BF[m - 1]! : M[0]!; for (let k = 0; k < 6; k++) face([up[k]!, up[k + 1]!, BF[m]![k + 1]!, BF[m]![k]!], bF); }
+  // the rear bumper's lines; over its seam the rear wing's foot (the side) and the tail panel (the boot lid's between its cuts)
+  for (let m = 1; m < BR.length; m++) for (let n = 0; n < 7; n++) face([BR[m - 1]![n]!, BR[m - 1]![n + 1]!, BR[m]![n + 1]!, BR[m]![n]!], bR);
+  face([M[15]![5]!, M[15]![6]!, BR[0]![1]!, M[16]![5]!], paint('wingR')); face([M[16]![5]!, BR[0]![1]!, BR[0]![2]!, M[17]![5]!], paint('wingR'));
+  for (let k = 0; k < 5; k++) face([M[17]![5 - k]!, M[17]![4 - k]!, BR[0]![3 + k]!, BR[0]![2 + k]!], k >= 3 ? paint('bootLid') : paint('wingR'));
+
+  // ---- the hard edges (positions) and the creases (split shading)
+  const rowPath = (i: number, j0: number, j1: number) => { const p: number[] = []; for (let j = j0; j <= j1; j++) p.push(M[i]![j]!); return p; }, colPath = (j: number, i0: number, i1: number) => { const p: number[] = []; for (let i = i0; i <= i1; i++) p.push(M[i]![j]!); return p; };
+  const path = (p: number[], s = 1, split = false) => { for (let q = 0; q + 1 < p.length; q++) { const k = ekey(p[q]!, p[q + 1]!); sharp.set(k, Math.max(sharp.get(k) ?? 0, s)); if (split) crease.add(k); } };
+  const seamF = rowPath(0, 0, 6), seamR = [...BR[0]!], tailEdge = rowPath(17, 0, 5);
+  path(seamF, 1, true); path(seamR, 1, true);
+  path(BF[0]!, 0.75); path(BR[1]!, 0.75);                                     // the bumpers' edges
+  path(rowPath(1, 0, 5), 0.7);                                                // the bonnet's leading edge over the grille and the lamps
+  path(colPath(2, 1, 6), 0.5);                                                // the bonnet's crease
+  path(colPath(5, 1, 17), 0.65);                                              // the shoulder crease
+  path(tailEdge, 0.8); path(colPath(8, 5, 11), 0.6);                           // the deck's trailing edge; the doors' foot over the sill
+  // the glass's edges (hard, the shading split): the screen, the side glass, the back window
+  const screen = [...rowPath(6, 0, 2), ...colPath(2, 7, 8), ...rowPath(8, 0, 1).reverse()], back = [...rowPath(12, 0, 2), ...colPath(2, 13, 14), ...rowPath(14, 0, 1).reverse()];
+  const side = [...colPath(3, 6, 12), M[12]![4]!, ...colPath(4, 6, 11).reverse(), M[6]![3]!];
+  path(screen, 1, true); path(back, 1, true); path(side, 1, true);
+
+  // ---- the drawn lines
+  const lines: CageLine[] = [
+    { kind: 'bumper', name: 'frontBumperSeam', path: seamF }, { kind: 'bumper', name: 'rearBumperSeam', path: seamR },
+    { kind: 'bonnet', name: 'bonnetShut', path: colPath(3, 1, 6) }, { kind: 'bonnet', name: 'bonnetFront', path: rowPath(1, 0, 3) }, { kind: 'bonnet', name: 'bonnetRear', path: rowPath(6, 0, 3) },
+    { kind: 'crease', name: 'bonnetCrease', path: colPath(2, 1, 6), w: 0.6 }, { kind: 'crease', name: 'shoulder', path: colPath(5, 1, 17), w: 0.6 },
+    { kind: 'door', name: 'doorFront', path: rowPath(6, 4, 8) }, { kind: 'door', name: 'doorMid', path: rowPath(9, 4, 8) }, { kind: 'door', name: 'doorRear', path: [M[12]![4]!, M[12]![5]!, M[12]![6]!] },
+    { kind: 'door', name: 'doorFoot', path: colPath(8, 6, 11) }, { kind: 'panel', name: 'sillLine', path: colPath(8, 5, 6) },
+    { kind: 'glass', name: 'windscreen', path: screen }, { kind: 'glass', name: 'sideGlass', path: side, closed: true }, { kind: 'glass', name: 'rearWindow', path: back },
+    { kind: 'trim', name: 'bPillar', path: [M[9]![3]!, M[9]![4]!], w: 2.5 }, { kind: 'trim', name: 'quarterBar', path: [M[11]![3]!, M[11]![4]!], w: 1.4 },
+    { kind: 'boot', name: 'bootLid', path: [...rowPath(14, 0, 2), ...colPath(2, 15, 17), BR[0]![5]!] }, { kind: 'crease', name: 'deckEdge', path: tailEdge },
+    { kind: 'crease', name: 'bumperEdgeF', path: BF[0]!, w: 0.6 }, { kind: 'crease', name: 'bumperEdgeR', path: BR[1]!, w: 0.6 },
+  ];
+  const drawn = lines.filter(l => o.glass || !/^(windscreen|sideGlass|rearWindow|bPillar|quarterBar)$/.test(l.name));
+  const loops: Record<string, number[]> = { frontBumper: seamF, rearBumper: seamR, frontBumperFoot: BF[BF.length - 1]!, rearBumperFoot: BR[BR.length - 1]!, frontBumperArch: [M[0]![6]!, ...BF.map(r => r[6]!)], rearBumperArch: BR.map(r => r[0]!),
+    bonnet: [...rowPath(1, 0, 3), ...colPath(3, 2, 6), ...rowPath(6, 0, 2).reverse()], doorF: [...rowPath(6, 3, 8), ...colPath(8, 7, 9), ...rowPath(9, 3, 7).reverse(), ...colPath(3, 7, 8).reverse()],
+    doorR: [...rowPath(9, 3, 8), ...colPath(8, 10, 11), ...rowPath(11, 6, 7).reverse(), M[12]![6]!, M[12]![5]!, M[12]![4]!, ...colPath(3, 10, 12).reverse()],
+    bootLid: [...rowPath(14, 0, 2), ...colPath(2, 15, 17), BR[0]![5]!, BR[0]![6]!, BR[0]![7]!] };
+
+  // ---- the other half
+  const n = P.length, mirror: number[] = []; for (let v = 0; v < n; v++) mirror.push(Math.abs(P[v]![1]) < 1e-6 ? v : P.push([P[v]![0], -P[v]![1], P[v]![2]]) - 1);
+  for (let v = n; v < P.length; v++) mirror.push(mirror.indexOf(v));
+  const nf = F.length; for (let k = 0; k < nf; k++) { F.push(F[k]!.map(v => mirror[v]!).reverse()); tag.push({ ...tag[k]!, right: true }); }
+  for (const [key, s] of [...sharp]) { const [a, b] = key.split('|').map(Number) as [number, number], mk = ekey(mirror[a]!, mirror[b]!); sharp.set(mk, s); if (crease.has(key)) crease.add(mk); }
+  if (o.dims) { const f = frameOf(o.dims); for (let v = 0; v < P.length; v++) P[v] = f.at(P[v]!); }
+  return { P, F, sharp, tag, M, W: BR, crease, lines: drawn, loops, mirror };
+}
+export type { Mat };

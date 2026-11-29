@@ -22,6 +22,7 @@ import { p959Mesh, plateText, DIM, STOCK_FRAME, frameOf, buildShell, shellSkin, 
 import type { Skin } from './skin';
 import type { Mark } from './p959/sockets';
 import { interiorOfKit } from '../../core/frames';
+import { wheelDims } from './wheelsize';
 import { n33Model, n33Skin, n33Marks, buildN33Shell, frameOf as n33FrameOf, STOCK_FRAME as N33_STOCK, DIM as N33_DIM } from './n33';
 import { addSuspension, type SuspWheel } from './suspension';
 import { suspFor } from './suspension/setup';
@@ -59,8 +60,8 @@ function plateOf(d: Design): PlateText { const t = d.body.model?.plate; if (plat
 // ---- the 959 ----
 /** its wheels as the suspension takes them: the hubs' stations and tracks (p959/sockets.ts), the design's tyre widths
  *  (the drawn wheel is the model's own, its middle kept), the wheel's closed back as the kit's wheels have it */
-function p959Wheels(d: Design, f: Frame = frameFor(d)): { f: SuspWheel; r: SuspWheel } { const [wf, wr] = d.kit.tyres;
-  return { f: { x: f.axleF, y: f.trackF / 2, r: DIM.tyreR, w: wf, rim: 222, back: 0.6 * wf / 2 }, r: { x: f.axleR, y: f.trackR / 2, r: DIM.tyreR - 2, w: wr, rim: 222, back: 0.6 * wr / 2 } }; }
+function p959Wheels(d: Design, f: Frame = frameFor(d)): { f: SuspWheel; r: SuspWheel } { const [wf, wr] = d.kit.tyres, a = wheelDims({ tyreR: DIM.tyreR, rimR: 222, width: 235, rim: 17 }, wf, d.kit.rim), b = wheelDims({ tyreR: DIM.tyreR - 2, rimR: 222, width: 255, rim: 17 }, wr, d.kit.rim);
+  return { f: { x: f.axleF, y: f.trackF / 2, r: a.tyreR, w: wf, rim: a.rimR, back: 0.6 * wf / 2 }, r: { x: f.axleR, y: f.trackR / 2, r: b.tyreR, w: wr, rim: b.rimR, back: 0.6 * wr / 2 } }; }
 /** the frame a design's body is stretched by (docs/systems/115 §4-4) */
 function frameFor(d: Design): Frame { const f = d.body.frame; return f && Object.values(f.dims).some(v => v) ? frameOf(f.dims) : STOCK_FRAME; }
 /** the 959's powertrain site: the flat six hung behind the rear axle with its gearbox ahead, the two exhaust tips, the
@@ -81,7 +82,7 @@ export function cabinOf(f: Frame, A: CabinAnchors = P959_CABIN): CabinAnchors { 
 const P959: ModelBody = { name: CAR_599, length: DIM.length, cabin: P959_CABIN, anchors: P959_ANCHORS, wheels: p959Wheels, open: ['engineGrille', 'engineLid', 'rearWindow'],
   gauges: (d, topKmh) => ({ ...P959_GAUGES, redline: d.engine.redline, topKmh: topKmh ?? P959_GAUGES.topKmh, ...(d.engine.turbo ? { boostBar: d.engine.boost } : { boostBar: undefined }) }),
   mesh(d, o = {}) { const m = { ...MODEL_OWN.p959, ...d.body.model }, det = o.detail ?? 2, f = frameFor(d), anchors = anchorsOf(f);
-    const body = p959Mesh({ ...(f === STOCK_FRAME ? {} : { dims: f.dims }), ...(d.body.glass !== undefined ? { glass: d.body.glass } : {}), ...(m.details === false ? { details: false } : {}), ...(m.smalls === false ? { smalls: false } : {}), ...(m.openings === false ? { openings: false } : {}), paint: d.body.paint, bumperF: m.bumperF, bumperR: m.bumperR, lamp: m.lamp, wheel: m.wheel, plate: plateOf(d), plateF: m.plateF !== false, plateR: m.plateR !== false, ...(d.body.parts ? { placed: d.body.parts } : {}), brake: !!o.bare, tyres: d.kit.tyres });
+    const body = p959Mesh({ ...(f === STOCK_FRAME ? {} : { dims: f.dims }), ...(d.body.glass !== undefined ? { glass: d.body.glass } : {}), ...(m.details === false ? { details: false } : {}), ...(m.smalls === false ? { smalls: false } : {}), ...(m.openings === false ? { openings: false } : {}), paint: d.body.paint, bumperF: m.bumperF, bumperR: m.bumperR, lamp: m.lamp, wheel: m.wheel, plate: plateOf(d), plateF: m.plateF !== false, plateR: m.plateR !== false, ...(d.body.parts ? { placed: d.body.parts } : {}), brake: !!o.bare, tyres: d.kit.tyres, rim: d.kit.rim });
     // the paint's gloss as the design sets it (the model is made at 0.6)
     const P = KINDS.indexOf('paint'); for (let t = 0; t < body.n; t++) if (body.kind[t] === P) body.gloss[t] = d.body.gloss;
     if (o.bare) return body;
@@ -108,8 +109,8 @@ export const N33_CABIN: CabinAnchors = { side: -1, floorZ: 200, dashX: 1720, das
   // the 2+2's rear seats between the doors' rear edge and the rear wells, their backs' top under the rear screen, the shelf to the screen's foot
   rear: { seatX: [2900, 3290], backTop: [3445, 905], shelf: [4020, 992, 520] } };
 const n33FrameFor = (d: Design) => { const f = d.body.frame; return f && f.id === 'B33' && Object.values(f.dims).some(v => v) ? n33FrameOf(f.dims) : N33_STOCK; };
-function n33Wheels(d: Design, f = n33FrameFor(d)): { f: SuspWheel; r: SuspWheel } { const [wf, wr] = d.kit.tyres;
-  return { f: { x: f.axleF, y: f.trackF / 2, r: N33_DIM.tyreR, w: wf, rim: N33_DIM.rimR, back: 0.6 * wf / 2 }, r: { x: f.axleR, y: f.trackR / 2, r: N33_DIM.tyreR, w: wr, rim: N33_DIM.rimR, back: 0.6 * wr / 2 } }; }
+function n33Wheels(d: Design, f = n33FrameFor(d)): { f: SuspWheel; r: SuspWheel } { const [wf, wr] = d.kit.tyres, st = { tyreR: N33_DIM.tyreR, rimR: N33_DIM.rimR, width: 245, rim: 17 as const }, a = wheelDims(st, wf, d.kit.rim), b = wheelDims(st, wr, d.kit.rim);
+  return { f: { x: f.axleF, y: f.trackF / 2, r: a.tyreR, w: wf, rim: a.rimR, back: 0.6 * wf / 2 }, r: { x: f.axleR, y: f.trackR / 2, r: b.tyreR, w: wr, rim: b.rimR, back: 0.6 * wr / 2 } }; }
 const n33Site = (f: Frame): Site => { const z = (v: number) => f.at([0, 0, v])[2], tip = f.at([4560, 430, 300]);
   return { length: f.length, foot: 150 + f.ride, wheels: { f: { x: f.axleF, y: f.trackF / 2, r: N33_DIM.tyreR, w: 245, z: N33_DIM.hubZ }, r: { x: f.axleR, y: f.trackR / 2, r: N33_DIM.tyreR, w: 245, z: N33_DIM.hubZ } },
     engine: { at: [f.x(1640), 0, z(470)], dir: '-x' }, tips: { x: tip[0], z: tip[2], y: [tip[1] - 35, tip[1] + 35], r: 38 }, cabin: { floor: z(200), x: [f.x(1700), f.x(3290)], tunnel: [f.x(1700), 110, z(340)] } }; };
@@ -119,7 +120,7 @@ const N33: ModelBody = { name: CAR_N33, length: N33_DIM.length, cabin: N33_CABIN
   mesh(d, o = {}) { const m = { ...MODEL_OWN.bnr33, ...d.body.model }, det = o.detail ?? 2, f = n33FrameFor(d);
     // the stock car's own parts (docs/systems/117 R3): the lump's stock set at its places on this frame, beside whatever plates the design placed
     const placed = m.stock && !freeParts(d.body.parts).length ? [...(d.body.parts ?? []), ...stockParts('bnr33', modelSkin({ ...d, body: { ...d.body, parts: undefined } })!.skin, f === N33_STOCK ? undefined : f.dims)] : d.body.parts;
-    const body = n33Model({ ...(f === N33_STOCK ? {} : { dims: f.dims }), glass: d.body.glass === undefined ? 'stock' : d.body.glass, paint: d.body.paint, wheel: m.wheel, brake: !!o.bare, tyres: d.kit.tyres,
+    const body = n33Model({ ...(f === N33_STOCK ? {} : { dims: f.dims }), glass: d.body.glass === undefined ? 'stock' : d.body.glass, paint: d.body.paint, wheel: m.wheel, brake: !!o.bare, tyres: d.kit.tyres, rim: d.kit.rim,
       plate: plateOf(d), plateF: d.body.model?.plateF !== false, plateR: d.body.model?.plateR !== false, ...(placed ? { placed } : {}) }).mesh;   // a plate is on unless the design took it off (the builder's way; the lump's own swaps take both off)
     const P = KINDS.indexOf('paint'); for (let t = 0; t < body.n; t++) if (body.kind[t] === P) body.gloss[t] = d.body.gloss;
     if (o.bare) return body;

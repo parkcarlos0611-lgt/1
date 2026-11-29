@@ -11,6 +11,7 @@ import { crestPlate, crestUV, lettering, skinNear, type CrestFrame } from './bad
 import { subdivSkin, type Skin } from '../skin';
 import { fitPlate, drawPlate, PLATE_W, PLATE_H, type PlateFit } from './plates';
 import { placedOf, type Placed } from '../../../core/placed';
+import { sized, wheelDims, type RimInch } from '../wheelsize';
 import { drawPlaced, fitAll, footprints } from '../attach';
 import { cutShell, clipLines } from '../attach/holes';
 export type { LampKind, WheelKind, PlateText } from './parts';
@@ -34,6 +35,7 @@ export interface P959Opts extends Omit<ShellOpts, 'lamps'> { paint?: string; lam
    *  whole under it (the plate, its frame and its dark plinth are laid on the surface, nothing is cut for them) */ plateF?: boolean; plateR?: boolean;
   /** leave out the placeholder modules that are not part of the skin (wheels, lenses, mirrors, exhausts) */ bare?: boolean;
   /** the tyres' widths, front and rear (mm; default the real car's 235 and 255): the wheels' middles stay where they are */ tyres?: [number, number];
+  /** the rim's diameter (inches, default the real car's 17): with `tyres` it sets the drawn tyre's radius and the rim's (render/car/wheelsize.ts) */ rim?: RimInch;
   /** the wheels' own disc and caliper (default on; off where the car's suspension is drawn with its brakes: render/car/bodies.ts) */ brake?: boolean;
   /** the crest on the front lid and the lettering across the tail (default: with the details; docs/systems/116) */ marks?: boolean;
   /** parts placed freely on the skin (docs/systems/115 P1a: the plates; core/placed.ts): a fitted plate with an entry sits
@@ -79,7 +81,7 @@ export function p959Model(o: P959Opts = {}): P959Model { const lamps = o.lamp !=
   const sh: number[] = []; emitShell(b, S, paint, nn, sh); const crests: CrestFrame[] = [];
   if (!o.bare) { const sl = 38.7 * Math.PI / 180;
     for (const h0 of K.hubs) { const w = o.tyres ? o.tyres[h0.front ? 0 : 1] : h0.width, s = h0.o[1] > 0 ? 1 : -1, h = { ...h0, width: w, o: [h0.o[0], h0.o[1] + s * (w - h0.width) / 2, h0.o[2]] as V };
-      wheel(b, h, o.wheel ?? 'hollow5', o.brake !== false); }
+      wheel(b, o.rim !== undefined || o.tyres ? sized(h, wheelDims({ tyreR: h0.tyreR, rimR: h0.rimR, width: h0.width, rim: 17 }, w, o.rim ?? 17)) : h, o.wheel ?? 'hollow5', o.brake !== false); }
     if (lamps) for (const s of [1, -1]) lampIn(b, fr, o.lamp as LampKind ?? 'round', [270 + Math.sin(sl) * 14, s * 615, 640 - Math.cos(sl) * 14], [0, 1, 0], [Math.cos(sl), 0, Math.sin(sl)], 100, 122);
     const smalls = o.smalls !== false;
     if (details && smalls) for (const e of K.exhausts) b.name('exhaust').mat('#2a2b2d', 0.6, 'metal').lathe('x', [0, e.o[1], e.o[2]], [[e.o[0] - 60, e.r], [e.o[0] + 14, e.r], [e.o[0] - 50, e.r - 10]], 8, false);

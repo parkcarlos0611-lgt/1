@@ -57,7 +57,7 @@ function bar(L: Layer, a0: V, b0: V, w: number, h: number, seg = 4): void { for 
 // ---- the outlines (the left side's; x from the nose, y out, z up), read off the references
 /** the head lamp: its inner point low by the grille, its inner edge leaning out to the bonnet's edge, the top along the
  *  bonnet's edge and round the corner to the tip on the wing, the trailing edge down to the bumper's seam, the foot */
-const HEAD: Pt[] = [[108, 476, 603, 0, 0.98], [118, 520, 668, 0.08, 0.6], [140, 590, 770, 0.22, 0.1], [200, 700, 790, 0.48, 0.03], [318, 790, 803, 0.74, 0], [452, 846, 800, 1, 0.06], [395, 852, 700, 0.95, 0.55], [320, 836, 613, 0.84, 0.98], [185, 700, 604, 0.46, 1]];
+const HEAD: Pt[] = [[108, 476, 603, 0, 0.98], [118, 520, 668, 0.08, 0.6], [140, 590, 770, 0.22, 0.1], [200, 700, 791, 0.48, 0.03], [318, 790, 806, 0.74, 0], [452, 846, 806, 1, 0.06], [395, 852, 700, 0.95, 0.55], [320, 836, 613, 0.84, 0.98], [185, 700, 604, 0.46, 1]];
 /** the grille: under the bonnet's edge, its sides drawn in to a narrower foot below the lamps' (the seam dips there: cage.ts row 0) */
 const GRILLE: [number, number, number][] = [[150, 0, 790], [156, 300, 790], [170, 428, 786], [140, 408, 700], [112, 385, 630], [86, 345, 572], [72, 200, 563], [68, 0, 562]];
 /** the tail lamp: its inner end on the boot lid (the inner edge leaning in to a wider foot), round the corner to the
@@ -65,7 +65,23 @@ const GRILLE: [number, number, number][] = [[150, 0, 790], [156, 300, 790], [170
 const TAIL: Pt[] = [[4736, 560, 922, 0.2, 0], [4722, 690, 922, 0.42, 0], [4670, 772, 918, 0.64, 0.02], [4560, 822, 800, 0.9, 0.5], [4478, 838, 708, 1, 0.98], [4640, 806, 706, 0.8, 1], [4742, 730, 706, 0.6, 1], [4788, 560, 706, 0.3, 1], [4795, 352, 706, 0, 1], [4770, 470, 810, 0.1, 0.52]];
 const mirrorU = (o: Pt[]): Pt[] => o;
 
-export function headLamp(L: Layer): void { L.b.name('headLamp').mat('#e8ecef', 0.8, 'lens'); const O = patch(L, HEAD, 5, 's180Head', 80); L.b.name('lampBezel').mat('#2a2c30', 0.3, 'plain'); rim(L, O, 7, 6, 4); }
+/** a ring of `seg` points round a place on the skin: radius r in the skin's plane there, h off it */
+const ringOn = (c: On, r: number, h: number, seg = 8): V[] => { const u = unit(cross(c.n, Math.abs(c.n[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])), v = cross(c.n, u); return Array.from({ length: seg }, (_, i) => { const t = i / seg * Math.PI * 2; return add(add(add(c.p, u, Math.cos(t) * r), v, Math.sin(t) * r), c.n, h); }); };
+const band = (L: Layer, A: V[], B: V[], c: On) => { for (let i = 0; i < A.length; i++) { const j = (i + 1) % A.length, o = unit(sub(mix(A[i]!, B[j]!, 0.5), add(c.p, c.n, -200))); quad(L, A[i]!, A[j]!, B[j]!, B[i]!, o); } };
+const cap = (L: Layer, A: V[], m: V, c: On) => { for (let i = 0; i < A.length; i++) tri(L, A[i]!, A[(i + 1) % A.length]!, m, c.n); };
+/** the head lamp as a unit of geometry (both trims' front photographs): the chrome housing's floor in the lamp's outline
+ *  under a dark bezel that stands 20 mm (the clear cover's edge); on the floor the projector (a dark shroud, the
+ *  lens's dome) towards the grille and the big reflector (a chrome dish round its bulb) towards the wing; the
+ *  amber turn lamp in the inner point, the clear lamp in the tip. The cover itself is not drawn (the style has no clear material: its edge is the bezel) */
+export function headLamp(L: Layer): void { const b = L.b;
+  b.name('lampHousing').mat(...CHROME); const O = patch(L, HEAD, 8, undefined, 150); b.name('lampBezel').mat('#232427', 0.3, 'plain'); rim(L, O, 6, 20, 8);
+  const pj = drop(L, [186, 652, 702]), rf = drop(L, [272, 760, 708]);
+  b.name('lampShroud').mat('#1b1c1e', 0.2, 'plain'); band(L, ringOn(pj, 50, 8, 6), ringOn(pj, 40, 17, 6), pj);
+  b.name('headLamp').mat('#cfe0f2', 0.9, 'lens'); band(L, ringOn(pj, 40, 17, 6), ringOn(pj, 20, 25, 6), pj); cap(L, ringOn(pj, 20, 25, 6), up(pj, 28), pj);
+  b.name('lampReflector').mat(...CHROME); band(L, ringOn(rf, 56, 8, 6), ringOn(rf, 52, 17, 6), rf); band(L, ringOn(rf, 52, 17, 6), ringOn(rf, 16, 10, 6), rf);
+  b.name('lampBulb').mat('#fbf7e8', 0.9, 'lens'); cap(L, ringOn(rf, 16, 10, 6), up(rf, 18), rf);
+  b.name('turnLamp').mat('#d9861c', 0.6, 'lens'); patch(L, [[110, 484, 612], [121, 535, 668], [150, 590, 612]], 12, undefined, 400);
+  b.name('cornerLamp').mat('#e8ecef', 0.8, 'lens'); patch(L, [[352, 806, 786], [440, 843, 792], [392, 850, 706], [338, 838, 626]], 12, undefined, 400); }
 /** the tail lamp in layers (the Royal's and the Athlete's rear photographs): a dark bezel standing 14 mm, the lens's floor
  *  sunk inside it with its picture, a chrome bar over the clear strip along the foot, a dark upright where the boot lid
  *  cuts it, and on the lid's side of the cut a raised stop-lamp block (the formal trim's: the smoked lamp shows none) */

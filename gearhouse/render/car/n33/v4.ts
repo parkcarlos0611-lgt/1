@@ -252,6 +252,8 @@ export const noseFoot = (): V[] => [...TOPX.map((x, s) => [x, TOPY[s]!, 590] as 
 export const noseLead = (): V[] => Array.from({ length: 14 }, (_, j) => mainPoint(0, j)!);
 /** the tail's face: how far back it is at a place across and a height */
 export const tailX = (y: number, z: number) => 4490 + (1002 - z) * 0.35 - 95 * Math.pow(Math.abs(y) / 700, 3.2);
+/** the rear plate's recess as a step in the bumper: off, the generic plate rule refuses the place with it (docs/systems/117 §20) */
+const PLATE_STEP = false;
 // ================================================================== the bumpers
 interface Bumper { hard: (V | null)[][]; lines: [string, (V | null)[]][]; /** the top inner edge across the nose, centre to the lamp's tip */ top: V[] }
 function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper } {
@@ -283,7 +285,7 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
   // ---- the rear bumper: rows from the centre line round the corner (6) to the upright seam (7) and on to the arch (11),
   //      columns down: 0 the seam under the tail panel, 1 the ledge's edge, 2 the face's top, 3 the crease, 4, 5, 6 its foot
   const RY = [0, 115, 230, 300, 455, 574], RX = [4656, 4656, 4655, 4653, 4638, 4602];
-  const RSEC: [number, number][] = [[0, 690], [-38, 689], [-16, 674], [-2, 640], [2, 540], [-40, 400], [-112, 300]];
+  const RSEC: [number, number][] = [[0, 690], [-38, 689], [-16, 674], [-2, 640], [2, 548], [-34, 366], [-84, 306]];
   const side = [41, 40, 39, 38, 37].map(i => main[i]!), upright = [12, 13, 14, 15].map(j => main[41]![j]!);
   const rear: G = Array.from({ length: 12 }, (_, s) => Array.from({ length: 7 }, (_, c): V | null => {
     if (s < 6) { if (c === 0) return tail[6]![s]!; const [dx, z] = RSEC[c]!; return [RX[s]! + dx, RY[s]! - (c >= 4 ? 0 : 0), z]; }
@@ -296,8 +298,8 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
   const rearT: G = rear[0]!.map((_, c) => rear.map(r => r[c] ?? null));
   W.patch(rearT, () => T('bumperR', 'paint', 'bumperR'), { cols: [6] });
     // the plate's recess across the middle; the exhaust's cut-out in the foot, on the left
-  sink(W, [0, 1].map(q => [rear[q]![4]!, rear[q + 1]![4]!, rear[q + 1]![5]!, rear[q]![5]!]), 30, 3, 'plateRim', T('bumperR', 'paint', 'bumperR'), true);
-  for (const q of [2, 3, 4]) for (const [c, dx, z] of [[5, 14, 436], [6, 60, 392]] as const) { const i = W.has(rear[q]![c]!); if (i !== undefined) W.P[i] = W.at([rear[q]![c]![0] + dx, rear[q]![c]![1], z]); }
+  if (PLATE_STEP) sink(W, [0, 1].map(q => [rear[q]![4]!, rear[q + 1]![4]!, rear[q + 1]![5]!, rear[q]![5]!]), 22, 3, 'plateRim', T('bumperR', 'paint', 'bumperR'), true);
+  for (const q of [3, 4]) for (const [c, dx, z] of [[5, 10, 420], [6, 60, 388]] as const) { const i = W.has(rear[q]![c]!); if (i !== undefined) W.P[i] = W.at([rear[q]![c]![0] + dx, rear[q]![c]![1], z]); }
   const bumperR: Bumper = { hard: [rear.map(r => r[6]!), rear.slice(7).map(r => r[3]!), rear.slice(0, 8).map(r => r[1]!), rear[6]!.slice(0, 3)], lines: [['bumperRSeam', [...tail[6]!, ...upright, ...side.slice(1).map(r => r[15]!)]]], top: [] };
   return { bumperF, bumperR }; }
 

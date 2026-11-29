@@ -12,7 +12,7 @@
 //   wing       the stay wing: two swept stays on the deck's corners, the blade between their heads, the lip on the lid
 //   mirrors    the door mirrors on the doors' front corners
 //   wheels     the 17 inch five twin-spoke wheel
-import type { Build, MeshLine, V } from '../mesh';
+import { CHROME, type Build, type MeshLine, type V } from '../mesh';
 import { lampUV } from '../lampart';
 import { noseFoot, noseLead, tailX } from './v4';
 import type { Frame } from './frame';
@@ -41,14 +41,26 @@ function headLamps(b: Build, at: (p: V) => V): void { const lead = noseLead(), f
   const topIn = mix(lead[3]!, lead[4]!, 0.24), up: V[] = [topIn, lead[4]!, ...lead.slice(5, 12)], tip = lead[13]!, footIn = mix(foot[2]!, foot[3]!, 0.34), lo: V[] = [footIn, ...foot.slice(3, 8), mix(foot[7]!, tip, 0.6)];
   const N = 9, U: V[] = [], L: V[] = [], M: V[] = [], U2: V[] = [], L2: V[] = [];
   for (let k = 0; k <= N; k++) { const t = k / N, u = along(up, t), l = along(lo, t); U.push(u); L.push(l); }
-  for (let k = 0; k <= N; k++) { const u = U[k]!, l = L[k]!, tan = sub(U[Math.min(N, k + 1)]!, U[Math.max(0, k - 1)]!), out = unit(cross(tan, sub(u, l))), h = len(sub(u, l)), rim = Math.min(6, h * 0.12), bulge = 17 * Math.sin(Math.PI * Math.min(1, k / N * 1.15));
+  for (let k = 0; k <= N; k++) { const u = U[k]!, l = L[k]!, tan = sub(U[Math.min(N, k + 1)]!, U[Math.max(0, k - 1)]!), out = unit(cross(sub(u, l), tan)), h = len(sub(u, l)), rim = Math.min(6, h * 0.12), bulge = 17 * Math.sin(Math.PI * Math.min(1, k / N * 1.15));
     M.push(add(mix(u, l, 0.5), mul(out, bulge + 3))); U2.push(add(mix(u, l, rim / h), mul(out, 3))); L2.push(add(mix(l, u, rim / h), mul(out, 3))); }
   for (const p of pens(b, at)) { b.name('headLampRim').mat('#232528', 0.3, 'plain');
     for (let k = 0; k < N; k++) { p.quad(U[k]!, U[k + 1]!, U2[k + 1]!, U2[k]!); p.quad(L2[k]!, L2[k + 1]!, L[k + 1]!, L[k]!); }
     p.quad(U[0]!, U2[0]!, L2[0]!, L[0]!); p.quad(U2[N]!, U[N]!, L[N]!, L2[N]!); p.tri(U[N]!, tip, L[N]!);
-    b.name('headLamp').mat('#aeb6bd', 0.9, 'lens'); const uv = (k: number, v: number) => lampUV('n33Head', k / N, v);
-    for (let k = 0; k < N; k++) for (const [A, B, v0, v1] of [[U2, M, 0.06, 0.5], [M, L2, 0.5, 0.94]] as const) {
-      p.tri(A[k]!, A[k + 1]!, B[k + 1]!, [...uv(k, v0), ...uv(k + 1, v0), ...uv(k + 1, v1)]); p.tri(A[k]!, B[k + 1]!, B[k]!, [...uv(k, v0), ...uv(k + 1, v1), ...uv(k, v1)]); } } }
+    // the unit behind the lens (the real lamp's layout, inner end to tip): a dark bucket, the main beam's square chrome
+    // bowl, the dipped beam's projector in its square chrome frame, the corner lamp's bright ribbed back with its amber bulb
+    const at2 = (t: number, a: number, v: number, d: number): V => { const u = along(U2, t), l = along(L2, t), tn = unit(sub(along(U2, Math.min(1, t + 0.02)), along(U2, Math.max(0, t - 0.02)))), upv = sub(u, l), o = unit(cross(upv, tn)); return add(add(add(mix(l, u, 0.5 + v), mul(tn, a)), mul(o, -d)), [0, 0, 0]); };
+    b.name('headLampBucket').mat('#17181a', 0.1, 'plain'); for (let k = 0; k < N; k++) { const t0 = k / N, t1 = (k + 1) / N; p.quad(at2(t0, 0, 0.5, 25), at2(t1, 0, 0.5, k === N - 1 ? 12 : 25), at2(t1, 0, -0.5, k === N - 1 ? 12 : 25), at2(t0, 0, -0.5, 25)); }
+    /** a square bowl: its mouth (half sizes a, v as a part of the lamp's height) at depth d0, its back smaller at d1 */
+    const bowl = (t: number, a: number, v: number, d0: number, d1: number, k: number): [V[], V[]] => { const c = [[-1, 1], [1, 1], [1, -1], [-1, -1]] as const, F = c.map(([x, y]) => at2(t, x * a, y * v, d0)), B = c.map(([x, y]) => at2(t, x * a * k, y * v * k, d1)); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; p.quad(F[i]!, F[j]!, B[j]!, B[i]!); } return [F, B]; };
+    b.name('headLampReflector').mat(...CHROME); const [, RB] = bowl(0.25, 62, 0.36, 4, 23, 0.42), [, PB] = bowl(0.57, 52, 0.36, 4, 20, 0.74);
+    b.name('headLampBulb').mat('#fff3cf', 0.9, 'lens'); p.quad(RB[0]!, RB[1]!, RB[2]!, RB[3]!);
+    b.name('headLampShroud').mat('#1b1c1e', 0.1, 'plain'); p.quad(PB[0]!, PB[1]!, PB[2]!, PB[3]!);
+    b.name('headLampProjector').mat('#b9d3ea', 0.95, 'lens'); { const ctr = at2(0.57, 0, 0, 6), R8 = Array.from({ length: 8 }, (_, i) => { const q = i / 8 * Math.PI * 2; return at2(0.57, Math.cos(q) * 30, Math.sin(q) * 0.3, 16); }); for (let i = 0; i < 8; i++) p.tri(ctr, R8[(i + 1) % 8]!, R8[i]!); }
+    b.name('headLampCorner').mat('#dfe3e6', 0.8, 'lens'); for (const [t0, t1] of [[0.72, 0.8], [0.8, 0.88], [0.88, 0.96]] as const) p.quad(at2(t0, 0, 0.4, 18), at2(t1, 0, 0.4, 14), at2(t1, 0, -0.4, 14), at2(t0, 0, -0.4, 18));
+    b.name('turnF').mat('#d9861c', 0.6, 'lens'); p.quad(at2(0.8, -12, 0.16, 11), at2(0.8, 12, 0.16, 11), at2(0.8, 12, -0.16, 11), at2(0.8, -12, -0.16, 11));
+    // the clear outer lens over it all (drawn see-through, as glass is)
+    b.name('headLampLens').mat('#dfe8ee', 0.95, 'glass');
+    for (let k = 0; k < N; k++) for (const [A, B] of [[U2, M], [M, L2]] as const) { p.tri(A[k]!, A[k + 1]!, B[k + 1]!); p.tri(A[k]!, B[k + 1]!, B[k]!); } } }
 
 // ---------------------------------------------------------------- the grille
 function grille(b: Build, at: (p: V) => V, paint: string): void { const lead = noseLead(), foot = noseFoot();
@@ -79,7 +91,7 @@ function tailLamps(b: Build, at: (p: V) => V): void { for (const p of pens(b, at
 // ---------------------------------------------------------------- the wing
 function wing(b: Build, at: (p: V) => V, paint: string): void {
   // a stay in side view (x, z): its foot along the deck's corner, its swept leading edge, its head carrying the blade
-  const prof: [number, number][] = [[4085, 1008], [4170, 1036], [4245, 1090], [4292, 1140], [4312, 1170], [4526, 1178], [4522, 1128], [4500, 1060], [4480, 994]], y0 = 574, y1 = 644, lean = (z: number) => (z - 1000) * 0.06;
+  const prof: [number, number][] = [[4095, 1008], [4190, 1040], [4275, 1105], [4330, 1168], [4352, 1204], [4566, 1212], [4560, 1160], [4535, 1075], [4512, 992]], y0 = 574, y1 = 644, lean = (z: number) => (z - 1000) * 0.06;
   for (const p of pens(b, at)) { b.name('wingStay').mat(paint, 0.6, 'paint'); const A = prof.map(([x, z]): V => [x, y0 - lean(z), z]), C = prof.map(([x, z]): V => [x, y1 - lean(z) - (z > 1100 ? 8 : 0), z]), n = prof.length;
     for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (i !== n - 1) p.quad(A[i]!, A[j]!, C[j]!, C[i]!); }
     // each face swollen: a ring set in from the outline and stood out, a point over the middle
@@ -87,7 +99,7 @@ function wing(b: Build, at: (p: V) => V, paint: string): void {
       for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (flip) { p.quad(Q[i]!, I[i]!, I[j]!, Q[j]!); p.tri(I[i]!, top, I[j]!); } else { p.quad(Q[i]!, Q[j]!, I[j]!, I[i]!); p.tri(I[i]!, I[j]!, top); } } };
     swell(C, 16, false); swell(A, -12, true); }
   // the blade: a wing section between the stays' heads, its trailing edge raised
-  const sec: [number, number][] = [[4280, 1138], [4310, 1160], [4400, 1170], [4505, 1172], [4526, 1184], [4524, 1160], [4400, 1136], [4310, 1128]], ys = [0, 300, 572];
+  const sec: [number, number][] = [[4320, 1176], [4350, 1198], [4440, 1208], [4545, 1210], [4566, 1222], [4564, 1198], [4440, 1174], [4350, 1166]], ys = [0, 300, 572];
   for (const p of pens(b, at)) { b.name('wingBlade').mat(paint, 0.6, 'paint');
     for (let k = 0; k + 1 < ys.length; k++) for (let i = 0; i < sec.length; i++) { const j = (i + 1) % sec.length, q = (m: number, yy: number): V => [sec[m]![0], yy, sec[m]![1]]; p.quad(q(i, ys[k]!), q(i, ys[k + 1]!), q(j, ys[k + 1]!), q(j, ys[k]!)); } }
   // the lip along the lid's trailing edge, the high stop lamp in its back

@@ -74,7 +74,7 @@ describe('the stock sets', () => {
     for (const n of ['exhaustTip', 'markerLamp', 'plate', 'handle', 'fuelLidLine']) /* the lamps, the grille, the wing and the mirrors are the car's own parts now (render/car/n33/parts4.ts) */ expect(names.has(n), n).toBe(true);
     // the lamps' lenses carry their pictures' atlas coordinates (render/car/lampart.ts): every head, tail and fog lens triangle, both sides
     const cell = ATLAS_CELLS.indexOf('lamps') + 1; let lens = 0; for (let t = 0; t < nm.n; t++) if (/^(headLamp|tailLamp|fogLamp)$/.test(nm.names![nm.part[t]!]!)) { lens++; expect(nm.uv![t * 9 + 2]).toBe(cell); expect(nm.uv![t * 9]).toBeGreaterThan(-0.01); expect(nm.uv![t * 9]).toBeLessThanOrEqual(1); }
-    expect(lens).toBeGreaterThan(200); });
+    expect(lens).toBeGreaterThan(150); });
   it('the lamps\' pictures: each in its region of the lamps cell, the far levels in a few flat colours', () => {
     const A = makeAtlas(1024), i = ATLAS_CELLS.indexOf('lamps'); expect(Array.from(A.rects.subarray(i * 4, i * 4 + 4))).toEqual([0, 0.25, 0.5, 0.25]);
     const colours = (l: Uint8Array) => new Set(Array.from({ length: l.length / 4 }, (_, q) => `${l[q * 4]},${l[q * 4 + 1]},${l[q * 4 + 2]},${l[q * 4 + 3]}`)).size;

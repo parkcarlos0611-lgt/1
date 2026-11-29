@@ -40,7 +40,7 @@ export function lampPaint(k: LampArt, x: number, y: number, flat: boolean): RGBA
       /** a rounded rectangle's inside (1) round (cx, cy), half sizes (a, h), corner radius r */
       const box = (cx: number, cy: number, a: number, h: number, r: number) => { const qx = Math.max(0, Math.abs(X - cx) - (a - r)), qy = Math.max(0, Math.abs(Y - cy) - (h - r)); return 1 - sm(r - e, r, Math.hypot(qx, qy)); };
       const ring = (q: number, r0: number, r1: number) => sm(r0 - e, r0, q) * (1 - sm(r1, r1 + e, q));
-      if (flat) return X < -66 ? grey(0.82) : X < -56 ? grey(0.14) : X < 112 ? grey(0.62) : X < 122 ? grey(0.14) : grey(0.82);
+      if (flat) return X < -66 ? grey(0.8) : X < -56 ? grey(0.16) : X < 112 ? grey(0.66) : X < 122 ? grey(0.16) : grey(0.8);
       const stripe = 0.02 * Math.sign(Math.sin(X / 5 * Math.PI * 2));
       let c = grey(0.13);   // the housing: the bands round and between the sections
       // the main beam: a chrome bowl filling its section (bright, in upright flutes, darker to its edge), a ring round the bulb, the bulb

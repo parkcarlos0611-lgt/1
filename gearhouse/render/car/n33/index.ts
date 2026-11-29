@@ -47,7 +47,7 @@ export function n33Hubs(f: Frame = STOCK_FRAME, tyres: [number, number] = [245, 
 
 /** the plates' own places (docs/systems/115 P1a, by the generic skin): the front bumper's middle and the rear bumper's, on
  *  the stretched car; a plate is laid on the skin found along the car's axis from them (render/car/p959/plates.ts) */
-export const n33Marks = (f: Frame = STOCK_FRAME): Mark[] => [{ name: 'plateF', o: f.at([0, 0, 425]), n: [-1, 0, 0], w: 335, h: 170 }, { name: 'plateR', o: f.at([4650, 0, 440]), n: [1, 0, 0], w: 335, h: 170 }];
+export const n33Marks = (f: Frame = STOCK_FRAME): Mark[] => [{ name: 'plateF', o: f.at([0, 0, 412]), n: [-1, 0, 0], w: 335, h: 170 }, { name: 'plateR', o: f.at([4650, 0, 440]), n: [1, 0, 0], w: 335, h: 170 }];
 export interface N33Opts extends CageOpts { paint?: string; wheel?: WheelKind; /** leave the wheels out (the skin alone) */ bare?: boolean; tyres?: [number, number]; /** the rim's diameter (inches; default 17): the drawn tyre's and rim's radii (docs/systems/127 §3) */ rim?: RimInch; brake?: boolean;
   /** the plates (default none: the lump's), their text, and their places when placed freely (core/placed.ts) */ plateF?: boolean; plateR?: boolean; plate?: PlateText; placed?: readonly Placed[];
   /** the car's own stock parts drawn (render/car/n33/parts4.ts; 'all': every one; default none) and the shell's panels or regions left off ('bumperF', 'bumperR', 'bonnet', 'bootLid', 'door' ...) */ stock?: readonly StockPick[]; off?: readonly string[] }

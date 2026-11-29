@@ -39,7 +39,7 @@ const rf = (deg: number, y = 888): string => ring(true, deg, y).map(v => v.toFix
 
 /** the main grid: each row's points at columns 0 .. 9 (- none) */
 const ROWS: string[] = [
-  /* 0 */ `66 0 556; 72 220 557; 100 430 591; 158 640 597; 262 790 601; 400 866 604; ${rf(131, 884)}`,
+  /* 0 */ `68 0 560; 77 220 567; 99 359 597; 158 640 597; 262 790 601; 400 866 604; ${rf(131, 884)}`,
   /* 1 */ `150 0 796; 154 220 796; 172 440 793; 250 640 790; 345 775 803; 440 842 808; ${rf(108, 886)}`,
   /* 2 */ `300 0 866; 302 236 864; 305 472 858; 400 712 872; 470 790 850; 560 862 812; ${rf(90, 887)}`,
   /* 3 */ `540 0 922; 541 265 920; 545 530 914; 640 740 916; 720 806 893; 800 874 828; ${rf(68)}`,
@@ -61,6 +61,12 @@ const ROWS: string[] = [
 /** the front bumper's face under row 0, at its columns 0 .. 5: each column's place across and how far back the face
  *  stands at four heights (the crease: the ledge's edge, the car's foremost line; the face; the face's foot; the
  *  valance's foot); column 6 is on the arch's lip */
+/** the grille's opening (traced on the sporting trim's front photograph; the formal one's agrees within its camera's
+ *  error): its top edge a level line 25 mm under the bonnet's leading edge, across the nose's band at each column (the
+ *  arch's lip at column 6); its sides lean in from the top corner (column 2 of this line) to the foot's corner (row 0,
+ *  column 2), its foot the seam's dip. The opening is sunk 45 mm: the floor's own edges stand inside the outline */
+const BROW: string = `146 0 773; 150 220 771; 166 419 767; 208 640 700; 304 783 702; 420 856 706; ${rf(119.5, 885)}`;
+const GRILLE_FLOOR: { top: V[]; foot: V[] } = { top: [[191, 0, 770], [195, 220, 768], [207, 384, 764]], foot: [[113, 0, 568], [122, 220, 575], [135, 325, 586]] };
 const FACE_Z = [548, 440, 290, 215], FACE_Y = [0, 220, 430, 670, 800, 868], FACE_X = [[2, 10, 36, 128, 238, 372], [4, 12, 38, 130, 240, 372], [14, 22, 48, 138, 244, 368], [40, 46, 70, 156, 256, 372]];
 /** a bumper's own form (docs/systems/119: the trims' bumpers differ): the lower intake sunk into the face between two
  *  heights, over the columns `sunk` (the cells beside them are its sloping ends: the fog lamps' pods), and the sporting
@@ -86,7 +92,7 @@ const REAR: string[] = [
   `${rr(-13, 870)}; 4250 850 250; 4480 800 258; 4600 765 262; 4665 715 265; 4700 640 268; 4750 330 270; 4760 0 270`,
 ];
 
-export interface CageOpts { /** the glass set (null: the lump's, the glass painted over) */ glass?: GlassId | null; dims?: Partial<FrameDims>; /** the front bumper's form (default blank: the lump's) and the sporting trim's side skirts */ bumper?: BumperForm; skirts?: boolean }
+export interface CageOpts { /** the glass set (null: the lump's, the glass painted over) */ glass?: GlassId | null; dims?: Partial<FrameDims>; /** the front bumper's form (default blank: the lump's) and the sporting trim's side skirts */ bumper?: BumperForm; skirts?: boolean; /** the grille's opening sunk into the nose (a trim's grille stands in it): its floor the trim's own (the sporting one's mesh) */ grille?: 'tsar' | 'olympic' }
 const paint = (panel: string, region: Tag['region'] = 'shell'): Tag => ({ region, mat: 'paint', panel });
 /** the main grid's cell between rows i, i + 1 and columns j, j + 1 */
 function cellOwn(i: number, j: number): Tag { const glass = (panel: string): Tag => ({ region: 'shell', mat: 'glass', panel });
@@ -120,7 +126,14 @@ export function buildCage(o: CageOpts = {}): Cage959 {
   const M = rows.map(q => { const row = q.map(pt); while (row.length < NC) row.push(-1); return row; }), BF = FL.rows.map(r => r.map(pt)), BR = REAR.map(r => T(r).map(pt));
   BR[0]![0] = M[15]![6]!;
   if (FL.sunk) for (let k = 0; k < 7; k++) if (k < FL.sunk[0] || k > FL.sunk[1]) { BF[2]![k] = BF[1]![k]!; BF[4]![k] = BF[3]![k]!; }
-  for (let i = 0; i + 1 < NR; i++) for (let j = 0; j + 1 < NC; j++) { const a = M[i]![j]!, b = M[i]![j + 1]!, c = M[i + 1]![j + 1]!, d = M[i + 1]![j]!; if (a >= 0 && b >= 0 && c >= 0 && d >= 0) face([a, b, c, d], cellOwn(i, j)); }
+  // the nose's band is two rows: under the brow line the lamps' band, and between the lamps the grille's opening (sunk when a trim's grille is in)
+  const MA = T(BROW).map(pt), GT = GRILLE_FLOOR.top.map(pt), GB = GRILLE_FLOOR.foot.map(pt), floorTag: Tag = { region: 'shell', mat: o.grille === 'olympic' ? 'grille' : 'dark', panel: 'grilleFloor' }, wallTag: Tag = { region: 'shell', mat: 'dark', panel: 'grilleWall' };
+  for (let j = 0; j < 6; j++) { const up = face([MA[j]!, MA[j + 1]!, M[1]![j + 1]!, M[1]![j]!], paint('noseBand'));
+    if (!o.grille || j >= 2) { face([M[0]![j]!, M[0]![j + 1]!, MA[j + 1]!, MA[j]!], paint('noseBand')); continue; }
+    // the roof under the brow, the floor, the lip over the seam; beyond the floor's side edge the leaning side wall up to the outline
+    face([GT[j]!, GT[j + 1]!, MA[j + 1]!, MA[j]!], wallTag, up); face([GB[j]!, GB[j + 1]!, GT[j + 1]!, GT[j]!], floorTag, up); face([M[0]![j]!, M[0]![j + 1]!, GB[j + 1]!, GB[j]!], wallTag, up);
+    if (j === 1) face([GB[2]!, M[0]![2]!, MA[2]!, GT[2]!], wallTag, up); }
+  for (let i = 1; i + 1 < NR; i++) for (let j = 0; j + 1 < NC; j++) { const a = M[i]![j]!, b = M[i]![j + 1]!, c = M[i + 1]![j + 1]!, d = M[i + 1]![j]!; if (a >= 0 && b >= 0 && c >= 0 && d >= 0) face([a, b, c, d], cellOwn(i, j)); }
   // the front bumper under row 0
   const bF = paint('bumperF', 'bumperF'), bR = paint('bumperR', 'bumperR');
   let wound: boolean | undefined;
@@ -138,6 +151,7 @@ export function buildCage(o: CageOpts = {}): Cage959 {
   path(BF[0]!, 0.75, true); path(BR[1]!, 0.75, true);
   if (FL.sunk) { const k0 = Math.max(0, FL.sunk[0] - 1), k1 = FL.sunk[1] + 1; for (const m of [1, 2, 3, 4]) path(BF[m]!.slice(k0, k1 + 1), 1, true);   // the intake's lips and its floor's edges
     for (const k of [FL.sunk[0] - 1, FL.sunk[0], FL.sunk[1], FL.sunk[1] + 1]) if (k > 0) path([BF[2]![k]!, BF[3]![k]!], 1, true); }                                     // the bumpers' edges
+  if (o.grille) { path([MA[0]!, MA[1]!, MA[2]!, M[0]![2]!], 1, true); path([GT[0]!, GT[1]!, GT[2]!, GB[2]!, GB[1]!, GB[0]!], 1, true); path([MA[2]!, GT[2]!], 1, true); path([M[0]![2]!, GB[2]!], 1, true); }   // the opening's outline, its floor's edges, the side wall's corners
   path(rowPath(1, 0, 5), 0.7, true);                                                // the bonnet's leading edge over the grille and the lamps
   path(colPath(2, 1, 6), 0.5);                                                // the bonnet's crease
   path(colPath(5, 1, 17), 0.65, true);                                              // the shoulder crease

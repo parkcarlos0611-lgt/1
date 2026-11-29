@@ -80,7 +80,7 @@ function roundLamp(b: Build, p: Pen, o: V, n0: V, r: number, o2: { bezel: [strin
   b.name(o2.bezel[0]).mat(o2.bezel[1], 0.4, 'plain'); for (let i = 0; i < SEG; i++) { const j = (i + 1) % SEG; p.quad(R0[i]!, R0[j]!, R1[j]!, R1[i]!); }
   b.name(o2.lens[0]).mat(o2.lens[1], 0.6, 'lens');
   for (let i = 0; i < SEG; i++) { const j = (i + 1) % SEG; p.tri(R1[i]!, R1[j]!, top, [...uvAt(1, i), ...uvAt(1, i + 1), ...uvAt(0, 0)]); } }
-function fogLamps(b: Build, at: (p: V) => V): void { for (const p of pens(b, at)) roundLamp(b, p, [168, 648, 336], [-1, 0.28, 0], 37, { bezel: ['fogLampRim', '#1b1c1e'], lens: ['turnF', '#d9861c', 'fogAmber'], h: 3, seg: 10 }); }
+function fogLamps(b: Build, at: (p: V) => V): void { for (const p of pens(b, at)) roundLamp(b, p, [212, 690, 366], [-1, 0.35, 0], 32, { bezel: ['fogLampRim', '#1b1c1e'], lens: ['turnF', '#d9861c', 'fogAmber'], h: 3, seg: 10 }); }
 function tailLamps(b: Build, at: (p: V) => V): void { for (const p of pens(b, at)) {
     // the panel as the shell lays it (v4.ts: above the lamps' middle it leans to the deck's edge); a disc is laid on its mean plane there, 5 mm proud
     const px = (y: number, z: number) => { const x0 = tailX(0, z); return x0 - (x0 - tailX(y, z)) * (z > 810 ? 1 - 0.15 * Math.min(1, (z - 810) / 85) : 1); };

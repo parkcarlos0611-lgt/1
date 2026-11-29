@@ -64,8 +64,10 @@ const HEAD_AT: V[] = [[121, 471, 609], [187, 542, 727], [236, 610, 770], [263, 6
 /** the lamp's picture's place for a point of the car: u along the chord from the inner point to the corner (525 mm), v down from the top (z 820 .. 607) */
 const headUV = (p: V): [number, number] => [((p[0] - 121) * 0.701 + (p[1] - 471) * 0.713) / 525, (820 - p[2]) / 213];
 const HEAD: Pt[] = HEAD_AT.map(p => [...p, ...headUV(p)] as Pt);
-/** the grille: under the bonnet's edge, its sides drawn in to a narrower foot below the lamps' (the seam dips there: cage.ts row 0) */
-const GRILLE: [number, number, number][] = [[150, 0, 790], [156, 300, 790], [170, 428, 786], [140, 408, 700], [112, 385, 630], [86, 345, 572], [72, 200, 563], [68, 0, 562]];
+/** the grille's outline (the opening sunk into the nose: cage.ts, traced on the front photographs), the left half from the
+ *  centre line's top round to its foot: the level top 25 mm under the bonnet's edge, the rounded top corner, the side
+ *  leaning in, the rounded foot's corner, the foot along the seam's dip; each point a little outside the opening's edge */
+const GRILLE: [number, number, number][] = [[146, 0, 778], [150, 220, 776], [160, 392, 773], [167, 424, 754], [134, 396, 680], [104, 371, 612], [92, 340, 590], [76, 220, 562], [67, 0, 555]];
 /** the tail lamp: its inner end on the boot lid (the inner edge leaning in to a wider foot), round the corner to the
  *  wing, where its leading edge leans forward to a point at the foot; the top's corner is soft (the formal trim's rear photograph) */
 const TAIL: { inner: Pt; tip: Pt; st: [Pt, Pt][] } = { inner: [4795, 352, 698, 0, 1], tip: [4478, 838, 700, 1, 1], st: [   // (the picture's u along the foot round the corner, 679 mm; v down from the top, 216 mm; each station its foot and its top)
@@ -95,19 +97,19 @@ export function tailLamp(L: Layer, trim: Trim): void { const art: LampArt = trim
   t3(A, S[0]![0], S[0]![1]); t3(A, S[0]![1], S[0]![2]); t3(last[0], T, last[1]); t3(last[1], T, last[2]);
   for (let i = 0; i + 1 < S.length; i++) for (let r = 0; r < 2; r++) { t3(S[i]![r]!, S[i + 1]![r]!, S[i + 1]![r + 1]!); t3(S[i]![r]!, S[i + 1]![r + 1]!, S[i]![r + 1]!); }
   b.name('tailBezel').mat('#232427', 0.3, 'plain'); rim(L, [A[0], ...S.map(s => s[0][0]), T[0], ...S.map(s => s[2][0]).reverse()], 7, 12, 12, true); }
-/** the grille (both sides at once): a dark floor in its outline; the formal one a broad chrome bar under the bonnet's
- *  edge, a chrome frame, four chrome bars across and fine uprights; the sporting one a slim body-colour frame over a black
- *  mesh (the mesh the grille material's own); both with the emblem's plinth in the middle */
-export function grille(b: Build, skin: Skin, f: Frame, trim: Trim, paint: string): void { const L: Layer = { b, skin, f, s: 1 }, full: Pt[] = [...GRILLE, ...GRILLE.slice(1, -1).reverse().map(p => [p[0], -p[1], p[2]] as Pt)];
-  b.name('grilleFloor').mat('#141517', 0.1, trim === 'olympic' ? 'grille' : 'plain'); const O = patch(L, full, 6, undefined, 70);   // (it crosses the seam's dip: cut fine, and clear of the skin)
-  if (trim === 'tsar') { b.name('grilleFrame').mat(...CHROME); rim(L, O, 16, 14, 6); bar(L, [150, -432, 796], [150, 432, 796], 44, 18, 10);
-    for (const z of [750, 708, 666, 624, 590]) { const w = 428 - (790 - z) * 0.38; bar(L, [0, -w + 14, z], [0, w - 14, z], 13, 11, 8); }
-    b.name('grilleBars').mat('#8d9299', 0.6, 'metal'); for (const y of [-300, -180, -60, 60, 180, 300]) bar(L, [0, y, 772], [0, y * 0.84, 574], 5, 7, 3); }
-  else { b.name('grilleFrame').mat(paint, 0.6, 'paint'); rim(L, O, 12, 11, 6); b.name('grilleTrim').mat(...CHROME); bar(L, [150, -420, 792], [150, 420, 792], 10, 12, 10); }
+/** the grille (both sides at once) in its opening (sunk into the shell, its floor the trim's: cage.ts): a chrome frame round
+ *  the outline, standing a little proud and turned down into the opening; the sporting one's floor is the mesh itself; the
+ *  formal one has the broad chrome bar across the top (wider than the opening), five chrome slats across and fine dark
+ *  uprights behind them; both with the emblem's plinth in the middle, standing off the floor */
+export function grille(b: Build, skin: Skin, f: Frame, trim: Trim, _paint: string): void { const L: Layer = { b, skin, f, s: 1 }, full: [number, number, number][] = [...GRILLE, ...GRILLE.slice(1, -1).reverse().map(p => [p[0], -p[1], p[2]] as [number, number, number])];
+  b.name('grilleFrame').mat(...CHROME); rim(L, full.map(p => drop(L, p)), trim === 'tsar' ? 14 : 17, 7, -24);
+  if (trim === 'tsar') { bar(L, [150, -462, 777], [150, 462, 777], 34, 16, 6); const half = (z: number) => 359 + (z - 597) * 0.353 - 34;
+    for (const z of [725, 693, 661, 629, 597]) bar(L, [0, -half(z), z], [0, half(z), z], 10, 32, 4);
+    b.name('grilleBars').mat('#3a3d42', 0.4, 'metal'); for (const y of [-270, -162, -54, 54, 162, 270]) bar(L, [0, y, 742], [0, y * 0.88, 590], 5, 22, 1); }
   // the emblem's plinth: a small upright shield
-  b.name('emblem').mat(...CHROME); const c = drop(L, [0, 0, 700]), u: V = [0, 1, 0], v = unit(cross(c.n, u)), P = (x: number, y: number, h: number): V => add(add(add(c.p, u, x), v, -y), c.n, h);
-  const sh: [number, number][] = [[-30, 38], [30, 38], [34, 4], [0, -44], [-34, 4]], o = sh.map(q => P(q[0], q[1], 12)), t = sh.map(q => P(q[0] * 0.8, q[1] * 0.8, 20));
-  for (let i = 0; i < 5; i++) { const j = (i + 1) % 5; quad(L, o[i]!, o[j]!, t[j]!, t[i]!, c.n); tri(L, t[i]!, t[j]!, P(0, 0, 20), c.n); } }
+  b.name('emblem').mat(...CHROME); const c = drop(L, [0, 0, 672]), u: V = [0, 1, 0], v = unit(cross(c.n, u)), P = (x: number, y: number, h: number): V => add(add(add(c.p, u, x), v, -y), c.n, h);
+  const sh: [number, number][] = [[-30, 38], [30, 38], [34, 4], [0, -44], [-34, 4]], o = sh.map(q => P(q[0], q[1], 34)), t = sh.map(q => P(q[0] * 0.8, q[1] * 0.8, 42));
+  for (let i = 0; i < 5; i++) { const j = (i + 1) % 5; quad(L, o[i]!, o[j]!, t[j]!, t[i]!, c.n); tri(L, t[i]!, t[j]!, P(0, 0, 42), c.n); quad(L, P(sh[i]![0] * 0.3, sh[i]![1] * 0.3, 0), P(sh[j]![0] * 0.3, sh[j]![1] * 0.3, 0), o[j]!, o[i]!, c.n); } }
 
 /** what stands in the front bumper's intake and its fog lamps (they sit on the bumper: taken off with it; the intake
  *  itself is the bumper's own form, sunk into its face: cage.ts). The formal one: three body-colour slats and an upright

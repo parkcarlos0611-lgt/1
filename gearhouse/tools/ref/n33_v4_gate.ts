@@ -4,15 +4,15 @@
 //   npx tsx tools/ref/n33_gate.ts <out dir> [fit] [form] [old]
 // fit: fit the cameras again from the marks and print them; form: continuous shading (to judge the surfaces);
 // old: the second cage (the game's) through the same cameras, to compare
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { deflateSync } from 'node:zlib';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { deflateSync, inflateSync } from 'node:zlib';
 import { Build, KINDS, type Mesh, type MeshLine } from '../../render/car/mesh';
 import { p959Lines } from '../../render/car/p959/lines';
 import { wheel } from '../../render/car/p959/parts';
 import { edgeUse, type Shell959 } from '../../render/car/p959/shell';
 import { measure } from '../../render/car/p959/check';
 import { buildShellV4, emitShellV4, V4 } from '../../render/car/n33/v4';
-import { drawStock, type StockPick } from '../../render/car/n33/parts4';
+import { drawStock, STOCK_PARTS, type StockPick } from '../../render/car/n33/parts4';
 import { DIM } from '../../render/car/n33/frame';
 import { n33Marks, n33Skin } from '../../render/car/n33/index';
 import { drawPlate, fitPlate, stockPlace } from '../../render/car/p959/plates';
@@ -33,17 +33,30 @@ const dot = (a: V3d, b: V3d) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], crs = (
 const arg = (k: string) => process.argv.find(a => a.startsWith(k + '='))?.slice(k.length + 1);
 const OFF = new Set((arg('off') ?? '').split(',').filter(Boolean)), PICK = (arg('parts') ?? '').split(',').filter(Boolean) as StockPick[];
 const S: Shell959 = buildShellV4({ glass: 'stock' }), b = new Build(), nn: number[] = [];
-const ST = emitShellV4(b, S, '#b9bdc3', nn, t => OFF.has(t.region) || OFF.has(t.panel));
+// `bumperF=blender` (trial, docs/systems/129): the front bumper's skin and openings left out and the one built in Blender
+// (tools/blender/n33_bumper.py -> render/car/n33/blender/bumperF.json + .png) drawn in their place, with its own normals and picture
+const BLENDER = arg('bumperF') === 'blender', BL_KEEP = new Set(['archLip', 'noseFloorInner', 'floor']), BL_DIR = arg('bldir') ?? 'render/car/n33/blender';
+const ST = emitShellV4(b, S, '#b9bdc3', nn, t => OFF.has(t.region) || OFF.has(t.panel) || (BLENDER && t.region === 'bumperF' && !BL_KEEP.has(t.panel)));
 if (process.argv.includes('thin')) { const q = b.mesh(1); for (let t = 0; t < q.n; t++) { const P3 = [0, 1, 2].map(k => [q.pos[t * 9 + k * 3]!, q.pos[t * 9 + k * 3 + 1]!, q.pos[t * 9 + k * 3 + 2]!] as V3d), e = [0, 1, 2].map(k => Math.hypot(...P3[k]!.map((v, i) => v - P3[(k + 1) % 3]![i]!) as V3d)).sort((x, y) => x - y); if (q.names![q.part[t]!] !== 'floor' && (e[0]! / e[2]! < 0.09 || e[2]! > (e[0]! + e[1]!) * 0.9962) && P3[0]![1] >= -1) console.log('   thin', q.names![q.part[t]!], P3.map(p => p.map(Math.round).join(' ')).join(' | ')); } }
 const shellTris = nn.length / 9; for (const t of ST.thin ?? []) console.log('   sliver', t[0], t.slice(1).map(p => (p as V3d).map(Math.round).join(' ')).join(' | '));
 const HUBS = [1, -1].flatMap(s => [[DIM.axleF, DIM.trackF], [DIM.axleR, DIM.trackR]].map(([x, tr]) => ({ o: [x!, s * (tr! / 2 + 122.5), DIM.hubZ] as V3d, tyreR: DIM.tyreR, rimR: DIM.rimR, width: 245 })));
-const PARTS = drawStock(b, PICK, '#b9bdc3', OFF, undefined, HUBS);
+const PARTS = drawStock(b, BLENDER ? (PICK.includes('all' as StockPick) ? [...STOCK_PARTS] as StockPick[] : PICK).filter(q => q !== 'fogLamps') : PICK, '#b9bdc3', OFF, undefined, HUBS);
+interface BlTri { m: string; p: number[]; n: number[]; uv: number[] }
+const BL: { at: number; tris: BlTri[]; tex: Uint8Array; S: number } | null = BLENDER ? (() => { const j = JSON.parse(readFileSync(`${BL_DIR}/bumperF.json`, 'utf8')) as { texture: string; tris: BlTri[] }, f = readFileSync(`${BL_DIR}/${j.texture}`);
+  // the picture: an 8-bit RGB PNG, unfiltered here
+  let o = 8, w = 0; const idat: Buffer[] = []; while (o < f.length) { const l = f.readUInt32BE(o), ty = f.toString('latin1', o + 4, o + 8); if (ty === 'IHDR') w = f.readUInt32BE(o + 8); if (ty === 'IDAT') idat.push(f.subarray(o + 8, o + 8 + l)); o += 12 + l; }
+  const raw = inflateSync(Buffer.concat(idat)), st = w * 3 + 1, tex = new Uint8Array(w * w * 3);
+  for (let y = 0; y < w; y++) { const ft = raw[y * st]!; for (let i = 0; i < w * 3; i++) { const x = raw[y * st + 1 + i]!, a = i >= 3 ? tex[y * w * 3 + i - 3]! : 0, up = y ? tex[(y - 1) * w * 3 + i]! : 0, c = i >= 3 && y ? tex[(y - 1) * w * 3 + i - 3]! : 0, pa = Math.abs(up - c), pb = Math.abs(a - c), pc = Math.abs(a + up - 2 * c);
+      tex[y * w * 3 + i] = (x + (ft === 1 ? a : ft === 2 ? up : ft === 3 ? (a + up) >> 1 : ft === 4 ? (pa <= pb && pa <= pc ? a : pb <= pc ? up : c) : 0)) & 255; } }
+  const at = b.mark() / 9, sorted = [...j.tris].sort((x, y) => x.m < y.m ? -1 : x.m > y.m ? 1 : 0); let last = '';
+  for (const t of sorted) { if (t.m !== last) { last = t.m; b.name('bumperF_' + t.m); if (t.m === 'paint') b.mat('#b9bdc3', 0.6, 'paint'); else b.mat('#ffffff', 0.2, 'plain'); } const q = t.p; b.tri([q[0]!, q[1]!, q[2]!], [q[3]!, q[4]!, q[5]!], [q[6]!, q[7]!, q[8]!]); }
+  console.log(`blender bumper: ${sorted.length} triangles, picture ${w} px`); return { at, tris: sorted, tex, S: w }; })() : null;
 // `plates`: the car's two plates at their own places, as the game fits them (render/car/n33/index.ts)
 if (process.argv.includes('plates')) { const skin = n33Skin(S); for (const m of n33Marks()) { const at = stockPlace(skin, m), f = at ? fitPlate(skin, { id: m.name as 'plateF' | 'plateR', at, rot: 0, tilt: 0, scale: 1 }) : null; console.log(`plate ${m.name}: ${f ? (f.ok ? 'fits' : f.why) + `, lift ${f.lift.toFixed(1)} mm, bracket ${f.gap.toFixed(1)} mm` : 'no place'}`); if (f?.ok) drawPlate(b, f); }
   // and the stock set's surface parts (the tips, the markers, the handles: render/car/attach/stock.ts)
   const SP = stockParts('bnr33', skin, undefined, false), fits = drawPlaced(b, skin, SP, '#b9bdc3').fits; console.log('stock parts', SP.map(q => q.id).join(' ')); for (const f of fits) if (!f.ok) console.log(`stock part ${f.p.id}: ${f.why}`); }
 const M: Mesh = b.mesh(DIM.length), NN = new Float32Array(nn);
-M.lines = [...(p959Lines(S, false) as MeshLine[]).filter(l => !(OFF.has('bumperF') && /bumperF|lipTop/.test((l as { name?: string }).name ?? '')) && !(OFF.has('bumperR') && /bumperR/.test((l as { name?: string }).name ?? ''))), ...PARTS.lines];
+M.lines = [...(p959Lines(S, false) as MeshLine[]).filter(l => !(BLENDER && (l as { kind?: string }).kind === 'bumper' && !/bumperR/.test((l as { name?: string }).name ?? '')) && !(OFF.has('bumperF') && /bumperF|lipTop/.test((l as { name?: string }).name ?? '')) && !(OFF.has('bumperR') && /bumperR/.test((l as { name?: string }).name ?? ''))), ...PARTS.lines];
 void wheel; void V4; void makeAtlas;
 // `dump=<file>`: the front bumper's region as drawn (triangles by panel) and the car's named lines, as JSON: the envelope tools/blender/n33_bumper.py builds into
 { const d = arg('dump'); if (d) { const bb = new Build(), bn: number[] = []; emitShellV4(bb, S, '#b9bdc3', bn, t => t.region !== 'bumperF'); const m = bb.mesh(DIM.length), r1 = (v: number) => Math.round(v * 10) / 10;
@@ -109,7 +122,7 @@ function draw(c: Cam, lines = true): Uint8Array { const SS = 2, w = Math.round(c
   const LK = [-0.5, 0.62, 0.5], light = un([right[0] * LK[0]! + up[0] * LK[1]! - fwd[0] * LK[2]!, right[1] * LK[0]! + up[1] * LK[1]! - fwd[1] * LK[2]!, right[2] * LK[0]! + up[2] * LK[1]! - fwd[2] * LK[2]!]);
   for (let t = 0; t < M.n; t++) { const q = [0, 1, 2].map(k => [M.pos[t * 9 + k * 3]!, M.pos[t * 9 + k * 3 + 1]!, M.pos[t * 9 + k * 3 + 2]!] as V3d), sc = q.map(c.pr), fnm = un(crs([q[1]![0] - q[0]![0], q[1]![1] - q[0]![1], q[1]![2] - q[0]![2]], [q[2]![0] - q[0]![0], q[2]![1] - q[0]![1], q[2]![2] - q[0]![2]]));
     const [A, B, C] = sc as [V3d, V3d, V3d], den = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]); if (Math.abs(den) < 1e-9) continue;
-    const ff: V3d = dot(fnm, fwd) > 0 ? [-fnm[0], -fnm[1], -fnm[2]] : fnm, ns = t < shellTris ? [0, 1, 2].map(k => [NN[t * 9 + k * 3]!, NN[t * 9 + k * 3 + 1]!, NN[t * 9 + k * 3 + 2]!] as V3d) : [ff, ff, ff], kind = M.kind[t]!, base: V3d = [M.col[t * 3]!, M.col[t * 3 + 1]!, M.col[t * 3 + 2]!];
+    const ff: V3d = dot(fnm, fwd) > 0 ? [-fnm[0], -fnm[1], -fnm[2]] : fnm, bl = BL && t >= BL.at && t < BL.at + BL.tris.length ? BL.tris[t - BL.at]! : null, ns = t < shellTris ? [0, 1, 2].map(k => [NN[t * 9 + k * 3]!, NN[t * 9 + k * 3 + 1]!, NN[t * 9 + k * 3 + 2]!] as V3d) : bl ? [0, 1, 2].map(k => [bl.n[k * 3]!, -bl.n[k * 3 + 1]!, bl.n[k * 3 + 2]!] as V3d) : [ff, ff, ff], kind = M.kind[t]!, base: V3d = [M.col[t * 3]!, M.col[t * 3 + 1]!, M.col[t * 3 + 2]!];
     const x0 = Math.max(0, Math.floor(Math.min(A[0], B[0], C[0]))), x1 = Math.min(w - 1, Math.ceil(Math.max(A[0], B[0], C[0]))), y0 = Math.max(0, Math.floor(Math.min(A[1], B[1], C[1]))), y1 = Math.min(h - 1, Math.ceil(Math.max(A[1], B[1], C[1])));
     for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) { const X = px + 0.5, Y = py + 0.5, l0 = ((B[1] - C[1]) * (X - C[0]) + (C[0] - B[0]) * (Y - C[1])) / den, l1 = ((C[1] - A[1]) * (X - C[0]) + (A[0] - C[0]) * (Y - C[1])) / den, l2 = 1 - l0 - l1; if (l0 < -1e-5 || l1 < -1e-5 || l2 < -1e-5) continue;
       const d = 1 / (l0 / A[2] + l1 / B[2] + l2 / C[2]), zi = py * w + px; if (d >= zb[zi]!) continue; zb[zi] = d; id[zi] = M.part[t]!;
@@ -120,6 +133,8 @@ function draw(c: Cam, lines = true): Uint8Array { const SS = 2, w = Math.round(c
       let bc = base, own = false; if (UV && UV[t * 9 + 2]! > 0.5) { const u = UV[t * 9]! * l0 + UV[t * 9 + 3]! * l1 + UV[t * 9 + 6]! * l2, v = UV[t * 9 + 1]! * l0 + UV[t * 9 + 4]! * l1 + UV[t * 9 + 7]! * l2, ci = Math.round(UV[t * 9 + 2]!) - 1, R = ATLAS.rects.subarray(ci * 4, ci * 4 + 4);
         const fx = (R[0]! + (0.004 + (u - Math.floor(u)) * 0.992) * R[2]!) * ATLAS.S, fy = (R[1]! + (0.004 + (v - Math.floor(v)) * 0.992) * R[3]!) * ATLAS.S, ao = (Math.min(ATLAS.S - 1, Math.floor(fy)) * ATLAS.S + Math.min(ATLAS.S - 1, Math.floor(fx))) * 4, al = ATLAS.data[ao + 3]! / 255;
         bc = [base[0] * (1 - al) + ATLAS.data[ao]! * al, base[1] * (1 - al) + ATLAS.data[ao + 1]! * al, base[2] * (1 - al) + ATLAS.data[ao + 2]! * al]; own = al > 0.5 && kind === KIND_LENS; }
+      if (bl && BL) { const u = bl.uv[0]! * l0 + bl.uv[2]! * l1 + bl.uv[4]! * l2, v = bl.uv[1]! * l0 + bl.uv[3]! * l1 + bl.uv[5]! * l2, ao = (Math.min(BL.S - 1, Math.max(0, Math.floor((1 - v) * BL.S))) * BL.S + Math.min(BL.S - 1, Math.max(0, Math.floor(u * BL.S)))) * 3;
+        bc = [base[0] * BL.tex[ao]! / 255, base[1] * BL.tex[ao + 1]! / 255, base[2] * BL.tex[ao + 2]! / 255]; own = bl.m === 'fog' || bl.m === 'mesh'; }
       for (let k = 0; k < 3; k++) img[zi * 3 + k] = own ? bc[k]! : Math.min(255, bc[k]! * sh[k]! * g); } }
   const ink = (zi: number, a = 1) => { for (let k = 0; k < 3; k++) img[zi * 3 + k] = img[zi * 3 + k]! * (1 - a) + 22 * a; };
   for (let i = 0; i < w * h; i++) if (!Number.isFinite(zb[i]!)) { img[i * 3] = BG[0]!; img[i * 3 + 1] = BG[1]!; img[i * 3 + 2] = BG[2]!; }

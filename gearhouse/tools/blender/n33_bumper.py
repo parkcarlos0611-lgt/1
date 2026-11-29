@@ -64,8 +64,8 @@ def s_of(z, y=None, x=None):
     return (a + b) / 2
 
 # ---- 2. the base: a coarse grid on the creases, thick, mirrored ---------------------------------------------------
-ROWS = [Z0, 172.0, 265.0, 320.0, 380.0, 444.0, 500.0, 550.0, Z1]
-ycols = [0.0, 158.0, 333.0, 404.0, 500.0, 592.0, 680.0, 748.0, 790.0]; xcols = [403.0, 474.0]
+ROWS = [Z0, 172.0, 265.0, 355.0, 444.0, 500.0, 550.0, Z1]
+ycols = [0.0, 200.0, 404.0, 520.0, 640.0, 748.0, 790.0]; xcols = [403.0, 474.0]
 def cols(z):
     c = [s_of(z, y=y) for y in ycols] + [s_of(z, x=x) for x in xcols]; e = s_end(z); return c + [(c[-1] + e) / 2, e]
 bm = bmesh.new(); THICK = 160.0
@@ -118,7 +118,7 @@ it, ib = sy(346, 458), sy(381, 262)
 prism(A, rounded([(-ib, 262, 20), (ib, 262, 20), (it, 458, 24), (-it, 458, 24)], 2), 50, DARK, MESH)                      # the intake: wider at its foot
 both(A, rounded(rect(sy(176, 498), sy(364, 498), 478, 518, 9), 1), 26, DARK, DARK)                                        # the bar ducts over it
 both(A, rounded(rect(sy(410, 357), sy(750, 357), 276, 438, 22), 2), 8, STEPW, STEPF, follow=True)                         # the pocket's shallow surround
-both(A, rounded(rect(sx(420, 368), sx(546, 368), 290, 446, 13), 2), 26, DARK, MESHS)                                      # the upright duct ahead of the wheel
+both(A, rounded(rect(sx(436, 368), sx(538, 368), 290, 446, 13), 1), 26, DARK, MESHS)                                      # the upright duct ahead of the wheel
 both(A, rounded(rect(sy(598, 215), sy(716, 215), 198, 232, 8), 1), 20, DARK, DARK)                                        # the brake slot in the lip
 prism(A, rounded(rect(-sy(372, 218), sy(372, 218), 186, 250, 10), 1), 9, TRAY, TRAY, follow=True)                         # the lip's centre tray
 cut(A)
@@ -132,10 +132,10 @@ bm = bmesh.new(); bm.from_mesh(body.data); bmesh.ops.delete(bm, geom=[f for f in
 bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.02)
 def mouth(e):
     m = sorted(f.material_index for f in e.link_faces)
-    return len(m) == 2 and ((m[0] == PAINT and m[1] in (DARK, STEPW)) or m == [DARK, STEPF])
+    return len(m) == 2 and m[0] == PAINT and m[1] in (DARK, STEPW)
 edges = [e for e in bm.edges if mouth(e)]
-bmesh.ops.bevel(bm, geom=edges, offset=4.5, offset_type='OFFSET', segments=2, profile=0.5, affect='EDGES', clamp_overlap=True, material=-1)
-bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(2.5), verts=bm.verts[:], edges=bm.edges[:], delimit={'MATERIAL'})
+bmesh.ops.bevel(bm, geom=edges, offset=4.5, offset_type='OFFSET', segments=1, profile=0.5, affect='EDGES', clamp_overlap=True, material=-1)
+bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(4), verts=bm.verts[:], edges=bm.edges[:], delimit={'MATERIAL'})
 bmesh.ops.triangulate(bm, faces=bm.faces[:], quad_method='BEAUTY', ngon_method='BEAUTY')
 for f in bm.faces: f.smooth = True
 bm.to_mesh(body.data); bm.free(); me = body.data
@@ -179,7 +179,7 @@ def fog(o, M, mix):
     lens = mix(M('LESS_THAN', h, 7.0), mix(M('LESS_THAN', r, FOG_R * 0.55), rgb('#e58a17'), rgb('#f2a531')), rgb('#ffe2a0'))
     return mix(M('LESS_THAN', r, FOG_R + 5), rgb('#1d1e21'), mix(M('LESS_THAN', r, FOG_R), rgb('#08080a'), lens))
 flat = lambda h: (lambda o, M, mix: rgb(h))
-for i, b in enumerate([flat('#ffffff'), flat('#000000'), flat('#17181a'), weave(1, 2, 15.0, 0.11), flat('#3b3e44'), fog, flat('#26282c'), flat('#ffffff'), flat('#ffffff'), weave(0, 2, 15.0, 0.11)]): setup(MATS[i], b)
+for i, b in enumerate([flat('#ffffff'), flat('#000000'), flat('#17181a'), weave(1, 2, 15.0, 0.11), flat('#3b3e44'), fog, flat('#26282c'), flat('#8a8a8a'), flat('#ffffff'), weave(0, 2, 15.0, 0.11)]): setup(MATS[i], b)
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 16; sc.render.bake.margin = 6
 sc.view_settings.view_transform = 'Standard'
 bpy.ops.object.bake(type='EMIT')

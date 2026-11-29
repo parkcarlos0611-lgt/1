@@ -72,16 +72,22 @@ const FACE_Z = [548, 440, 290, 215], FACE_Y = [0, 220, 430, 670, 800, 868], FACE
  *  heights, over the columns `sunk` (the cells beside them are its sloping ends: the fog lamps' pods), and the sporting
  *  one's deeper chin (the valance's foot lower and further forward) */
 export type BumperForm = 'blank' | 'tsar' | 'olympic';
-const INTAKE = { top: 404, foot: 288, depth: 46 };
-function frontLines(form: BumperForm): { rows: (V | null)[][]; sunk: [number, number] | null } { const sunk: [number, number] | null = form === 'olympic' ? [0, 3] : form === 'tsar' ? [1, 3] : null, chin = form === 'olympic' ? 30 : 0;
-  const xAt = (k: number, z: number) => { let i = 0; while (i < 2 && z < FACE_Z[i + 1]!) i++; const t = (FACE_Z[i]! - z) / (FACE_Z[i]! - FACE_Z[i + 1]!); return FACE_X[i]![k]! + (FACE_X[i + 1]![k]! - FACE_X[i]![k]!) * t; };
+/** each trim's intake as its front photograph has it (traced: rays through the photograph's camera onto the plain bumper): an opening each
+ *  side of the plate from `y[0]` to `y[1]`, between two heights, sunk `depth`; beyond its outer end the floor rises to the face at `y[2]`
+ *  (the sporting trim's: the fog lamp's pod, the lamp's lens across its mouth; the formal trim's: an end wall) */
+const INTAKE: Record<'tsar' | 'olympic', { y: [number, number, number]; top: number; foot: number; depth: number }> = { olympic: { y: [220, 672, 826], top: 405, foot: 296, depth: 46 }, tsar: { y: [300, 664, 680], top: 443, foot: 341, depth: 46 } };   // (the formal trim's fog lamp is lower than its opening: no pod, the lamp lies on the face beyond the opening's end wall)
+function frontLines(form: BumperForm): { rows: (V | null)[][]; sunk: [number, number] | null } { const I = form === 'blank' ? null : INTAKE[form], sunk: [number, number] | null = I ? [2, 3] : null, chin = form === 'olympic' ? 30 : 0;
+  // the columns' places across: the plain bumper's own; with an intake, its inner end's wall (two columns 36 mm apart), its outer end, the pod's end
+  const YS = I ? [0, I.y[0] - 36, I.y[0], I.y[1], I.y[2], 868] : FACE_Y;
+  const xRow = (i: number, y: number) => { let k = 0; while (k < 4 && y > FACE_Y[k + 1]!) k++; const t = (y - FACE_Y[k]!) / (FACE_Y[k + 1]! - FACE_Y[k]!); return FACE_X[i]![k]! + (FACE_X[i]![k + 1]! - FACE_X[i]![k]!) * t; };
+  const xAt = (y: number, z: number) => { let i = 0; while (i < 2 && z < FACE_Z[i + 1]!) i++; const t = (FACE_Z[i]! - z) / (FACE_Z[i]! - FACE_Z[i + 1]!); return xRow(i, y) + (xRow(i + 1, y) - xRow(i, y)) * t; };
   const onLip = (z: number): V => { const a = 180 - Math.asin((z - DIM.hubZ) / DIM.archR) * 180 / Math.PI; return ring(true, a, z < 230 ? 866 : z < 300 ? 884 : 888); };
-  /** a line of the face: its height by the intake (`z`) and, two columns or more clear of the intake, spread out (`far`) */
-  const line = (z: number, far: number, back: number, foot = false): (V | null)[] => [...FACE_Y.map((y, k) => { const near = !sunk || (k >= sunk[0] - 1 && k <= sunk[1] + 1), zz = near ? z : far;
-    return [xAt(k, zz) + (sunk && k >= sunk[0] && k <= sunk[1] ? back : 0) - (foot ? chin * 0.5 * (k < 4 ? 1 : 0.4) : 0), foot && k === 5 ? 852 : y, zz - (foot && k < 5 ? chin : 0)] as V; }), onLip(foot ? 215 : far)];
+  /** a line of the face: its height by the intake (`z`) and, two columns or more clear of the intake, spread out (`far`); the crease's own line keeps the seam's columns */
+  const line = (z: number, far: number, back: number, foot = false, ys = YS): (V | null)[] => [...ys.map((y, k) => { const near = !sunk || (k >= sunk[0] - 1 && k <= sunk[1] + 1), zz = near ? z : far;
+    return [xAt(y, zz) + (sunk && k >= sunk[0] && k <= sunk[1] ? back : 0) - (foot ? chin * 0.5 * (k < 4 ? 1 : 0.4) : 0), foot && k === 5 ? 852 : y, zz - (foot && k < 5 ? chin : 0)] as V; }), onLip(foot ? 215 : far)];
   // (the intake's roof and floor are level: each is the face's line and the sunk line at one height, one point where nothing is sunk)
-  const zs = sunk ? [[548, 548, 0], [INTAKE.top, 440, 0], [INTAKE.top, 440, INTAKE.depth], [INTAKE.foot, 290, INTAKE.depth], [INTAKE.foot, 290, 0]] : [[548, 548, 0], [440, 440, 0], [290, 290, 0]];
-  return { rows: [...zs.map(([z, far, d]) => line(z!, far!, d!)), line(215, 215, 0, true)], sunk }; }
+  const zs = I ? [[I.top, 440, 0], [I.top, 440, I.depth], [I.foot, 290, I.depth], [I.foot, 290, 0]] : [[440, 440, 0], [290, 290, 0]];
+  return { rows: [line(548, 548, 0, false, FACE_Y), ...zs.map(([z, far, d]) => line(z!, far!, d!)), line(215, 215, 0, true)], sunk }; }
 /** the rear bumper's lines: from the rear arch's lip (the first: the seam's is row 15's ring point), a station along
  *  the side, the corner under the tail lamp's end, then round the back under row 17's columns 4 .. 0 */
 const REAR: string[] = [
@@ -137,7 +143,7 @@ export function buildCage(o: CageOpts = {}): Cage959 {
   // the front bumper under row 0
   const bF = paint('bumperF', 'bumperF'), bR = paint('bumperR', 'bumperR');
   let wound: boolean | undefined;
-  for (let m = 0; m < BF.length; m++) { const up = m ? BF[m - 1]! : M[0]!; for (let k = 0; k < 6; k++) wound = face([up[k]!, up[k + 1]!, BF[m]![k + 1]!, BF[m]![k]!], FL.sunk && m === 3 && k >= FL.sunk[0] && k < FL.sunk[1] ? { region: 'bumperF', mat: 'dark', panel: 'bumperIntake' } : bF, m === 0 ? (k === 5 ? undefined : wound) : wound); }
+  for (let m = 0; m < BF.length; m++) { const up = m ? BF[m - 1]! : M[0]!; for (let k = 0; k < 6; k++) wound = face([up[k]!, up[k + 1]!, BF[m]![k + 1]!, BF[m]![k]!], FL.sunk && m === 3 && k >= FL.sunk[0] && k < FL.sunk[1] + (o.bumper === 'olympic' ? 1 : 0) ? { region: 'bumperF', mat: 'dark', panel: 'bumperIntake' } : bF, m === 0 ? (k === 5 ? undefined : wound) : wound); }
   // the rear bumper's lines; over its seam the rear wing's foot (the side) and the tail panel (the boot lid's between its cuts)
   for (let m = 1; m < BR.length; m++) for (let n = 0; n < 7; n++) face([BR[m - 1]![n]!, BR[m - 1]![n + 1]!, BR[m]![n + 1]!, BR[m]![n]!], bR);
   face([M[15]![5]!, M[15]![6]!, BR[0]![1]!, M[16]![5]!], paint('wingR')); face([M[16]![5]!, BR[0]![1]!, BR[0]![2]!, M[17]![5]!], paint('wingR'));

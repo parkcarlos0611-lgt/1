@@ -75,7 +75,7 @@ const area2 = (Q: readonly P2[]) => { let s = 0; for (let i = 0; i < Q.length; i
 export interface HoleCut { key: string; id: HoleId; proj: Proj; O: P2[]; ring: V[]; dirs: V[]; depth: number; /** the heights of its skin over its frame (min, max) */ h: [number, number]; wall: Mat; floor: (s: number) => Mat; line: MeshLine['kind'] }
 /** what a hole part's fit carries: the cut (and its twin's, mirrored), the drag preview */
 export interface HoleFit { cuts: HoleCut[]; preview(): Mesh; open: number; /** its footprints for the overlap rules (its twin's too) */ prints: Footprint[] }
-const MATC: Record<Mat, [string, number, Kind]> = { paint: ['#b8bcc2', 0.6, 'paint'], glass: ['#20262c', 0.9, 'glass'], grille: ['#17181a', 0.1, 'grille'], dark: ['#1b1c1e', 0.05, 'plain'], lamp: ['#b3261e', 0.5, 'lens'], amber: ['#d9861c', 0.5, 'lens'], lens: ['#17181a', 0.1, 'plain'] };
+const MATC: Record<Mat, [string, number, Kind]> = { paint: ['#b8bcc2', 0.6, 'paint'], glass: ['#20262c', 0.9, 'glass'], grille: ['#17181a', 0.1, 'grille'], dark: ['#1b1c1e', 0.05, 'plain'], trim: ['#474a50', 0.05, 'plain'], lamp: ['#b3261e', 0.5, 'lens'], amber: ['#d9861c', 0.5, 'lens'], lens: ['#17181a', 0.1, 'plain'] };
 /** what a hole may not be cut through */
 const HOLE_BAD_MAT = new Set(['glass', 'lens', 'lamp', 'amber', 'grille', 'dark']), HOLE_BAD_PANEL = /^(archLip|wheelWell|floor|wingSlot)$|Rim$|^hole/, GLASS_PANEL = /Glass$|^windscreen$|^rearWindow$/;
 function holeTag(t: SkinTag): string | null { if (HOLE_BAD_PANEL.test(t.panel)) return /Rim$|^hole/.test(t.panel) ? '다른 구멍과 겹칩니다' : '바퀴 아치·바닥에는 구멍을 낼 수 없습니다';

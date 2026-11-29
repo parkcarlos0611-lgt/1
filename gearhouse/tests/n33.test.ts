@@ -32,7 +32,7 @@ const skinOpen = (S: typeof lump.shell) => { const m = new Map<string, number[]>
 describe('the lump (차체 B)', () => {
   const S = lump.shell;
   it('has no openings: only paint and the dark of its wells and floor; the steel wheel; one closed surface', () => {
-    expect([...new Set(S.tag.map(t => t.mat))].sort()).toEqual(['dark', 'grille', 'paint']);   // the grille: the front bumper's own intake
+    expect([...new Set(S.tag.map(t => t.mat))].sort()).toEqual(['dark', 'grille', 'paint', 'trim']);   // the grille: the front bumper's own intake; the trim: its lip's tray and slots
     expect(skinOpen(S)).toBe(0);
     const names = new Set(lump.mesh.names!.filter(Boolean)); for (const n of ['wheel', 'wheelWell', 'archLip', 'bonnet', 'door', 'bootLid', 'bumperF', 'bumperR', 'bonnetInner', 'bootLidInner', 'doorShut']) expect(names.has(n), n).toBe(true);
     // the sockets' places kept as tags for the parts to come

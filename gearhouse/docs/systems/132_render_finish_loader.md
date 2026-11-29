@@ -34,3 +34,14 @@
 - **GPU** (`render/live/gpu.ts`, `renderer.ts`): 꼭짓점 속성 14(`aSkin`: u, 1−v, 1), 차마다 텍스처 하나(유닛 24, URL이면 다 읽힌 뒤부터). 셰이더는 `base *= texture(uSkinTex, uv)`(흰 바탕 × 도장색, 시험 방식 그대로). 노멀은 기존 `Mesh.shade` 길을 탄다.
 - **LOD** (`render/live/lod.ts`): 차가 `Mesh.close`를 가지면 `gpuMesh`가 같이 올리고(`GpuMesh.close`), 렌더러가 그릴 때마다 고른다: `render(..., { closeUp: true })`(차고·빌더·사진 문맥) 또는 카메라 거리 9 m 안이면 가까운 모델, 아니면 주행 모델. 가까운 모델이 없는 차는 그대로다. 스타일 시험대는 빌더 문맥이라 `closeUp`(주소 `?lod=race`로 주행 모델 강제).
 - **증명(깃발 뒤, 기본 아님)**: 스타일 시험대 `?blender=1`. N33(순정 치수일 때만)의 **가까운 모델**에서 앞범퍼 부품(범퍼 외판·흡기구·주머니·덕트·립과 그 테, 포그 테, 앞 방향지시등)을 빼고 Blender 범퍼(1,109 삼각형)를 자기 노멀·그림으로 그린다. 주행 모델은 그대로다. 아치 테·코 바닥은 남긴다(문서 129 관문 도구와 같은 선택).
+- **확인 그림**: `docs/reference/ext_bumper_closeup.png`(스타일 시험대 `?blender=1`, 가까운 모델). Blender 범퍼가 게임 렌더러 안에서 자기 노멀(모따기 모서리의 음영)과 자기 그림(그물 칸, 주황 포그, 검은 벽·립)으로 그려진다. 다시 만들기: `node tools/ref/interiorshot.mjs <d> w=760 h=500 blender=1 car=n33game yaw=160 pitch=8 zoom=1.7 az=60 el=45 <d>/x.png:pitch=8`(그림 도구에 `--allow-file-access-from-files`를 더했다: file:// 페이지가 PNG를 텍스처로 올리게).
+- **한계 (솔직히)**:
+  - 깃발은 스타일 시험대에만 있다. 게임 페이지(`ui/shell/main.ts`)는 부품 파일(JSON 약 210 KB)을 묶지 않으려고 넣지 않았다. 게임에 넣을 때는 `EXT_PARTS`에 같은 두 줄을 등록하면 된다.
+  - 깃발을 켜면 가까운 모델에서 앞 방향지시등(`turnF`)이 빠진다(Blender 범퍼의 포그 그림이 그 자리). 범퍼 윗선(`bumperFSeam`)도 같이 빠진다(문서 129 관문 도구와 같다). 디자인이 치수를 바꾼 N33에는 붙이지 않는다(범퍼가 맞지 않으므로).
+  - 범퍼 부품을 떼고 붙이는 부품 시스템, 문서 108 검사, 삼각형 예산 집계는 외부 메시에 아직 물리지 않았다(문서 129 §5 "검증").
+  - 주행 모델을 가까운 모델에서 자동으로 줄여 만드는 일(결정 2026-11-29)은 아직 없다. 지금은 두 메시를 모델이 직접 준다.
+  - 텍스처는 차마다 한 장(유닛 24). 여러 외부 부품이 한 차에 들어가면 그림을 한 장으로 모아야 한다(아틀라스, 문서 129 §5).
+
+## 4. 검증
+- `npx tsc --noEmit -p .`: 이번 파일 오류 없음(다른 에이전트의 `ui/telemetry.ts` 오류 1건은 그대로).
+- 테스트: `tests/grooves.test.ts`(4), `tests/external_lod.test.ts`(5), `tests/style_s1.test.ts`, `tests/shell.test.ts`, `tests/n33_game.test.ts` 통과. `tests/car_systems.test.ts`의 거울 자리 시험 1건은 이번 일과 무관하게 실패 중(`stockAims` 거울 자리).

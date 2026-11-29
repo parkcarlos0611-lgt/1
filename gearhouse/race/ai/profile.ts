@@ -38,8 +38,8 @@ const drag = (C: CarLimits, v: number) => 0.5 * RHO * C.cdA * v * v / C.mass + C
 
 export interface SpeedProfile { /** the speed at each station (m/s) */ v: Float32Array; /** the planned acceleration along the line (m/s², braking −) */ ax: Float32Array; /** the cornering limit alone */ vc: Float32Array; /** one lap's time on the profile (s) */ lap: number; }
 /** the profile on line L for car C, using `grip` of the tyres' grip (per station: `gripAt` multiplies it, a driver's
- *  per-corner confidence), `brake` of the brakes */
-export function speedProfile(L: RacingLine, C: CarLimits, grip = 1, brake = 1, gripAt?: Float32Array): SpeedProfile {
+ *  per-corner confidence), `brake` of the brakes, `trail` of the grip left in a bend for braking */
+export function speedProfile(L: RacingLine, C: CarLimits, grip = 1, brake = 1, gripAt?: Float32Array, trail = 1): SpeedProfile {
   const n = L.n, vc = new Float32Array(n), v = new Float32Array(n), ax = new Float32Array(n);
   const mu = (i: number) => C.mu * grip * (gripAt ? gripAt[i]! : 1);
   // the normal acceleration pressing the tyres, and what the turn takes across the road, at speed u
@@ -54,7 +54,8 @@ export function speedProfile(L: RacingLine, C: CarLimits, grip = 1, brake = 1, g
   // what the tyres have left along the line once the turn has taken its share
   const along = (i: number, u: number) => { const N = mu(i) * nrm(i, u), y = Math.min(N, lat(i, u)); return Math.sqrt(Math.max(0, N * N - y * y)); };
   const accel = (i: number, u: number) => { const tyre = along(i, u) * (C.driven + (C.rwd ? 0.5 * C.cgH / C.wheelbase : 0)); return Math.min(tyre, C.force(u) / C.mass) - drag(C, u); };
-  const decel = (i: number, u: number) => Math.min(along(i, u), C.brakeA * brake) + drag(C, u);
+  // trail: the share of the ellipse the brakes may use while the car turns (1 all of it; less for a car that grows loose on the brakes in a bend)
+  const decel = (i: number, u: number) => { const N = mu(i) * nrm(i, u), y = Math.min(1, lat(i, u) / N); return Math.min(along(i, u) * (1 - (1 - trail) * y), C.brakeA * brake) + drag(C, u); };
   let i0 = 0; for (let i = 1; i < n; i++) if (vc[i]! < vc[i0]!) i0 = i;
   v.set(vc);
   // forward from the slowest point, then backward from it, each once round

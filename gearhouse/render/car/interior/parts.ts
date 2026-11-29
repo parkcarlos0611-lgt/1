@@ -197,6 +197,10 @@ export function doorCards(b: InteriorBuild, A: CabinAnchors, T: Trim, which: 'bo
     b.part(`${nm}Roll`, T.dash, 0.18, 'leather').loft([P ? d0 + (A.doorLean ?? 290) : d0, d1].map(x => ([[0, 0], [-26, -4], [-34, -30], [-26, -58], [0, -64]] as const).map(([dy, dz]) => [x, P ? yz(-dy - 10, rz) : y(-dy), rz + dz] as V)));
     b.part(`${nm}Armrest`, T.door, 0.15, 'leather').loft([d0 + 300, d0 + 380, d1 - 250, d1 - 200].map((x, i) => { const k = i === 0 || i === 3 ? 0.35 : 1; return ([[0, 0], [62 * k, -6], [70 * k, -34], [40 * k, -62], [0, -70]] as const).map(([dy, dz]) => [x, P ? yz(dy, az) : y(dy), az + dz] as V); }));
     const px0 = d0 + 110, px1 = d1 - 110, py = (d: number) => P ? yz(d, pz1) : y(d); b.part(`${nm}Pocket`, T.door, 0.15, 'leather').box(px0, px1, py(0), py(42), pz0, pz1).paint('doorPleat', [(px0 + px1) / 2, py(42), (pz0 + pz1) / 2], [-sg, 0, 0], [0, 0, 1], px1 - px0 + 2, pz1 - pz0 + 2, [0, -sg, 0]);
+    // the card's cloth insert (docs/systems/134): a panel a few mm proud between the armrest and the roll, in the trim's
+    // second tone, with the seats' pleats and stitched edge on it, so the card reads as a trimmed panel, not a flat sheet
+    if (CABIN_CLOSURE.on) { const z0 = az + 14, z1 = rz - 78, xa = d0 + (P ? Math.max(0, z1 - (A.beltZ - 170)) / 170 * (A.doorLean ?? 290) : 0) + 60, xb = d1 - 70;
+      if (z1 - z0 > 60 && xb - xa > 200) { const zm = (z0 + z1) / 2; b.part(`${nm}Insert`, T.seat2, 0.1, 'leather').plate([(xa + xb) / 2, P ? yz(3, zm) : y(3), zm], [sg, 0, 0], [0, 0, 1], [0, -sg, 0], xb - xa, z1 - z0, 4, 'seatPleat'); } }
     b.part(`${nm}Pull`, T.metal, 0.6).slab([d0 + 180, P ? yz(20, rz - 150) : y(20), rz - 150], [d0 + 290, P ? yz(20, rz - 150) : y(20), rz - 150], [0, 0, 1], 16, 10); } }
 
 // ---- the driver (docs/systems/118 D2): fifteen rigid pieces, each on its own bone when `bone` is given (render/car/interior/rig.ts):

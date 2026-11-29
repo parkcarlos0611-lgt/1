@@ -175,7 +175,7 @@ function logoSlotsOf(o: { front: [V, V, number, number]; rear: [V, V, number, nu
 
 // ---- the opening panels (docs/systems/127 §6) ----
 /** the interior's door card parts on a side (render/car/interior/parts.ts doorCards): they swing with the door */
-const cardsOf = (s: 1 | -1) => { const n = s > 0 ? 'doorCardL' : 'doorCardR'; return [n, `${n}Roll`, `${n}Armrest`, `${n}Pocket`, `${n}Pull`]; };
+const cardsOf = (s: 1 | -1) => { const n = s > 0 ? 'doorCardL' : 'doorCardR'; return [n, `${n}Roll`, `${n}Armrest`, `${n}Pocket`, `${n}Pull`, `${n}Insert`]; };
 /** a body shell's closure for the cabin (docs/systems/134, render/car/closure.ts): its inner trim, to join after it, in the
  *  interior's trim colour; the opening panels' own parts left to their finish (render/car/panels.ts). The door's inside
  *  in the same trim */

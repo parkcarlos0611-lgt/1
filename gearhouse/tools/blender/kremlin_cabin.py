@@ -118,8 +118,8 @@ def dash(cab):
     bm = bmesh.new(); at = lambda y, pk=False: [D.at((x, y, z)) for x, z in sect(y, pk)]
     for ys in (yl, yr): grid(bm, [at(y) for y in ys], mat=lambda k, i: 1 if band[i] else 0)
     grid(bm, [at(WY + K['half'], True), at(WY - K['half'], True)])
-    for y, sg in ((WY + K['half'], 1), (WY - K['half'], -1)):                                    # the pocket's side walls
-        f = bm.faces.new([bm.verts.new(C(p)) for p in at(y)[1:-1]]); f.material_index = 0
+    for y in (WY + K['half'], WY - K['half']):                                                  # the pocket's side walls: between the two sections, down to the pocket's foot
+        bm.faces.new([bm.verts.new(C(D.at((x, y, z)))) for x, z in [q for q in sect(y)[1:] if q[1] >= K['foot'] - 9] + [q for q in reversed(sect(y, True)[1:]) if q[1] >= K['foot'] - 9]])
     bc = D.at((23, 0, -41)); bu = unit((-22, 0, 66)); bn = unit((66, 0, 22))
     cab.add(bm, 'dash', DASHC, 0.18, 'leather', toward=(0.5, 0, 0.6), sharp=40, group='dash', recalc=True, slots=[('dashBand', *FIN)],
             paint=[planar(R['band'], bc, (0, -1, 0), bu, bn, 0.5, slot=1)])
@@ -248,5 +248,5 @@ if __name__ == '__main__':
     if 'gate' in OPT:
         g = OPT['gate']; os.makedirs(g, exist_ok=True); rows = []
         for k in OPT.get('cams', 'black,grey').split(','):
-            cam, ph, W, H = CAMS[k]; out = os.path.join(g, 'kremlin_%s.png' % k); render(cab, cam, out, W, H, hide=OPT.get('hide'), only=OPT.get('only'), exposure=float(OPT.get('exp', 2.6))); rows.append((os.path.join(REF, ph), out))
+            cam, ph, W, H = CAMS[k]; out = os.path.join(g, 'kremlin_%s.png' % k); render(cab, cam, out, W, H, hide=OPT.get('hide'), only=OPT.get('only'), exposure=float(OPT.get('exp', 2.0)), world=1.1, sun=1.6); rows.append((os.path.join(REF, ph), out))
         sheet(rows, os.path.join(g, OPT.get('sheet', 'kremlin_sheet.png')))

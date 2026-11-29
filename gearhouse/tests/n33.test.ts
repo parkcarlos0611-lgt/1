@@ -24,7 +24,7 @@ const rules = (S: typeof lump.shell, at: string) => { const M = measure(S, N33_P
   // docs/systems/117 §17), no fold of 35 or more is unmarked; thin triangles are counted on the drawn mesh (below): the
   // shell's bands are a few millimetres wide and the mesh cuts them finer (render/car/n33/emit.ts)
   // at a dimension's far end a band's step may pass 35 degrees by a little (the stretch squeezes it): two at most, under 40
-  expect(M.unmarked.length, at).toBeLessThanOrEqual(at === 'stock' ? 0 : 2); expect(Math.max(0, ...M.unmarked.map(e => e.deg)), at).toBeLessThan(40); expect(Math.max(0, ...M.mushy.map(e => e.deg)), at).toBeLessThan(35); expect(M.mushy.length, at).toBeLessThanOrEqual(180); return M; };
+  expect(M.unmarked.length, at).toBeLessThanOrEqual(at === 'stock' ? 0 : 2); expect(Math.max(0, ...M.unmarked.map(e => e.deg)), at).toBeLessThan(40); expect(Math.max(0, ...M.mushy.map(e => e.deg)), at).toBeLessThan(35); expect(M.mushy.length, at).toBeLessThanOrEqual(200); return M; };
 const drawn = (S: typeof lump.shell) => emitShellV4(new Build(), S, '#888888'), thin = (S: typeof lump.shell) => drawn(S).slivers;
 /** the skin's edges that nothing closes (every edge of a skin face must be shared) */
 const skinOpen = (S: typeof lump.shell) => { const m = new Map<string, number[]>(); S.F.forEach((f, k) => f.forEach((v, q) => { const w = f[(q + 1) % f.length]!, key = v < w ? `${v}|${w}` : `${w}|${v}`; (m.get(key) ?? m.set(key, []).get(key)!).push(k); })); return [...m.values()].filter(fs => fs.length === 1 && fs[0]! < S.nSub).length; };

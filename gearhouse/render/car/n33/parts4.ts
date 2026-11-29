@@ -108,22 +108,24 @@ function mirrors(b: Build, at: (p: V) => V, paint: string): void { for (const p 
 // ---------------------------------------------------------------- the wheels
 /** the stock wheel: a tyre of square shoulders, the rim's lip and barrel, five spokes each a pair of bars to the hub,
  *  the centre cap and five nuts; behind it a plain disc */
-function stockWheel(b: Build, h: StockHub): void { const s = h.o[1] > 0 ? 1 : -1, w = h.width, R = h.tyreR, rim = h.rimR, yo = h.o[1], yi = yo - s * w, c: V = [h.o[0], 0, h.o[2]], SEG = 20;
+function stockWheel(b: Build, h: StockHub): void { const s = h.o[1] > 0 ? 1 : -1, w = h.width, R = h.tyreR, rim = h.rimR, yo = h.o[1], c: V = [h.o[0], 0, h.o[2]], SEG = 16;
   const ring = (r: number, y: number): V[] => Array.from({ length: SEG }, (_, i) => { const a = i / SEG * Math.PI * 2; return [c[0] + Math.cos(a) * r, y, c[2] + Math.sin(a) * r] as V; });
   const band = (A: V[], B: V[]) => { for (let i = 0; i < SEG; i++) { const j = (i + 1) % SEG; if (s > 0) b.quad(A[i]!, B[i]!, B[j]!, A[j]!); else b.quad(A[i]!, A[j]!, B[j]!, B[i]!); } };
+  const fan = (A: V[], ctr: V) => { for (let i = 0; i < A.length; i++) { const j = (i + 1) % A.length; if (s > 0) b.tri(ctr, A[j]!, A[i]!); else b.tri(ctr, A[i]!, A[j]!); } };
   const y = (d: number) => yo - s * d;   // d mm in from the tyre's outer face
-  b.name('tyre').mat('#1c1d1f', 0.05, 'tyre'); const T = [ring(rim + 4, y(4)), ring(R - 26, y(0)), ring(R - 6, y(10)), ring(R, y(30)), ring(R, y(w - 30)), ring(R - 6, y(w - 10)), ring(R - 26, y(w)), ring(rim + 4, y(w - 4))]; for (let k = 0; k + 1 < T.length; k++) band(T[k]!, T[k + 1]!);
+  b.name('tyre').mat('#1c1d1f', 0.05, 'tyre'); const T = [ring(rim + 4, y(4)), ring(R - 26, y(0)), ring(R - 6, y(10)), ring(R, y(30)), ring(R, y(w - 30)), ring(R - 34, y(w))]; for (let k = 0; k + 1 < T.length; k++) band(T[k]!, T[k + 1]!);
   b.name('rim').mat('#c9ccd0', 0.7, 'metal'); band(ring(rim + 4, y(4)), ring(rim - 2, y(2))); band(ring(rim - 2, y(2)), ring(rim - 16, y(14)));
   b.name('rimBarrel').mat('#8f9398', 0.4, 'metal'); band(ring(rim - 16, y(14)), ring(rim - 22, y(w * 0.55)));
-  b.name('brakeDisc').mat('#6f7378', 0.3, 'metal'); { const D = ring(rim - 48, y(70)), ctr: V = [c[0], y(70), c[2]]; for (let i = 0; i < SEG; i++) { const j = (i + 1) % SEG; if (s > 0) b.tri(ctr, D[j]!, D[i]!); else b.tri(ctr, D[i]!, D[j]!); } }
-  // the spokes: each a pair of bars from the hub out to the barrel, dished toward the hub
-  b.name('spokes').mat('#c9ccd0', 0.7, 'metal'); const pol = (r: number, a: number, d: number): V => [c[0] + Math.cos(a) * r, y(d), c[2] + Math.sin(a) * r], r0 = 46, r1 = rim - 15;
-  for (let k = 0; k < 5; k++) for (const side of [-1, 1]) { const a = Math.PI / 2 + k * Math.PI * 2 / 5, a0 = a + side * 0.30, a1 = a + side * 0.105, wd = 0.085, wo = 0.052;
-    const P0 = pol(r0, a0 - wd * 2.2, 34), P1 = pol(r0, a0 + wd * 2.2, 34), P2 = pol(r1, a1 + wo, 16), P3 = pol(r1, a1 - wo, 16), back = (q: V): V => [q[0], q[1] - s * 22, q[2]];
+  b.name('brakeDisc').mat('#6f7378', 0.3, 'metal'); fan(ring(rim - 48, y(70)), [c[0], y(70), c[2]]);
+  // the spokes: each a pair of slim bars from the hub out to the barrel, dished toward the hub
+  b.name('spokes').mat('#c9ccd0', 0.7, 'metal'); const pol = (r: number, a: number, d: number): V => [c[0] + Math.cos(a) * r, y(d), c[2] + Math.sin(a) * r], r0 = 50, r1 = rim - 15;
+  for (let k = 0; k < 5; k++) for (const side of [-1, 1]) { const a = Math.PI / 2 + k * Math.PI * 2 / 5, a0 = a + side * 0.24, a1 = a + side * 0.088, wd = 0.13, wo = 0.036;
+    const P0 = pol(r0, a0 - wd, 36), P1 = pol(r0, a0 + wd, 36), P2 = pol(r1, a1 + wo, 16), P3 = pol(r1, a1 - wo, 16), back = (q: V): V => [q[0], q[1] - s * 20, q[2]];
     const quad = (A: V, B: V, C: V, D: V) => { if (s > 0) b.quad(A, B, C, D); else b.quad(A, D, C, B); };
     quad(P0, P3, P2, P1); quad(P1, P2, back(P2), back(P1)); quad(P3, P0, back(P0), back(P3)); }
-  b.name('hub').mat('#b9bcc1', 0.6, 'metal'); { const H0 = ring(62, y(36)), H1 = ring(56, y(30)), ctr: V = [c[0], y(28), c[2]]; band(ring(62, y(60)), H0); band(H0, H1); for (let i = 0; i < SEG; i++) { const j = (i + 1) % SEG; if (s > 0) b.tri(ctr, H1[j]!, H1[i]!); else b.tri(ctr, H1[i]!, H1[j]!); } }
-  b.name('hubCap').mat('#2a2c2f', 0.4, 'plain'); { const n = 8, K = Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return [c[0] + Math.cos(a) * 26, y(26), c[2] + Math.sin(a) * 26] as V; }), ctr: V = [c[0], y(24), c[2]]; for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (s > 0) b.tri(ctr, K[j]!, K[i]!); else b.tri(ctr, K[i]!, K[j]!); } } }
+  b.name('hub').mat('#b9bcc1', 0.6, 'metal'); { const H1 = ring(56, y(34)); band(ring(62, y(58)), H1); fan(H1, [c[0], y(32), c[2]]); }
+  b.name('wheelNut').mat('#55585c', 0.5, 'metal'); for (let k = 0; k < 5; k++) { const a = Math.PI / 2 + (k + 0.5) * Math.PI * 2 / 5, q = (da: number, dr: number) => pol(40 + dr, a + da, 30); if (s > 0) b.quad(q(-0.2, -7), q(-0.2, 7), q(0.2, 7), q(0.2, -7)); else b.quad(q(-0.2, -7), q(0.2, -7), q(0.2, 7), q(-0.2, 7)); }
+  b.name('hubCap').mat('#2a2c2f', 0.4, 'plain'); fan(Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2; return [c[0] + Math.cos(a) * 24, y(29), c[2] + Math.sin(a) * 24] as V; }), [c[0], y(27), c[2]]); }
 
 /** the picked stock parts drawn (docs/systems/117 §18); `off`: shell panels taken off (a lamp in a bumper goes with it) */
 export function drawStock(b: Build, pick: readonly StockPick[], paint: string, off: ReadonlySet<string> = new Set(), fr?: Frame, hubs?: readonly StockHub[]): StockDrawn { const at = fr ? fr.at : (p: V) => p, tris: Record<string, number> = {};

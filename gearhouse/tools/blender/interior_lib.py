@@ -158,7 +158,7 @@ def steering_wheel(cab, f, rim_r, tube, pad, spokes, col, pad_col=None, name='st
     `rim_grip`: (angle deg, half span deg, swell) thicker places on the rim. pad: an outline (y, z) pushed along the column
     (`pad_depth`: its back, its shoulder, its face). spokes: (inner (y, z), outer (y, z), inner width, outer width, depth, x) each,
     lofted from the pad's side to the rim. buttons: (y, z, w, h, colour) plates on the face"""
-    n = lod(32, 20); sides = lod(8, 6); bm = bmesh.new(); path = [f.at((0, rim_r * math.cos(i / n * 2 * math.pi), rim_r * math.sin(i / n * 2 * math.pi))) for i in range(n)]
+    n = lod(28, 20); sides = lod(7, 6); bm = bmesh.new(); path = [f.at((0, rim_r * math.cos(i / n * 2 * math.pi), rim_r * math.sin(i / n * 2 * math.pi))) for i in range(n)]
     def sec(t):
         k = 1.0
         for a, span, sw in (rim_grip or []):
@@ -166,25 +166,25 @@ def steering_wheel(cab, f, rim_r, tube, pad, spokes, col, pad_col=None, name='st
         return [(tube[0] * k * math.cos(j / sides * 2 * math.pi), tube[1] * k * math.sin(j / sides * 2 * math.pi)) for j in range(sides)]
     sweep(bm, path, sec, loop=True, hint=f.x); cab.add(bm, name + 'Rim', col, 0.25, 'leather', bone='wheel', sharp=60, group='wheel')
     bm = bmesh.new(); x0, x1, x2 = pad_depth; cy = sum(p[0] for p in pad) / len(pad); cz = sum(p[1] for p in pad) / len(pad)
-    slab(bm, f, pad, x0, x2, k1=0.9, mid=(x1, 1.0), centre=(cy, cz)); cab.add(bm, name + 'Pad', pad_col or col, 0.2, 'leather', bone='wheel', bevel=5, bevel_angle=30, sharp=50, group='wheel')
+    slab(bm, f, pad, x0, x2, k1=0.9, mid=(x1, 1.0), centre=(cy, cz)); cab.add(bm, name + 'Pad', pad_col or col, 0.2, 'leather', bone='wheel', bevel=6, segs=1, bevel_angle=30, sharp=50, group='wheel')
     for i, (pi, po, wi, wo, th, x) in enumerate(spokes):
         bm = bmesh.new(); d = Vector((po[0] - pi[0], po[1] - pi[1])).normalized(); t = Vector((-d.y, d.x))
         r = lambda p, w, xx, thk: [f.at((xx + sx * thk / 2, p[0] + t.x * sy * w / 2, p[1] + t.y * sy * w / 2)) for sx, sy in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
         xi, xo = (x if isinstance(x, tuple) else (x, x)); loft(bm, [r(pi, wi, xi, th), r(lerp(pi, po, 0.5), (wi + wo) / 2 * 0.92, (xi + xo) / 2, th * 0.9), r(po, wo, xo, th * 0.8)])
-        c = spoke_cols[i] if spoke_cols else (col, 0.2, 'leather'); cab.add(bm, name + 'Spokes' + ('Low' if c[2] != 'leather' else ''), c[0], c[1], c[2], bone='wheel', bevel=4, sharp=45, group='wheel')
+        c = spoke_cols[i] if spoke_cols else (col, 0.2, 'leather'); cab.add(bm, name + 'Spokes' + ('Low' if c[2] != 'leather' else ''), c[0], c[1], c[2], bone='wheel', bevel=4, segs=1, sharp=45, group='wheel')
     for (y, z, w, h, bc) in buttons:
-        bm = bmesh.new(); slab(bm, f, rrect(y - w / 2, y + w / 2, z - h / 2, z + h / 2, min(w, h) * 0.25, 1), x2 - 4, x2 + 2.5); cab.add(bm, name + 'Buttons', bc, 0.3, bone='wheel', bevel=1.2, segs=1, group='wheel')
+        bm = bmesh.new(); slab(bm, f, rrect(y - w / 2, y + w / 2, z - h / 2, z + h / 2, min(w, h) * 0.25, 1), x2 - 4, x2 + 2.5); bmesh.ops.delete(bm, geom=[bm.faces[-2]] if False else [], context='FACES'); cab.add(bm, name + 'Buttons', bc, 0.3, bone='wheel', group='wheel')
     if horn:
         cab.line([f.at((x2 + 0.6, y, z)) for y, z in horn], w=0.7, closed=True, bone='wheel')
 
 def column(cab, f, col, r=(36, 42, 64), length=300, stalks=((-1, 150, 14), (1, 150, 14)), name='steerWheelColumn', shroud=None):
     """the column's shroud behind the wheel (toward the dash) and its stalks: (side, length, thickness)"""
     bm = bmesh.new(); n = lod(12, 8)
-    lathe(bm, f, [(-44, r[0]), (-70, r[1]), (-82, r[2]), (-length, r[2] + 4)] if not shroud else shroud, n); cab.add(bm, name, col, 0.15, bevel=3, segs=1, sharp=50, group='wheel')
+    lathe(bm, f, [(-44, r[0]), (-70, r[1]), (-82, r[2]), (-length, r[2] + 4)] if not shroud else shroud, n); cab.add(bm, name, col, 0.15, sharp=50, group='wheel')
     for sg, L, th in stalks:
         bm = bmesh.new(); a = (-122, sg * 40, 6); b = (-104, sg * L, 22); d = unit(vsub(b, a))
         sweep(bm, [f.at(a), f.at(lerp(a, b, 0.7)), f.at(b)], lambda t: [(c * (th * (0.75 + 0.5 * t)), s * th * 0.55) for c, s in ((1, 1), (-1, 1), (-1, -1), (1, -1))], hint=f.x)
-        cab.add(bm, 'steerWheelStalks', col, 0.15, bevel=2.5, segs=1, group='wheel')
+        cab.add(bm, 'steerWheelStalks', col, 0.15, group='wheel')
 
 def vent(cab, f, w, h, slats=3, depth=22, name='dashVent', frame=None, r=6, col='#0c0c0e', slat_col='#1d1e21', group='dash', knob=True, vertical=False, bone='', flat=False, proud=2.0):
     """a vent in a face (the frame: x out of the face, y the car's left, z up; its origin the vent's middle): a dark recess

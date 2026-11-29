@@ -110,8 +110,8 @@ def centre_console(cab):
     bm = bmesh.new(); hw = th - 20
     loft(bm, [[(x, -hw, z), (x, hw, z), (x, hw, z + 5), (x, -hw, z + 5)] for x, z in ((x0 + 2, zs - 52), (x0 + 60, cz + 9), (bx0 - 34, cz + 1))]); cab.add(bm, 'consoleTrim', *FIN, bevel=1.5, segs=1, group='console')
     G = Frame((kx, GY, cz + 6), (0, 0, 1), (0, 1, 0), (-1, 0, 0))                               # the gate's plate: its x up, its z toward the nose
-    plate(cab, G, rrect(-46, 46, -70, 70, 10), 'shifterGate', *CHROME, proud=3.5, back=-1, bevel=1, group='console')
-    cab.line([(kx + a, GY + b, cz + 11) for a, b in ((-46, 14), (-26, 14), (-26, -4), (-4, -4), (-4, 12), (20, 12), (20, -8), (46, -8))], w=3.2, part='shifterGate')
+    plate(cab, G, rrect(-46, 46, -70, 70, 10), 'shifterGate', *CHROME, proud=6.5, back=-1, bevel=1, group='console')
+    cab.line([(kx + a, GY + b, cz + 13.2) for a, b in ((-46, 14), (-26, 14), (-26, -4), (-4, -4), (-4, 12), (20, 12), (20, -8), (46, -8))], w=3.2, part='shifterGate')
     plate(cab, Frame(((kx + 70 + bx0 - 34) / 2, 30, cz + 6), (0, 0, 1), (0, 1, 0), (-1, 0, 0)), rrect(-50, 50, -16, 16, 3, 1), 'dashSwitches', DARK, 0.3, proud=2.5, back=0, bevel=0.8, group='console')
     # the selector: a bright stem, the leather grip with its bright collar
     foot = (kx - 44, GY + 14, cz + 8); tip = (kx - 64, GY + 14, cz + 102); ax = unit(vsub(tip, foot)); LF = Frame(foot, tuple(ax), (0, 1, 0), tuple(Vector(ax).cross(Vector((0, 1, 0))))); Ln = math.dist(foot, tip)
@@ -129,7 +129,7 @@ def wheel(cab):
     # little above its middle, narrowing to a rounded foot; a broad spoke each side at the rim's middle carrying the switches;
     # two spokes down to the lower corners in the trim's finish, a small opening between each and the side spoke, a wide one at the foot
     f = leaning(A['wheel'], -A['rake']); R = 174.5
-    pad = rounded([(-100, 50, 16), (100, 50, 16), (129, 20, 14), (119, -42, 18), (66, -110, 22), (-66, -110, 22), (-119, -42, 18), (-129, 20, 14)], lod(2, 1))
+    pad = rounded([(-100, 50, 16), (100, 50, 16), (129, 20, 14), (119, -42, 18), (66, -110, 22), (-66, -110, 22), (-119, -42, 18), (-129, 20, 14)], 1)
     spokes = [((sg * 120, 10), (sg * 166, 12), 74, 60, 18, (-16, -6)) for sg in (-1, 1)] + [((sg * 92, -78), (sg * 117, -122), 54, 46, 16, (-18, -6)) for sg in (-1, 1)]
     btn = [(sg * 113, 16, 30, 34, '#0e0e10') for sg in (-1, 1)] + [(sg * 100, -44, 26, 38, '#0e0e10') for sg in (-1, 1)]
     steering_wheel(cab, f, R, (15.5, 17), pad, spokes, LEATHER, buttons=btn, spoke_cols=[(LEATHER, 0.2, 'leather')] * 2 + [FIN] * 2, pad_depth=(-52, -8, 6),

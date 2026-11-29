@@ -65,8 +65,8 @@ const TAIL: Pt[] = [[4738, 505, 922, 0, 0], [4722, 690, 922, 0.42, 0], [4662, 77
 const mirrorU = (o: Pt[]): Pt[] => o;
 
 export function headLamp(L: Layer): void { L.b.name('headLamp').mat('#e8ecef', 0.8, 'lens'); const O = patch(L, HEAD, 4, 's180Head'); L.b.name('lampBezel').mat('#2a2c30', 0.3, 'plain'); rim(L, O, 7, 6, 4); }
-export function tailLamp(L: Layer, trim: Trim): void { L.b.name('tailLamp').mat(trim === 'olympic' ? '#5c1012' : '#b3261e', 0.6, 'lens'); const O = patch(L, mirrorU(TAIL), 4, trim === 'olympic' ? 's180TailSmoke' : 's180Tail');
-  L.b.name('tailBezel').mat('#2a2c30', 0.3, 'plain'); rim(L, O, 6, 6, 4); }
+export function tailLamp(L: Layer, trim: Trim): void { L.b.name('tailLamp').mat(trim === 'olympic' ? '#5c1012' : '#b3261e', 0.6, 'lens'); const O = patch(L, mirrorU(TAIL), 8, trim === 'olympic' ? 's180TailSmoke' : 's180Tail');   // (the lens stands clear of the corner it wraps)
+  L.b.name('tailBezel').mat('#2a2c30', 0.3, 'plain'); rim(L, O, 6, 10, 8); }
 
 /** the grille (both sides at once): a dark floor in its outline; the formal one a broad chrome bar under the bonnet's
  *  edge, a chrome frame, four chrome bars across and fine uprights; the sporting one a slim body-colour frame over a black
@@ -107,13 +107,13 @@ export function garnish(b: Build, skin: Skin, f: Frame): void { const L: Layer =
 
 /** a door mirror: a body-colour housing on a short foot at the front door's glass corner, its glass facing back */
 export function mirror(L: Layer, paint: string): void { const b = L.b, s = L.s, at = (p: V): V => side(L, L.f.at(p)), foot = drop(L, [1575, 800, 1002]);
-  const sec = (x: number, k: number): V[] => { const y0 = 868, y1 = 1022, z0 = 986, z1 = 1094, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, hy = (y1 - y0) / 2 * k, hz = (z1 - z0) / 2 * k, r = 26 * k;
+  const sec = (x: number, k: number): V[] => { const y0 = 858, y1 = 990, z0 = 986, z1 = 1094, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, hy = (y1 - y0) / 2 * k, hz = (z1 - z0) / 2 * k, r = 26 * k;
     return [[-hy + r, -hz], [hy - r, -hz], [hy, -hz + r], [hy, hz - r], [hy - r, hz], [-hy + r, hz], [-hy, hz - r], [-hy, -hz + r]].map(q => at([x, cy + q[0]!, cz + q[1]!])); };
   const R = [sec(1672, 1), sec(1600, 1), sec(1560, 0.8), sec(1540, 0.45)], c = (r: V[]) => r.reduce((a, p) => add(a, p, 1 / r.length), [0, 0, 0] as V);
   b.name('mirror').mat(paint, 0.6, 'paint'); for (let r = 0; r < 3; r++) for (let i = 0; i < 8; i++) { const j = (i + 1) % 8, m = mix(c(R[r]!), c(R[r + 1]!), 0.5); quad(L, R[r]![i]!, R[r]![j]!, R[r + 1]![j]!, R[r + 1]![i]!, unit(sub(mix(R[r]![i]!, R[r + 1]![j]!, 0.5), m))); }
   for (let i = 0; i < 8; i++) tri(L, R[3]![i]!, R[3]![(i + 1) % 8]!, c(R[3]!), [-1, 0, 0]);
   // the foot down to the door's corner
-  const top = [at([1590, 868, 1000]), at([1650, 868, 1000]), at([1650, 868, 1030]), at([1590, 868, 1030])], dn = [at([1560, 800, 986]), at([1680, 800, 986]), at([1680, 806, 1016]), at([1560, 806, 1016])];
+  const top = [at([1590, 860, 1000]), at([1650, 860, 1000]), at([1650, 860, 1030]), at([1590, 860, 1030])], dn = [at([1560, 800, 986]), at([1680, 800, 986]), at([1680, 806, 1016]), at([1560, 806, 1016])];
   void foot; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(L, top[i]!, top[j]!, dn[j]!, dn[i]!, unit(sub(mix(top[i]!, dn[j]!, 0.5), mix(c(top), c(dn), 0.5)))); }
   b.name('mirrorGlass').mat('#20262c', 0.9, 'glass'); const g = sec(1674, 0.86); for (let i = 0; i < 8; i++) tri(L, g[i]!, g[(i + 1) % 8]!, c(g), [1, 0, 0]); void s; }
 

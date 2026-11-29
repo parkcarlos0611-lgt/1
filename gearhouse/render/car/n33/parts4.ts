@@ -62,15 +62,15 @@ function grille(b: Build, at: (p: V) => V, paint: string): void { const lead = n
 
 // ---------------------------------------------------------------- round lamps
 /** a round lamp standing on a face: a bezel and a domed lens with a picture; seg sides */
-function roundLamp(b: Build, p: Pen, o: V, n0: V, r: number, o2: { bezel: [string, string]; lens: [string, string, 'tailRings' | 'fogAmber']; h?: number; seg?: number }): void { const n = unit(n0), u = unit(cross([0, 0, 1], n)), v = cross(n, u), SEG = o2.seg ?? 14, h = o2.h ?? 10;
+function roundLamp(b: Build, p: Pen, o: V, n0: V, r: number, o2: { bezel: [string, string]; lens: [string, string, 'tailRings' | 'fogAmber']; h?: number; seg?: number; dome?: number }): void { const n = unit(n0), u = unit(cross([0, 0, 1], n)), v = cross(n, u), SEG = o2.seg ?? 14, h = o2.h ?? 10;
   const ringAt = (rr: number, hh: number): V[] => Array.from({ length: SEG }, (_, i) => { const a = i / SEG * Math.PI * 2; return add(add(add(o, mul(n, hh)), mul(u, Math.cos(a) * rr)), mul(v, Math.sin(a) * rr)); });
-  const R0 = ringAt(r, -5), R1 = ringAt(r, h), R2 = ringAt(r * 0.84, h + 2), R3 = ringAt(r * 0.45, h + 9), top = add(o, mul(n, h + 11)), uvAt = (rr: number, i: number) => { const a = i / SEG * Math.PI * 2; return lampUV(o2.lens[2], 0.5 + 0.5 * rr * Math.cos(a), 0.5 - 0.5 * rr * Math.sin(a)); };
+  const R0 = ringAt(r, -5), R1 = ringAt(r, h), R2 = ringAt(r * 0.84, h + 2), R3 = ringAt(r * 0.45, h + 2 + (o2.dome ?? 7)), top = add(o, mul(n, h + 2 + (o2.dome ?? 7) * 1.3)), uvAt = (rr: number, i: number) => { const a = i / SEG * Math.PI * 2; return lampUV(o2.lens[2], 0.5 + 0.5 * rr * Math.cos(a), 0.5 - 0.5 * rr * Math.sin(a)); };
   b.name(o2.bezel[0]).mat(o2.bezel[1], 0.4, 'plain'); for (let i = 0; i < SEG; i++) { const j = (i + 1) % SEG; p.quad(R0[i]!, R0[j]!, R1[j]!, R1[i]!); p.quad(R1[i]!, R1[j]!, R2[j]!, R2[i]!); }
   b.name(o2.lens[0]).mat(o2.lens[1], 0.6, 'lens');
   for (let i = 0; i < SEG; i++) { const j = (i + 1) % SEG; p.tri(R2[i]!, R2[j]!, R3[j]!, [...uvAt(1, i), ...uvAt(1, i + 1), ...uvAt(0.5, i + 1)]); p.tri(R2[i]!, R3[j]!, R3[i]!, [...uvAt(1, i), ...uvAt(0.5, i + 1), ...uvAt(0.5, i)]); p.tri(R3[i]!, R3[j]!, top, [...uvAt(0.5, i), ...uvAt(0.5, i + 1), ...uvAt(0, 0)]); } }
 function fogLamps(b: Build, at: (p: V) => V): void { for (const p of pens(b, at)) roundLamp(b, p, [168, 648, 336], [-1, 0.28, 0], 37, { bezel: ['fogLampRim', '#1b1c1e'], lens: ['turnF', '#d9861c', 'fogAmber'], h: 4, seg: 10 }); }
 function tailLamps(b: Build, at: (p: V) => V): void { for (const p of pens(b, at)) {
-    for (const y of [432, 602]) { const z = 810, e = 4, n: V = [1, -(tailX(y + e, z) - tailX(y - e, z)) / (2 * e), -(tailX(y, z + e) - tailX(y, z - e)) / (2 * e)]; roundLamp(b, p, [tailX(y, z), y, z], n, 70, { bezel: ['tailLampRim', '#191a1c'], lens: ['tailLamp', '#b3261e', 'tailRings'] }); }
+    for (const y of [432, 602]) { const z = 810, e = 4, n: V = [1, -(tailX(y + e, z) - tailX(y - e, z)) / (2 * e), -(tailX(y, z + e) - tailX(y, z - e)) / (2 * e)]; roundLamp(b, p, [tailX(y, z), y, z], n, 70, { bezel: ['tailLampRim', '#191a1c'], lens: ['tailLamp', '#b3261e', 'tailRings'], h: 2, dome: 4 }); }   // flush in the tail's face: the bezel stands 2 mm, the lens domes 5
     // the clear strip under them (the reversing and the turn lamps), a hand proud of the panel
     b.name('tailStrip').mat('#c9c4c0', 0.6, 'lens'); const ys = [318, 455, 574, 690], q = (y: number, z: number): V => [tailX(y, z) + 5 - (y > 600 ? 22 : 0), y, z];
     for (let i = 0; i + 1 < ys.length; i++) p.quad(q(ys[i]!, 730), q(ys[i]!, 694), q(ys[i + 1]!, 694), q(ys[i + 1]!, 730));

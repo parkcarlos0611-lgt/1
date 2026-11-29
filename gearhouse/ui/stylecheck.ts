@@ -10,7 +10,7 @@ import { loadSky } from '../render/live/groundtex';
 import { STYLE_CARS as CARS } from '../render/car/stylecars';
 import { STYLE_PARTS } from '../render/car/styleparts';
 import { setPartStyle, styleForLook } from '../render/car/powertrain';
-import { STYLE, screenPx } from '../render/live/style';
+import { STYLE, screenPx, makeAtlas } from '../render/live/style';
 import { hardEdgeLines } from '../render/car/edges';
 import type { Mesh } from '../render/car/mesh';
 import type { GpuMesh } from '../render/live/gpu';
@@ -33,7 +33,7 @@ catch (e) { $('stat').textContent = `이 기기에서 WebGL2를 쓸 수 없다: 
 const pick = $<HTMLSelectElement>('car'); for (const c of STYLE_CARS) pick.add(new Option(c.name, c.id)); pick.value = st.car;
 // an interior's instruments: ?rpm=5200&kmh=140&boost=0.8 for a still; while the table turns the engine is run up and down
 let dials: DialState | null = null, clock = 0; const Qn = (k: string) => Q.has(k) ? +Q.get(k)! : undefined;
-function useCar(id: string) { const c = STYLE_CARS.find(k => k.id === id) ?? STYLE_CARS[0]!; st.car = c.id; setPartStyle(styleForLook(st.look)); M = c.mesh(); if (L) g = L.car(M); dials = M.dials ? dialState(M.dials) : null; lineN = M.lines?.length ?? hardEdgeLines(M).length; dirty = true; }
+function useCar(id: string) { const c = STYLE_CARS.find(k => k.id === id) ?? STYLE_CARS[0]!; st.car = c.id; setPartStyle(styleForLook(st.look)); M = c.mesh(); if (L) { L.setAtlas(makeAtlas(1024, c.gauges)); g = L.car(M); } dials = M.dials ? dialState(M.dials) : null; lineN = M.lines?.length ?? hardEdgeLines(M).length; dirty = true; }
 pick.addEventListener('change', () => useCar(pick.value));
 // ---- the switches ----
 const check = (id: string, key: 'outline' | 'lines' | 'post' | 'atlas' | 'spin' | 'persp') => { const el = $<HTMLInputElement>(id); el.checked = st[key]; el.addEventListener('change', () => { st[key] = el.checked; dirty = true; }); };

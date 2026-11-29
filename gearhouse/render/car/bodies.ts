@@ -26,6 +26,7 @@ import { wheelDims } from './wheelsize';
 import type { LogoSlot } from '../../core/logos';
 import { autoHinges, panelExtras } from './panels';
 import { s180Model, s180Skin, s180Marks, s180Hubs, buildS180Shell, frameOf as s180FrameOf, STOCK_FRAME as S180_STOCK, DIM as S180_DIM } from './s180';
+import { S180_CABIN, kremlinCabin } from './s180/cabin';
 import { n33Model, n33Skin, n33Marks, n33Hubs, buildN33Shell, frameOf as n33FrameOf, STOCK_FRAME as N33_STOCK, DIM as N33_DIM } from './n33';
 import { addSuspension, type SuspWheel } from './suspension';
 import { suspFor } from './suspension/setup';
@@ -138,19 +139,21 @@ const N33: ModelBody = { name: CAR_N33, length: N33_DIM.length, cabin: N33_CABIN
 // ---- the large saloon (docs/systems/119 K1): the body alone so far. Its cabin's places are a first reading of the
 //      shell [~] for the logo slots and the figures; its interior sets (K2), its suspension's hard points and its
 //      powertrain's site (K4) are still to come, so its mesh is the body, its inner panels, its trim's parts and wheels
-export const S180_CABIN: CabinAnchors = { ...N33_CABIN, dashX: 1640, dashTopZ: 985, screenFoot: [1345, 1010], screenTop: [2078, 1392], screenHalf: [700, 545], wheel: [1930, -380, 900], hip: [2330, -380, 560], half: 800, doorX: [1360, 2490], sillZ: 420, beltZ: 1000,
-  rearX: 3320, shelfZ: 1000, roofZ: 1420, roofHalf: 545, wellX: 3300, rear: { seatX: [2760, 3300], backTop: [3480, 1000], shelf: [4200, 1090, 600] } };
+export { S180_CABIN };
 const s180FrameFor = (d: Design) => { const f = d.body.frame; return f && f.id === 'C180' && Object.values(f.dims).some(v => v) ? s180FrameOf(f.dims) : S180_STOCK; };
 function s180Wheels(d: Design, f = s180FrameFor(d)): { f: SuspWheel; r: SuspWheel } { const [wf, wr] = d.kit.tyres, st = { tyreR: S180_DIM.tyreR, rimR: S180_DIM.rimR, width: 215, rim: 17 as const }, a = wheelDims(st, wf, d.kit.rim), b = wheelDims(st, wr, d.kit.rim);
   return { f: { x: f.axleF, y: f.trackF / 2, r: a.tyreR, w: wf, rim: a.rimR, back: 0.6 * wf / 2 }, r: { x: f.axleR, y: f.trackR / 2, r: b.tyreR, w: wr, rim: b.rimR, back: 0.6 * wr / 2 } }; }
 const s180Anchors = (f: Frame): CarAnchors => ({ tips: [f.at([4700, 700, 1050]), f.at([4700, -700, 1050])], lamps: [f.at([4770, 560, 810]), f.at([4770, -560, 810])] });
 const S180: ModelBody = { name: CAR_KREMLIN, length: S180_DIM.length, cabin: S180_CABIN, anchors: s180Anchors(S180_STOCK), wheels: s180Wheels, open: ['bonnet'],
   logos: d => { const f = s180FrameFor(d); return logoSlotsOf({ front: [f.at([100, 0, 700]), [-0.95, 0, 0.3], 70, 80], rear: [f.at([4760, 0, 985]), [1, 0, 0], 110, 60], hubs: s180Hubs(f, d.kit.tyres), cabin: f === S180_STOCK ? S180_CABIN : cabinOf(f, S180_CABIN) }); },
-  gauges: (d, topKmh) => ({ ...P959_GAUGES, redline: d.engine.redline, topKmh: topKmh ?? 180, odoKm: 1800, tripKm: 18, boostBar: undefined }),
+  gauges: (d, topKmh) => ({ set: 'saloon', redline: d.engine.redline, topKmh: topKmh ?? 180, odoKm: 1800, tripKm: 18, glow: '#f2f5ff' }),
   mesh(d, o = {}) { const m = { ...MODEL_OWN.s180, ...d.body.model }, f = s180FrameFor(d);
-    const body = s180Model({ ...(f === S180_STOCK ? {} : { dims: f.dims }), glass: d.body.glass === undefined ? 'stock' : d.body.glass, paint: d.body.paint, trim: m.trim ?? null, tyres: d.kit.tyres, ...(m.noBumperF ? { bumperF: false } : {}), ...(m.noBumperR ? { bumperR: false } : {}) }).mesh;
+    const body = s180Model({ ...(f === S180_STOCK ? {} : { dims: f.dims }), glass: d.body.glass === undefined ? 'stock' : d.body.glass, paint: d.body.paint, trim: m.trim ?? null, tyres: d.kit.tyres, interior: !o.bare, ...(m.noBumperF ? { bumperF: false } : {}), ...(m.noBumperR ? { bumperR: false } : {}) }).mesh;
     const P = KINDS.indexOf('paint'); for (let t = 0; t < body.n; t++) if (body.kind[t] === P) body.gloss[t] = d.body.gloss;
-    return o.bare ? body : withPanels({ ...body, anchors: s180Anchors(f) }); } };
+    if (o.bare) return body;
+    // its own interior (docs/systems/119 K2: render/car/s180/cabin.ts) in the cabin, in the trim's finish and the design's leather
+    const cab = kremlinCabin({ cabin: f === S180_STOCK ? S180_CABIN : cabinOf(f, S180_CABIN), trim: m.trim === 'olympic' ? 'olympic' : 'tsar', colour: d.interior?.trim ?? 'black', gauges: this.gauges(d, o.topKmh), length: f.length });   // black leather unless the design names another
+    return withPanels({ ...joinMeshes(f.length, body, cab), ...(body.hinges ? { hinges: body.hinges } : {}), anchors: s180Anchors(f) }); } };
 
 // ---- the logo slots (docs/systems/127 §7) ----
 /** a body's logo slots from its places: the nose's and the tail's emblems (middle, facing, size), the wheels' outer faces (a

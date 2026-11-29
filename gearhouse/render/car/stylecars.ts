@@ -8,11 +8,13 @@ import { mesh as eb110KitMesh } from './mesh_eb110_kit';
 import { interiorMesh, INTERIORS } from './interior';
 import { p959Mesh } from './p959';
 import { designMesh } from './design';
-import { DESIGN_P959, normalise } from '../../core/design';
+import { DESIGN_P959, DESIGN_S180, normalise } from '../../core/design';
+import { MODEL_BODIES } from './bodies';
+import type { GaugeCar } from './interior/gauges';
 import { stockN33 } from '../../core/bodies';
 import { s180Mesh } from './s180';
 
-export interface StyleCar { id: string; name: string; mesh: () => Mesh; /** not a whole car (an interior on its own): it has no body panels to find lines on */ part?: boolean }
+export interface StyleCar { id: string; name: string; mesh: () => Mesh; /** whose dials the interior's sheet is drawn for (none: the first car's) */ gauges?: GaugeCar; /** not a whole car (an interior on its own): it has no body panels to find lines on */ part?: boolean }
 export const STYLE_CARS: StyleCar[] = [
   { id: 'p959', name: '1987 Porsche 959', mesh: () => p959Mesh() },
   // the lump with its stock set's surface parts but no head lamps (docs/systems/127 §1: the empty socket shades as the pod)
@@ -26,6 +28,8 @@ export const STYLE_CARS: StyleCar[] = [
   // the large saloon's two trims as the body builds them (docs/systems/119 K1c: the lamps' close pictures in the game's own renderer)
   { id: 'kremlinOlympic', name: '크렘린: 올림픽 (차체와 순정 부품)', mesh: () => s180Mesh({ glass: 'stock', trim: 'olympic', paint: '#b9bdc3' }) },
   { id: 'kremlinTsar', name: '크렘린: 차르 (차체와 순정 부품)', mesh: () => s180Mesh({ glass: 'stock', trim: 'tsar', paint: '#e9e6dc' }) },
+  { id: 'kremlinGameTsar', name: '크렘린: 차르, 게임의 차 (실내)', gauges: MODEL_BODIES.s180.gauges(DESIGN_S180), mesh: () => MODEL_BODIES.s180.mesh({ ...DESIGN_S180, body: { ...DESIGN_S180.body, paint: '#e9e6dc', model: { ...DESIGN_S180.body.model!, trim: 'tsar' } } }) },
+  { id: 'kremlinGameOlympic', name: '크렘린: 올림픽, 게임의 차 (실내)', gauges: MODEL_BODIES.s180.gauges(DESIGN_S180), mesh: () => MODEL_BODIES.s180.mesh({ ...DESIGN_S180, body: { ...DESIGN_S180.body, paint: '#b9bdc3', model: { ...DESIGN_S180.body.model!, trim: 'olympic' } } }) },
   { id: 'nsx', name: '1990 Honda NSX (키트)', mesh: () => nsxKitMesh() },
   { id: 'f355', name: '1994 Ferrari F355 (키트)', mesh: () => f355KitMesh() },
   { id: 'eb110', name: '1991 Bugatti EB110 (키트)', mesh: () => eb110KitMesh() },

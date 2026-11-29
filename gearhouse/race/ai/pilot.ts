@@ -27,7 +27,7 @@ export class Pilot {
   /** a speed the racecraft caps it at (m/s; Infinity none) */ cap = Infinity;
   private prevGear = 1; private lastT = 0; private lastB = 0; private thrK = 1; private brkK = 1; private dwell = 0; private gearUp: number[] = []; private gearWant = 1;
   /** grip: the share of the tyres' grip it plans with; brake: of the brakes' */
-  constructor(readonly track: Track, public grip = 0.92, public brake = 0.9, public trail = 0.6) {}
+  constructor(readonly track: Track, public grip = 0.92, public brake = 0.9, public trail = 0.35) {}
   /** the profile again (a new grip, a lap's own variations) */
   /** the first lap is driven at 95 % of the plan (the tyres and the driver warming to the track) */
   plan(gripAt?: Float32Array): void { this.P = speedProfile(this.L!, this.C!, this.grip * (this.laps ? 1 : 0.95), this.brake, gripAt, this.trail); }
@@ -74,10 +74,10 @@ export class Pilot {
     let throttle = 0, brake = 0; const aE = Math.max(0.5, C.force(v) / C.mass);
     // in a bend near the limit the throttle is never snapped shut (a lift there swings the tail out): it holds a part
     // throttle against the drag unless well over the speed, and the brake only comes in past a margin
-    const bend = Math.abs(kLine) * v * v > 0.35 * G, hold = bend && vt - v > -2.5 ? Math.min(0.5, res / aE * 0.7) : 0;
+    const latUse = Math.abs(kLine) * v * v / (car.tyre.mu * G), bend = latUse > 0.35, hold = bend && vt - v > -2.5 ? Math.min(0.5, res / aE * 0.7) : 0;
     const band = bend ? 1.5 + v * 0.04 : 0.3;   // fast bends: lifting rather than braking
     if (aCmd > -res - band) throttle = Math.max(hold, Math.min(1, (aCmd + res) / aE));
-    else brake = Math.max(0, Math.min(1, (-aCmd - res - band) / C.brakeA));
+    else brake = Math.max(0, Math.min(1, (-aCmd - res - band) / C.brakeA)) * (v > vt + 3 ? 1 : Math.max(0, Math.min(1, (1 - latUse) / 0.6)));   // on the brakes in a bend only as the turn leaves room
     // the feet's own speed: on and off the pedals in about a fifth of a second (off the throttle slower in a bend)
     { const tu = 6 * DT, td = (bend ? 2.5 : 7) * DT, bu = (bend ? 3 : 8) * DT; throttle = Math.max(this.lastT - td, Math.min(this.lastT + tu, throttle)); brake = Math.min(this.lastB + bu, brake); this.lastT = throttle; this.lastB = brake; }
     // the right foot: the driven wheels spinning past the tyre's peak, or the tail stepping out, and it eases off

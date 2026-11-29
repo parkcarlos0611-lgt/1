@@ -5,6 +5,7 @@ import { raceSpec } from '../race/cars';
 import { Vehicle } from '../race/vehicle';
 import { racingLine, lineOff } from '../race/ai/line';
 import { carLimits, speedProfile, optimiseLine } from '../race/ai/profile';
+import { Pilot } from '../race/ai/pilot';
 
 describe('the race AI (docs/systems/133)', () => {
   const T = roadCourse(), spec = raceSpec('nsx'), car = new Vehicle(spec, T), C = carLimits(spec, car.tyre), L = racingLine(T, car.box.hw, C.mu, C.vTop), P = speedProfile(L, C);
@@ -26,5 +27,13 @@ describe('the race AI (docs/systems/133)', () => {
   });
   it('step 1: on a banking the line rides up the bank', () => {
     const M = millbrook(), Lm = racingLine(M, car.box.hw, C.mu, C.vTop); let best = -Infinity; for (let i = 0; i < Lm.n; i++) if (M.bankAt(i * 2).f > 0.99) best = Math.max(best, M.bank(i * 2, Lm.off[i]!)); expect(best).toBeGreaterThan(0.3);
+  });
+  it('step 2: the driver model laps on the same physics through the controls: on the track, gears by hand, braking into the bends, quicker than the old driver', () => {
+    const car = new Vehicle(spec, T).place(16, 0, 0), d = new Pilot(T, 0.88); let t = 0, dist = 0, prev = car.s, worst = 0, trail = 0, gears = new Set<number>(), lap1 = 0;
+    while (dist < T.length * 2 && t < 260) { const u = d.drive(car); car.step(1 / 200, u); t += 1 / 200; dist += T.gap(prev, car.s); prev = car.s; if (!lap1 && dist >= T.length) lap1 = t;
+      worst = Math.max(worst, Math.abs(car.off)); if (u.brake > 0.05 && Math.abs(u.steer) > 0.15) trail++; if (u.gear) gears.add(u.gear); }
+    expect(dist).toBeGreaterThan(T.length * 2); expect(worst).toBeLessThan(T.spec.width / 2 + 1.5); expect(car.auto).toBe(false); expect(gears.size).toBeGreaterThan(3);
+    expect(trail).toBeGreaterThan(50);
+    const flying = t - lap1; expect(flying).toBeLessThan(100); expect(flying).toBeGreaterThan(d.P!.lap);   // the old driver: about 120 s; the profile's ideal is the floor
   });
 });

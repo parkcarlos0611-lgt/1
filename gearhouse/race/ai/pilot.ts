@@ -25,6 +25,7 @@ export function lineFor(T: Track, car: Vehicle): { L: RacingLine; C: CarLimits }
 export class Pilot {
   L: RacingLine | null = null; C: CarLimits | null = null; P: SpeedProfile | null = null;
   /** the offset the racecraft asks for on top of the line (m), as it is now and as wanted */ dev = 0; devWant = 0;
+  /** side by side (race/ai/craft.ts): a lane held at a fixed offset from the centre line instead of the line (m; null none), as it is now and as wanted */ lane: number | null = null; laneWant: number | null = null;
   /** a speed the racecraft caps it at (m/s; Infinity none) */ cap = Infinity;
   private prevGear = 1; private lastT = 0; private lastB = 0; private thrK = 1; private brkK = 1; private dwell = 0; private gearUp: number[] = []; private gearWant = 1;
   readonly skill: AiSkill; readonly rnd: () => number = Math.random;
@@ -52,18 +53,20 @@ export class Pilot {
   private wide: Float32Array | null = null; gripAt: Float32Array | null = null; private lastS = -1; laps = 0;
   private learn(car: Vehicle, k: number, slide: number): void { const L = this.L!, n = L.n; if (!this.wide) { this.wide = new Float32Array(n); this.gripAt = new Float32Array(n).fill(1); }
     const i = Math.floor(((car.s % this.track.length) + this.track.length) % this.track.length / L.ds) % n, out = -Math.sign(k) * (car.off - this.offAt(car.s));
-    if (Math.abs(this.dev) < 0.3 && Math.abs(k) > 1e-3) this.wide[i] = Math.max(this.wide[i]!, out, slide);
+    if (Math.abs(this.dev) < 0.3 && this.lane === null && Math.abs(k) > 1e-3) this.wide[i] = Math.max(this.wide[i]!, out, slide);
     if (this.lastS >= 0 && car.s < this.lastS - this.track.length / 2) { this.laps++; let changed = false; const g = this.gripAt!;
       for (let j = 0; j < n; j++) if (this.wide[j]! > 1) { for (let q = -60; q <= 15; q++) { const m = (j + q + n) % n; if (g[m]! > 0.8) { g[m] = Math.max(0.8, g[m]! * (q < -45 ? 0.99 : 0.97)); changed = true; } } }
       if (!changed) for (let j = 0; j < n; j++) g[j] = Math.min(1, g[j]! * 1.005);
       this.wide.fill(0); this.plan(g); }
     this.lastS = car.s; }
   /** the line's offset with the racecraft's, at track distance s */
-  offAt(s: number): number { const W2 = this.track.spec.width / 2 - 1.2; return Math.max(-W2, Math.min(W2, lineAt(this.L!, this.L!.off, s) + this.dev)); }
+  offAt(s: number): number { const W2 = this.track.spec.width / 2 - 1.2; return Math.max(-W2, Math.min(W2, this.lane ?? lineAt(this.L!, this.L!.off, s) + this.dev)); }
   drive(car: Vehicle): Controls {
     if (!this.P) this.prepare(car); const T = this.track, L = this.L!, P = this.P!, C = this.C!, v = car.speed, s = car.s;
     // the racecraft's offset, moved toward at most 2.5 m/s across (a car's width in under a second)
-    { const st = 2.5 * DT; this.dev += Math.max(-st, Math.min(st, this.devWant - this.dev)); }
+    { const st = 2.5 * DT; if (this.laneWant !== null) { const at = this.lane ?? this.offAt(s); this.lane = at + Math.max(-st, Math.min(st, this.laneWant - at)); }
+      else if (this.lane !== null) { this.dev = this.lane - lineAt(L, L.off, s); this.lane = null; }   // back from the lane: from where it is, toward the line
+      this.dev += Math.max(-st, Math.min(st, this.devWant - this.dev)); }
     // ---- steering: pure pursuit on the line, from the rear axle ----
     const ld = 5 + v * 0.32, h = car.yaw, rx = car.x - Math.cos(h) * car.spec.wheelbase * 0.5, ry = car.y - Math.sin(h) * car.spec.wheelbase * 0.5;
     const p = T.point(s + ld, this.offAt(s + ld)), dx = p.x - rx, dy = p.y - ry, a = Math.atan2(dy, dx) - h, al = Math.atan2(Math.sin(a), Math.cos(a));

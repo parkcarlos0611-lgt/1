@@ -68,7 +68,7 @@ export class Race {
   step(dt: number, playerControls: Controls): void {
     const T = this.track, L = T.length; this.clock += dt;
     // the race AI's racecraft (race/ai/craft.ts): each opponent's view of the field, then its wishes for this step
-    const field: Other[] = this.cars.map(e => ({ s: e.car.s, off: e.car.off, v: e.car.speed, hl: e.car.box.hl, hw: e.car.box.hw, dist: e.dist }));
+    const field: Other[] = this.cars.map(e => { const c = e.car, b = c.box, a = c.yaw - T.at(c.s).h, ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a)); return { s: c.s, off: c.off, v: c.speed, hl: b.hl * ca + b.hw * sa, hw: b.hw * ca + b.hl * sa, dist: e.dist }; });   /* its footprint along and across the track */
     this.cars.forEach((e, i) => { if (e.driver instanceof Pilot && this.clock >= e.start) racecraft(T, e.driver, field[i]!, field.filter((_, j) => j !== i)); });
     for (const e of this.cars) { const c = e.car, waiting = this.clock < e.start, finished = e.finish > 0;
       let u: Controls = waiting ? { throttle: 0, brake: 1, steer: 0 } : e.driver ? e.driver.drive(c) : playerControls;

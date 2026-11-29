@@ -18,8 +18,8 @@ import { lineAt } from './line';
 import type { Pilot } from './pilot';
 
 /** another car as the racecraft sees it */
-export interface Other { s: number; off: number; v: number; hl: number; hw: number; /** distance run in the race (laps × length + s) */ dist: number }
-const GAP = 0.6;   // m between two cars side by side
+export interface Other { s: number; off: number; v: number; hl: number; /** its half width across the track (its body turned to the track counts) */ hw: number; /** distance run in the race (laps × length + s) */ dist: number }
+const GAP = 1.0;   // m between two cars side by side
 
 /** the track's next bend within `ahead` m (its side: +1 left, −1 right, 0 none) and how far to it */
 function nextBend(T: Track, P: Pilot, s: number, ahead: number): { side: number; d: number } {
@@ -29,12 +29,12 @@ function nextBend(T: Track, P: Pilot, s: number, ahead: number): { side: number;
 export function racecraft(T: Track, P: Pilot, me: Other, others: Other[], braking = 7): void {
   if (!P.L || !P.P) return; const L = P.L, Sk = P.skill, W2 = T.spec.width / 2, s = me.s, v = me.v;
   const lo = -W2 + me.hw + 0.3, hi = W2 - me.hw - 0.3, line = (q: number) => lineAt(L, L.off, q), here = line(s);
-  let want: number | null = null, cap = Infinity, minOff = lo, maxOff = hi;
+  let want: number | null = null, cap = Infinity, minOff = lo, maxOff = hi, side = false;
   const bend = nextBend(T, P, s, 260);
   for (const o of others) { const ds = T.gap(s, o.s), need = me.hw + o.hw + GAP, alongside = Math.abs(ds) < me.hl + o.hl + 1;
-    if (alongside) {   // a car's width and a gap from it, whichever side it is on
+    if (alongside) {   // a car's width and a gap from it, whichever side it is on: held as a lane, not the line
       if (o.off >= me.off) maxOff = Math.min(maxOff, o.off - need); else minOff = Math.max(minOff, o.off + need);
-      if (ds > 0 && minOff > maxOff) cap = Math.min(cap, o.v - 1);   // no room for two: the one behind lifts
+      side = true; if (ds > 0 && Math.abs(o.off - me.off) < need + 0.3) cap = Math.min(cap, o.v - 1.5);   // squeezed and a little behind: it lifts and tucks in behind
       continue; }
     if (ds > 0 && ds < Math.max(30, (v - o.v) * 3 + 20)) {   // ahead
       const myAt = line(o.s) + P.dev, inWay = Math.abs(o.off - myAt) < need, closing = v - o.v;
@@ -58,7 +58,7 @@ export function racecraft(T: Track, P: Pilot, me: Other, others: Other[], brakin
   // covering the inside until the bend comes; then back to the line
   if (P.defending && want === null) { if (bend.d > 25 && bend.side === P.defending) want = bend.side > 0 ? Math.min(hi, Math.max(here, hi - 1)) : Math.max(lo, Math.min(here, lo + 1)); else P.defending = 0; }
   let target = want ?? here; target = Math.max(minOff, Math.min(maxOff, target)); if (minOff > maxOff) target = (minOff + maxOff) / 2;
-  P.devWant = target - here;
+  if (side) { P.laneWant = target; P.devWant = 0; } else { P.laneWant = null; P.devWant = target - here; }
   // off the line through a bend: the offset line's curvature k/(1 − k Δ) asks for less speed on the inside
   if (Math.abs(P.dev) > 0.5 || Math.abs(P.devWant) > 0.5) { const D = Math.abs(P.dev) > Math.abs(P.devWant) ? P.dev : P.devWant;
     for (let d = 0; d <= Math.min(200, v * v / (2 * braking) + 30); d += 8) { const k = lineAt(L, L.k, s + d), f = 1 - k * D; if (f >= 1) continue;

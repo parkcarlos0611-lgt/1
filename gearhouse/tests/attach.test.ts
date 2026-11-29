@@ -31,7 +31,7 @@ describe('the ray picking', () => {
 
 describe('the parts on the skin', () => {
   it('every kind fits at its default place on both lumps (the N33\'s ring wing a little narrower), each a few hundred triangles', () => {
-    for (const [skin, base] of [[A, 'p959'], [B, 'bnr33']] as const) for (const id of FREE_IDS) { const p0 = newPart(base, skin, id, 1, undefined); if (base === 'bnr33' && (!p0 || PART_KINDS[id].group === 'lamp' || PART_KINDS[id].group === 'tail')) continue; /* the N33's nose between the bonnet and the bumper is its own lamps' and grille's place (docs/systems/117 §18): no skin there */
+    for (const [skin, base] of [[A, 'p959'], [B, 'bnr33']] as const) for (const id of FREE_IDS) { const p0 = newPart(base, skin, id, 1, undefined); if (base === 'bnr33' && (!p0 || PART_KINDS[id].hole)) continue; /* the N33's nose between the bonnet and the bumper is its own lamps' and grille's place (docs/systems/117 §18): no skin there */
       const p = p0!, f = fitPart(skin, base === 'bnr33' && id === 'wingRing' ? { ...p, scale: 0.85 } : p)!;
       // the 599's lump carries its own hoop: the ring wing as a part is refused there (no double wing; docs/systems/117 R3)
       if (base === 'p959' && id === 'wingRing') { expect(f.why).toMatch(/차체의 일부/); continue; }

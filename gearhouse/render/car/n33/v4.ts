@@ -276,6 +276,7 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
   sink(W, cells(0, 3, 5, 7), 48, 6, 'intakeRim', T('intake', 'grille', 'bumperF'), true);
   sink(W, cells(4, 6, 5, 7), 55, 8, 'pocketRim', T('pocket', 'dark', 'bumperF'), false);
   sink(W, cells(2, 3, 3, 4), 26, 5, 'ductRim', T('duct', 'dark', 'bumperF'), false);
+  sink(W, cells(7, 8, 5, 7), 30, 34, 'sideDuctRim', T('sideDuct', 'dark', 'bumperF'), false);   // the upright duct ahead of the wheel
   const bumperF: Bumper = { hard: [front.map(r => r[8]!), front.map(r => r[9]!), front.slice(0, 9).map(r => r[4]!), front.slice(0, 9).map(r => r[1]!), front.slice(0, 8).map(r => r[5]!), front[8]!.slice(0, 5), front[7]!.slice(0, 2)],
     lines: [['bumperFSeam', seam], ['lipTop', front.map(r => r[8]!)]], top: front.slice(0, 9).map(r => r[0]!) };
 
@@ -300,7 +301,8 @@ function bumpers(W: Work, main: G, tail: G): { bumperF: Bumper; bumperR: Bumper 
 /** an opening sunk in a set of cells (given as their corner points): the loop round them stays, a wall steps in and
  *  the floor lies `depth` behind the skin; `flat`: the floor is made flat across (an intake's mesh) */
 function sink(W: Work, cells: V[][], depth: number, inset: number, rim: string, floor: Tag, flat: boolean): void {
-  for (const side of [1, -1]) { const idx = cells.map(c => c.map(p => W.has([p[0], side * p[1], p[2]])!)), S = new Set<number>();
+  // an opening across the centre line (`flat`) is sunk as one, the others a side at a time
+  for (const sides of flat ? [[1, -1]] : [[1], [-1]]) { const side = sides[0]!, idx = sides.flatMap(sd => cells.map(c => c.map(p => W.has([p[0], sd * p[1], p[2]])!))), S = new Set<number>();
     W.F.forEach((f, k) => { if (f.length === 4 && idx.some(c => c.every(v => f.includes(v)))) S.add(k); }); if (!S.size) continue;
     const use = new Map<string, number>(), vn = new Map<number, V>(), vc = new Map<number, V>(), cnt = new Map<number, number>();
     for (const k of S) { const f = W.F[k]!, n = unit(faceNormal(W.P, f)), c = mul(f.reduce((q, v) => add(q, W.P[v]!), [0, 0, 0] as V), 1 / f.length);
@@ -311,7 +313,7 @@ function sink(W: Work, cells: V[][], depth: number, inset: number, rim: string, 
     for (const [v, n0] of vn) { const n = flat ? dir : unit(n0), base = W.P[v]!, d0 = flat ? depth + (base[0] - cen[0]) * dir[0] + (base[1] - cen[1]) * dir[1] + (base[2] - cen[2]) * dir[2] : depth, down = mul(n, -d0);
       if (!border.has(v)) { W.P[v] = add(base, down); continue; }
       const c = mul(vc.get(v)!, 1 / cnt.get(v)!), d = sub(c, base), fl = sub(d, mul(n, d[0] * n[0] + d[1] * n[1] + d[2] * n[2])), l = len(fl) || 1; moved.set(v, W.P.push(add(add(base, down), mul(fl, inset / l))) - 1); }
-    for (const k of S) { W.F[k] = W.F[k]!.map(v => moved.get(v) ?? v); W.tag[k] = { ...floor, right: side < 0 }; }
+    for (const k of S) { W.F[k] = W.F[k]!.map(v => moved.get(v) ?? v); W.tag[k] = { ...floor, ...(W.tag[k]!.right ? { right: true } : {}) }; }
     for (const [a, b] of edges) { W.lone([a, b, moved.get(b)!, moved.get(a)!], { region: floor.region, mat: 'paint', panel: rim, right: side < 0 }); W.crease.add(ekey(a, b)); W.crease.add(ekey(moved.get(a)!, moved.get(b)!)); } } }
 
 // ================================================================== the inside
@@ -327,6 +329,10 @@ function inner(W: Work, main: G, tail: G, top: V[], kY: number): void { void tai
     // the wall between the two returns, zipped by the distance along each
     for (let i = 0, j = 0; i + 1 < upB.length || j + 1 < loB.length;) { const ti = (i + 1) / (upB.length - 1), tj = (j + 1) / (loB.length - 1); if (j + 1 >= loB.length || (i + 1 < upB.length && ti <= tj)) { face([upB[i]!, upB[i + 1]!, loB[j]!]); i++; } else { face([upB[i]!, loB[j + 1]!, loB[j]!]); j++; } }
     // behind the bumper: the wall carried down to the valance's height
+    // behind the rear bumper: a wall under the tail panel's seam and round the corner to the upright seam
+    { const t6 = tail[6]! as V[], tg2: Tag = { ...tg, panel: 'tailInner' }, top6 = t6.map(p => W.pt(m(p))), low6 = t6.map(p => W.P.push(at([p[0] - 8, p[1], 300])) - 1), put = (f: number[]) => { W.F.push(s > 0 ? f : f.slice().reverse()); W.tag.push(tg2); };
+      for (let q = 0; q + 1 < t6.length; q++) put([top6[q + 1]!, top6[q]!, low6[q]!, low6[q + 1]!]);
+      const u0 = main[41]![12]!, u3 = main[41]![15]!; put([W.pt(m(u0)), top6[6]!, low6[6]!, W.P.push(at([u3[0], u3[1], 300])) - 1]); }
     const dn = top.map(p => W.P.push(at([p[0] + back + 6, p[1] * 0.985, 250])) - 1); for (let q = 0; q + 1 < lo.length; q++) face([loB[q]!, loB[q + 1]!, dn[q + 1]!, dn[q]!]); } }
 
 // ================================================================== the drawn mesh

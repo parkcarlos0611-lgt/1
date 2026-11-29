@@ -54,7 +54,7 @@ function headLamps(b: Build, at: (p: V) => V): void { const lead = noseLead(), f
 function grille(b: Build, at: (p: V) => V, paint: string): void { const lead = noseLead(), foot = noseFoot();
   // the slot's corners (the left half): on the centre line and at its slanted side, top under the bonnet's edge and foot on the ledge
   const topIn = mix(lead[3]!, lead[4]!, 0.2), T0: V = [lead[0]![0] + 4, 0, lead[0]![2] - 4], T1: V = [topIn[0] + 3, topIn[1] - 4, topIn[2] - 4], F0: V = [foot[0]![0], 0, 590], F1 = mix(foot[2]!, foot[3]!, 0.3);
-  const w = 15, d = 26, T0i: V = [T0[0] + 3, 0, T0[2] - w], T1i: V = [T1[0] + 3, T1[1] - w * 1.25, T1[2] - w], F0i: V = [F0[0], 0, F0[2] + 10], F1i: V = [F1[0] - 2, F1[1] - w * 1.1, F1[2] + 10], back = (p: V): V => [p[0] + d, p[1], p[2]];
+  const w = 9, d = 24, T0i: V = [T0[0] + 3, 0, T0[2] - w], T1i: V = [T1[0] + 3, T1[1] - w * 2.2, T1[2] - w], F0i: V = [F0[0], 0, F0[2] + 5], F1i: V = [F1[0] - 2, F1[1] - w * 2.2, F1[2] + 5], back = (p: V): V => [p[0] + d, p[1], p[2]];
   for (const p of pens(b, at)) { b.name('grilleFrame').mat(paint, 0.6, 'paint');
     p.quad(T0, T1, T1i, T0i); p.quad(T1, F1, F1i, T1i); p.quad(F1, F0, F0i, F1i);
     p.quad(T0i, T1i, back(T1i), back(T0i)); p.quad(T1i, F1i, back(F1i), back(T1i)); p.quad(F1i, F0i, back(F0i), back(F1i));

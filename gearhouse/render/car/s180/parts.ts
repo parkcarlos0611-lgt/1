@@ -56,9 +56,14 @@ function bar(L: Layer, a0: V, b0: V, w: number, h: number, seg = 4): void { for 
     quad(L, a1, b1, b2, a2, n); quad(L, add(up(A, 0), t, w / 2), add(up(B, 0), t, w / 2), b1, a1, t); quad(L, a2, b2, add(up(B, 0), t, -w / 2), add(up(A, 0), t, -w / 2), [-t[0], -t[1], -t[2]]); } }
 
 // ---- the outlines (the left side's; x from the nose, y out, z up), read off the references
-/** the head lamp: its inner point low by the grille, its inner edge leaning out to the bonnet's edge, the top along the
- *  bonnet's edge and round the corner to the tip on the wing, the trailing edge down to the bumper's seam, the foot */
-const HEAD: Pt[] = [[108, 476, 603, 0, 1], [118, 520, 668, 0.077, 0.683], [140, 590, 770, 0.209, 0.178], [200, 700, 791, 0.449, 0.074], [318, 790, 806, 0.739, 0], [385, 820, 808, 0.87, 0], [452, 846, 806, 1, 0], [395, 852, 700, 0.933, 0.525], [320, 836, 613, 0.808, 0.955], [185, 700, 604, 0.429, 1]];   // (the picture's u along the chord from the inner point to the tip, 505 mm; v down from the top, 202 mm)
+/** the head lamp's outline, traced on both front photographs (each pixel's ray through that photograph's camera onto the
+ *  shell; the two agree within about 10 mm): the inner point low by the grille, the long slanting edge up from it along
+ *  the grille's side, the top arching over the outer lamp (above the bonnet's leading edge) to the rounded corner on the
+ *  wing, the trailing edge leaning forward down to the foot, the foot level along the bumper's seam */
+const HEAD_AT: V[] = [[121, 471, 609], [187, 542, 727], [236, 610, 770], [263, 656, 780], [292, 690, 793], [336, 724, 810], [380, 758, 820], [424, 804, 812], [460, 838, 802], [489, 845, 800], [460, 848, 745], [412, 844, 686], [362, 834, 631], [334, 825, 617], [278, 783, 612], [194, 675, 610], [138, 543, 607]];
+/** the lamp's picture's place for a point of the car: u along the chord from the inner point to the corner (525 mm), v down from the top (z 820 .. 607) */
+const headUV = (p: V): [number, number] => [((p[0] - 121) * 0.701 + (p[1] - 471) * 0.713) / 525, (820 - p[2]) / 213];
+const HEAD: Pt[] = HEAD_AT.map(p => [...p, ...headUV(p)] as Pt);
 /** the grille: under the bonnet's edge, its sides drawn in to a narrower foot below the lamps' (the seam dips there: cage.ts row 0) */
 const GRILLE: [number, number, number][] = [[150, 0, 790], [156, 300, 790], [170, 428, 786], [140, 408, 700], [112, 385, 630], [86, 345, 572], [72, 200, 563], [68, 0, 562]];
 /** the tail lamp: its inner end on the boot lid (the inner edge leaning in to a wider foot), round the corner to the
@@ -78,8 +83,8 @@ const cap = (L: Layer, A: V[], m: V, c: On) => { for (let i = 0; i < A.length; i
  *  larger one towards the wing, dark bands between the sections, the clear corner lamp in the tip); the amber turn
  *  lamp in the inner point is a lens of its own (it blinks) */
 export function headLamp(L: Layer): void { const b = L.b;
-  b.name('headLamp').mat('#c9ced4', 0.9, 'lens'); const O = patch(L, HEAD, 9, 's180Head', 150, [0.3]); b.name('lampBezel').mat('#232427', 0.3, 'plain'); rim(L, O, 7, 12, 12, true);
-  b.name('turnLamp').mat('#d9861c', 0.6, 'lens'); patch(L, [[111, 484, 610, 0.012, 0.965], [117, 511, 653, 0.066, 0.755], [142, 572, 610, 0.185, 0.965]], 11, 's180Head', 400, []); }
+  b.name('headLamp').mat('#c9ced4', 0.9, 'lens'); const O = patch(L, HEAD, 9, 's180Head', 400, [0.3]); b.name('lampBezel').mat('#232427', 0.3, 'plain'); rim(L, O, 6, 12, 12, true);
+  const T: V[] = [[127, 480, 613], [149, 508, 652], [143, 560, 612]]; b.name('turnLamp').mat('#d9861c', 0.6, 'lens'); patch(L, T.map(p => [...p, ...headUV(p)] as Pt), 11, 's180Head', 400, []); }
 /** the tail lamp in the drift game's manner (docs/decisions 2026-11-29; the two rear photographs): a flat lens on the
  *  body's surface, laid in upright strips round the tail's corner (each strip a station of TAIL: so it wraps the corner
  *  without the skin coming through), a dark rim round it, its inside a picture (render/car/lampart.ts: the formal trim's

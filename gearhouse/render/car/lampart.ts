@@ -58,17 +58,17 @@ export function lampPaint(k: LampArt, x: number, y: number, flat: boolean): RGBA
       c = over(c, [0.97, 0.76, 0.3, 1], (1 - sm(0.1, 0.6, r)) * 0.8); c = over(c, [1, 0.95, 0.8, 1], 1 - sm(0.08, 0.14, r)); return over(c, [0.5, 0.3, 0.04, 1], sm(0.92, 0.99, r)); }
     case 's180Head': { // in the drift game's manner (docs/decisions 2026-11-29): a grey lens in fine upright stripes, the two round bowls of the
       // real lamp as soft blurred shapes with one bright dot each, dark bands between the sections, the amber point, the pale corner
-      const X = x * 252, Y = y * 100, e = flat ? 0.01 : 1.5, d = (cx: number, cy: number) => Math.hypot(X - cx, Y - cy), st = flat ? 0 : 0.025 * Math.sign(Math.sin(X / 7 * Math.PI * 2));
+      const X = x * 262.5, Y = y * 106.5, e = flat ? 0.01 : 1.5, d = (cx: number, cy: number) => Math.hypot(X - cx, Y - cy), st = flat ? 0 : 0.025 * Math.sign(Math.sin(X / 7 * Math.PI * 2));
       let c = grey(0.6 + st - (flat ? 0 : 0.1 * sm(40, 100, Y)));
-      // the main beam's reflector (towards the grille): a pale bowl, a darker soft shade low in it, its bulb's dot
-      { const q = d(-70, -5); c = over(c, grey(flat ? 0.8 : 0.82 + st), 1 - sm(flat ? 63.99 : 50, 64, q)); if (!flat) { c = over(c, grey(0.56 + st), (1 - sm(40, 64, q)) * sm(-8, -40, Y + 5 - Math.abs(X + 70) * 0.25) * 0.75); c = over(c, [1, 1, 0.97, 1], 1 - sm(6, 10, d(-70, 2))); } }
-      // the dipped beam's (towards the wing), the larger: a pale bowl, the projector's dark soft disc in its middle, a bright dot
-      { const q = d(93, 9); c = over(c, grey(0.8 + st), 1 - sm(flat ? 79.99 : 64, 80, q)); if (!flat) { c = over(c, grey(0.4 + st), (1 - sm(18, 34, q)) * 0.8); c = over(c, [1, 1, 1, 1], 1 - sm(5, 9, d(84, 18))); } }
+      // the main beam's reflector (towards the grille; 66 mm, standing on the foot): a pale bowl, a darker soft shade low in it, its bulb's dot
+      { const q = d(-97, -31); c = over(c, grey(flat ? 0.8 : 0.82 + st), 1 - sm(flat ? 65.99 : 52, 66, q)); if (!flat) { c = over(c, grey(0.56 + st), (1 - sm(42, 66, q)) * sm(-8, -40, Y + 31 - Math.abs(X + 97) * 0.25) * 0.75); c = over(c, [1, 1, 0.97, 1], 1 - sm(6, 10, d(-97, -24))); } }
+      // the dipped beam's (towards the wing), the larger (92 mm: the lamp's whole height): a pale bowl, the projector's dark soft disc in its middle, a bright dot
+      { const q = d(80, -6); c = over(c, grey(flat ? 0.8 : 0.8 + st), 1 - sm(flat ? 91.99 : 74, 92, q)); if (!flat) { c = over(c, grey(0.4 + st), (1 - sm(20, 38, q)) * 0.8); c = over(c, [1, 1, 1, 1], 1 - sm(5, 9, d(70, 4))); } }
       // the bands: between the bowls (leaning as the real lamp's blade), along the corner lamp (a strip inside the trailing edge, pale)
-      const lean = X - 12 - Y * 0.1, cx = X - (179 + (Y + 5) * (Y > -5 ? 0.324 : 0.733)); if (cx > 0) c = grey(flat ? 0.8 : 0.86 + st * 1.6);
+      const lean = X + 14 - Y * 0.22, cx = X - (169 + (Y + 27) * (Y > -27 ? 0.49 : 0.985)); if (cx > 0) c = grey(flat ? 0.8 : 0.86 + st * 1.6);
       if (!flat) c = over(c, grey(0.2), Math.max(1 - sm(4, 4 + e, Math.abs(lean)), 1 - sm(4, 4 + e, Math.abs(cx))));
       // the amber turn lamp in the inner point (low, by the grille)
-      const al = X + 0.975 * Y + 248.5, am = 1 - sm(-e, 0, al); if (am > 0) { c = over(c, [0.93, 0.6 + st, 0.16, 1], am); if (!flat) c = over(c, [0.98, 0.76, 0.36, 1], am * (1 - sm(8, 26, d(-205, -82)))); } if (!flat) c = over(c, grey(0.2), 1 - sm(4, 4 + e, Math.abs(al - 4) * 0.72));
+      const al = X + 0.913 * (Y + 106) + 180, am = 1 - sm(-e, 0, al); if (am > 0) { c = over(c, [0.93, 0.6 + st, 0.16, 1], am); if (!flat) c = over(c, [0.98, 0.76, 0.36, 1], am * (1 - sm(8, 26, d(-218, -92)))); } if (!flat) c = over(c, grey(0.2), 1 - sm(4, 4 + e, Math.abs(al - 4) * 0.74));
       return c; }
     case 'fogClear': { if (flat) return [0.86, 0.88, 0.9, 1]; const rib = 0.07 * Math.sign(Math.sin(x * Math.PI * 9)); let c = grey(0.8 + rib);
       c = over(c, [1, 0.98, 0.92, 1], 1 - sm(0.18, 0.3, Math.hypot(x * 2, y))); return over(c, grey(0.3), Math.max(sm(0.9, 0.98, Math.abs(x)), sm(0.82, 0.96, Math.abs(y)))); }

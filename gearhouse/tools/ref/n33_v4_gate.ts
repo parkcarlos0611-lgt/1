@@ -84,6 +84,11 @@ if (process.argv.includes('fit')) for (const s of SHOTS) { if (process.argv.incl
   const c = persp(s.w, s.h, best); console.log(`${s.name}: p: [${best.map((v, i) => v.toFixed(i < 3 ? 1 : 4)).join(', ')}]  rms ${Math.sqrt(be / s.marks.length).toFixed(1)} px, focal ${Math.exp(best[6]!).toFixed(0)} px`);
   for (const [p, m] of s.marks) { const a = c.pr(p); console.log(`   ${p.map(v => Math.round(v)).join(' ')}: photo ${m.join(' ')}, model ${a[0].toFixed(0)} ${a[1].toFixed(0)}`); } s.p = best; }
 
+// `ray=<shot>:px,py;px,py@x=4650` (or @y=.., @z=..): where a photograph's pixel lies on a plane of the car (to read a
+// feature's place off a photograph; y as drawn: the photograph's visible side is +y from behind, -y from the front)
+{ const r = arg('ray'); if (r) { const [head, plane] = r.split('@') as [string, string], [nm, list] = head.split(':') as [string, string], s = SHOTS.find(q => q.name === nm)!, [ex, ey, ez, yaw, pitch, roll, lf] = s.p as [number, number, number, number, number, number, number], f = Math.exp(lf), ax = 'xyz'.indexOf(plane[0]!), val = Number(plane.slice(2));
+    const fwd: V3d = [Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), -Math.sin(pitch)], r0 = un(crs(fwd, [0, 0, 1])), u0 = crs(r0, fwd), cr = Math.cos(roll), sr = Math.sin(roll), right: V3d = [r0[0] * cr + u0[0] * sr, r0[1] * cr + u0[1] * sr, r0[2] * cr + u0[2] * sr], up: V3d = [u0[0] * cr - r0[0] * sr, u0[1] * cr - r0[1] * sr, u0[2] * cr - r0[2] * sr], e: V3d = [ex, ey, ez];
+    for (const q of list.split(';')) { const [px, py] = q.split(',').map(Number) as [number, number], d: V3d = [0, 1, 2].map(k => fwd[k]! * f + right[k]! * (px - s.w / 2) + up[k]! * (s.h / 2 - py)) as V3d, t = (val - e[ax]!) / d[ax]!; console.log(`ray ${nm} ${px},${py} @${plane}: ${[0, 1, 2].map(k => Math.round(e[k]! + d[k]! * t)).join(' ')}`); } } }
 // ---- the drawing: the game's manner in small (two tones, a dark line round the car and between its parts, the drawn
 //      lines on top), at twice the size and halved
 function draw(c: Cam, lines = true): Uint8Array { const SS = 2, w = Math.round(c.w), h = Math.round(c.h), W = w / SS | 0, H = h / SS | 0, fwd = c.fwd, right = un(crs(fwd, [0, 0, 1])), up = crs(right, fwd);

@@ -28,7 +28,7 @@ import { handbrake, pedals, driver } from '../interior/parts';
  *  glass's corner (z 1010 .. 1030), its top at 2000 .. 2078, 1396; the doors' skin 890 from the middle at the elbow (the
  *  body's own card stands 40 inside it), the belt at 1000; the front door 1355 .. 2490, the rear door to the rear arch;
  *  the back window's foot at 4270, 1105; the sill's foot at 210 */
-export const S180_CABIN: CabinAnchors = { side: -1, floorZ: 265, dashX: 1640, dashTopZ: 985, screenFoot: [1345, 1010], screenTop: [2078, 1392], screenHalf: [700, 545], wheel: [1930, -380, 900], rake: 22,
+export const S180_CABIN: CabinAnchors = { side: -1, floorZ: 265, dashX: 1730, dashTopZ: 985, screenFoot: [1345, 1010], screenTop: [2078, 1392], screenHalf: [700, 545], wheel: [1930, -380, 900], rake: 22,
   hip: [2330, -380, 560], recline: 23, half: 838, doorX: [1360, 2490], sillZ: 420, beltZ: 1000, tunnelHalf: 130, tunnelZ: 400, rearX: 3320, shelfZ: 1000, roofZ: 1420, roofHalf: 545,
   doorIn: [[420, 838], [520, 842], [690, 841], [850, 832], [940, 796], [1000, 760]], doorLean: 30, wellX: 3300, rearHalf: 640,
   cowl: [[0, 1292], [340, 1298], [545, 1324], [700, 1352], [760, 1368]],
@@ -47,9 +47,10 @@ const LINING = '#7b7c80', DARK = '#141416';
 const cowlX = (A: CabinAnchors, y: number): number => { const C = A.cowl; if (!C) return A.screenFoot[0]; const q = Math.abs(y); for (let i = 1; i < C.length; i++) if (q <= C[i]![0]) { const [y0, x0] = C[i - 1]!, [y1, x1] = C[i]!; return x0 + (x1 - x0) * (q - y0) / (y1 - y0); } return C[C.length - 1]![1]; };
 /** the instruments' place in the dash (the dash's frame: x back from its face, z up from its top): the pocket's two
  *  sides, its floor and the brow's reach over it */
-const POCKET = { half: 210, foot: -118, back: -45, brow: 240, rise: 44, reach: 62 } as const;
-/** the brow's height over the dash's top and its rear edge's reach at `t` (-1 .. 1 across it) */
-const brow = (t: number): [number, number] => [POCKET.rise * (1 - t ** 4), 8 + POCKET.reach * (1 - t * t)];
+const POCKET = { half: 214, foot: -132, back: -60, brow: 250, rise: 50, reach: 84 } as const;
+/** the brow's height over the dash's top and its rear edge's reach at `t` (-1 .. 1 across it): its ends come down past
+ *  the lip to the band, so the instruments' opening is a lens with a pointed corner each side (the photograph) */
+const brow = (t: number): [number, number] => [POCKET.rise * (1 - t * t) - 30 * t ** 6, 8 + POCKET.reach * (1 - t * t)];
 
 /** the dash (the front cabin's photograph): the pad from the screen's foot back to a rolled lip, flat; under the lip a
  *  band set back (its finish laid on it from the stack to the passenger's door), the lower face, the knee's edge. Before
@@ -58,27 +59,27 @@ const brow = (t: number): [number, number] => [POCKET.rise * (1 - t ** 4), 8 + P
 function dashboard(b: InteriorBuild, A: CabinAnchors, T: Trim, trim: 'tsar' | 'olympic'): { f: Frame; panel: (y: number, z: number, lift?: number) => V; N: V; U: V } { const f: Frame = { o: [A.dashX, 0, A.dashTopZ], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, hw = (A.doorIn ? A.doorIn[A.doorIn.length - 1]![1] : A.half) - 18, s = A.side, wy = A.wheel[1], K = POCKET;
   const cz = A.screenFoot[1] - A.dashTopZ, ys = [-hw, wy - K.half - 10, wy - K.half, wy, wy + K.half, wy + K.half + 10, 0, 160, 420, hw].map(y => s < 0 ? y : -y).sort((a, c) => a - c);
   const prof = (y: number): V[] => { const cx = cowlX(A, y) - A.dashX, pk = Math.abs(y - wy) <= K.half + 1, top = cz + 7 * (1 - (y / hw) ** 2);
-    const P: [number, number][] = pk ? [[cx, top], [-60, 10], [K.back, 6], [K.back, -10], [K.back, -24], [K.back, -28], [K.back, K.foot], [10, K.foot - 6], [20, -210], [-4, -300], [-130, -330], [cx, -330]]
-      : [[cx, top], [-60, 10], [-6, 4], [6, -10], [0, -24], [-6, -28], [-6, -86], [10, -94], [20, -210], [-4, -300], [-130, -330], [cx, -330]];
+    const P: [number, number][] = pk ? [[cx, top], [-60, 10], [K.back, 6], [K.back, -14], [K.back, -44], [K.back, -50], [K.back, K.foot], [10, K.foot - 6], [20, -225], [-4, -310], [-130, -340], [cx, -340]]
+      : [[cx, top], [-60, 10], [-6, 4], [8, -14], [6, -44], [-6, -50], [-6, -112], [10, -120], [20, -225], [-4, -310], [-130, -340], [cx, -340]];
     return P.map(([x, z]) => [x, y, z] as V); };
   b.frame(f).onBone(0).part('dash', T.dash, 0.18, 'leather').loft(ys.map(prof));
   // the seam of the pad's lip, and the screen's foot: the demister's slot a line along the glass, a slatted grille in each corner
-  b.line('trim', [[1, -hw, -24], [1, wy - K.half - 10, -24]], { w: 0.7 }).line('trim', [[1, wy + K.half + 10, -24], [1, hw, -24]], { w: 0.7 });
+  b.line('trim', [[7, -hw, -45], [7, wy - K.half - 10, -45]], { w: 0.7 }).line('trim', [[7, wy + K.half + 10, -45], [7, hw, -45]], { w: 0.7 });
   b.line('trim', [-hw + 70, -420, 0, 420, hw - 70].map(y => [cowlX(A, y) - A.dashX + 46, y, cz + 2 + 6 * (1 - (y / hw) ** 2)] as V), { w: 0.8 });
   b.part('dashVent', DARK, 0.2); for (const sg of [-1, 1]) { const y = sg * (hw - 96), x = cowlX(A, y) - A.dashX + 96; b.plate([x, y, cz * 0.6 + 6], [0, -1, 0], [-1, 0, 0], [0.08, 0, 1], 120, 44, 3, 'vent'); }
   // the brow over the instruments: a low arch as wide as the wheel, its rear edge bowed toward the driver
-  b.part('dashBinnacle', T.dash, 0.18, 'leather').loft([-1, -0.8, -0.45, 0, 0.45, 0.8, 1].map(t => { const [h, xr] = brow(t), y = wy + t * K.brow; return ([[-230, 20], [xr - 50, 12 + h], [xr, 5 + h], [xr - 5, h - 9], [K.back - 1, h - 12], [K.back - 1, 4]] as const).map(([x, z]) => [x, y, z] as V); }));
+  b.part('dashBinnacle', T.dash, 0.18, 'leather').loft([-1, -0.8, -0.45, 0, 0.45, 0.8, 1].map(t => { const [h, xr] = brow(t), y = wy + t * K.brow; return ([[-250, 20], [xr - 56, Math.max(12, 12 + h)], [xr, 5 + h], [xr - 5, h - 9], [K.back - 1, h - 12], [K.back - 1, Math.min(4, h - 14)]] as const).map(([x, z]) => [x, y, z] as V); }));
   // the instruments' panel: dark, tipped to the eyes, its top under the brow
-  const U = unit([-36, 0, 150] as V), N = unit([150, 0, 36] as V), panel = (y: number, z: number, lift = 0): V => add([-8 + (z - K.foot) * (-36 / 150), y, z], mul(N, lift));
-  b.part('gaugePanel', '#0b0b0d', 0.25).fan(panel(wy, -50), [panel(wy + K.half - 1, K.foot), panel(wy - K.half + 1, K.foot), ...[-0.86, -0.45, 0, 0.45, 0.86].map(t => panel(wy + t * K.brow, brow(t)[0] - 12))], N);
+  const U = unit([-36, 0, 150] as V), N = unit([150, 0, 36] as V), panel = (y: number, z: number, lift = 0): V => add([-20 + (z - K.foot) * (-36 / 150), y, z], mul(N, lift));
+  b.part('gaugePanel', '#0b0b0d', 0.25).fan(panel(wy, -60), [panel(wy + K.half - 1, K.foot), panel(wy - K.half + 1, K.foot), ...[-0.86, -0.45, 0, 0.45, 0.86].map(t => panel(wy + t * K.brow, brow(t)[0] - 12))], N);
   // the finish band under the lip (the passenger's side, from the stack to the door) with the vent at its end; the driver's vent in its own bezel
   const F = finish(trim), R: V = [0, -1, 0], Uz: V = [0, 0, 1], Nx: V = [1, 0, 0], py = (y: number) => -s * y;
-  b.part('dashBand', ...F).box(-6, -1, Math.min(py(152), py(hw - 4)), Math.max(py(152), py(hw - 4)), -84, -30);
-  b.part('dashVent', DARK, 0.2).plate([2, py(hw - 86), -57], R, Uz, Nx, 118, 42, 3, 'vent');
-  const dv = s * (hw - 62); b.part('dashBand', ...F).box(-6, 0, dv - 66, dv + 60, -92, -22); b.part('dashVent', DARK, 0.2).plate([3, dv - 6, -57], R, Uz, Nx, 100, 46, 3, 'vent');
+  b.part('dashBand', ...F).box(-6, -1, Math.min(py(152), py(hw - 4)), Math.max(py(152), py(hw - 4)), -110, -52);
+  b.part('dashVent', DARK, 0.2).plate([2, py(hw - 86), -81], R, Uz, Nx, 118, 44, 3, 'vent');
+  const dv = s * (hw - 84); b.part('dashBand', ...F).box(-6, 9, dv - 84, dv + 84, -126, -40); b.part('dashVent', DARK, 0.2).plate([12, dv + s * 8, -83], R, Uz, Nx, 128, 58, 3, 'vent');
   // the lower face: the glove box's lid before the passenger; on the knee panel beside the column the two round switches (the starter's button, the mirrors' knob)
-  b.line('trim', [[19, py(250), -112], [19, py(hw - 60), -112], [21, py(hw - 60), -236], [21, py(250), -236]], { closed: true, w: 0.7 });
-  b.part('dashStart', '#b9bcc1', 0.6, 'metal').turn([14, wy + s * 205, -196], [1, 0, 0], [[0, 24], [8, 24], [10, 17], [10, 0]], 8); b.part('dashSwitches', DARK, 0.3).turn([12, wy + s * 280, -150], [1, 0, 0], [[0, 22], [9, 20], [9, 0]], 8);
+  b.line('trim', [[19, py(250), -136], [19, py(hw - 60), -136], [21, py(hw - 60), -252], [21, py(250), -252]], { closed: true, w: 0.7 });
+  b.part('dashStart', '#b9bcc1', 0.6, 'metal').turn([14, wy + s * 205, -240], [1, 0, 0], [[0, 24], [8, 24], [10, 17], [10, 0]], 8); b.part('dashSwitches', DARK, 0.3).turn([12, wy + s * 290, -196], [1, 0, 0], [[0, 22], [9, 20], [9, 0]], 8);
   // the trims on the screen's pillars, from the dash's corner to the roof
   b.frame(WORLD).part('cabinPillarA', LINING, 0.1); for (const sg of [-1, 1]) b.slab([A.screenFoot[0] + 40, sg * (A.screenHalf[0] + 34), A.screenFoot[1] + 6], [A.screenTop[0] + 30, sg * (A.screenHalf[1] + 28), A.screenTop[1] - 4], [1, 0, 0.3], 96, 44, 80);
   return { f, panel, N, U }; }

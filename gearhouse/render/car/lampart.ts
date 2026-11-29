@@ -63,25 +63,25 @@ export function lampPaint(k: LampArt, x: number, y: number, flat: boolean): RGBA
       return over(c, [0.2, 0.03, 0.03, 1], sm(0.95, 0.99, r)); }
     case 'fogAmber': { if (flat) return [0.88, 0.58, 0.11, 1]; const st = 0.04 * Math.sign(Math.sin(x * Math.PI * 9)); let c: RGBA = [0.86 + st, 0.55 + st, 0.1, 1];
       c = over(c, [0.97, 0.76, 0.3, 1], (1 - sm(0.1, 0.6, r)) * 0.8); c = over(c, [1, 0.95, 0.8, 1], 1 - sm(0.08, 0.14, r)); return over(c, [0.5, 0.3, 0.04, 1], sm(0.92, 0.99, r)); }
-    case 's180Head': { // the real lamp's own layout (each element's place and size traced on both front photographs: render/car/s180/parts.ts), drawn in the
-      // drift game's manner (docs/decisions 2026-11-29): flat crisp shapes, chrome as pale grey, fine upright stripes over the lens. From the inner
-      // point: the amber turn lamp's section, the main beam's round reflector, the chrome blade, the dipped beam's large bowl (its fluted brow, the
-      // projector's ring and dark lens set towards the blade, the dark band under it with the parking lamp), the fluted strip along the trailing edge
+    case 's180Head': { // the real lamp's own layout, drawn in the drift game's manner (docs/decisions 2026-11-29): flat crisp shapes, chrome as pale grey, fine upright
+      // stripes over the lens. What is in the lamp is read off the lamp units' photograph (docs/reference/kremlin/lamps); where each thing stands and how large
+      // it is are traced on the two cars' front photographs (render/car/s180/parts.ts). From the inner point: the amber bulb's end of the ribbed strip that runs
+      // along the foot, the main beam's round many-faceted reflector, the housing's ridge, the projector in its thick chrome ring (the ring's step, the dark
+      // lens in its middle), the small reflector under it, the ribbed band along the trailing edge
       const X = x * 262.5, Y = y * 106.5, e = flat ? 0.01 : 1.2, d = (cx: number, cy: number) => Math.hypot(X - cx, Y - cy), st = flat ? 0 : 0.02 * Math.sign(Math.sin(X / 7 * Math.PI * 2)), disc = (q: number, r: number) => 1 - sm(r - e, r, q);
-      const blade = X - (-30 + (Y - 46) * 0.164), strip = X - (119 + (Y + 92) * 0.466), amber = -185 - X;
+      const blade = X - (-30 + (Y - 46) * 0.164), strip = X - (119 + (Y + 92) * 0.466), amber = -185 - X, foot = Y < -78;
       let c = grey((flat ? 0.6 : 0.5) + st);
-      // the main beam's reflector: a pale disc, a darker ring in it round the bulb
-      if (amber < 0 && blade < -6) { const q = d(-97, -32); c = over(c, grey(0.8 + st), disc(q, 62)); if (!flat) { c = over(c, grey(0.66 + st), disc(q, 30)); c = over(c, grey(0.9), disc(q, 13)); c = over(c, [1, 1, 0.96, 1], disc(q, 7)); } }
-      // the dipped beam's bowl between the blade and the strip
-      if (blade > 6 && strip < 0) { const q = d(80, -6), in2 = disc(q, 92); c = over(c, grey(0.8 + st), in2);
-        if (!flat) { c = over(c, grey(0.78 + 0.1 * Math.sign(Math.sin(X / 12 * Math.PI * 2))), in2 * sm(46 - e, 46, Y));                      // the fluted brow
-          c = over(c, grey(0.3), in2 * sm(-61 - e, -61, Y) * (1 - sm(-48, -48 + e, Y)));                                                     // the dark band under the projector
-          const p = d(31, -9); c = over(c, grey(0.93), disc(p, 33)); c = over(c, [0.17, 0.2, 0.25, 1], disc(p, 25)); c = over(c, [0.42, 0.5, 0.6, 1], disc(d(31, -15), 13)); c = over(c, [1, 1, 1, 1], disc(d(23, 0), 5));
-          c = over(c, [1, 1, 1, 1], disc(d(43, -76), 8)); } }
-      // the chrome blade, the strip along the trailing edge (fluted aslant), each edged dark
+      // the main beam's reflector: a pale disc in facets about its bulb
+      if (amber < 0 && blade < -6) { const q = d(-97, -32); c = over(c, grey(flat ? 0.8 : 0.74 + 0.1 * Math.sign(Math.sin(Math.atan2(Y + 32, X + 97) * 5)) + st), disc(q, 62)); if (!flat) { c = over(c, grey(0.92), disc(q, 15)); c = over(c, [1, 1, 0.96, 1], disc(q, 7)); } }
+      // the projector between the ridge and the trailing band: the thick chrome ring, its step, the dark lens, a glint; the small reflector under it
+      if (blade > 6 && strip < 0) { const q = d(80, -6); c = over(c, grey(flat ? 0.8 : 0.88 + st), disc(q, 92));
+        if (!flat) { c = over(c, grey(0.68 + st), disc(q, 68)); c = over(c, grey(0.84), disc(q, 52)); c = over(c, [0.17, 0.2, 0.25, 1], disc(q, 44)); c = over(c, [0.4, 0.48, 0.58, 1], disc(d(80, -16), 24)); c = over(c, [1, 1, 1, 1], disc(d(64, 12), 7));
+          c = over(c, grey(0.18), disc(d(55, -62), 20)); c = over(c, grey(0.9), disc(d(55, -62), 18)); c = over(c, [1, 1, 1, 1], disc(d(55, -62), 6)); } }
+      // the housing's ridge, the band along the trailing edge (ribbed aslant), the strip along the foot (ribbed upright), each edged dark
       if (!flat) c = over(c, grey(0.92), (1 - sm(6 - e, 6, Math.abs(blade))) * sm(-185, -185 + e, X)); if (strip > 0) c = grey(flat ? 0.8 : 0.84 + 0.08 * Math.sign(Math.sin((X - Y * 0.47) / 10 * Math.PI * 2)));
-      if (!flat) c = over(c, grey(0.18), Math.max((1 - sm(1.5, 1.5 + e, Math.abs(Math.abs(blade) - 7))) * sm(-185, -185 + e, X), 1 - sm(1.5, 1.5 + e, Math.abs(strip)), 1 - sm(1.5, 1.5 + e, Math.abs(amber))));
-      // the amber section in the inner point
+      if (foot && amber < 0 && !flat) c = grey(0.84 + 0.09 * Math.sign(Math.sin(X / 11 * Math.PI * 2)));
+      if (!flat) c = over(c, grey(0.18), Math.max((1 - sm(1.5, 1.5 + e, Math.abs(Math.abs(blade) - 7))) * sm(-185, -185 + e, X) * (foot ? 0 : 1), (1 - sm(1.5, 1.5 + e, Math.abs(strip))) * (foot ? 0 : 1), 1 - sm(1.5, 1.5 + e, Math.abs(amber)), (1 - sm(1.5, 1.5 + e, Math.abs(Y + 78))) * (amber < 0 ? 1 : 0)));
+      // the amber end in the inner point
       if (amber > 1.5) { c = [0.93, 0.6 + st, 0.16, 1]; if (!flat) c = over(c, [0.99, 0.78, 0.38, 1], disc(d(-212, -82), 13)); }
       return c; }
     case 'fogClear': { if (flat) return [0.86, 0.88, 0.9, 1]; const rib = 0.07 * Math.sign(Math.sin(x * Math.PI * 9)); let c = grey(0.8 + rib);

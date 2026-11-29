@@ -71,7 +71,7 @@ export function headLamp(L: Layer): void { L.b.name('headLamp').mat('#e8ecef', 0
 export function tailLamp(L: Layer, trim: Trim): void { const smoke = trim === 'olympic', b = L.b; b.name('tailLamp').mat(smoke ? '#5c1012' : '#b3261e', 0.6, 'lens'); const O = patch(L, TAIL, 6, smoke ? 's180TailSmoke' : 's180Tail', 95);
   b.name('tailBezel').mat('#232427', 0.3, 'plain'); rim(L, O, 7, 14, 6); bar(L, [4725, 690, 760], [4722, 690, 916], 9, 13, 2);
   b.name('tailTrim').mat(...CHROME); bar(L, [4795, 380, 734], [4745, 730, 734], 7, 12, 4); bar(L, [4745, 730, 734], [4510, 832, 732], 7, 12, 4);
-  if (!smoke) { b.name('tailBlock').mat('#dc3a2c', 0.7, 'lens'); patch(L, [[4770, 620, 880], [4762, 665, 880], [4764, 665, 770], [4790, 500, 770]], 10); patch(L, [[4700, 718, 880], [4660, 770, 880], [4580, 812, 770], [4712, 722, 770]], 10); } }
+  if (!smoke) { b.name('tailBlock').mat('#dc3a2c', 0.7, 'lens'); patch(L, [[4770, 620, 880], [4762, 665, 880], [4764, 665, 770], [4790, 500, 770]], 10); patch(L, [[4706, 712, 880], [4676, 752, 880], [4690, 752, 770], [4716, 716, 770]], 10, undefined, 60); } }
 
 /** the grille (both sides at once): a dark floor in its outline; the formal one a broad chrome bar under the bonnet's
  *  edge, a chrome frame, four chrome bars across and fine uprights; the sporting one a slim body-colour frame over a black

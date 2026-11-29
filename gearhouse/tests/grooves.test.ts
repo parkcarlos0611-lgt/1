@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { Build, type V } from '../render/car/mesh';
 import { lineFrames, triDist2 } from '../render/live/grooves';
 import { lineQuads } from '../render/live/gpu';
+import { innerLines, setInnerLines } from '../render/live/style';
+import { asSettings, DEFAULTS } from '../ui/shell/settings';
 
 /** a 1 m cube, paint, wound outward */
 function cube() { const b = new Build().name('body').mat('#cc2222', 0.5, 'paint'); const p = (x: number, y: number, z: number): V => [x * 1000, y * 1000, z * 1000];
@@ -21,4 +23,8 @@ describe('panel-line grooves (docs/systems/132 §2)', () => {
     expect(a!.bone).toBe(2); expect(b!.bone).toBe(0); });
   it('carries the normal and the groove flag on every ribbon corner', () => {
     const q = lineQuads([{ pts: [[0, 0, 0], [100, 0, 0]], nrm: [[0, 1, 0], [0, 1, 0]], groove: true }]); expect(q.N.length).toBe(24); expect(Array.from(q.N.slice(0, 4))).toEqual([0, 1, 0, 1]); });
+  it('draws the panel lines as tone only by default; ink on request (안쪽선 스타일)', () => {
+    expect(innerLines.mode).toBe('tone'); expect(DEFAULTS.graphics.innerLines).toBe('tone');
+    expect(asSettings({ graphics: { innerLines: 'ink' } }).graphics.innerLines).toBe('ink'); expect(asSettings({ graphics: { innerLines: 'x' } }).graphics.innerLines).toBe('tone');
+    expect(setInnerLines('ink')).toBe('ink'); expect(setInnerLines('junk')).toBe('tone'); });
 });

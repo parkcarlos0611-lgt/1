@@ -5,7 +5,6 @@ import { statShare, barDelta, tweenValue, statText, moneyText, STATS, SLIVER } f
 import { PALETTES, PALETTE_IDS, DEFAULT_PALETTE, paletteOf, tokenCss, ROLE, INK } from '../ui/kit/tokens';
 import { ICON_NAMES, icon } from '../ui/kit/icons';
 import { KIT_CSS } from '../ui/kit/style';
-import * as hudDraw from '../ui/hud/draw';
 import { asSettings, DEFAULTS } from '../ui/shell/settings';
 
 describe('stat bars', () => {
@@ -36,7 +35,6 @@ describe('tokens and palettes', () => {
     expect(KIT_CSS).toContain('.gk-btn'); expect(KIT_CSS).toContain('.gk-panel'); expect(KIT_CSS).toContain('prefers-reduced-motion');
     expect(KIT_CSS.lastIndexOf('.gk-g{')).toBeGreaterThan(KIT_CSS.indexOf('.gk-btn{'));   // the roles after the parts' defaults
   });
-  it('the HUD draws with the same tokens', () => { expect(hudDraw.ROLE).toBe(ROLE); expect(hudDraw.INK).toBe(INK); });
   it('the settings keep a palette and mend a wrong one', () => {
     expect(DEFAULTS.screen.palette).toBe('workshop'); expect(asSettings({ screen: { palette: 'concrete' } }).screen.palette).toBe('concrete'); expect(asSettings({ screen: { palette: 'x' } }).screen.palette).toBe('workshop'); });
 });

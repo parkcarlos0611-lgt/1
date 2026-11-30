@@ -65,4 +65,4 @@ export type HudLayout = 'portrait' | 'landscape' | 'pc';
 export function hudLayout(w: number, h: number, touch: boolean): HudLayout { if (!touch) return 'pc'; return h > w ? 'portrait' : 'landscape'; }
 /** the settings' size and opacity held to their ranges */
 export const hudScale = (v: unknown): number => typeof v === 'number' && Number.isFinite(v) ? Math.max(0.7, Math.min(1.4, v)) : 1;
-export const hudAlpha = (v: unknown): number => typeof v === 'number' && Number.isFinite(v) ? Math.max(0.35, Math.min(1, v)) : 0.92;
+export const hudAlpha = (v: unknown): number => typeof v === 'number' && Number.isFinite(v) ? Math.max(0.35, Math.min(1, v)) : 0.55;

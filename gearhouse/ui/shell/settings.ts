@@ -64,7 +64,7 @@ export const SETTINGS_KEY = 'gearhouse.settings.v1';
 export const DEFAULTS: Settings = {
   graphics: { live: true, look: 'drift', photoGround: true, hdri: true, blur: 'weak', scenery: 'mid', glassRefl: 'mid', smoke: 'normal', smokeSize: 'big', speedFx: 'mid', lineWeight: 'normal', paintShade: 'band', innerLines: 'tone', dashGlow: true, fxaa: true },
   sound: { on: false, volume: 0.7, fx: 0.8, ui: false },
-  controls: { touch: 'auto', auto: true, tcs: true, assist: false, pathSteer: true, progressive: false, ignition: 'direct', stall: true, hudSize: 1, hudAlpha: 0.92, leftHand: false, shifter: 'lever', guide: 'auto', vibrate: true },
+  controls: { touch: 'auto', auto: true, tcs: true, assist: false, pathSteer: true, progressive: false, ignition: 'direct', stall: true, hudSize: 1, hudAlpha: 0.55, leftHand: false, shifter: 'lever', guide: 'auto', vibrate: true },
   screen: { theme: 'auto', calm: false, palette: DEFAULT_PALETTE },
   sandbox: { eraLimit: false, eraOpen: false, physics: 'kinematic' },
   camera: { view: CAM_DEFAULT, fov: CABIN_FOV.def, head: 'subtle', hudWheel: false, shake: 'mid', rev: 2 },

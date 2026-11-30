@@ -1,7 +1,7 @@
 // The game's bodies and the 959 one-make race (docs/systems/113 V0): one list of enabled bodies, the old designs kept but
 // filtered, the title's car an enabled one, and a race set up with a field of 959s that differ car to car.
 import { describe, it, expect } from 'vitest';
-import { ENABLED_BODIES, isEnabledBody, enabledDesign, recentEnabled, starterDesign, stockP959 } from '../core/bodies';
+import { ENABLED_BODIES, isEnabledBody, enabledDesign, recentEnabled, starterDesign, stockP959, stockE46 } from '../core/bodies';
 import { fromPreset, saveDesign, keepCurrent, savedDesigns, type KeyStore } from '../core/designstore';
 import { oneMakeField, PAINTS_1980S } from '../race/onemake';
 import { designSpec } from '../race/design';
@@ -61,4 +61,17 @@ describe('a 959 one-make field', () => {
     let green = 0; for (let t = 0; t < B.n; t++) if (B.col[t * 3] === 0 && B.col[t * 3 + 1] === 255 && B.col[t * 3 + 2] === 0) green++;
     expect(green).toBeGreaterThan(A.n * 0.15);
   });
+});
+
+describe('the package cars field (docs/systems/145 U4: the old cars off the lists)', () => {
+  it('mixes the two package cars, each its paint, its own id and driver; the same seed the same field', async () => {
+    const { pkgField, PKG_FIELD_PREFIX } = await import('../race/onemake');
+    const f = pkgField(6, 5); expect(f).toHaveLength(6); expect(new Set(f.map(c => c.design.pkg))).toEqual(new Set(['n33', 'e46']));
+    expect(f.map(c => c.design.id)).toEqual([1, 2, 3, 4, 5, 6].map(k => `${PKG_FIELD_PREFIX}${k}`)); expect(new Set(f.map(c => c.design.name)).size).toBe(6);
+    for (const c of f) { expect(c.design.body.paint).toBe(c.paint); expect(c.dare).toBeLessThanOrEqual(0.75); expect(c.design.name).not.toContain('블렌더'); }
+    expect(pkgField(6, 5).map(c => c.design.name)).toEqual(f.map(c => c.design.name));
+    expect(pkgField(3, 5, 'normal', [stockE46]).every(c => c.design.pkg === 'e46')).toBe(true); });
+  it('without the old cars the car to go on with is a package car (the one on the bench, else the first)', () => {
+    const s = mem(); expect(recentEnabled(s, false).pkg).toBe('n33'); keepCurrent(s, fromPreset('p959', '내 959')); expect(recentEnabled(s, false).pkg).toBe('n33');
+    keepCurrent(s, stockE46()); expect(recentEnabled(s, false).id).toBe('e46stock'); expect(recentEnabled(s, false).pkg).toBe('e46'); });
 });

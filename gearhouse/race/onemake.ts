@@ -3,7 +3,7 @@
 // driver's skill drawn from a seeded random, so that a race's field is the same for the same seed. Pure: the meshes are
 // the drive's (render/car/fieldmesh.ts caches them by swaps and paints each car).
 import { BUMPERS959, LAMPS959, WHEELS959, type Design } from '../core/design';
-import { stockP959 } from '../core/bodies';
+import { stockP959, stockN33Pkg, stockE46 } from '../core/bodies';
 import { plateText } from '../render/car/p959/parts';
 import { SKILL, type Skill } from './race';
 
@@ -26,5 +26,27 @@ export function oneMakeField(n: number, seed: number, skill: Skill = 'normal'): 
     const t = rnd(), spread = (r: [number, number]) => r[0] - (r[1] - r[0]) * 0.25 + t * (r[1] - r[0]) * 1.5;   // one draw for both: a bold driver presses on too
     const d: Design = { ...structuredClone(base), id: `${FIELD_PREFIX}${k + 1}`, name: `RR959 ${paint.name}${seen > 1 ? ` ${seen}` : ''}`,
       body: { ...structuredClone(base.body), paint: paint.hex, model: { bumperF: bumper, bumperR: bumper, lamp, wheel, plate: `${p.top} ${p.big}` } } };
+    out.push({ design: d, paint: paint.hex, dare: Math.min(0.75, spread(K.dare)), pace: Math.min(1, spread(K.pace)) }); }
+  return out; }
+
+// ---- the package cars' field (docs/systems/145 U4, 2026-11-30: the old cars off the lists, ui/features.ts legacyCars) ----
+/** the 1990s colours a package car of the field wears (its own stock paint among them) */
+export const PAINTS_PKG: readonly { name: string; hex: string }[] = [
+  { name: '화이트', hex: '#eeece4' }, { name: '실버', hex: '#b8bcc2' }, { name: '건메탈', hex: '#4a4f55' }, { name: '블랙', hex: '#141416' },
+  { name: '레드', hex: '#c0161b' }, { name: '블루', hex: '#2a4f8f' }, { name: '그린', hex: '#2f5a3e' }, { name: '옐로', hex: '#e7c94a' }];
+/** the ids the package field's cars race under */
+export const PKG_FIELD_PREFIX = 'pkgfield';
+/** the package cars a field is drawn from (their packages' ids: render/car/pkg.ts) */
+export const PKG_FIELD_CARS: readonly (() => Design)[] = [stockN33Pkg, stockE46];
+/** `n` opponents of package cars drawn from `seed`: the cars taken in turn from `cars` (by default both, so the field
+ *  mixes them), each its colour and its driver's skill within the race's skill as the one-make's; its design is the
+ *  package car's stock one (its physics: race/pkgcars.ts pkgCarSpec once its package is fetched) */
+export function pkgField(n: number, seed: number, skill: Skill = 'normal', cars: readonly (() => Design)[] = PKG_FIELD_CARS): FieldCar[] {
+  let s = (seed >>> 0) % 2147483647 || 1; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, of = <T>(a: readonly T[]): T => a[Math.floor(rnd() * a.length)]!;
+  const K = SKILL[skill], out: FieldCar[] = [], used = new Map<string, number>(), first = Math.floor(rnd() * Math.max(1, cars.length));
+  for (let k = 0; k < n && cars.length; k++) { const base = cars[(first + k) % cars.length]!(), paint = of(PAINTS_PKG), key = `${base.name} ${paint.name}`;
+    const seen = (used.get(key) ?? 0) + 1; used.set(key, seen);
+    const t = rnd(), spread = (r: [number, number]) => r[0] - (r[1] - r[0]) * 0.25 + t * (r[1] - r[0]) * 1.5;
+    const d: Design = { ...structuredClone(base), id: `${PKG_FIELD_PREFIX}${k + 1}`, name: `${key}${seen > 1 ? ` ${seen}` : ''}`, body: { ...structuredClone(base.body), paint: paint.hex } };
     out.push({ design: d, paint: paint.hex, dare: Math.min(0.75, spread(K.dare)), pace: Math.min(1, spread(K.pace)) }); }
   return out; }

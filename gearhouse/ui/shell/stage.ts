@@ -5,6 +5,7 @@
 import type { LiveRenderer, LiveScene, LiveProp } from '../../render/live/renderer';
 import { titleGround, titleProps, titleView, titleSun, STEER } from './titleset';
 import { designMesh } from '../../render/car/design';
+import { loadPkg } from '../../render/car/pkg';
 import type { Mesh } from '../../render/car/mesh';
 import type { Design } from '../../core/design';
 import { partStyle } from '../../render/car/powertrain';
@@ -60,7 +61,10 @@ export class Backdrop {
   pre: ((L: LiveRenderer, cv: HTMLCanvasElement) => boolean) | null = null;
   constructor(private stage: Stage) {}
   /** the car on the set: a design (its body built only when it or the parts' style changed: the drift look's engines and suspensions) */
-  setDesign(d: Design) { const k = JSON.stringify([d.body, d.kit.tyres, d.kit.rim, partStyle()]); this.d = d; if (k === this.key) return; this.key = k; this.M = designMesh(d, 0, 0); this.g = null; this.drawn = false; }
+  setDesign(d: Design) { const k = JSON.stringify([d.pkg ?? '', d.body, d.kit.tyres, d.kit.rim, partStyle()]); this.d = d; if (k === this.key) return; this.key = k;
+    // a Blender package car (docs/systems/139 §2-3e): its package's mesh, fetched once; the old car's set stays until it comes
+    if (d.pkg) { void loadPkg(d.pkg, { paint: d.body.paint }).then(m => { if (!m || this.key !== k) return; this.M = m; this.g = null; this.drawn = false; }); return; }
+    this.M = designMesh(d, 0, 0); this.g = null; this.drawn = false; }
   start() { this.stage.use('backdrop', true, L => { L.setGround(titleGround()); L.setTrack(1, 30, 12, 0); }); if (this.raf) return; this.last = performance.now(); this.drawn = false; this.raf = requestAnimationFrame(t => this.frame(t)); }
   stop() { cancelAnimationFrame(this.raf); this.raf = 0; }
   /** drawn again on the next frame (the window resized, the sky arrived) */

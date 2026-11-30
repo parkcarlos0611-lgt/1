@@ -56,8 +56,9 @@ export function stockE46(): Design { const d = stockN33(), own = d.susp;
 /** the package cars in the order the lists offer them (the first is the game's car where none is chosen) */
 export const PKG_STOCK: readonly (() => Design)[] = [stockN33Pkg, stockE46];
 /** the design to show and go on with, from the enabled ones: the one on the bench, else the last saved, else the stock 959.
- *  Without the old cars (`legacy` false, ui/features.ts legacyCars): the package car on the bench, else the first package car */
+ *  Without the old cars (`legacy` false, ui/features.ts legacyCars): the package car whose id is on the bench,
+ *  else the first package car (a design read back from the store loses its package, so the stock one is made again) */
 export function recentEnabled(s: KeyStore | null, legacy = true): Design { const cur = currentDesign(s);
-  if (!legacy) return (cur?.pkg ? cur : null) ?? PKG_STOCK[0]!();
+  if (!legacy) { const cars = PKG_STOCK.map(f => f()); return cars.find(d => d.id === cur?.id) ?? cars[0]!; }
   if (cur && enabledDesign(cur)) return cur;
   return savedDesigns(s).find(enabledDesign) ?? stockP959(); }

@@ -3,7 +3,8 @@
 import { describe, it, expect } from 'vitest';
 import { leverDown, leverMove, leverKnob, LEVER, pedalPress, needleDeg, tachFace, tachScales, hudGaugeCar, speedDigits, gearLabel, revLight, wheelStyleOf, shifterOf, hudLayout, hudScale, hudAlpha } from '../ui/hud/logic';
 import { dialAngle } from '../render/car/interior/gauges';
-import { pedalSVG, wheelSVG, leverSVG, tachSVG, handbrakeSVG, startSVG, paddleSVG } from '../ui/hud/draw';
+import { pedalSVG, wheelSVG, leverSVG, tachSVG, handbrakeSVG, startSVG, paddleSVG, tachCells, TACH } from '../ui/hud/draw';
+import { lapText, deltaText } from '../ui/hud/hud';
 
 describe('gear lever gate', () => {
   it('shifts once a push, up when pushed away, down when pulled', () => {
@@ -50,10 +51,12 @@ describe('which drawings, which layout', () => {
   it('three layouts; the settings held to their ranges', () => {
     expect(hudLayout(390, 844, true)).toBe('portrait'); expect(hudLayout(844, 390, true)).toBe('landscape'); expect(hudLayout(1366, 768, false)).toBe('pc');
     expect(hudScale(3)).toBe(1.4); expect(hudScale('x')).toBe(1); expect(hudAlpha(0)).toBe(0.35); });
-  it('the drawings are self-contained SVG with their moving parts', () => {
-    const face = tachFace(hudGaugeCar({ redline: 7300, topKmh: 317, tech: { turbo: { boost: 1 } } }));
-    const all = [pedalSVG('gas'), pedalSVG('brake'), wheelSVG('drift'), wheelSVG('stock'), leverSVG(), tachSVG(face), handbrakeSVG(), startSVG(), paddleSVG('L')];
-    for (const s of all) { expect(s.startsWith('<svg')).toBe(true); expect(s).not.toMatch(/<image|href="http|NaN/); }
-    expect(pedalSVG('gas')).toContain('class="plate"'); expect(pedalSVG('gas')).toContain('class="pbar"'); expect(leverSVG()).toContain('class="knob"');
-    expect(tachSVG(face)).toContain('data-id="tach"'); expect(tachSVG(face)).toContain('data-id="boost"'); });
+  it('the drawings are self-contained one-colour silhouettes with their moving parts (docs/systems/145 U4)', () => {
+    const all = [pedalSVG('gas'), pedalSVG('brake'), wheelSVG('drift'), wheelSVG('stock'), leverSVG(), tachSVG(), handbrakeSVG(), startSVG(), paddleSVG('L')];
+    for (const s of all) { expect(s.startsWith('<svg')).toBe(true); expect(s).toContain('fill="currentColor"'); expect(s).not.toMatch(/<image|href="http|NaN|stroke=|Gradient/); }
+    expect(pedalSVG('gas')).toContain('class="pl"'); expect(leverSVG()).toContain('class="knob"'); expect(handbrakeSVG()).toContain('class="hb"');
+    expect(tachSVG().match(/class="sg/g)?.length).toBe(TACH.cells); expect(tachSVG().match(/class="sg hot"/g)?.length).toBe(TACH.red); });
+  it('the arc lights its cells by the revs, the red line where the vermilion cells start', () => {
+    expect(tachCells(0, 7000)).toBe(0); expect(tachCells(7000, 7000)).toBe(TACH.cells - TACH.red); expect(tachCells(99999, 7000)).toBe(TACH.cells); expect(tachCells(NaN, 7000)).toBe(0);
+    expect(lapText(62.1)).toBe('1:02.10'); expect(lapText(0)).toBe('-:--.--'); expect(deltaText(-0.42)).toBe('−0.42'); expect(deltaText(1.081)).toBe('+1.08'); expect(deltaText(null)).toBe(''); });
 });

@@ -15,7 +15,7 @@ export const KB_FONT = { kan: `'Dela Gothic One', 'Black Han Sans', sans-serif`,
   stamp: `'Shippori Mincho B1', 'Dela Gothic One', serif`, body: `'Noto Sans KR', system-ui, sans-serif` } as const;
 /** every kanji the interface shows: the kanji faces are fetched cut down to these alone (Google Fonts' text=, a few KB).
  *  A kanji used anywhere in the shell must be listed here (tests/kanban.test.ts reads the sources) */
-export const KANJI = '歯車屋峠競庫見走設定優勝速確消音操作視点保存開発止再続';
+export const KANJI = '歯車屋峠競庫見走設定優勝速確消音操作視点保存開発止再続終';
 /** the Google Fonts sheets: the kanji faces cut to KANJI; Black Han Sans and Oswald (Google slices the Hangul by range) */
 export const FONT_SHEETS = [
   `https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@800&text=${encodeURIComponent(KANJI)}&display=swap`,

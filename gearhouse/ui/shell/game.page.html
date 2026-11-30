@@ -19,9 +19,6 @@
   #gh-over > * { pointer-events: auto; }
   #gh-fade { position: fixed; inset: 0; z-index: 70; background: #121212; opacity: 0; pointer-events: none; transition: opacity 0.16s ease; }
   #gh-fade.gh-on { opacity: 1; pointer-events: auto; }
-  /* the drive's own page in the game (docs/systems/145 U4, first step): its old drawer, its gear, full-screen and camera
-     buttons and its hint lines are not the game's (the developers' mode shows them again) */
-  .gh-page[data-page="drive"]:not([data-dev]) :is(.drawer, #setbtn, #fs, #cambtn, .notes) { display: none !important; }
   /* ---- loading: the sign board and one vermilion bar ---- */
   #gh-loading { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: #121212; transition: opacity 0.3s; }
   #gh-loading[hidden] { display: none; }

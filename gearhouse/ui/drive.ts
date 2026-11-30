@@ -51,16 +51,18 @@ import { MESH_CARS } from '../render/car/meshcars';
 import { Driver } from '../race/driver';
 import { Collider } from '../race/collide';
 import { Race, lapTimes, bestOf, bookFor, type Entrant, type Skill } from '../race/race';
-import { oneMakeField } from '../race/onemake';
+import { oneMakeField, pkgField } from '../race/onemake';
+import { DriveFields, mountPanel, PANEL_CSS } from './drivefields';
 import { fieldMesh } from '../render/car/fieldmesh';
-import { stockP959, stockE46, stockN33Pkg } from '../core/bodies';
+import { stockP959, stockE46, stockN33Pkg, PKG_STOCK } from '../core/bodies';
 import { Health, WARN } from '../race/health';
 import { Sound, designVoice, type Skid, type EngineVoiceSpec, type RoadKind } from './sound';
 import { backfire, backfireState } from '../race/backfire';
 import { exhaustTips, type ExhaustTip } from '../render/live/exhaust';
 import specsData from '../data/cars/specs.json';
 import { GLASS_REFL, type GlassRefl } from './shell/settings';
-import { Hud } from './hud/hud';
+import { Hud, type HudRace } from './hud/hud';
+import { sil } from './kit/sil';
 import { LAMP_KEYS, lampState, lampSwitch, lampsLit, stepLamps } from '../render/car/lamps';
 import { hudGaugeCar, wheelStyleOf } from './hud/logic';
 import { DriveCam, carEyes, nextView, perspective, pedalValue, pedalStep, isCamView, CAM_VIEWS, CAM_DEFAULT, TrackShot, trackCams, camShake, shaken, SHAKE_K, type CamView, type CarEyes, type CamShot, type ShakeLevel } from './drivecam';
@@ -73,7 +75,10 @@ import { raceCards, cardStart, CARD_TIME, type Card } from './racecards';
  *  its own (drive.page.html) gives nothing */
 export interface DriveHost { root?: ParentNode; renderer?: LiveRenderer | null; design?: Design | null; onDesign?: () => void;
   /** the camera to start with (else the one kept in this browser), and told of each change (the shell keeps it in its settings) */ camera?: CamView; onCamera?: (v: CamView) => void;
-  /** the game's bodies only (docs/systems/113 V0): the car list holds the design alone (the stock 959 when none), and a race is a 959 one-make */ oneMake?: boolean }
+  /** the game's bodies only (docs/systems/113 V0): the car list holds the design alone (the stock car when none), and a race is a one-make */ oneMake?: boolean;
+  /** the one-make's field (docs/systems/145 U4): the package cars ('pkg', race/onemake.ts pkgField: the game's, the stock car
+   *  the first package car) or the 959s ('p959', with the old cars on) */ field?: 'pkg' | 'p959';
+  /** the plain debug panel of the drive's fields (drivefields.ts): the page of its own has it, the game's only in the developers' mode */ panel?: boolean }
 export interface DriveApi { /** the world held still (its picture kept) and on again */ pause(): void; resume(): void; readonly paused: boolean;
   /** the car put back behind the line (a race started again) */ restart(): void; /** another design driven (null: the car list's first) */ useDesign(d: Design | null): void;
   setTrack(id: string): void; readonly track: string; /** a race with these entrants and laps (the race tab's own fields) */ race(o: { opp?: number; lineup?: string; laps?: number; mode?: string }): void;
@@ -82,11 +87,17 @@ export interface DriveApi { /** the world held still (its picture kept) and on a
   /** the camera (drivecam.ts): the view now, and the views this car can have */ camera: CamView; readonly cameras: CamView[];
   /** 속도 효과's strength (render/live/trails.ts SPEED_FX: 0 off .. 1 보통) */ speedFx: number;
   /** the cockpit's view (docs/systems/118 D1): its vertical field of view (degrees), the head's sway, the HUD's wheel drawn in it */ cabinFov: number; headMove: HeadMove; cabinHudWheel: boolean;
-  /** docs/systems/142: 모션 블러 (0 off, 0.5 약하게, 1 보통), 카메라 흔들림 (ui/drivecam.ts ShakeLevel), 진동 (the phone's) */ motionBlur: number; shake: ShakeLevel; vibrate: boolean }
+  /** docs/systems/142: 모션 블러 (0 off, 0.5 약하게, 1 보통), 카메라 흔들림 (ui/drivecam.ts ShakeLevel), 진동 (the phone's) */ motionBlur: number; shake: ShakeLevel; vibrate: boolean;
+  /** the drive's state (ui/drivefields.ts): a field set as a person would (its listeners told when it changes), and read */ set(id: string, v: boolean | string | number): void; get(id: string): string | boolean | undefined }
 // The drive below is one function's body, mounted once on its markup; it is not indented, so its lines read as before.
 export function mountDrive(H: DriveHost = {}): DriveApi {
 const R = H.root ?? document;
-const $ = <T extends HTMLElement>(id: string) => (R === document ? document.getElementById(id) : R.querySelector(`#${id}`)) as T;
+/** the drive's state: plain fields where the old drawer's form was (ui/drivefields.ts) */
+const F = new DriveFields();
+/** the stock car driven where none is given: the first package car with the package field, else the 959 */
+const stockOf = (): Design => H.field === 'pkg' ? PKG_STOCK[0]!() : stockP959();
+/** a field by its id, else the page's element, else a sink (a detached element the debug panel shows: the race board, the notes) */
+const $ = <T extends HTMLElement>(id: string) => (F.get(id) ?? (R === document ? document.getElementById(id) : R.querySelector(`#${id}`)) ?? F.sink(id)) as unknown as T;
 // the track (review 162): Millbrook, the Ashcombe Park road course or the Speed Bowl, chosen on the page (kept in this browser)
 const TRACK_KEY = 'gearhouse.drive.track';
 let TD: TrackDef = trackDef((() => { try { return localStorage.getItem(TRACK_KEY) ?? 'millbrook'; } catch { return 'millbrook'; } })()), T: Track = TD.make();
@@ -127,7 +138,17 @@ let wheelHeld = false, wheelSteer = 0;
   const up = () => { wheelHeld = false; const back = () => { if (wheelHeld) return; wheelSteer *= 0.7; if (Math.abs(wheelSteer) < 0.01) wheelSteer = 0; show(); if (wheelSteer) requestAnimationFrame(back); }; requestAnimationFrame(back); };
   tw.addEventListener('pointerup', up); tw.addEventListener('pointercancel', up); tw.addEventListener('lostpointercapture', up); tw.addEventListener('contextmenu', e => e.preventDefault()); } }
 const skids: { x: number; y: number; z: number; a: number }[] = [], puffs: { x: number; y: number; z: number; r: number; a: number; vx: number; vy: number }[] = [];
-let lapStart = -1, lastLap = 0, bestLap = 0, clock = 0, prevS = 0, msg = '', msgT = 0;
+let lapStart = -1, lastLap = 0, bestLap = 0, clock = 0, prevS = 0, msg = '', msgT = 0, lapsDone = 0, hotNow = false;
+// ---- the lap's delta (docs/systems/145 U4): this lap's time at each 20 m of the lap against the best lap's at the same place ----
+const TRACE_M = 20; let traceCur: number[] = [], traceBest: number[] = [], traceBestT = 0;
+/** how far into the lap the player's car is (m from the line) */
+const lapDist = () => { const L = T.length; return ((car.s - START) % L + L) % L; };
+/** this lap's time so far kept at its place; the delta to the best lap there (null: no best lap yet) */
+function lapDelta(): number | null { const t = race ? (() => { const me = race!.player!; return race!.clock - (me.lapAt.length <= 1 ? me.start : me.lapAt[me.lapAt.length - 1]!); })() : clock - lapStart;
+  const d = lapDist(), i = Math.floor(d / TRACE_M); if (traceCur[i] === undefined && !(t < 5 && d > T.length / 2)) traceCur[i] = t;   /* a place passed first: kept; a grid behind the line not this lap's */
+  const b = traceBest[i]; return b === undefined || !traceBestT ? null : t - b; }
+/** a lap done (t s): its trace kept when it is the best; the lap's time shown under the clock (docs/systems/145 §4-5: 2 s) */
+function lapTrace(t: number) { const best = !traceBestT || t < traceBestT; if (best && traceCur.length > 2) { traceBest = traceCur; traceBestT = t; } traceCur = []; HUD.lapDone(t, best && lapsDone > 0, clock); lapsDone++; }
 // a race: the entrants and their pictures (the player's car is `car`, its pictures `sprites`)
 let SCN: Scenery = TD.scenery(T), COL = Collider.of(T, SCN);   /* the edge's barriers and the woods' trunks, struck (docs/systems/111 T3) */ const propSprites = new Map<string, PropSprites>(); const train = { d: -1, wait: 40 };
 const propPic = (kind: string, arg?: number) => { const key = arg ? `${kind}@${arg}` : kind; let p = propSprites.get(key); if (!p) { const f = PROPS[kind]; if (!f) return null; p = new PropSprites(f(arg), mm, pitchDeg); propSprites.set(key, p); } return p; };
@@ -222,7 +243,7 @@ function cabinBones(c: Vehicle, rig: DialRig | undefined, v: Float32Array | null
   r.pose.hideHead = c === car && camView === 'cabin' && !!camShot && perspective(camView); return poseCabin(rig, v, r.pose); }
 /** the player's driver's head as the cockpit's camera takes it */
 const headOf = () => { const P = motionOf.get(car)?.pose; return P?.eye ? { eye: P.eye, yaw: P.head[0], pitch: P.head[1] } : undefined; };
-let DESIGN: { d: Design; id: string } | null = H.oneMake ? addDesign(H.design ?? stockP959()) : H.design !== undefined ? (H.design ? addDesign(H.design) : null) : (() => { let q: string | null = null;
+let DESIGN: { d: Design; id: string } | null = H.oneMake ? addDesign(H.design ?? stockOf()) : H.design !== undefined ? (H.design ? addDesign(H.design) : null) : (() => { let q: string | null = null;
   /* a package car's stock design on the page of its own (docs/systems/139 §2-3e; the preview's pictures): ?pkg=e46 or ?pkg=n33 */
   try { const k = new URLSearchParams(location.search).get('pkg'); if (k === 'e46' || k === 'n33') return addDesign(k === 'e46' ? stockE46() : stockN33Pkg()); } catch { /* no address */ }
   try { q = new URLSearchParams(location.search).get('design'); if (q === 'stored' || q === '') q = STORE?.getItem(KEYS.testDrive) ?? null; } catch { q = null; }
@@ -307,7 +328,7 @@ function drawLive(el: number) { const L = live!; cabinAtlas(L);
 function choose(id: string) { carId = id; dcam.reset(); propSprites.clear(); broken.clear(); debris.length = 0; debris3.pieces.length = 0; fenceGpu.clear(); const spec = raceSpec(id), m = MESH_CARS.find(c => c.id === id)!;
   car = COL.equip(new Vehicle(spec, T)); car.auto = st.auto; car.place(START + 30, 0, 0); manualGear = 1; ignite(false);
   sprites = new CarSprites(meshOf(id, myNum), mm, pitchDeg, spec.steerLock * Math.PI / 180, { outline: 3, glass: 0.8 }, matchMedia('(pointer: coarse)').matches ? 1200 : 2400); sprites.prepare([0]); (live ? 0 : sprites.work(500)); sprites.prepare([-1, 1, -2, 2, -3, -4, -5]); camAng = car.yaw;
-  car.damperMode = $<HTMLSelectElement>('damper').value as 'sport' | 'comfort'; pilot = new Driver(T); lapStart = -1; lastLap = 0; bestLap = 0; skids.length = 0; puffs.length = 0; say(`${spec.name} · 출발선 뒤에서 시작${car.engine.fuelled ? '' : ' · 시동: I/Enter 길게 (화면 버튼: 시동)'}`); }
+  car.damperMode = $<HTMLSelectElement>('damper').value as 'sport' | 'comfort'; pilot = new Driver(T); lapStart = -1; lastLap = 0; bestLap = 0; lapsDone = 0; traceCur = []; traceBest = []; traceBestT = 0; skids.length = 0; puffs.length = 0; say(`${spec.name} · 출발선 뒤에서 시작${car.engine.fuelled ? '' : ' · 시동: I/Enter 길게 (화면 버튼: 시동)'}`); }
 /** the player's car's ignition (docs/systems/110 G1, race/ignition.ts): off on a practice run in the direct mode, running in a race and in the automatic mode */
 function ignite(inRace: boolean) { car.engine = new Ignition(carStartsOff(st.ignition, inRace) ? 'off' : 'running', Math.floor(Math.random() * 1e9)); if (!carStartsOff(st.ignition, inRace)) car.rpm = Math.max(car.rpm, car.spec.idle); else car.rpm = 0; engineMode(); }
 function engineMode() { car.engine.auto = st.ignition === 'auto'; car.engine.stallable = st.stall; }
@@ -370,9 +391,12 @@ function mini() { mctx.clearRect(0, 0, 150, 150); mctx.lineJoin = 'round'; mctx.
 // ---- steam from a boiling radiator or a blown gasket ----
 /** the gauges and the touch controls' poses (docs/systems/110 G3, ui/hud): the car's own tachometer with its boost dial,
  *  the speed in big digits, the gear; the needles swept by the ignition coming on, at rest while it is off */
+let stillT = 0, stillAt = 0;
 function dials() { const E = car.engine, d = DESIGN && carId === DESIGN.id ? DESIGN.d : null;
   HUD.setCar({ gauges: hudGaugeCar(car.spec), wheel: wheelStyleOf(d?.kit.interior), gearbox: car.gearboxType });
-  HUD.frame({ rpm: car.rpm, kmh: car.speed * 3.6, boost: car.boost * (car.spec.tech?.turbo?.boost ?? 0), gear: car.gear, reverse: car.reverse, auto: st.auto, phase: E.phase, on: E.ignition, sweep: E.gaugeSweep, lamps: E.lamps, tell: (() => { const l = lampsLit(lampSt); return { high: E.ignition && !!l.high && lampSt.low, left: E.ignition && l.left, right: E.ignition && l.right }; })(),
+  const still = car.speed < 0.6 && E.ignition && !(race && race.clock < race.player!.start + 1);   // docs/systems/145 U4: the reset shows only for a car stuck or off the road
+  stillT = still ? stillT + (clock - stillAt) : 0; stillAt = clock;
+  HUD.frame({ stuck: stillT > 2.5 || car.onGrass.every(Boolean), rpm: car.rpm, kmh: car.speed * 3.6, boost: car.boost * (car.spec.tech?.turbo?.boost ?? 0), gear: car.gear, reverse: car.reverse, auto: st.auto, phase: E.phase, on: E.ignition, sweep: E.gaugeSweep, lamps: E.lamps, tell: (() => { const l = lampsLit(lampSt); return { high: E.ignition && !!l.high && lampSt.low, left: E.ignition && l.left, right: E.ignition && l.right }; })(),
     gas: Math.max(0, pedal.gas), brake: Math.max(0, pedal.brake), hand: input.hand, wheelRad: car.sw }); }
 function drawSteam(el: number) { const h = car.health; if ((h.water >= WARN.boil || h.failed === 'gasket') && Math.random() < 0.5) { const f = car.spec.wheelbase * (1 - car.spec.frontShare) + 0.4; steam.push({ x: car.x + Math.cos(car.yaw) * f, y: car.y + Math.sin(car.yaw) * f, z: T.height(car.s, car.off) + 1.2, r: 0.3, a: 0.5 }); smoke.emit('steam', car.x + Math.cos(car.yaw) * f, car.y + Math.sin(car.yaw) * f, T.height(car.s, car.off) + 1.1, car.vx * Math.cos(car.yaw) * 0.5, car.vx * Math.sin(car.yaw) * 0.5, 0.8, 1, T.height(car.s, car.off)); }
   for (const p of steam) { p.z += 1.2 * el; p.r += 0.8 * el; p.a -= 0.35 * el; } for (let i = steam.length - 1; i >= 0; i--) if (steam[i]!.a <= 0) steam.splice(i, 1);
@@ -536,33 +560,35 @@ function drawCar() { const z = T.height(car.s, car.off) + car.zb, roll = car.til
 function drawPuffs() { if (live) return; for (const p of puffs) { ctx.fillStyle = `rgba(205,200,190,${p.a})`; const r = p.r * 1000 / mm; ctx.beginPath(); ctx.arc(...P(p.x, p.y, p.z), r, 0, Math.PI * 2); ctx.fill(); } }
 const fmt = (t: number) => t > 0 ? `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}` : '-';
 function hud() { for (const ev of car.engine.take()) { if (ev === 'catch') snd?.hit('catch'); const t = ENGINE_SAY[ev]; if (t) say(t); }
-  const kmh = car.speed * 3.6; $('spd').textContent = kmh.toFixed(0); $('gear').textContent = car.reverse ? 'R' : String(car.gear); $('rpm').textContent = car.rpm.toFixed(0);
-  ($('rpmbar') as HTMLElement).style.width = `${Math.min(100, car.rpm / car.spec.redline * 100)}%`; ($('rpmbar') as HTMLElement).style.background = car.rpm > car.spec.hpRpm * 1.05 ? 'var(--warn)' : 'var(--accent)';
-  $('lap').innerHTML = `<i>LAP</i><b>${lapStart >= 0 ? fmt(clock - lapStart) : '-'}</b>`; $('last').innerHTML = `<i>LAST</i><b>${fmt(lastLap)}</b>`; $('last').classList.remove('pos'); $('best').innerHTML = `<i>BEST</i><b>${fmt(bestLap)}</b>`; $('where').textContent = T.pieceAt(car.s);
+  // docs/systems/145 U4: the old readouts (the LAP/LAST/BEST cards, the status chips, the hint lines) are gone from the picture;
+  // the engine's and the technology's readouts and the notes go to the debug panel's sinks, the HUD keeps the minimal set
   { const h = car.health, w = h.warnings(car.rpm, car.spec.redline), cls = (k: string) => w.includes(k) ? (k === 'boil' ? 'boil' : 'hot') : '';
-    $('heat').innerHTML = `<span class="${cls('boil') || cls('water')}">물 ${h.water.toFixed(0)}°</span><span class="${cls('oil')}">오일 ${h.oil.toFixed(0)}°</span>${h.level < 0.98 ? `<span class="hot">냉각수 ${(h.level * 100).toFixed(0)}%</span>` : ''}${w.includes('revs') ? '<span class="boil">과회전</span>' : ''}${h.failed ? `<span class="boil">${({ gasket: '개스킷 파손', valve: '밸브 손상', bearing: '베어링 소착', seized: '엔진 고착' } as Record<string, string>)[h.failed]}</span>` : ''}${techHud()}`; }
+    $('heat').innerHTML = `<span class="${cls('boil') || cls('water')}">물 ${h.water.toFixed(0)}°</span><span class="${cls('oil')}">오일 ${h.oil.toFixed(0)}°</span>${h.level < 0.98 ? `<span class="hot">냉각수 ${(h.level * 100).toFixed(0)}%</span>` : ''}${w.includes('revs') ? '<span class="boil">과회전</span>' : ''}${h.failed ? `<span class="boil">${({ gasket: '개스킷 파손', valve: '밸브 손상', bearing: '베어링 소착', seized: '엔진 고착' } as Record<string, string>)[h.failed]}</span>` : ''}${techHud()}`;
+    hotNow = w.some(k => k !== 'revs') || !!h.failed || h.level < 0.98; }
   if (car.lastFailure) { const f = car.lastFailure; car.lastFailure = null; snd?.hit('bang'); say(({ gasket: '헤드 개스킷이 나갔습니다 — 출력이 떨어지고 더 뜨거워집니다', valve: '과회전으로 밸브가 상했습니다 — 출력이 떨어집니다', bearing: '오일이 너무 뜨거워 베어링이 녹아붙었습니다 — 엔진이 멈췄습니다', seized: '과열로 엔진이 고착됐습니다 — 엔진이 멈췄습니다' } as Record<string, string>)[f]!); msgT = 6; }
   ($('gasbar') as HTMLElement).style.height = `${input.throttle * 100}%`; ($('brakebar') as HTMLElement).style.height = `${input.brake * 100}%`;
   $('bake').textContent = sprites.pending && sprites.count > 0 ? `그림 굽는 중 ${sprites.count}장` : ''; $('msg').textContent = msgT > 0 ? msg : '';
+  let top: HudRace;
   if (race) { const me = race.player!, ord = race.order(), pos = ord.indexOf(me) + 1, wait = me.start - race.clock;
-    $('lap').innerHTML = '<i>LAP</i><b>' + (wait > 0 ? (race.mode === 'scratch' ? `출발 신호 ${Math.ceil(wait)}` : `출발까지 ${Math.ceil(wait)}초`) : race.clock - me.start < 1.2 && race.mode === 'scratch' ? '출발!' : me.finish ? `완주 ${fmt(me.finish - me.start)}` : `${Math.min(race.laps, me.lapAt.length)}/${race.laps} · ${fmt(race.clock - me.start)}`) + '</b>';
-    $('last').innerHTML = `<i>POS</i><b>${pos}/${race.cars.length}</b>`; $('last').classList.add('pos'); { const b = bestOf(lapTimes(me)); $('best').innerHTML = b ? `<i>BEST</i><b>${fmt(b)}</b>` : ''; }
-    if (++boardTick % 6 === 0) { $('board').innerHTML = ord.map((e, k) => `<li${e === me ? ' class="me"' : ''}>${k + 1}. ${e.name}${e === me ? ' (나)' : ''} <span>${e.finish ? fmt(e.finish - e.start) : race!.clock < e.start ? `출발 ${Math.ceil(e.start - race!.clock)}초 뒤` : `${(e.dist / 1000).toFixed(2)} km`}</span></li>`).join(''); raceOverlay(); }
+    top = { pos, of: race.cars.length, lap: me.lapAt.length, laps: race.laps, time: wait > 0 ? 0 : me.finish ? me.finish - (me.lapAt.length <= 1 ? me.start : me.lapAt[me.lapAt.length - 1]!) : race.clock - (me.lapAt.length <= 1 ? me.start : me.lapAt[me.lapAt.length - 1]!), delta: me.finish || wait > 0 ? null : lapDelta(), warn: hotNow };
+    if (++boardTick % 6 === 0) { $('board').innerHTML = ord.map((e, k) => `<li${e === me ? ' class="me"' : ''}>${k + 1}. ${e.name}${e === me ? ' (나)' : ''} <span>${e.finish ? fmt(e.finish - e.start) : race!.clock < e.start ? `출발 ${Math.ceil(e.start - race!.clock)}초 뒤` : `${(e.dist / 1000).toFixed(2)} km`}</span></li>`).join(''); }
     myLaps(); }
-  raceCardsNow();
-  $('pbnote').textContent = clock < pbT ? pbMsg : ''; }
+  else top = { pos: 0, of: 0, lap: lapsDone + 1, laps: 0, time: lapStart >= 0 ? clock - lapStart : 0, delta: lapStart >= 0 ? lapDelta() : null, warn: hotNow };
+  HUD.race(top, clock); raceCardsNow(); }
 // ---- the race on the picture (review 162): the standings, my times; a best lap's notice; the results ----
 /** the cars' names cut short for the standings */
 const SHORT: Record<string, string> = { fordT23: 'Ford T', chevAB28: 'Chevrolet AB', plymU29: 'Plymouth U', pontiac29: 'Pontiac 6-29', dodgeV28: 'Dodge Victory', willys27: 'Willys 70A', buick28: 'Buick Six', fnTT33: 'Frazer Nash', bmw315: 'BMW 315', dueSSJ35: 'Duesenberg SSJ', dueA21: 'Duesenberg A', auburn851: 'Auburn 851', mb540k: 'Mercedes 540K', eb110: 'EB110', xj220: 'XJ220', diablo: 'Diablo', f355: 'F355', f355f1: 'F355 F1', nsx: 'NSX', napier33: 'Napier-Railton', jagD55: 'Jaguar D' };
 const shortName = (id: string) => SHORT[id] ?? raceSpec(id).name.replace(/^\d{4}\s+/, '').replace(/\s*\(.*\)$/, '').slice(0, 16);
-const fmtGap = (g: { s: number; laps: number }) => g.laps ? `+${g.laps}랩` : `+${g.s.toFixed(1)}`;
-let boardTick = 0, seenLaps = 0, pbMsg = '', pbT = 0;
+let boardTick = 0, seenLaps = 0;
 // ---- the race's cards (docs/systems/142 item 4): the start lights, a place won or lost, the last lap, the finish ----
 let cards = cardStart(), cardUntil = 0, finishAt = -1;
+// docs/systems/145 U4: the cards in the kanban manner: sumi plates, washi figures, one vermilion accent, square lamps
 const LIGHTS = (n: number, go = false) => `<span class="rlights${go ? ' go' : ''}">${[1, 2, 3, 4, 5].map(k => `<i class="${!go && k <= n ? 'on' : ''}"></i>`).join('')}</span>`;
-function showCard(c: Card) { const el = $('rcard'), html = c.kind === 'light' ? LIGHTS(c.n) : c.kind === 'go' ? `${LIGHTS(0, true)}<b class="rgo">GO!</b>`
-    : c.kind === 'up' ? `<b class="rup">▲ ${c.pos}위</b>` : c.kind === 'down' ? `<b class="rdown">▼ ${c.pos}위</b>` : c.kind === 'final' ? '<b class="rfinal">FINAL LAP</b><small>마지막 바퀴</small>'
-    : `<span class="rflag"></span><b class="rfin">${c.pos}위${c.pos === 1 ? '!' : ''}</b><small>FINISH</small>`;
+const TRI = (up: boolean) => `<svg class="rtri" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${up ? 'M12 3L22 20H2Z' : 'M12 21L22 4H2Z'}"/></svg>`;
+function showCard(c: Card) { const el = $('rcard'), html = c.kind === 'light' ? LIGHTS(c.n) : c.kind === 'go' ? `${LIGHTS(0, true)}<b class="rword rgo">GO</b>`
+    : c.kind === 'up' || c.kind === 'down' ? `<span class="rplate r${c.kind}">${TRI(c.kind === 'up')}<b>${c.pos}</b><small>${race ? `/${race.cars.length}` : ''}</small></span>`
+    : c.kind === 'final' ? '<span class="rplate rfinal"><i class="kb-kan">終</i><b class="rword">FINAL LAP</b></span>'
+    : `<span class="rplate rfin">${c.pos === 1 ? '<i class="kb-hanko kb-big">優</i>' : sil('flag', { cls: 'rflag' })}<b>${c.pos}</b><small>FINISH</small></span>`;
   el.className = `rcard k-${c.kind}`; el.innerHTML = html; el.hidden = false; void el.offsetWidth; el.classList.add('in'); cardUntil = clock + CARD_TIME[c.kind];
   if (c.kind === 'finish') finishAt = clock;
   snd?.cue(c.kind === 'light' ? 'beep' : c.kind === 'go' ? 'go' : c.kind === 'final' ? 'bell' : c.kind); }
@@ -570,14 +596,7 @@ function raceCardsNow() { const r = race; if (!r) { if (cardUntil) { $('rcard').
   for (const c of raceCards(cards, { wait: me.start - r.clock, pos: r.order().indexOf(me) + 1, lap: me.lapAt.length, laps: r.laps, finished: me.finish > 0 })) showCard(c);
   if (cardUntil && clock > cardUntil && !(cards.lights > 0 && !cards.go)) { $('rcard').hidden = true; cardUntil = 0; } }
 /** my laps in a race, each taken once as it is done (its notice, the record) */
-function myLaps() { const me = race?.player; if (!me) return; const laps = lapTimes(me); if (laps.length > seenLaps) { seenLaps = laps.length; designRun(laps[laps.length - 1]!); if (!st.pilot) onLap(laps[laps.length - 1]!, bestOf(laps.slice(0, -1))); } }
-function raceOverlay() { const r = race; $('raceovl').hidden = !r; if (!r) return; const me = r.player!, rows = r.standings();
-  $('stand').innerHTML = rows.map(q => { const e = q.e, wait = r.clock < e.start, gap = q.pos === 1 ? (e.finish ? '완주' : '선두') : wait ? `출발 ${Math.ceil(e.start - r.clock)}s` : fmtGap(q.leader);
-    return `<tr${e === me ? ' class="me"' : ''}><td class="n">${q.pos}</td><td>${shortName(e.id)}</td><td class="g">${gap}</td><td class="l">${e.finish ? '✓' : `${q.lap}/${r.laps}`}</td></tr>`; }).join('');
-  const laps = lapTimes(me), best = bestOf(laps), started = r.clock >= me.start, cur = me.finish ? 0 : !started ? 0 : r.clock - (me.lapAt.length <= 1 ? me.start : me.lapAt[me.lapAt.length - 1]!);
-  const i = rows.findIndex(q => q.e === me), ahead = rows[i]!.ahead, behind = rows[i + 1]?.ahead;
-  $('mytime').innerHTML = `<span>이번 랩</span><b>${fmt(cur)}</b><span>지난 랩</span><b>${fmt(laps[laps.length - 1] ?? 0)}</b><span>최고 랩</span><b class="${best ? 'pb' : ''}">${fmt(best)}</b>`
-    + `<span>앞차</span><b>${ahead && started ? `−${ahead.laps ? `${ahead.laps}랩` : ahead.s.toFixed(1)}` : '-'}</b><span>뒤차</span><b>${behind && r.clock >= rows[i + 1]!.e.start ? fmtGap(behind) : '-'}</b>`; }
+function myLaps() { const me = race?.player; if (!me) return; const laps = lapTimes(me); if (laps.length > seenLaps) { seenLaps = laps.length; designRun(laps[laps.length - 1]!); lapTrace(laps[laps.length - 1]!); if (!st.pilot) onLap(laps[laps.length - 1]!, bestOf(laps.slice(0, -1))); } }
 // the best laps kept in this browser, per track and car
 const REC_KEY = 'gearhouse.drive.bestlaps.v1';
 function records(): Record<string, Record<string, number>> { try { const v = JSON.parse(localStorage.getItem(REC_KEY) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } }
@@ -588,7 +607,7 @@ function onLap(t: number, before: number) { const rec = recordOf(carId); let not
   if (before && t < before) note = `최고 랩 ${fmt(t)}`;
   if (!rec || t < rec) { try { const all = records(), k = trackKey(); all[k] = { ...all[k], [carId]: +t.toFixed(3) }; localStorage.setItem(REC_KEY, JSON.stringify(all)); } catch { /* storage refused: the record is not kept */ }
     if (rec) note = `트랙 기록 갱신 ${fmt(t)} (전 ${fmt(rec)})`; }
-  if (note) { pbMsg = note; pbT = clock + 3.5; } }
+  if (note) say(note); }
 function resultsTable(r: Race): string { const me = r.player!, ord = r.order(), win = ord[0]!, all = ord.map(e => lapTimes(e)), fastest = bestOf(all.flat());
   const rows = ord.map((e, k) => { const laps = all[k]!, best = bestOf(laps), g = k === 0 ? '' : e.finish && win.finish ? `+${(e.finish - win.finish).toFixed(2)}` : (() => { const q = Math.floor((win.dist - e.dist) / r.track.length); return q >= 1 ? `+${q}랩` : '주행 중'; })();
     return `<tr${e === me ? ' class="me"' : ''}><td>${k + 1}</td><td>${e.name}${e === me ? ' (나)' : ''}</td><td class="t">${e.finish ? fmt(e.finish - e.start) : '-'}</td><td class="t">${g}</td><td class="t${best && best === fastest ? ' best' : ''}">${fmt(best)}</td><td class="laps">${laps.map((t, i) => `${i + 1}: ${fmt(t)}`).join(' · ')}</td></tr>`; }).join('');
@@ -596,15 +615,15 @@ function resultsTable(r: Race): string { const me = r.player!, ord = r.order(), 
   return `<table class="restab"><thead><tr><th>순위</th><th>차</th><th>총 시간</th><th>차이</th><th>최고 랩</th><th>랩별</th></tr></thead><tbody>${rows}</tbody></table>`
     + `<p class="note">${r.mode === 'scratch' ? '동시 출발' : '핸디캡'} ${r.laps}바퀴 · ${trackTitle()} · 총 시간은 각 차의 출발부터${rec ? ` · 이 브라우저의 ${raceSpec(carId).name} 최고 랩: ${fmt(rec)}` : ''}</p>`; }
 function results() { const r = race!, me = r.player!, ord = r.order(); $('results').dataset.shown = '1'; myLaps();
-  const html = resultsTable(r); $('results').innerHTML = html; $('restable').innerHTML = html; $('restitle').textContent = `레이스 결과 — ${ord.indexOf(me) + 1}위`; $('resmodal').hidden = false;
+  $('results').innerHTML = resultsTable(r);   /* the debug panel's; the game's results are a screen of the shell's (ui/shell/play.ts) */
   say(`결승 ${ord.indexOf(me) + 1}위 — ${ord[0]!.name} 우승`); }
 /** every car that can race, and the two eras' (the period's before 1945, the later cars from 1980) */
 const ALL_CARS = [...RACE_CARS, ...NEW_CARS, ...EXP_CARS], yearOf = (id: string) => parseInt(raceSpec(id).name, 10) || 1930;
 const ERA = { period: ALL_CARS.filter(id => yearOf(id) < 1945), modern: ALL_CARS.filter(id => yearOf(id) >= 1980), mix: ALL_CARS };
 /** the opponents as the race tab sets them: so many, from an era, mixed, or picked by hand */
-function opponents(seed: number): { ids: string[]; note: string; drivers?: Record<string, { dare: number; pace: number }> } { const n = +$<HTMLSelectElement>('opp').value, how = $<HTMLSelectElement>('lineup').value as keyof typeof ERA | 'pick' | 'p959';
-  if (how === 'p959') return oneMake(n);
-  if (how === 'pick') { const ids = Array.from(R.querySelectorAll<HTMLInputElement>('#picklist input:checked')).map(i => i.value).filter(id => id !== carId).slice(0, 7);
+function opponents(seed: number): { ids: string[]; note: string; drivers?: Record<string, { dare: number; pace: number }> } { const n = +$<HTMLSelectElement>('opp').value, how = $<HTMLSelectElement>('lineup').value as keyof typeof ERA | 'pick' | 'p959' | 'pkg';
+  if (how === 'p959' || how === 'pkg') return oneMake(n, how);
+  if (how === 'pick') { const ids = Array.from($('picklist').querySelectorAll<HTMLInputElement>('input:checked')).map(i => i.value).filter(id => id !== carId).slice(0, 7);
     if (ids.length) return { ids, note: '' }; }
   const pool = (how === 'pick' ? ERA.period : ERA[how]).filter(id => id !== carId), want = Math.min(n, pool.length), out: string[] = []; let r = seed;
   while (out.length < want) { r = (r * 16807) % 2147483647; const id = pool[r % pool.length]!; if (!out.includes(id)) out.push(id); }
@@ -612,22 +631,32 @@ function opponents(seed: number): { ids: string[]; note: string; drivers?: Recor
 /** a 959 one-make field (docs/systems/113 V0): each opponent a 959 design of its own, made a car of the lists (its mesh kept by
  *  its shape and painted, render/car/fieldmesh.ts); the field drawn again only when a race is asked for anew (fieldSeed), not on a restart */
 let fieldSeed = 11;
-function oneMake(n: number): { ids: string[]; note: string; drivers: Record<string, { dare: number; pace: number }> } { const ids: string[] = [], drivers: Record<string, { dare: number; pace: number }> = {};
-  for (const f of oneMakeField(Math.min(7, n), fieldSeed, $<HTMLSelectElement>('skill').value as Skill)) { const spec = designSpec(f.design); addRaceCar(spec); EXP_ENGINE[spec.id] = { kind: 'ohv', layout: f.design.engine.layout };
+/** the package cars' field (docs/systems/145 U4): the R33 and the E46 packages mixed, each car its paint, on its package's
+ *  physics (race/pkgcars.ts pkgCarSpec) and mesh (painted, kept by package and paint); a package not fetched yet is left
+ *  out (the shell fetches both before a race), and with neither the 959s run instead */
+const pkgPainted = new Map<string, Mesh>();
+function oneMake(n: number, how: 'p959' | 'pkg' = 'p959'): { ids: string[]; note: string; drivers: Record<string, { dare: number; pace: number }> } { const ids: string[] = [], drivers: Record<string, { dare: number; pace: number }> = {};
+  const skill = $<HTMLSelectElement>('skill').value as Skill, ready = PKG_STOCK.filter(f => { const p = f().pkg; return !!p && !!pkgReady(p); });
+  if (how === 'pkg' && ready.length) { for (const f of pkgField(Math.min(7, n), fieldSeed, skill, ready)) { const P = pkgReady(f.design.pkg!)!, spec = pkgCarSpec(f.design, P); addRaceCar(spec); EXP_ENGINE[spec.id] = { kind: 'ohv', layout: f.design.engine.layout };
+      const key = `${f.design.pkg}|${f.paint}`, mc = { id: spec.id, name: f.design.name, mesh: () => { let m = pkgPainted.get(key); if (!m) pkgPainted.set(key, m = pkgMesh(P.pkg, P.files, { paint: f.paint, base: P.base })); return m; } };
+      const i = MESH_CARS.findIndex(c => c.id === spec.id); if (i >= 0) MESH_CARS[i] = mc; else MESH_CARS.push(mc);
+      ids.push(spec.id); drivers[spec.id] = { dare: f.dare, pace: f.pace }; }
+    return { ids, note: '', drivers }; }
+  for (const f of oneMakeField(Math.min(7, n), fieldSeed, skill)) { const spec = designSpec(f.design); addRaceCar(spec); EXP_ENGINE[spec.id] = { kind: 'ohv', layout: f.design.engine.layout };
     const mc = { id: spec.id, name: f.design.name, mesh: () => fieldMesh(f.design, 1) }, i = MESH_CARS.findIndex(c => c.id === spec.id); if (i >= 0) MESH_CARS[i] = mc; else MESH_CARS.push(mc);
     ids.push(spec.id); drivers[spec.id] = { dare: f.dare, pace: f.pace }; }
   return { ids, note: 'RR959 원메이크', drivers }; }
 function startRace() { const laps = +$<HTMLSelectElement>('laps').value; raceSeed = (raceSeed * 48271) % 2147483647;
   const { ids: pick, note, drivers } = opponents(raceSeed), skill = $<HTMLSelectElement>('skill').value as Skill;
   const mode = handicapOK() && !drivers ? $<HTMLSelectElement>('mode').value as 'handicap' | 'scratch' : 'scratch'; race = new Race(T, [carId, ...pick], laps, carId, raceSeed, mode, skill, drivers);   /* a one-make field: one car, so one start (the book has no times between them) */ for (const e of race.cars) COL.equip(e.car); const me = race.player!; car = me.car; car.auto = st.auto; ignite(true); manualGear = 1; pilot = new Driver(T);
-  seenLaps = 0; boardTick = 0; cards = cardStart(); finishAt = -1; cardUntil = 0; $('rcard').hidden = true; $('resmodal').hidden = true; $('results').innerHTML = ''; raceOverlay();
+  seenLaps = 0; boardTick = 0; lapsDone = 0; traceCur = []; traceBest = []; traceBestT = 0; cards = cardStart(); finishAt = -1; cardUntil = 0; $('rcard').hidden = true; $('results').innerHTML = '';
   others.clear(); const small = matchMedia('(pointer: coarse)').matches;
   for (const e of race.cars) if (e.driver) { const sp = new CarSprites(meshOf(e.id, numOf(e)), mm, pitchDeg, e.car.spec.steerLock * Math.PI / 180, { outline: 3, glass: 0.8 }, small ? 400 : 900); sp.prepare([0]); others.set(e, sp); }
   sprites = new CarSprites(meshOf(carId, myNum), mm, pitchDeg, car.spec.steerLock * Math.PI / 180, { outline: 3, glass: 0.8 }, small ? 800 : 1800); sprites.prepare([0]); (live ? 0 : sprites.work(300));
   skids.length = 0; puffs.length = 0; delete $('results').dataset.shown; camX = car.x; camY = car.y; camAng = car.yaw;
   const starts = [...race.cars].sort((a, b) => a.start - b.start).map(e => `${e.name}${e.driver ? '' : ' (나)'} ${e.start ? `+${e.start.toFixed(0)}초` : '맨 먼저'}`).join(' · ');
   say(`${mode === 'scratch' ? `동시 출발 ${laps}바퀴 · 5초 뒤 출발` : `핸디캡 ${laps}바퀴 · ${starts}`}${note ? ` · ${note}` : ''}`); msgT = 8; $('race').textContent = '레이스 다시'; }
-function stopRace() { race = null; others.clear(); $('board').innerHTML = ''; $('raceovl').hidden = true; $('resmodal').hidden = true; choose(carId); }
+function stopRace() { race = null; others.clear(); $('board').innerHTML = ''; choose(carId); }
 /** a handicap needs the track's book (the speed track has none: its races are scratch) */
 const handicapOK = () => !!bookFor(trackKey());
 const trackTitle = () => T.spec.name;
@@ -699,7 +728,7 @@ function frame(now: number) { const el = Math.min(0.1, (now - last) / 1000); las
     if (burn) { car.p.splice(0, 3, ...burn.p); car.q.splice(0, 4, ...burn.q); car.v.fill(0); car.om.fill(0); car.w[2] = car.w[3] = 14; if ((burn.t -= DT) <= 0) burn = null; }   /* the rear tyres spinning on the spot */
     for (const c of race ? race.cars.map(e => e.car) : [car]) { marks(c); fence(c); }
     // lap: forward across the start line
-    if (!race && T.gap(prevS, START) > 0 && T.gap(car.s, START) <= 0 && car.vx > 1) { if (lapStart >= 0) { lastLap = clock - lapStart; const before = bestLap; if (!bestLap || lastLap < bestLap) bestLap = lastLap; say(`한 바퀴 ${fmt(lastLap)}`); designRun(lastLap); if (!st.pilot) onLap(lastLap, before); } lapStart = clock; }
+    if (!race && T.gap(prevS, START) > 0 && T.gap(car.s, START) <= 0 && car.vx > 1) { if (lapStart >= 0) { lastLap = clock - lapStart; const before = bestLap; if (!bestLap || lastLap < bestLap) bestLap = lastLap; say(`한 바퀴 ${fmt(lastLap)}`); designRun(lastLap); lapTrace(lastLap); if (!st.pilot) onLap(lastLap, before); } traceCur = []; lapStart = clock; }
     prevS = car.s;
     if (dirtGrows && car.speed > 1) { const grass = car.onGrass.filter(Boolean).length / 4; myWear[2] = Math.min(1, myWear[2] + DT * car.speed * (grass * 0.0012 + 0.000004)); }   /* mud off the grass quickly, road dust slowly */
     if (car.over) { say('뱅크 꼭대기를 넘어갔습니다 — 트랙으로 복귀'); car.over = false; car.place(car.s, 0, 0); } if (car.upset && car.speed < 3) { say('차가 뒤집혔습니다 — 트랙으로 복귀'); car.place(car.s, 0, 0); } }
@@ -731,7 +760,7 @@ const pick = $<HTMLSelectElement>('car'); if (!H.oneMake) { for (const id of RAC
 { const g = document.createElement('optgroup'); g.label = '새 3D 차 (레퍼런스 시트로 제작)'; for (const id of NEW_CARS) g.append(new Option(raceSpec(id).name, id)); pick.append(g); }
 { const g = document.createElement('optgroup'); g.label = '실험: 시대 밖의 차'; for (const id of EXP_CARS) g.append(new Option(`${raceSpec(id).name} — ${raceSpec(id).era}`, id)); pick.append(g); } }
 // the 959 one-make field (docs/systems/113 V0): offered on the page of its own, the only field on the game's (the choice hidden)
-{ const lu = $<HTMLSelectElement>('lineup'); lu.add(new Option('959 원메이크', 'p959')); if (H.oneMake) { lu.value = 'p959'; (lu.closest('.row') as HTMLElement).hidden = true; } }
+{ const lu = $<HTMLSelectElement>('lineup'); lu.add(new Option('959 원메이크', 'p959')); lu.add(new Option('꾸러미 차', 'pkg')); if (H.oneMake) { lu.value = H.field ?? 'p959'; (lu.closest('.row') as HTMLElement).hidden = true; } }
 /** the design driven: first in the car list, a way back to the builder and a note in the drive tab */
 const designBits: HTMLElement[] = [];
 function showDesign() { for (const el of designBits.splice(0)) el.remove(); if (!DESIGN) return; const g = document.createElement('optgroup'); g.label = '부품 빌더의 설계'; g.append(new Option(`${DESIGN.d.name} (설계)`, DESIGN.id)); pick.prepend(g); SHORT[DESIGN.id] = DESIGN.d.name.slice(0, 16);
@@ -744,7 +773,6 @@ pick.value = carId;
 { const box = $('picklist'); for (const id of ALL_CARS) { const l = document.createElement('label'); l.className = 'check'; const c = document.createElement('input'); c.type = 'checkbox'; c.value = id; c.checked = ['dueSSJ35', 'fnTT33', 'bmw315'].includes(id); l.append(c, ` ${shortName(id)}`); box.append(l); }
   box.addEventListener('change', () => { const on = Array.from(box.querySelectorAll<HTMLInputElement>('input:checked')); if (on.length > 7) (on.find(i => i !== document.activeElement) ?? on[0]!).checked = false; }); }
 if (!H.oneMake) $<HTMLSelectElement>('lineup').addEventListener('change', e => { $('pickbox').hidden = (e.target as HTMLSelectElement).value !== 'pick'; ($('opp').closest('.row') as HTMLElement).hidden = !$('pickbox').hidden; });
-$('resclose').addEventListener('click', () => { $('resmodal').hidden = true; });
 pick.addEventListener('change', () => { carId = pick.value; if (race) stopRace(); else choose(pick.value); pick.blur(); });
 /** where the bonnet's and the driver's eyes are on this car's mesh (worked out once a mesh) */
 const eyes = (): CarEyes => { const M = sprites.mesh; let e = eyesOf.get(M); if (!e) { e = carEyes(M); eyesOf.set(M, e); } return e; };
@@ -777,24 +805,21 @@ for (const ev of ['pointerdown', 'touchend', 'keydown'] as const) addEventListen
 $<HTMLInputElement>('vol').addEventListener('input', e => { if (snd) snd.volume = +(e.target as HTMLInputElement).value; });
 $<HTMLInputElement>('fxvol').addEventListener('input', e => { if (snd) snd.fxVolume = +(e.target as HTMLInputElement).value; });
 $('repair').addEventListener('click', e => { car.health = new Health(car.spec.hp, car.spec.cooling, Math.floor(Math.random() * 1e9)); say('엔진을 새것처럼 고쳤습니다'); (e.target as HTMLElement).blur(); });
-// full screen: the picture alone; where the browser cannot (an iPhone), the page itself fills the screen
-$('fs').addEventListener('click', () => { const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };   /* the whole page, so the settings drawer comes along (review 145) */
-  if (document.fullscreenElement) void document.exitFullscreen(); else if (el.requestFullscreen) void el.requestFullscreen().catch(() => {}); else el.webkitRequestFullscreen?.();
-  setTimeout(fit, 150); });
-// the settings drawer, sorted into tabs (review 145): opened by the gear button or Tab, closed by its cross, Esc or Tab
-const drawer = (open?: boolean) => { const on = open ?? !document.body.classList.contains('drawer-open'); document.body.classList.toggle('drawer-open', on); $('setbtn').setAttribute('aria-expanded', String(on)); if (!on) (document.activeElement as HTMLElement | null)?.blur(); };
-$('setbtn').addEventListener('click', () => drawer()); $('setclose').addEventListener('click', () => drawer(false));
-addEventListener('keydown', e => { if (!running) return; if (e.key === 'Tab' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLButtonElement)) { e.preventDefault(); drawer(); } else if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) drawer(false); });
-R.querySelectorAll<HTMLButtonElement>('.tabs button').forEach(b => b.addEventListener('click', () => { const t = b.dataset.tab;
-  R.querySelectorAll<HTMLButtonElement>('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
-  R.querySelectorAll<HTMLElement>('.dials section').forEach(sec => sec.classList.toggle('on', sec.dataset.tab === t)); }));
+// full screen (docs/systems/145 §4-5 (5)): asked for at the first touch on a phone (no button); where the browser cannot (an iPhone) the page fills the screen as it is
+if (matchMedia('(pointer: coarse)').matches) addEventListener('pointerdown', () => { const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+  if (!running || document.fullscreenElement) return; if (el.requestFullscreen) void el.requestFullscreen().catch(() => {}); else el.webkitRequestFullscreen?.(); setTimeout(fit, 150); }, { once: true, capture: true });
+// the debug panel of the drive's fields (ui/drivefields.ts): the developers' mode and the page of its own; Tab opens and closes it, Esc closes it
+const panelOn = H.panel ?? !H.root;
+if (panelOn) { const host = (R === document ? document.body : R as HTMLElement); mountPanel(host, F); if (!document.getElementById('gh-dbg-css')) { const st = document.createElement('style'); st.id = 'gh-dbg-css'; st.textContent = PANEL_CSS; document.head.append(st); } }
+const drawer = (open?: boolean) => { if (!panelOn) return; const on = open ?? !document.body.classList.contains('drawer-open'); document.body.classList.toggle('drawer-open', on); if (!on) (document.activeElement as HTMLElement | null)?.blur(); };
+addEventListener('keydown', e => { if (!running || !panelOn) return; if (e.key === 'Tab' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLButtonElement)) { e.preventDefault(); drawer(); } else if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) drawer(false); });
 // the surface (review 145): the period's concrete with its five bumps, or resurfaced smooth for the fast cars; the drawn ground follows
 // the track (review 162): everything that hangs on it built again: the scenery, the ground, the fence, the cameras,
 // the minimap, the rubbered line, the props at the pits; the car put back behind the line; a race stopped
 const TRACK_NOTE: Record<string, string> = { millbrook: '1907년 콘크리트 오벌을 본뜬 트랙. 두 뱅크와 요철이 있습니다. 핸디캡 기록이 있습니다.', road: '가상의 1930년대 로드 코스: 3.77 km, 폭 13 m, 완전히 평평합니다(뱅크·요철 없음). 느린 헤어핀(반지름 25 m), 빠른 스위퍼(250 m), S자, 채플 복합 코너, 긴 직선 둘. 핸디캡 기록이 있습니다.', speed: '최고 속도 시험장: 15 km 직선 둘과 반지름 1.2 km의 평평한 180° 곡선 둘, 폭 16 m, 한 바퀴 37.5 km. 출발선에서 400 m, 1 km, 1 km마다 거리판, 11~12 km에 플라잉 1 km 계측 기둥. 핸디캡 기록이 없어 레이스는 동시 출발만 됩니다.' };
 function showTrack() { const name = TD.label.replace(/\s*\(.*$/, ''); $('title').textContent = `${name} 시험 주행`; document.title = `${name} 시험 주행`; $('tracknote').textContent = TRACK_NOTE[TD.id] ?? '';
   $('surfaceBox').hidden = !T.spec.bumps.length; const ok = handicapOK(), mode = $<HTMLSelectElement>('mode'); (mode.options[0] as HTMLOptionElement).disabled = !ok; if (!ok) mode.value = 'scratch'; }
-function useTrack(id: string) { if (race) { race = null; others.clear(); $('board').innerHTML = ''; $('raceovl').hidden = true; $('resmodal').hidden = true; $('race').textContent = '레이스 시작'; }
+function useTrack(id: string) { if (race) { race = null; others.clear(); $('board').innerHTML = ''; $('race').textContent = '레이스 시작'; }
   TD = trackDef(id); T = TD.make(); T.bumpK = $<HTMLSelectElement>('surface').value === 'smooth' ? 0 : 1; START = startOf(T); SCN = TD.scenery(T); COL = Collider.of(T, SCN); hits(); if (car) COL.equip(car); TCAMS = trackCams(T); FENCE = T.spec.width / 2 + 1.5; miniBox();
   broken.clear(); dirtyChunks.clear(); fenceGpu.clear(); debris.length = 0; debris3.pieces.length = 0; skids.length = 0; puffs.length = 0; train.d = -1; train.wait = 40; tshot.cam = -1;
   if (liveR) { const t0 = performance.now(), g = groundData(T, SCN, START, TD.groundStep); liveR.setGround(g); liveR.setTrack(T.length, T.spec.width, T.spec.joints, START, rubberLine(T)); if (propBase) placeProps(liveR, T, propPlaces(), propBase); console.info(`track ${TD.id}: ${T.length} m, ground ${g.n} vertices, ${Math.round(performance.now() - t0)} ms`); }
@@ -884,27 +909,27 @@ function fit() {   // the picture fills the window (review 145), in big pixels: 
   cv.width = VW; cv.height = VH; cv.style.width = `${VW * k}px`; cv.style.height = `${VH * k}px`; ctx.imageSmoothingEnabled = false; }
 addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200)); fit(); showTrack(); choose(carId); camX = car.x; camY = car.y; camZ = 0;
 { const sel = $<HTMLSelectElement>('camview'); for (const c of CAM_VIEWS) sel.add(new Option(c.name, c.id)); sel.addEventListener('change', () => { useView(sel.value as CamView); sel.blur(); }); }
-$('cambtn').addEventListener('click', e => { useView(nextView(camView, viewOk), true); (e.currentTarget as HTMLElement).blur(); });
 useView(camView); camShow(); requestAnimationFrame(frame);
-(globalThis as { __drive?: unknown }).__drive = { /** the drive's sound (null while off): the page tests read its context and gains */ get sound() { return snd; }, set look(v: [number, number, number] | null) { lookAt = v; }, get car() { return car; }, get tele() { return tele; }, get L() { return live; }, get damage() { const e = dmg.get(car); return e ? { worst: e.D.worst, taken: e.D.taken } : null; }, get race() { return race; }, /** run the world on by t seconds at once, the test driver at the wheel (page tests on slow software GL) */ advance(t: number) { for (let k = 0; k < t / DT; k++) { const u = pilot.drive(car); if (race) race.step(DT, u); else car.step(DT, u); } }, get SCN() { return SCN; }, get T() { return T; }, /** the controls as the car gets them, the touch pedals' own amounts, the camera's last shot (alpha 0.12) */ get input() { return input; }, /** 연기 품질 now, and the smoke itself (its puffs, veil) */ get smokeTier() { return smokeNow(); }, get smoke() { return smoke; }, /** spin the rear wheels at a standstill for t seconds (the burnout's smoke) */ burnout(t: number) { burn = { t, p: [...car.p], q: [...car.q] }; }, /** the free orthographic view looking along `ang` (rad, world), tilted `pitch` degrees, `m` mm a pixel (the smoke's pictures) */ orbit(ang: number, pitch: number, m: number) { useView('top'); setFree(true); camAng = ang; want(pitch, m); }, get pedal() { return pedal; }, get shot() { return camShot; }, /** the trackside cameras (docs/systems/142 item 6) and the one on air */ get trackCams() { return TCAMS; }, get trackCam() { return tshot.cam; }, /** the chase camera (its orbit and tilt set by the smoke's pictures) */ get cam() { return dcam; }, /** a puff of smoke put out (the smoke's pictures) */ puff(k: SmokeKind, x: number, y: number, z: number, vx: number, vy: number, vz: number, a = 1) { smoke.emit(k, x, y, z, vx, vy, vz, a, z - 0.15); } };   // for the page tests (tools): place the car, read the scenery
+(globalThis as { __drive?: unknown }).__drive = { /** the drive's sound (null while off): the page tests read its context and gains */ get sound() { return snd; }, /** a race card shown now (the pictures' tools) */ card(c: Card) { showCard(c); }, set look(v: [number, number, number] | null) { lookAt = v; }, get car() { return car; }, get tele() { return tele; }, get L() { return live; }, get damage() { const e = dmg.get(car); return e ? { worst: e.D.worst, taken: e.D.taken } : null; }, get race() { return race; }, /** run the world on by t seconds at once, the test driver at the wheel (page tests on slow software GL) */ advance(t: number) { for (let k = 0; k < t / DT; k++) { const u = pilot.drive(car); if (race) race.step(DT, u); else car.step(DT, u); } }, get SCN() { return SCN; }, get T() { return T; }, /** the controls as the car gets them, the touch pedals' own amounts, the camera's last shot (alpha 0.12) */ get input() { return input; }, /** 연기 품질 now, and the smoke itself (its puffs, veil) */ get smokeTier() { return smokeNow(); }, get smoke() { return smoke; }, /** spin the rear wheels at a standstill for t seconds (the burnout's smoke) */ burnout(t: number) { burn = { t, p: [...car.p], q: [...car.q] }; }, /** the free orthographic view looking along `ang` (rad, world), tilted `pitch` degrees, `m` mm a pixel (the smoke's pictures) */ orbit(ang: number, pitch: number, m: number) { useView('top'); setFree(true); camAng = ang; want(pitch, m); }, get pedal() { return pedal; }, get shot() { return camShot; }, /** the trackside cameras (docs/systems/142 item 6) and the one on air */ get trackCams() { return TCAMS; }, get trackCam() { return tshot.cam; }, /** the chase camera (its orbit and tilt set by the smoke's pictures) */ get cam() { return dcam; }, /** a puff of smoke put out (the smoke's pictures) */ puff(k: SmokeKind, x: number, y: number, z: number, vx: number, vy: number, vz: number, a = 1) { smoke.emit(k, x, y, z, vx, vy, vz, a, z - 0.15); } };   // for the page tests (tools): place the car, read the scenery
 const ready = Promise.all(loads).then(() => undefined);
 return {
   pause() { if (!running) return; running = false; keys.clear(); input.throttle = 0; input.brake = 0; input.hand = 0; void snd?.ctx.suspend().catch(() => {}); },
   resume() { running = true; void snd?.ctx.resume().catch(() => {}); if (!looping) { looping = true; last = performance.now(); acc = 0; requestAnimationFrame(frame); } },
   get paused() { return !running; },
   restart() { if (race) { startRace(); return; } choose(carId); camX = car.x; camY = car.y; camZ = 0; camAng = car.yaw; },
-  useDesign(d: Design | null) { DESIGN = d ? addDesign(d) : H.oneMake ? addDesign(stockP959()) : null; if (!DESIGN && carId.startsWith('design:')) carId = RACE_CARS[0]!; dTop = 0; dTopKept = 0; showDesign(); pick.value = carId;
+  useDesign(d: Design | null) { DESIGN = d ? addDesign(d) : H.oneMake ? addDesign(stockOf()) : null; if (!DESIGN && carId.startsWith('design:')) carId = RACE_CARS[0]!; dTop = 0; dTopKept = 0; showDesign(); pick.value = carId;
     if (race) stopRace(); else choose(carId); camX = car.x; camY = car.y; camZ = 0; camAng = car.yaw; },
   setTrack(id: string) { if (id === TD.id) return; $<HTMLSelectElement>('trackSel').value = id; useTrack(id); },
   get track() { return TD.id; },
-  race(o) { const set = (id: string, v: unknown) => { if (v !== undefined) $<HTMLSelectElement>(id).value = String(v); }; set('opp', o.opp); set('lineup', H.oneMake ? 'p959' : o.lineup); set('laps', o.laps); set('mode', o.mode); fieldSeed = (fieldSeed * 48271) % 2147483647;
+  race(o) { const set = (id: string, v: unknown) => { if (v !== undefined) $<HTMLSelectElement>(id).value = String(v); }; set('opp', o.opp); set('lineup', H.oneMake ? H.field ?? 'p959' : o.lineup); set('laps', o.laps); set('mode', o.mode); fieldSeed = (fieldSeed * 48271) % 2147483647;
     $('pickbox').hidden = $<HTMLSelectElement>('lineup').value !== 'pick'; startRace(); $('race').textContent = '다시 시작'; },
   get camera() { return camView; }, set camera(v: CamView) { if (v !== camView) useView(v); }, get cameras() { return CAM_VIEWS.map(c => c.id).filter(viewOk); },
   get speedFx() { return speedFxK; }, set speedFx(k: number) { speedFxK = Math.max(0, Math.min(1, k)); },
   get motionBlur() { return mbLevel; }, set motionBlur(k: number) { mbLevel = Math.max(0, Math.min(1, k)); }, get shake() { return (Object.keys(SHAKE_K) as ShakeLevel[]).find(l => SHAKE_K[l] === shakeK) ?? 'mid'; }, set shake(l: ShakeLevel) { shakeK = SHAKE_K[l] ?? SHAKE_K.mid; },
   get vibrate() { return vibOn; }, set vibrate(v: boolean) { vibOn = !!v; },
   get cabinFov() { return dcam.cabinFov; }, set cabinFov(v: number) { dcam.cabinFov = v; }, get headMove() { return headMove; }, set headMove(v: HeadMove) { headMove = v; }, get cabinHudWheel() { return cabinHudWheel; }, set cabinHudWheel(v: boolean) { cabinHudWheel = v; },
-  get raceNow() { return race; }, get engine() { return car.engine.label; }, ready, get drawerOpen() { return document.body.classList.contains('drawer-open'); }, drawer(open: boolean) { drawer(open); } };
+  get raceNow() { return race; }, get engine() { return car.engine.label; }, ready, get drawerOpen() { return document.body.classList.contains('drawer-open'); }, drawer(open: boolean) { drawer(open); },
+  set(id: string, v: boolean | string | number) { F.set(id, v); }, get(id: string) { return F.read(id); } };
 }
 // a page of its own: the drive's markup is on it (the game's page mounts it on a screen instead)
-if (typeof document !== 'undefined' && document.getElementById('setbtn') && !document.getElementById('gh-app')) mountDrive();
+if (typeof document !== 'undefined' && document.getElementById('view') && !document.getElementById('gh-app')) mountDrive();

@@ -1,22 +1,22 @@
 // The game page's two working screens (docs/systems/101 part 3-4): the parts builder and the drive, their own pages
 // (ui/builder3d.ts, ui/drive.ts) mounted once on the shared renderer and shown again as they were left; the builder's
 // test drive goes to the drive screen with the design and comes back to the builder at the same step. The drive gets a
-// pause menu (Esc, or its pause button on a phone) with the adjustments made while driving (the camera, the dampers,
-// the assists); its drawer keeps the rest, the developers' effects folded under "개발자". A race's end goes to its
+// pause menu (Esc, or its pause tile) with the adjustments made while driving (the camera, the dampers); the drive's
+// state is plain fields set from the game's settings (ui/drivefields.ts), shown as a debug panel in the developers' mode. A race's end goes to its
 // results (a first version: U2 makes them a screen of their own with the car's picture).
 import type { Screen, Move } from './router';
 import type { ShellCtx } from './ctx';
 import { PageScreen } from './stage';
 import { el, button, toast, tile, menuBar, goPlate, hanko, steps3, chips, toggle } from './ui';
 import { silEl, type SilName } from '../kit/sil';
-import { isDev } from './dev';
+import { isDev, legacyOn } from './dev';
 import { mountBuilder, type BuilderApi } from '../builder3d';
 import { mountDrive, type DriveApi } from '../drive';
 import builderPage from '../builder3d.page.html';
 import drivePage from '../drive.page.html';
 import type { Design } from '../../core/design';
 import { savedDesigns, saveDesign } from '../../core/designstore';
-import { enabledDesign, stockP959 } from '../../core/bodies';
+import { enabledDesign, stockP959, PKG_STOCK } from '../../core/bodies';
 import { withEngine } from '../../core/engines';
 import { pkgData, pkgReady } from '../../render/car/pkg';
 import { lapTimes } from '../../race/race';
@@ -26,8 +26,8 @@ import { SPEED_FX } from '../../render/live/trails';
 import { CAM_VIEWS, type CamView } from '../drivecam';
 
 const LOOK_B: Record<Settings['graphics']['look'], string> = { pbr: '2', toon: '3', stepped: '0', baked: '0', drift: '4' };
-/** a page field set as a person would (its own listeners told), only when it differs */
-function setField(root: ParentNode, id: string, v: boolean | string | number) { const f = root.querySelector<HTMLInputElement | HTMLSelectElement>(`#${id}`); if (!f || f.disabled) return;
+/** a page field set as a person would (its own listeners told), only when it differs; the drive's fields through its api */
+function setField(root: ParentNode | DriveApi, id: string, v: boolean | string | number) { if ('set' in root) { root.set(id, v); return; } const f = root.querySelector<HTMLInputElement | HTMLSelectElement>(`#${id}`); if (!f || f.disabled) return;
   if (f instanceof HTMLInputElement && f.type === 'checkbox') { if (f.checked === v) return; f.checked = !!v; f.dispatchEvent(new Event('change')); return; }
   if (f.value === String(v)) return; f.value = String(v); f.dispatchEvent(new Event(f instanceof HTMLInputElement && f.type === 'range' ? 'input' : 'change')); }
 const nextFrame = () => new Promise<void>(r => requestAnimationFrame(() => setTimeout(r, 0)));
@@ -55,33 +55,28 @@ let restartAsked = false;
 export function driveScreen(ctx: ShellCtx): Screen<DriveParams> & { readonly api: DriveApi | null; apply(): void } {
   let page: PageScreen | null = null, api: DriveApi | null = null, params: DriveParams = {}, pause: HTMLElement | null = null, menuOn = false, poll = 0, raceSeen: unknown = null;
   const R = () => page!.root;
-  /** the game's settings put on the drive's own fields */
-  const apply = () => { if (!page) return; const s = ctx.settings, r = R(); setField(r, 'live', s.graphics.live); setField(r, 'look', s.graphics.look); setField(r, 'photoGround', s.graphics.photoGround); setField(r, 'hdri', s.graphics.hdri); setField(r, 'blur', s.graphics.blur !== 'off'); setField(r, 'glassRefl', s.graphics.glassRefl); setField(r, 'smokeQ', s.graphics.smoke); setField(r, 'smokeSize', s.graphics.smokeSize);
+  /** the game's settings put on the drive's state (ui/drivefields.ts: plain fields, set as a person would) */
+  const apply = () => { if (!page || !api) return; const s = ctx.settings, r = api; setField(r, 'live', s.graphics.live); setField(r, 'look', s.graphics.look); setField(r, 'photoGround', s.graphics.photoGround); setField(r, 'hdri', s.graphics.hdri); setField(r, 'blur', s.graphics.blur !== 'off'); setField(r, 'glassRefl', s.graphics.glassRefl); setField(r, 'smokeQ', s.graphics.smoke); setField(r, 'smokeSize', s.graphics.smokeSize);
     setField(r, 'touch', s.controls.touch === 'auto' ? matchMedia('(pointer: coarse)').matches : s.controls.touch === 'on'); setField(r, 'auto', s.controls.auto); setField(r, 'tcs', s.controls.tcs); setField(r, 'assist', s.controls.assist); setField(r, 'pathSteer', s.controls.pathSteer); setField(r, 'progressive', s.controls.progressive); setField(r, 'ignition', s.controls.ignition); setField(r, 'stall', s.controls.stall); setField(r, 'guide', s.controls.guide);
     setField(r, 'hudSize', s.controls.hudSize); setField(r, 'hudAlpha', s.controls.hudAlpha); setField(r, 'hudLeft', s.controls.leftHand); setField(r, 'shifter', s.controls.shifter);   // docs/systems/110 G3
     setField(r, 'vol', s.sound.volume); setField(r, 'fxvol', s.sound.fx); setField(r, 'sound', s.sound.on); if (api) { api.camera = s.camera.view; api.speedFx = SPEED_FX[s.graphics.speedFx]; api.cabinFov = s.camera.fov; api.headMove = s.camera.head; api.cabinHudWheel = s.camera.hudWheel; api.motionBlur = MOTION_BLUR[s.graphics.blur]; api.shake = s.camera.shake; api.vibrate = s.controls.vibrate; } };
-  /** the drive's page in the game (docs/systems/145 U4 first step): its old drawer, its gear, full-screen and camera
-   *  buttons and its hint lines are hidden by the page (ui/shell/game.page.html); the drawer's fields stay as the drive's
-   *  state, set from the game's settings (apply). The developers' mode shows the drawer and its gear again. A pause tile
-   *  takes the buttons' place */
-  const shellize = (r: HTMLElement) => { r.toggleAttribute('data-dev', isDev(ctx.store));
-    const pb = tile('pause', '일시정지', () => openPause(), { id: 'gh-pausebtn' }); pb.classList.add('gh-pausebtn'); r.querySelector('.screen')?.append(pb);
-    // Tab opened the drawer on the page of its own: in the game only with the developers' mode
-    r.addEventListener('keydown', e => { if (e.key === 'Tab' && !r.hasAttribute('data-dev')) e.stopPropagation(); }, true); };
+  /** the drive's page in the game (docs/systems/145 U4): the minimal HUD; its state plain fields set from the game's
+   *  settings (apply); the debug panel only in the developers' mode (mountDrive's `panel`). The pause tile at the top right */
+  const shellize = (r: HTMLElement) => { const pb = tile('pause', '일시정지', () => openPause(), { id: 'gh-pausebtn' }); pb.classList.add('gh-pausebtn'); r.querySelector('.screen')?.append(pb); };
   // ---- the pause menu ----
   const toDesign = () => { if (!ctx.router.backTo('builder')) void ctx.router.go('builder', { design: params.design ?? undefined }); };
   const openPause = () => { if (!api || menuOn) return; css(); api.pause(); api.drawer(false); menuOn = true; buildPause(); };
   const closePause = () => { if (!menuOn) return; menuOn = false; pause?.remove(); pause = null; api?.resume(); (document.activeElement as HTMLElement | null)?.blur(); };
   const CAMS: Record<CamView, [SilName, string]> = { far: ['car', '멀리'], near: ['rear', '가까이'], hood: ['bonnet', '보닛'], cabin: ['steering', '운전석'], cine: ['camera', '중계'], top: ['top', '위'] };
-  const buildPause = () => { pause?.remove(); const r = R(), f = (id: string) => r.querySelector<HTMLInputElement & HTMLSelectElement>(`#${id}`)!;
+  const buildPause = () => { pause?.remove(); const r = api!, f = (id: string) => r.get(id);
     // docs/systems/145 §4-5 (6): the scene stays in sight under a veil; the menu bars at the left, the views at the right
     const nav = el('nav', 'gh-pmenu', menuBar('play', '계속', '続', closePause, { main: true, id: 'gh-resume' }), menuBar('retry', '다시', '再', () => { closePause(); api!.restart(); }, { id: 'restart' }),
       menuBar('garage', '차고', '車庫', () => void ctx.router.reset('title').then(() => ctx.router.go('garage')), { id: 'garage' }),
       menuBar('settings', '설정', '設定', () => void ctx.router.go('settings'), { id: 'settings' }), menuBar('home', '타이틀', '歯車屋', () => void ctx.router.reset('title'), { id: 'title' }));
     const cams = el('div', 'gh-pcams'); for (const c of CAM_VIEWS.filter(c => api!.cameras.includes(c.id))) { const [ic, name] = CAMS[c.id], b = tile(ic, name, () => { api!.camera = c.id; for (const x of Array.from(cams.children)) x.setAttribute('aria-pressed', String(x === b)); }, { on: api!.camera === c.id, size: 's' }); cams.append(b); }
     const side = el('div', 'gh-pside', cams);
-    if (isDev(ctx.store)) side.append(chips('댐퍼', [['sport', '스포츠'], ['comfort', '컴포트']], f('damper').value, v => setField(r, 'damper', v)), toggle('시험 운전자', f('pilot').checked, v => setField(r, 'pilot', v)), el('p', 'kb-note', api!.engine));
-    else side.append(steps3('댐퍼', f('damper').value === 'comfort' ? 0 : 2, v => setField(r, 'damper', v === 0 ? 'comfort' : 'sport')));
+    if (isDev(ctx.store)) side.append(chips('댐퍼', [['sport', '스포츠'], ['comfort', '컴포트']], String(f('damper')), v => setField(r, 'damper', v)), toggle('시험 운전자', !!f('pilot'), v => setField(r, 'pilot', v)), el('p', 'kb-note', api!.engine));
+    else side.append(steps3('댐퍼', f('damper') === 'comfort' ? 0 : 2, v => setField(r, 'damper', v === 0 ? 'comfort' : 'sport')));
     pause = el('div', 'gh-pause', nav, side); pause.setAttribute('role', 'dialog'); pause.setAttribute('aria-label', '일시정지'); pause.addEventListener('click', e => { if (e.target === pause) closePause(); });
     ctx.over.append(pause); requestAnimationFrame(() => pause?.querySelector<HTMLElement>('#gh-resume')?.focus()); };
   /** a race's end: its results shown on their own screen */
@@ -90,13 +85,17 @@ export function driveScreen(ctx: ShellCtx): Screen<DriveParams> & { readonly api
     toast('', { stamp: '止' }); setTimeout(() => void ctx.router.go('results', { rows, track: trackDef(api!.track).title, laps: race.laps }), 1200); }, 400) as unknown as number; };
   return { get api() { return api; }, apply() { if (api) apply(); },
     async enter(p, how: Move) { ctx.backdrop.stop(); page ??= new PageScreen('drive', drivePage); ctx.stage.use('drive', false); page.show(ctx.pages); if (how !== 'back') params = p ?? {};
-      if (!params.design || !enabledDesign(params.design)) params = { ...params, design: stockP959() };   // an old body is never driven (docs/systems/113 V0)
+      const legacy = legacyOn(ctx.store), stock = () => legacy ? stockP959() : PKG_STOCK[0]!();
+      // an old body is never driven (docs/systems/113 V0); without the old cars (ui/features.ts legacyCars) a package car only
+      if (!params.design || !enabledDesign(params.design) || (!legacy && !params.design.pkg)) params = { ...params, design: stock() };
       // a Blender package car (docs/systems/139 §2-3e): its package fetched before the drive builds it (pkg/<id>/ beside the page)
       const pk = params.design?.pkg; if (pk && !pkgReady(pk)) { ctx.loading(true, '차 꾸러미를 불러오는 중', 0.1); const D = await pkgData(pk); ctx.loading(false);
         if (!D) { toast('차 꾸러미를 찾지 못해 순정 차로 달립니다'); params = { ...params, design: stockP959() }; } }
+      // a race's field is the package cars (race/onemake.ts pkgField): both packages fetched before it starts
+      if (params.race && !legacy) { const want = PKG_STOCK.map(f => f().pkg!).filter(k => !pkgReady(k)); if (want.length) { ctx.loading(true, '상대 차를 불러오는 중', 0.15); await Promise.all(want.map(k => pkgData(k))); ctx.loading(false); } }
       document.title = `GEARHOUSE · 시험 주행${params.design ? ` · ${params.design.name}` : ''}`;
       if (!api) { ctx.loading(true, '트랙을 준비하는 중', 0.2); await nextFrame();
-        api = mountDrive({ root: page.root, renderer: ctx.stage.L, design: params.design ?? null, oneMake: true, onDesign: toDesign, camera: ctx.settings.camera.view,
+        api = mountDrive({ root: page.root, renderer: ctx.stage.L, design: params.design ?? null, oneMake: true, field: legacy ? 'p959' : 'pkg', panel: isDev(ctx.store), onDesign: toDesign, camera: ctx.settings.camera.view,
           onCamera: v => { if (ctx.settings.camera.view !== v) { ctx.settings.camera.view = v; ctx.changed(); } } }); shellize(page.root); apply(); ctx.loading(true, '트랙 재질과 소품을 불러오는 중', 0.6);
         await Promise.race([api.ready, new Promise(r => setTimeout(r, 20000))]); ctx.loading(false);
         if (params.track) api.setTrack(params.track); if (params.race) api.race(params.race); }
@@ -131,7 +130,7 @@ const CSS = `
 .gh-pmenu{display:grid;gap:6px;justify-items:start}
 .gh-pside{display:grid;gap:10px;justify-items:end;align-content:center}
 .gh-pcams{display:grid;grid-template-columns:repeat(3,44px);gap:4px}
-.gh-pausebtn{position:absolute!important;top:4px;right:6px;z-index:6;width:44px!important;height:40px!important}.gh-page[data-dev] .gh-pausebtn{right:132px}
+.gh-pausebtn{position:absolute!important;top:6px;right:6px;z-index:6;width:44px!important;height:44px!important}
 .gh-results{background:rgba(18,18,18,.55);overflow:hidden}
 .gh-resbox{position:absolute;left:24px;right:24px;top:14px;bottom:86px;display:grid;grid-template-rows:auto 1fr;gap:8px;min-height:0}
 .gh-reshead{display:flex;align-items:center;gap:10px;height:62px;border-bottom:1px solid rgba(243,238,228,.2)}

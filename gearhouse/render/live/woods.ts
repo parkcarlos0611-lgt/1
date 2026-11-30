@@ -108,14 +108,18 @@ export class Woods {
    *  changed. ortho: the overhead camera, every tree within `seen` (m, a square about the eye) in 3D and none as cards */
   update(x: number, y: number, ortho: boolean, seen: number): void { const d = sceneryDensity();
     if (this.at && this.ortho === ortho && this.dens === d && Math.hypot(x - this.at[0], y - this.at[1]) < 6) return; this.at = [x, y]; this.ortho = ortho; this.dens = d;
-    const share = DENSITY_SHARE[d], near: number[][] = [[], [], [], []], far: number[] = [], R2 = NEAR_3D[d] ** 2, F2 = FAR_CARD * FAR_CARD, reach = seen + 40; let all = 0;
+    // docs/systems/151: the instances written into arrays kept between updates (sized for every tree), not grown anew
+    const share = DENSITY_SHARE[d], R2 = NEAR_3D[d] ** 2, F2 = FAR_CARD * FAR_CARD, reach = seen + 40, N = this.trees.length * 6; let all = 0;
+    if (this.buf.length !== this.sp.length + 1 || this.buf[0]!.length < N) this.buf = Array.from({ length: this.sp.length + 1 }, () => new Float32Array(N));
+    const B = this.buf, fill = this.fill; fill.fill(0); const put = (k: number, t: Tree) => { const a = B[k]!, o = fill[k]!; a[o] = t.x; a[o + 1] = t.y; a[o + 2] = t.z; a[o + 3] = t.heading; a[o + 4] = t.size; a[o + 5] = t.kind; fill[k] = o + 6; }, FAR = this.sp.length;
     for (const t of this.trees) { if (t.rank >= share) continue; all++; const dx = t.x - x, dy = t.y - y;
-      if (ortho) { if (Math.abs(dx) < reach && Math.abs(dy) < reach) near[t.kind]!.push(t.x, t.y, t.z, t.heading, t.size, t.kind); continue; }
-      const r2 = dx * dx + dy * dy; if (r2 < R2) near[t.kind]!.push(t.x, t.y, t.z, t.heading, t.size, t.kind); else if (r2 < F2) far.push(t.x, t.y, t.z, t.heading, t.size, t.kind); }
+      if (ortho) { if (Math.abs(dx) < reach && Math.abs(dy) < reach) put(t.kind, t); continue; }
+      const r2 = dx * dx + dy * dy; if (r2 < R2) put(t.kind, t); else if (r2 < F2) put(FAR, t); }
     const gl = this.gl; let tris = 0, nn = 0;
-    this.sp.forEach((s, k) => { gl.bindBuffer(gl.ARRAY_BUFFER, s.inst); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(near[k]!), gl.DYNAMIC_DRAW); s.count = near[k]!.length / 6; nn += s.count; tris += s.count * s.n / 3; });
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.card.inst); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(far), gl.DYNAMIC_DRAW); this.card.count = far.length / 6;
+    this.sp.forEach((s, k) => { gl.bindBuffer(gl.ARRAY_BUFFER, s.inst); gl.bufferData(gl.ARRAY_BUFFER, B[k]!.subarray(0, fill[k]), gl.DYNAMIC_DRAW); s.count = fill[k]! / 6; nn += s.count; tris += s.count * s.n / 3; });
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.card.inst); gl.bufferData(gl.ARRAY_BUFFER, B[FAR]!.subarray(0, fill[FAR]), gl.DYNAMIC_DRAW); this.card.count = fill[FAR]! / 6;
     this.stats = { near: nn, far: this.card.count, tris: tris + this.card.count * 2, all }; }
+  private buf: Float32Array[] = []; private fill = [0, 0, 0, 0, 0, 0, 0, 0];
   /** the near trees into the shadow map */
   drawDepth(LV: Float32Array): void { const gl = this.gl; gl.useProgram(this.PD); gl.uniformMatrix4fv(this.loc(this.PD, 'uVP'), false, LV);
     for (const s of this.sp) if (s.count) { gl.bindVertexArray(s.dvao); gl.drawArraysInstanced(gl.TRIANGLES, 0, s.n, s.count); } }

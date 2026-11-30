@@ -8,6 +8,7 @@ import { smokeSetting, type SmokeSetting } from '../../race/smoke';
 import type { SpeedFx } from '../../render/live/trails';
 import { GUIDE_SETTINGS, type GuideSetting } from '../guideline';
 import { DEFAULT_PALETTE, paletteOf, type PaletteId } from '../kit/tokens';
+import { QUALITY_SETTINGS, type QualitySetting } from '../../render/live/quality';
 
 /** what the helpers need of a storage (the browser's Storage has these) */
 export interface KeyStore { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
@@ -38,7 +39,8 @@ export interface Settings {
     /** 안쪽선 스타일 (docs/systems/132 §2): the drift look's panel lines as tone only (명암만, the default) or with the ink core (잉크, as before) */ innerLines: 'tone' | 'ink';
     /** 선 굵기: the drift-game style's lines (the outline, the character lines, the panel lines) scaled together (docs/systems/109 §5) */ lineWeight: LineWeight;
     /** 계기판 야간 조명: the instruments and dash lights glowing at night (docs/systems/127 §5) */ dashGlow: boolean;
-    /** 가장자리 부드럽게: one FXAA pass over the picture (docs/systems/141 finish gap #10) */ fxaa: boolean };
+    /** 가장자리 부드럽게: one FXAA pass over the picture (docs/systems/141 finish gap #10) */ fxaa: boolean;
+    /** 렌더 등급 (docs/systems/151): auto (a phone low, a computer high), high, low (a smaller shadow map, no motion blur, the resolution following the frame time) */ tier: QualitySetting };
   sound: { /** the engine and the place in the drive */ on: boolean; volume: number; /** 효과음: the drive's road, kerbs, wind, tyres and brakes against the engine (docs/systems/128) */ fx: number; /** the menus' short sounds */ ui: boolean };
   controls: { /** the drive's screen buttons: by the screen's kind (a touch screen shows them), always, never */ touch: 'auto' | 'on' | 'off'; auto: boolean; tcs: boolean; assist: boolean; /** docs/systems/131: steering against the front axle's travel */ pathSteer: boolean; progressive: boolean;
     /** the ignition (docs/systems/110 G1): 직접 시동 (held start control, the default) or 자동 시동 (running at once, as before); stalling a manual box (off: it never stalls) */ ignition: 'direct' | 'auto'; stall: boolean;
@@ -62,7 +64,7 @@ export interface Settings {
 }
 export const SETTINGS_KEY = 'gearhouse.settings.v1';
 export const DEFAULTS: Settings = {
-  graphics: { live: true, look: 'drift', photoGround: true, hdri: true, blur: 'weak', scenery: 'mid', glassRefl: 'mid', smoke: 'normal', smokeSize: 'big', speedFx: 'mid', lineWeight: 'normal', paintShade: 'band', innerLines: 'tone', dashGlow: true, fxaa: true },
+  graphics: { live: true, look: 'drift', photoGround: true, hdri: true, blur: 'weak', scenery: 'mid', glassRefl: 'mid', smoke: 'normal', smokeSize: 'big', speedFx: 'mid', lineWeight: 'normal', paintShade: 'band', innerLines: 'tone', dashGlow: true, fxaa: true, tier: 'auto' },
   sound: { on: false, volume: 0.7, fx: 0.8, ui: false },
   controls: { touch: 'auto', auto: true, tcs: true, assist: false, pathSteer: true, progressive: false, ignition: 'direct', stall: true, hudSize: 1, hudAlpha: 0.55, leftHand: false, shifter: 'lever', guide: 'auto', vibrate: true },
   screen: { theme: 'auto', calm: false, palette: DEFAULT_PALETTE },
@@ -78,7 +80,7 @@ const within = (v: unknown, lo: number, hi: number, d: number) => typeof v === '
 /** any value made into settings: the fields it has right, the rest the defaults */
 export function asSettings(v: unknown): Settings { const o = obj(v), g = obj(o.graphics), s = obj(o.sound), c = obj(o.controls), sc = obj(o.screen), sb = obj(o.sandbox), cm = obj(o.camera), D = DEFAULTS;
   return {
-    graphics: { live: bool(g.live, D.graphics.live), look: one(g.look, LOOKS_ON, D.graphics.look), photoGround: bool(g.photoGround, D.graphics.photoGround), hdri: bool(g.hdri, D.graphics.hdri), blur: g.blur === true ? 'weak' : g.blur === false ? 'off' : one(g.blur, ['off', 'weak', 'mid'] as const, D.graphics.blur), scenery: one(g.scenery, ['low', 'mid', 'high'] as const, D.graphics.scenery), glassRefl: one(g.glassRefl, ['off', 'weak', 'mid'] as const, D.graphics.glassRefl), smoke: smokeSetting(g.smoke), smokeSize: one(g.smokeSize, ['normal', 'big'] as const, D.graphics.smokeSize), speedFx: one(g.speedFx, ['off', 'weak', 'mid'] as const, D.graphics.speedFx), lineWeight: one(g.lineWeight === 'heavy' ? 'bold' : g.lineWeight, ['thin', 'normal', 'bold'] as const, D.graphics.lineWeight), paintShade: one(g.paintShade, ['band', 'soft', 'toon'] as const, D.graphics.paintShade), innerLines: one(g.innerLines, ['tone', 'ink'] as const, D.graphics.innerLines), dashGlow: bool(g.dashGlow, D.graphics.dashGlow), fxaa: bool(g.fxaa, D.graphics.fxaa) },
+    graphics: { live: bool(g.live, D.graphics.live), look: one(g.look, LOOKS_ON, D.graphics.look), photoGround: bool(g.photoGround, D.graphics.photoGround), hdri: bool(g.hdri, D.graphics.hdri), blur: g.blur === true ? 'weak' : g.blur === false ? 'off' : one(g.blur, ['off', 'weak', 'mid'] as const, D.graphics.blur), scenery: one(g.scenery, ['low', 'mid', 'high'] as const, D.graphics.scenery), glassRefl: one(g.glassRefl, ['off', 'weak', 'mid'] as const, D.graphics.glassRefl), smoke: smokeSetting(g.smoke), smokeSize: one(g.smokeSize, ['normal', 'big'] as const, D.graphics.smokeSize), speedFx: one(g.speedFx, ['off', 'weak', 'mid'] as const, D.graphics.speedFx), lineWeight: one(g.lineWeight === 'heavy' ? 'bold' : g.lineWeight, ['thin', 'normal', 'bold'] as const, D.graphics.lineWeight), paintShade: one(g.paintShade, ['band', 'soft', 'toon'] as const, D.graphics.paintShade), innerLines: one(g.innerLines, ['tone', 'ink'] as const, D.graphics.innerLines), dashGlow: bool(g.dashGlow, D.graphics.dashGlow), fxaa: bool(g.fxaa, D.graphics.fxaa), tier: one(g.tier, QUALITY_SETTINGS, D.graphics.tier) },
     sound: { on: bool(s.on, D.sound.on), volume: unit(s.volume, D.sound.volume), fx: unit(s.fx, D.sound.fx), ui: bool(s.ui, D.sound.ui) },
     controls: { touch: one(c.touch, ['auto', 'on', 'off'] as const, D.controls.touch), auto: bool(c.auto, D.controls.auto), tcs: bool(c.tcs, D.controls.tcs), assist: bool(c.assist, D.controls.assist), pathSteer: bool(c.pathSteer, D.controls.pathSteer), progressive: bool(c.progressive, D.controls.progressive),
       ignition: one(c.ignition, ['direct', 'auto'] as const, D.controls.ignition), stall: bool(c.stall, D.controls.stall),
@@ -107,9 +109,9 @@ export function resetAll(st: ListStore | null): number { try { if (!st) return 0
 // hand in the developers' tab otherwise: no step lit). The middle steps are the defaults ----
 /** 품질: the renderer's costly finishes (the smoke's quality follows, unless the smoke is off) */
 export const QUALITY: readonly Partial<Settings['graphics']>[] = [
-  { blur: 'off', fxaa: false, photoGround: false, hdri: false, scenery: 'low', glassRefl: 'off', dashGlow: false },
-  { blur: 'weak', fxaa: true, photoGround: true, hdri: true, scenery: 'mid', glassRefl: 'mid', dashGlow: true },
-  { blur: 'mid', fxaa: true, photoGround: true, hdri: true, scenery: 'high', glassRefl: 'mid', dashGlow: true } ];
+  { blur: 'off', fxaa: false, photoGround: false, hdri: false, scenery: 'low', glassRefl: 'off', dashGlow: false, tier: 'low' },
+  { blur: 'weak', fxaa: true, photoGround: true, hdri: true, scenery: 'mid', glassRefl: 'mid', dashGlow: true, tier: 'auto' },
+  { blur: 'mid', fxaa: true, photoGround: true, hdri: true, scenery: 'high', glassRefl: 'mid', dashGlow: true, tier: 'high' } ];
 /** 보조: easy, normal, hard (the gearbox, the traction aid, the steering aids, the line, the ignition and stalling) */
 export const ASSIST: readonly Partial<Settings['controls']>[] = [
   { auto: true, tcs: true, pathSteer: true, assist: true, progressive: true, guide: 'full', ignition: 'auto', stall: false },

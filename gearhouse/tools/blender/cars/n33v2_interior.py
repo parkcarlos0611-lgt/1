@@ -21,7 +21,7 @@ def _d(rows): return [(x + 160.0, z + 22.0) for x, z in rows]          # the E46
 CAB = {
     'drive': 'R',
     'hipL': (2480.0, 370.0, 500.0), 'hipR': (2480.0, -370.0, 500.0), 'eye': (2395.0, -370.0, 1112.0),
-    'wheel': (2085.0, -370.0, 856.0), 'wheel_tilt': 24.0,
+    'wheel': (2085.0, -370.0, 826.0), 'wheel_tilt': 24.0,
     'shifter': (2145.0, 0.0, 535.0), 'handbrake': (2345.0, 0.0, 520.0),
     'pillar': [(1640.0, -640.0, 985.0), (2075.0, -515.0, 1290.0)], 'dash_top': (1958.0, -15.0, 778.0),
     'floor_z': FLOOR, 'roof_z': 1330.0, 'half_w_floor': 700.0, 'half_w_roof': 520.0, 'b_x': 2790.0, 'a_foot_x': 1720.0,
@@ -35,7 +35,11 @@ CAB = {
                  (640.0, _d([(1425, 952), (1490, 961), (1530, 959), (1552, 941), (1560, 880), (1556, 720), (1545, 650), (1455, 650)]))],
         'profile': _d([(1272, 940), (1480, 972), (1640, 976), (1708, 948), (1738, 870), (1730, 650), (1672, 560), (1450, 560)]),
         'upper': 3,
-        'cluster': {'y': 370.0, 'w': 400.0, 'x': 1905.0, 'z': 860.0, 'h': 125.0, 'cowls': 2, 'dip': 14.0},
+        # one wide hood over five live dials (the game's faces and needles, gauges.ts 'coupe': from the driver's left the oil
+        # pressure over the water, the rev counter and the speedometer large and alike, the fuel at the right)
+        'cluster': {'y': 370.0, 'w': 400.0, 'x': 1905.0, 'z': 860.0, 'h': 125.0, 'cowls': 1,
+                    'dials': [(0.405, 24.0, 28.0), (0.405, 24.0, -28.0), (0.14, 54.0, 0.0), (-0.15, 54.0, 0.0), (-0.405, 28.0, -4.0)]},
+        'defrost': (60.0, 470.0), 'defrost_at': 0.3,
         'stack': {'x0': 1904.0, 'z0': 962.0, 'x1': 2055.0, 'z1': 545.0, 'w': 280.0},
         'vent_y': 465.0, 'vent_z': 902.0,
         'glovebox': {'y': (150.0, 470.0), 'z': (700.0, 820.0)}},
@@ -51,11 +55,11 @@ CAB = {
              'shelf': (3700.0, 4010.0, 1004.0, 1026.0, 560.0)},
     'hinges': {'L': 'doorL', 'R': 'doorR'},
 }
-# stock: sport seats in dark grey cloth, the four-spoke wheel, the short lever and the lever handbrake, no cage; the centre
+# stock: sport seats in dark grey cloth, the period's four-spoke airbag wheel with its big square pad (interior.py AIR), the short lever and the lever handbrake, no cage; the centre
 # stack the shared console's 'stack3' (vents, switches, the three auxiliary gauges: the car's signature, climate, radio), so
 # no separate gauge set
-CHOICE = {'seatL': 'sport', 'seatR': 'sport', 'wheel': 'stock4', 'shifter': 'stock', 'handbrake': 'stock', 'gauges': None, 'cage': None, 'console': 'stack3'}
-COL = {'seat': 'charcoal', 'trim': 'charcoal', 'trim2': 'black', 'carpet': 'carpet', 'knob': 'black', 'accent': 'charcoal'}
+CHOICE = {'seatL': 'sport', 'seatR': 'sport', 'wheel': 'air4', 'shifter': 'stock', 'handbrake': 'stock', 'gauges': None, 'cage': None, 'console': 'stack3'}
+COL = {'seat': 'charcoal', 'trim': 'charcoal', 'trim2': 'black', 'liner': 'grey', 'carpet': 'carpet', 'knob': 'black', 'accent': 'charcoal'}
 RECT = (8, 1576, 464)          # left, top, size: the kit's picture on the car's (free bottom-left corner of the 2048 picture)
 
 def paste(atlas_path):
@@ -68,4 +72,7 @@ def parts(out_dir, xf, atlas=2048):
     rows = IN.car_parts(out_dir, CAB, CHOICE, RECT, atlas, COL, xf)
     A = {k: (list(xf(CAB[k])) if isinstance(CAB[k], tuple) and len(CAB[k]) == 3 else CAB[k]) for k in ('hipL', 'hipR', 'eye', 'wheel', 'wheel_tilt', 'shifter', 'handbrake')}
     A['floor_z'] = xf((CAB['hipL'][0], 0.0, CAB['floor_z']))[2]
-    return rows, {'choice': CHOICE, 'anchors': A, 'rect': list(RECT)}
+    A['dials'] = IN.dial_places(CAB, xf)          # the live cluster (render/car/pkg.ts lays the faces and needles; gauges.ts 'coupe', the old cabin's)
+    return rows, {'choice': CHOICE, 'anchors': A, 'rect': list(RECT), 'gauges': GAUGES}
+# the cluster's data (render/car/interior/gauges.ts GaugeCar, the old TS cabin's set): red line 8000, the home market's 180 km/h scale
+GAUGES = {'set': 'coupe', 'redline': 8000, 'topKmh': 170, 'odoKm': 3300, 'tripKm': 33.3}

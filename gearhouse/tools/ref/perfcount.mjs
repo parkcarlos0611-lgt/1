@@ -20,7 +20,12 @@ await page.addInitScript(() => { try { localStorage.setItem('gearhouse.drive.tra
   const wrap = (n, f) => { const o = P[n]; P[n] = function (...a) { f.call(this, a); return o.apply(this, a); }; };
   wrap('drawArrays', a => { C.draw++; C.tri += a[2] / 3; }); wrap('drawElements', a => { C.draw++; C.tri += a[1] / 3; });
   wrap('drawArraysInstanced', a => { C.draw++; C.tri += (a[0] === 5 ? a[2] - 2 : a[2] / 3) * a[3]; }); wrap('drawElementsInstanced', a => { C.draw++; C.tri += a[1] / 3 * a[4]; });
-  wrap('bindFramebuffer', () => { C.fb++; }); wrap('viewport', a => { C.px += a[2] * a[3]; });
+  wrap('bindFramebuffer', () => { C.fb++; }); wrap('viewport', a => { C.px += a[2] * a[3]; C.vp = `${a[2]}x${a[3]}`; });
+  // per pass (a viewport's size and the draws in it), for one frame when __detail is set
+  const pass = (n, t) => { if (!globalThis.__detail) return; const D = globalThis.__detail, k = `${D.length}`; const last = D[D.length - 1]; if (last && last.vp === C.vp && last.prog === C.prog) { last.draw++; last.tri += t; } else D.push({ vp: C.vp, prog: C.prog, draw: 1, tri: t }); };
+  wrap('useProgram', a => { C.prog = globalThis.__pn?.get(a[0]) ?? '?'; });
+  const cp = P.createProgram; let np = 0; globalThis.__pn = new Map(); P.createProgram = function () { const p = cp.call(this); globalThis.__pn.set(p, 'p' + np++); return p; };
+  wrap('drawArrays', a => pass(0, a[2] / 3)); wrap('drawElements', a => pass(0, a[1] / 3)); wrap('drawArraysInstanced', a => pass(0, (a[0] === 5 ? a[2] - 2 : a[2] / 3) * a[3])); wrap('drawElementsInstanced', a => pass(0, a[1] / 3 * a[4]));
   for (const n of Object.getOwnPropertyNames(P)) if (/^uniform/.test(n) && n !== 'uniformBlockBinding') wrap(n, () => { C.uni++; });
   for (const n of ['bufferData', 'bufferSubData', 'texImage2D', 'texSubImage2D', 'texImage3D']) wrap(n, a => { C.up++; const d = a.find(x => ArrayBuffer.isView(x)); if (d) C.upB += d.byteLength; });
   const raf = requestAnimationFrame.bind(globalThis); let js = 0; globalThis.__js = () => js; globalThis.requestAnimationFrame = cb => raf(t => { const t0 = performance.now(); try { cb(t); } finally { js += performance.now() - t0; } }); });
@@ -30,15 +35,23 @@ await page.evaluate(() => globalThis.__drive.ready);
 await page.waitForFunction(() => (globalThis.__drive.car?.spec.id ?? '').startsWith('design:'), null, { timeout: 60000 }).catch(async () => console.log('car', await page.evaluate(() => globalThis.__drive.car?.spec.id)));
 const s0 = await page.evaluate(() => { const l = document.getElementById('look'); l.value = 'drift'; l.dispatchEvent(new Event('change'));
   const T = globalThis.__drive.T; for (let s = 0; s < T.length; s += 10) { let ok = true; for (let d = -150; d <= 300; d += 10) if (Math.abs(T.at(s + d).k) > 1 / 3000) { ok = false; break; } if (ok) return s; } return 100; });
+// race=1: a scratch start against seven package cars (the grid ahead of the eye), the test driver at the wheel
+if (q.race) { await page.evaluate(() => { const set = (id, v) => { const e = document.getElementById(id); if (e) { e.value = v; e.dispatchEvent(new Event('change')); } };
+  set('opp', '7'); set('lineup', 'pkg'); set('mode', 'scratch'); document.getElementById('race')?.click(); });
+  await page.waitForFunction(() => globalThis.__drive.race?.cars.length > 1, null, { timeout: 120000 }); console.log('race cars', await page.evaluate(() => globalThis.__drive.race.cars.length)); }
 const cdp = await page.context().newCDPSession(page); await cdp.send('HeapProfiler.enable');
 for (const view of (q.shots ?? 'near,cabin').split(',')) {
   await page.evaluate(o => { const p = document.getElementById('pilot'); p.checked = true; p.dispatchEvent(new Event('change'));
-    globalThis.__guide.place(o.s, 0, 120 / 3.6); const sel = document.getElementById('camview'), use = v => { sel.value = v; sel.dispatchEvent(new Event('change')); }; use('hood'); use(o.view); }, { s: s0, view });
+    if (!globalThis.__drive.race) globalThis.__guide.place(o.s, 0, 120 / 3.6); const sel = document.getElementById('camview'), use = v => { sel.value = v; sel.dispatchEvent(new Event('change')); }; use('hood'); use(o.view); }, { s: s0, view });
   await page.evaluate(() => new Promise(r => { let n = 0; const f = () => (++n < 5 ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); }));
   await cdp.send('HeapProfiler.startSampling', { samplingInterval: 1024, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
   const r = await page.evaluate(n => new Promise(res => { const C = globalThis.__cnt, c0 = { ...C }, j0 = globalThis.__js(); let k = 0; const f = () => { if (++k < n) return requestAnimationFrame(f);
       const d = {}; for (const key in C) d[key] = (C[key] - c0[key]) / (n - 1); d.jsMs = (globalThis.__js() - j0) / (n - 1); const gl = globalThis.__drive.L?.gl; d.canvas = gl ? `${gl.drawingBufferWidth}x${gl.drawingBufferHeight}` : '-'; res(d); }; requestAnimationFrame(f); }), N);
-  const prof = await cdp.send('HeapProfiler.stopSampling'); let bytes = 0; const walk = nd => { for (const s of nd.selfSize !== undefined ? [nd] : []) bytes += s.selfSize; (nd.children ?? []).forEach(walk); }; walk(prof.profile.head);
+  const prof = await cdp.send('HeapProfiler.stopSampling');
+  if (q.detail) { const D = await page.evaluate(() => new Promise(res => { globalThis.__detail = []; requestAnimationFrame(() => { const d = globalThis.__detail; globalThis.__detail = null; res(d); }); }));
+    for (const d of D) console.log('  pass', d.vp, d.prog, 'draws', d.draw, 'tris', Math.round(d.tri));
+    const fn = new Map(); const w2 = nd => { const k = `${nd.callFrame.functionName || '(anon)'} ${nd.callFrame.url.split('/').pop()}:${nd.callFrame.lineNumber}`; fn.set(k, (fn.get(k) ?? 0) + nd.selfSize); (nd.children ?? []).forEach(w2); }; w2(prof.profile.head);
+    for (const [k, b] of [...fn].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log('  alloc', Math.round(b / 1024 / (N - 1)), 'KB/frame', k); } let bytes = 0; const walk = nd => { for (const s of nd.selfSize !== undefined ? [nd] : []) bytes += s.selfSize; (nd.children ?? []).forEach(walk); }; walk(prof.profile.head);
   console.log(view, JSON.stringify({ ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 10) / 10 : v])), allocKB: Math.round(bytes / 1024 / (N - 1)) }));
 }
 await browser.close(); srv.close();

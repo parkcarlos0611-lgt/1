@@ -36,7 +36,7 @@ export class Track {
     return { s, off }; }
   /** how much of the banking stands at s, 0..1, and which */
   bankAt(s: number): { b: Banking | null; f: number } { const L = this.length, t = ((s % L) + L) % L;
-    for (const b of this.spec.banking) for (const u of [t, t + L, t - L]) { if (u < b.s0 - b.ease || u > b.s1 + b.ease) continue; return { b, f: u < b.s0 ? smooth((u - b.s0 + b.ease) / b.ease) : u > b.s1 ? smooth((b.s1 + b.ease - u) / b.ease) : 1 }; }
+    for (const b of this.spec.banking) for (let j = 0; j < 3; j++) { const u = j === 0 ? t : j === 1 ? t + L : t - L; if (u < b.s0 - b.ease || u > b.s1 + b.ease) continue; return { b, f: u < b.s0 ? smooth((u - b.s0 + b.ease) / b.ease) : u > b.s1 ? smooth((b.s1 + b.ease - u) / b.ease) : 1 }; }
     return { b: null, f: 0 }; }
   /** the banking's rise at (s, off) above the inner edge: the cross-section's curve, outside the edges held level */
   bank(s: number, off: number): number { const W = this.spec.width, { b, f } = this.bankAt(s); if (!b || f <= 0) return 0;

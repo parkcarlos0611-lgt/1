@@ -16,6 +16,9 @@ import { SUSPENSION, addSuspension, type AxleSpec, type Hardpoints, type SuspSpe
 import type { SuspLook } from './suspension/hardpoints';
 import { rigCorners, strutOf } from './suspension/setup';
 import { solve } from './suspension/kinematics';
+import { InteriorBuild } from './interior/build';
+import { layDials, type BlDial } from './interior/blender';
+import { gaugeSet, DASH_GLOW, type DialBone, type GaugeCar } from './interior/gauges';
 
 export interface PkgPart { name: string; file: string; mat: string; hinge?: string; /** the socket this part sits in (a tuning kit's part may take its place); none: the base chassis */ socket?: string;
   /** the wheel library's (docs/systems/139 §2-2b): the corner it is at, and whether it turns on the axle (the wheel; a brake does not) */ wheel?: Corner; spin?: boolean;
@@ -31,7 +34,8 @@ export interface PkgSocket { object: string; parts: string[] }
 export interface PkgHinge { name: string; a: V; b: V; open: number; kind?: PanelKind; shut?: number }
 export interface PkgLod { parts: PkgPart[]; hinges?: PkgHinge[] }
 export interface CarPkg extends PkgLod { car?: string; close?: PkgLod; /** each wheel's centre (the export's anchor: docs/systems/139 §2-2b) */ hubs?: Partial<Record<Corner, V>>; suspension?: PkgSusp; /** the car's picture beside car.json (its parts' uvs on it) */ texture?: string; length?: number; sockets?: Record<string, PkgSocket>;
-  /** the interior kit's (docs/systems/139 §2-2c): the stock choice, the anchors in the package's numbers (after stylize), its picture's place */ interior?: { choice?: Record<string, string | null>; anchors?: { eye?: V; [k: string]: unknown }; rect?: number[] };
+  /** the interior kit's (docs/systems/139 §2-2c): the stock choice, the anchors in the package's numbers (after stylize), its picture's place */ interior?: { choice?: Record<string, string | null>; anchors?: { eye?: V; wheel?: V; wheel_tilt?: number; /** the live cluster's dial places (carlib/interior.py dial_places) */ dials?: BlDial[]; [k: string]: unknown }; rect?: number[];
+    /** whose dials the cluster shows (gauges.ts GaugeCar: the set, the red line, the speedometer's scale) */ gauges?: GaugeCar };
   /** the stylized proportions already put on the package's numbers (factors of the real car; drop: mm lower on its wheels) */ stylize?: { length: number; wheelbase: number; height: number; width: number; drop?: number } | null }
 export interface PkgGeom { positions: number[]; normals?: number[]; uvs?: number[]; indices?: number[] }
 export type PkgFile = PkgGeom | ExtPart;
@@ -149,11 +153,36 @@ function lodMesh(L: PkgLod, files: Record<string, PkgFile>, o: { paint?: string;
   if (hinges.length) M.hinges = hinges;
   return M; }
 
+// ---- the live cluster (docs/systems/147 §5-11): the old TS cabins' instruments on a Blender package's dash ----
+/** the dials a package's cluster shows: its own data (car.json interior.gauges), the red line the car's when given */
+export function pkgGauges(pkg: CarPkg, o: { redline?: number } = {}): GaugeCar | null { const g = pkg.interior?.gauges; return g ? { ...g, ...(o.redline ? { redline: o.redline } : {}) } : null; }
+/** the steering wheel's parts in a package (the interior kit's `wheel`, `wheel_<mat>`; never a road wheel's `wheel_FL_...`) */
+const STEER_PART = /^wheel(_(painted|dark|rubber|cutout))?$/;
+/** a package's mesh with the cluster laid on its dial places (faces drawn from data into the style atlas's interior cell,
+ *  needles on bones: render/car/interior/blender.ts layDials) and its steering wheel on a bone of its own, posed from the
+ *  drive's state as the TS cabins' are (gauges.ts stepDials, poseDials); the mesh's other parts and rigs kept */
+function withCluster(M: Mesh, pkg: CarPkg, g: GaugeCar): Mesh {
+  const A = pkg.interior?.anchors, places = A?.dials; if (!places?.length) return M;
+  const b = new InteriorBuild(), dl: DialBone[] = layDials(b, places, gaugeSet(g)), D = b.mesh(M.length), dials: DialBone[] = [...dl];
+  const n = M.n + D.n, off = (M.names ?? []).length, pos = new Float32Array(n * 9), col = new Uint8Array(n * 3), gloss = new Float32Array(n), part = new Int16Array(n), kind = new Uint8Array(n), tex = new Uint8Array(n), uv = new Float32Array(n * 9), dial = new Uint8Array(n);
+  pos.set(M.pos); pos.set(D.pos, M.n * 9); col.set(M.col); col.set(D.col, M.n * 3); gloss.set(M.gloss); gloss.set(D.gloss, M.n); kind.set(M.kind); kind.set(D.kind, M.n); tex.set(M.tex); tex.set(D.tex, M.n);
+  part.set(M.part); for (let t = 0; t < D.n; t++) part[M.n + t] = D.part[t]! + off; if (M.uv?.length === M.n * 9) uv.set(M.uv); if (D.uv) uv.set(D.uv, M.n * 9); if (D.dial) dial.set(D.dial, M.n);
+  const skinUV = M.skinUV?.length === M.n * 6 ? new Float32Array(n * 6).fill(NaN) : undefined; if (skinUV) skinUV.set(M.skinUV!);
+  const shade = M.shade?.length === M.n * 9 ? new Float32Array(n * 9) : undefined; if (shade) shade.set(M.shade!);
+  // the steering wheel turns about its column (as interior/build.ts leaning: right across the car, up the rim's plane)
+  const wc = A?.wheel, names = [...(M.names ?? []), ...(D.names ?? [])];
+  if (wc) { const bone = dl.reduce((m, d) => Math.max(m, d.bone), 0) + 1, a = (A?.wheel_tilt ?? 0) * Math.PI / 180; let any = false;
+    for (let t = 0; t < M.n; t++) if (STEER_PART.test(names[M.part[t]!] ?? '')) { dial[t] = bone; any = true; }
+    if (any) dials.push({ id: 'steer', bone, pivot: wc, right: [0, -1, 0], up: [-Math.sin(a), 0, Math.cos(a)], min: -8, max: 8, a0: 0, a1: 0, rest: 0, tau: 0 }); }
+  const bones = dials.reduce((m, d) => Math.max(m, d.bone), 0) + 1;
+  return { ...M, n, pos, col, gloss, part, kind, tex, names, uv, dial, ...(skinUV ? { skinUV } : {}), ...(shade ? { shade } : {}), lines: [...(M.lines ?? []), ...(D.lines ?? [])], dials: { dials, bones, glow: g.glow ?? DASH_GLOW } }; }
+
 /** a package as the car's mesh: its race model, its close-up one on it (Mesh.close) when it has one */
-export function pkgMesh(pkg: CarPkg, files: Record<string, PkgFile>, o: { paint?: string; base?: string; /** false: no suspension (the body and wheels alone) */ suspension?: boolean } = {}): Mesh {
+export function pkgMesh(pkg: CarPkg, files: Record<string, PkgFile>, o: { paint?: string; base?: string; /** false: no suspension (the body and wheels alone) */ suspension?: boolean; /** the cluster's dials (none: the package's own, pkgGauges) */ gauges?: GaugeCar | null } = {}): Mesh {
   const skin = !!pkg.texture, len = pkg.length ?? 4500, mid = midOf(pkg, len), susp = o.suspension === false ? null : pkgSuspension(pkg, files, len);
-  const M = lodMesh(pkg, files, { ...o, skin, mid, susp, detail: 1, ...(pkg.length ? { length: pkg.length } : {}) });
-  if (pkg.close?.parts.length) { const C = lodMesh({ ...pkg.close, hinges: pkg.close.hinges ?? pkg.hinges ?? [] }, files, { ...o, skin, mid, susp, detail: 2, length: M.length });
+  const g = o.gauges === undefined ? pkgGauges(pkg) : o.gauges, clus = (X: Mesh) => g ? withCluster(X, pkg, g) : X;
+  const M = clus(lodMesh(pkg, files, { ...o, skin, mid, susp, detail: 1, ...(pkg.length ? { length: pkg.length } : {}) }));
+  if (pkg.close?.parts.length) { const C = clus(lodMesh({ ...pkg.close, hinges: pkg.close.hinges ?? pkg.hinges ?? [] }, files, { ...o, skin, mid, susp, detail: 2, length: M.length }));
     // the panels open by one state (the viewer's, in the race model's hinge order): the close model's hinges in that order
     const order = (M.hinges ?? C.hinges ?? []).map(h => h.id);
     if (C.hinges) C.hinges.sort((a, b) => (order.indexOf(a.id) + 1 || 99) - (order.indexOf(b.id) + 1 || 99)); if (!M.hinges && C.hinges) M.hinges = C.hinges.map(h => ({ ...h, parts: [] }));

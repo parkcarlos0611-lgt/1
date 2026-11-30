@@ -229,6 +229,7 @@ function devPane(ctx: ShellCtx, set: (f: (s: Settings) => void) => void): HTMLEl
       chips('속도 효과', [['off', '끔'], ['weak', '약하게'], ['mid', '보통']], S.graphics.speedFx, v => set(s => { s.graphics.speedFx = v; })),
       chips('모션 블러', [['off', '끔'], ['weak', '약하게'], ['mid', '보통']], S.graphics.blur, v => set(s => { s.graphics.blur = v; })),
       toggle('계기판 야간 조명', S.graphics.dashGlow, v => set(s => { s.graphics.dashGlow = v; })), toggle('FXAA', S.graphics.fxaa, v => set(s => { s.graphics.fxaa = v; })),
+      chips('렌더 등급', [['auto', '자동'], ['high', '높음'], ['low', '낮음']], S.graphics.tier, v => set(s => { s.graphics.tier = v; })),
       toggle('사진 콘크리트', S.graphics.photoGround, v => set(s => { s.graphics.photoGround = v; })), toggle('HDRI 하늘', S.graphics.hdri, v => set(s => { s.graphics.hdri = v; })),
       chips('풍경 밀도', [['low', '낮음'], ['mid', '보통'], ['high', '높음']], S.graphics.scenery, v => set(s => { s.graphics.scenery = v; }))),
     group('조작', 'steering', chips('화면 버튼', [['auto', '자동'], ['on', '항상'], ['off', '끄기']], S.controls.touch, v => set(s => { s.controls.touch = v; })),

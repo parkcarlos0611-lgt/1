@@ -584,14 +584,8 @@ def build(close=False):
             q = [P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]]
             if any(v is None for v in q): continue
             parts[t[0]].face(q, t[1]); ref.face(q, 'paint')          # the whole skin in one piece too: where the shading normals come from
-    # ---- the headliner: the roof's cage 14 mm under it, looking down, every other column (seen only from inside)
-    hl = lambda i, j: (P[i][j][0], P[i][j][1], P[i][j][2] - 14)
-    for i0, i1 in ((CI['st'], CI['r1']), (CI['r1'], CI['dr']), (CI['dr'], CI['gt'])):
-        for j0, j1 in ((0, 2), (2, 3)): body.face([hl(i0, j0), hl(i1, j0), hl(i1, j1), hl(i0, j1)], 'painted.liner', (0, 0, -1))
-    # ---- the A-pillars' inner trim: the pillar's cage strip again 12 mm in and down, the headliner's grey, looking into the cabin
-    # (from the driver's seat the pillar's inside showed the paint)
-    ap = lambda i, j: (P[i][j][0] + 4, P[i][j][1] - 12, P[i][j][2] - 12)
-    for i in range(CI['sf'], CI['st']): body.face([ap(i, 3), ap(i + 1, 3), ap(i + 1, 4), ap(i, 4)], 'painted.liner', (0.3, -1, -0.6))
+    # (the headliner, the roof rails' and the A-pillars' inner trim, the headers, the sail's inner panel and the belt's cap
+    # are the interior kit's trim over the body: carlib/interior.py trim_parts on the curves cabin_trim() gives)
     # ---- the bonnet
     bon = parts['bonnet']; BG = bonnet_grid(); bon.grid(BG, 'paint', (0, 0, 1)); ref.grid(BG, 'paint', (0, 0, 1))
     parts['grille'] = grille_part(); parts['headlamp'] = head_lamp()
@@ -753,6 +747,17 @@ STYLE = {'length': 0.93, 'wheelbase': 0.96, 'height': 0.95, 'width': 1.0, 'drop'
 # stock wheels: 17 x 9J ET30, 245/45 R17, twin five-spoke. `hubs` are the tyres' middles (track 1480 / 1490), anchored 'centre'
 from carlib import wheels as WH
 import n33v2_interior as IC          # the cabin from the shared interior kit (docs/systems/139 §2-2c)
+def cabin_trim():
+    """the curves the interior kit's trim follows (carlib/interior.py trim_parts), on the cage's outer skin, left side:
+    the A-pillar between the windscreen's side edge (row 3) and the side glass's upper edge (row 4), sf..st; the roof's
+    sections rows 0..4 from the windscreen's top (st) to the rear window's (gt), the rail band from row 3; the door's sail
+    (row 4..5, sf..sa: its dark corner) and its belt (row 5, sf..dr); the door card's top inner face (n33v2_interior)"""
+    C = lambda a, b: range(CI[a], CI[b] + 1)
+    ap = [(P[c][3], P[c][4]) for c in C('sf', 'st')]
+    roof = [[P[c][r] for r in range(5)] for c in C('st', 'gt')]
+    sail = [P[CI['sf']][4], P[CI['sa']][4], P[CI['sa']][5], P[CI['sf']][5]]
+    D = IC.CAB['door']; belt_y = D['y'] - (D['z1'] - D['z0']) * math.tan(math.radians(D['lean']))
+    return {'apillar': ap, 'roof': roof, 'rail': 3, 'sail': sail, 'belt': [P[c][5] for c in C('sf', 'dr')], 'belt_y': belt_y, 'pillar_t': 24.0, 'rail_t': 18.0}
 WSPEC = WH.spec('twin', 17, width=9.0, et=30.0, tyre=(245, 45), caliper='iron')
 HUBS = {'FL': [950, 740, 326], 'FR': [950, -740, 326], 'RL': [3670, 745, 326], 'RR': [3670, -745, 326]}
 CAR = {'car': 'n33', 'order': ORDER, 'sockets': SOCKETS, 'hinges': HINGES, 'cage_parts': ('body', 'bonnet', 'boot', 'door_L', 'door_R', 'fender_L', 'fender_R', 'skirt_L', 'skirt_R'), 'crease': crease,
@@ -765,7 +770,7 @@ def export(out_dir, style=STYLE):
     AT.paint(os.path.join(out_dir, 'atlas.png'))
     IC.paste(os.path.join(out_dir, 'atlas.png'))          # the interior kit's picture in its corner
     wheels = lambda d, hubs: WH.car_parts(d, hubs, WSPEC, AT.WHEEL_RECT, AT.N, anchor='centre')
-    interior = lambda d, xf: IC.parts(d, xf, AT.N)
+    IC.CAB['trim'] = cabin_trim(); interior = lambda d, xf: IC.parts(d, xf, AT.N)
     return K.export(out_dir, CAR, build, AT.uv, 'atlas.png', style, wheels, interior)
 
 if __name__ == '__main__':

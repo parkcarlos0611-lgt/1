@@ -8,7 +8,7 @@ import type { Track } from '../race/track';
 import { raceSpec, RACE_CARS, EXP_CARS, NEW_CARS, EXP_ENGINE, steering, addRaceCar } from '../race/cars';
 import { designSpec } from '../race/design';
 import { designMesh } from '../render/car/design';
-import { pkgData, pkgReady, pkgMesh } from '../render/car/pkg';
+import { pkgData, pkgReady, pkgMesh, pkgGauges } from '../render/car/pkg';
 import { pkgCarSpec } from '../race/pkgcars';
 import { isModelBase, type Design } from '../core/design';
 import { MODEL_BODIES } from '../render/car/bodies';
@@ -218,19 +218,21 @@ function addDesign(d: Design): { d: Design; id: string } { const P = d.pkg ? pkg
   // package not fetched yet (the shell fetches it before the drive) drives on the design's own body meanwhile
   let pm: Mesh | null = null;
   if (d.pkg && !P) void pkgData(d.pkg).then(D => { if (!D || DESIGN?.d !== d) return; DESIGN = addDesign(d); if (!race) choose(carId); });   /* fetched: the package's own car put in its place */
-  const mc = { id: spec.id, name: d.name, mesh: P ? () => (pm ??= pkgMesh(P.pkg, P.files, { paint: d.body.paint, base: P.base })) : (spin?: number, lamps?: number) => designMesh(d, spin, lamps, 0, 1, { topKmh: spec.topKmh }) }   /* the powertrain at detail 1: the driving scene kept light (the builder draws 2) */; addRaceCar(spec);
+  const mc = { id: spec.id, name: d.name, mesh: P ? () => (pm ??= pkgMesh(P.pkg, P.files, { paint: d.body.paint, base: P.base, gauges: pkgGauges(P.pkg, { redline: spec.redline }) })) : (spin?: number, lamps?: number) => designMesh(d, spin, lamps, 0, 1, { topKmh: spec.topKmh }) }   /* the powertrain at detail 1: the driving scene kept light (the builder draws 2) */; addRaceCar(spec);
   const i = MESH_CARS.findIndex(c => c.id === spec.id); if (i >= 0) MESH_CARS[i] = mc; else MESH_CARS.push(mc);
   EXP_ENGINE[spec.id] = { kind: 'ohv', layout: d.engine.layout }; if (!model) POPUP.add(spec.id); carId = spec.id;
   return { d, id: spec.id }; }
 /** a model-built body's cabin (the 959's): its dials' faces drawn for the design into the style's atlas (render/car/bodies.ts gauges), once a design */
 let atlasFor = '';
-function cabinAtlas(L: LiveRenderer) { const d = DESIGN?.d; if (!d || d.pkg || !isModelBase(d.body.base) || atlasFor === designSig(d)) return; atlasFor = designSig(d); L.setAtlas(makeAtlas(1024, MODEL_BODIES[d.body.base].gauges(d, designSpec(d).topKmh))); }
+function cabinAtlas(L: LiveRenderer) { const d = DESIGN?.d; if (!d || atlasFor === designSig(d)) return;
+  if (d.pkg) { const P = pkgReady(d.pkg), g = P ? pkgGauges(P.pkg, { redline: pkgCarSpec(d, P).redline }) : null; if (!g) return; atlasFor = designSig(d); L.setAtlas(makeAtlas(1024, g)); return; }   /* a package's live cluster (render/car/pkg.ts withCluster) */
+  if (!isModelBase(d.body.base)) return; atlasFor = designSig(d); L.setAtlas(makeAtlas(1024, MODEL_BODIES[d.body.base].gauges(d, designSpec(d).topKmh))); }
 /** a cabin's needles (docs/systems/109 S4/S5): each car's readings stepped toward its state, the ignition's sweep on the
  *  revs and the speed, every needle at rest while the ignition is off (race/ignition.ts) */
 const dialSt = new WeakMap<Vehicle, DialState>();
 function dialsOf(c: Vehicle, rig: DialRig | undefined, dt: number, drive = false): Float32Array | null { if (!rig) return null;
   let s = dialSt.get(c); if (!s || s.v.length !== rig.dials.length) { s = dialState(rig); dialSt.set(c, s); }
-  const E = c.engine, i = inputFromVehicle(c, { boostBar: c.spec.tech?.turbo?.boost ?? 0, idle: c.spec.idle }, { fuel: 0.7 }), sw = E.gaugeSweep;
+  const E = c.engine, i = inputFromVehicle(c, { boostBar: c.spec.tech?.turbo?.boost ?? 0, idle: c.spec.idle }, { fuel: 0.7, steer: !rig.cabin }), sw = E.gaugeSweep;   /* a cabin with no driver (a package's): its wheel turns from here */
   if (!E.ignition) i.on = false; else { i.on = true; if (sw > 0) { i.rpm = sweepValue(i.rpm ?? 0, sw, 0, c.spec.redline + 400); i.kmh = sweepValue(i.kmh ?? 0, sw, 0, c.spec.topKmh || 300); } }
   const v = stepDials(s, rig, i, dt); if (drive && rig.cabin) driveCabin(c, rig, i, dt); return v; }
 /** the driver (docs/systems/118 D2-D4): posed for the player's car and the nearest few others (CABIN_NEAR), the rest

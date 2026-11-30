@@ -721,13 +721,16 @@ def _in_normal(sec, j):
     """a roof section's inward normal at point j (in the yz plane: down under the roof, in at the rail)"""
     q0, q1 = sec[max(j - 1, 0)], sec[min(j + 1, len(sec) - 1)]; t = unit((0.0, q1[1] - q0[1], q1[2] - q0[2])); return (0.0, t[2], -t[1])
 def _offset(sec, d): return [add(p, mul(_in_normal(sec, j), d)) for j, p in enumerate(sec)]
-def _strip(m, pairs, inward, t, tone, lip=2.0, mid=(0.18, 0.82)):
-    """a moulded cover between two edges (pairs of points along it): its lips `lip` inside each edge, its middle `t` in"""
+def _strip(m, pairs, inward, t, tone, lip=2.0, mid=(0.18, 0.82), over=(0.0, 0.0)):
+    """a moulded cover between two edges (pairs of points along it): its lips `lip` inside each edge, reaching `over` mm
+    past each (over the glass's edge from inside, as a real trim's lip does: no strip of the body's skin between), its
+    middle `t` in"""
     rings = []
     for i, (a, b) in enumerate(pairs):
-        al = sub(pairs[min(i + 1, len(pairs) - 1)][0], pairs[max(i - 1, 0)][0]); cv = sub(b, a); n = unit(cross(al, cv))
+        al = sub(pairs[min(i + 1, len(pairs) - 1)][0], pairs[max(i - 1, 0)][0]); cv = sub(b, a); n = unit(cross(al, cv)); cu = unit(cv)
         if dot(n, inward(a)) < 0: n = mul(n, -1)
-        rings.append([add(a, mul(n, lip)), add(add(a, mul(cv, mid[0])), mul(n, t)), add(add(a, mul(cv, mid[1])), mul(n, t)), add(b, mul(n, lip))])
+        a0, b0 = add(a, mul(cu, -over[0])), add(b, mul(cu, over[1]))
+        rings.append([add(a0, mul(n, lip)), add(add(a, mul(cv, mid[0])), mul(n, t)), add(add(a, mul(cv, mid[1])), mul(n, t)), add(b0, mul(n, lip + 1.0))])
     return loft(m, rings, 'painted', tone, closed=True, caps=True, smooth=True)
 def trim_parts(T, lod, col=None):
     """the cabin's trim over the body's inside -> {'trim': M (pillars, headliner, rails, headers), 'trimDoorL'/'R': M}"""
@@ -735,7 +738,7 @@ def trim_parts(T, lod, col=None):
     m = M(); inward = lambda p: (0.0, -p[1], 760.0 - p[2])          # toward the cabin's middle
     for s in (1, -1):
         Y = lambda p, s=s: (p[0], s * p[1], p[2])
-        _strip(m, [(Y(a), Y(b)) for a, b in T['apillar']], lambda p: (0.0, -p[1], 760.0 - p[2]), T.get('pillar_t', 22.0), edge)
+        _strip(m, [(Y(a), Y(b)) for a, b in T['apillar']], lambda p: (0.0, -p[1], 760.0 - p[2]), T.get('pillar_t', 22.0), edge, over=T.get('pillar_over', (8.0, 16.0)))
         if T.get('bpillar'): _strip(m, [(Y(a), Y(b)) for a, b in T['bpillar']], lambda p: (0.0, -p[1], 0.0), T.get('bpillar_t', 16.0), edge, mid=(0.12, 0.88))
     secs = T['roof']; kr = T.get('rail', len(secs[0]) - 3)
     full = lambda sec: [(p[0], -p[1], p[2]) for p in reversed(sec[1:])] + list(sec)
@@ -749,7 +752,7 @@ def trim_parts(T, lod, col=None):
     for s in (1, -1):
         Y = lambda p, s=s: (p[0], s * p[1], p[2])
         pairs = [(Y(_offset(sec, 10.0)[kr]), Y(sec[-1])) for sec in secs]
-        _strip(m, pairs, lambda p: (0.0, -p[1], 760.0 - p[2]), T.get('rail_t', 20.0), edge, lip=2.0, mid=(0.3, 0.85))
+        _strip(m, pairs, lambda p: (0.0, -p[1], 760.0 - p[2]), T.get('rail_t', 20.0), edge, lip=2.0, mid=(0.3, 0.85), over=(0.0, T.get('rail_over', 12.0)))
     # the header trims: a band 55 deep along the windscreen's and the rear window's top edges, under the headliner's ends
     for sec, nxt, dep in ((secs[0], secs[1], T.get('header', 55.0)), (secs[-1], secs[-2], T.get('header_rear', 45.0))):
         A, Bn = full(sec[:kr + 1]), full(nxt[:kr + 1]); rows = []

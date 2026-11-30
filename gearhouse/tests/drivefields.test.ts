@@ -19,5 +19,6 @@ describe('the drive fields', () => {
   it('a select takes options added and put first; a value set by the code tells no listener', () => {
     const F = new DriveFields(), lu = F.get('lineup')!; let told = 0; lu.addEventListener('change', () => told++);
     lu.add({ value: 'pkg', text: '꾸러미 차' }); expect(lu.options.at(-1)?.value).toBe('pkg'); lu.value = 'pkg'; expect(told).toBe(0); expect(F.read('lineup')).toBe('pkg');
-    const car = F.get('car')!; car.add({ value: 'a', text: 'A' }); car.prepend({ value: 'b', text: 'B' }); expect(car.options.map(o => o.value)).toEqual(['b', 'a']); });
+    const car = F.get('car')!; car.add({ value: 'a', text: 'A' }); car.prepend({ value: 'b', text: 'B' }); expect(car.options.map(o => o.value)).toEqual(['b', 'a']);
+    car.append({ value: 'c', text: 'C' }); expect(car.options.map(o => o.value)).toEqual(['b', 'a', 'c']); });   // the drive's car list appends its groups (the standalone page fell over here)
 });

@@ -67,6 +67,28 @@
    }
   },
   {
+   "id": "wheel_air3",
+   "dir": "wheel_air3/",
+   "kind": "wheel",
+   "variant": "air3",
+   "label": "late-90s 3-spoke airbag sport wheel (split lower spoke)",
+   "budget": {
+    "race": 440,
+    "close": 704
+   }
+  },
+  {
+   "id": "wheel_air4",
+   "dir": "wheel_air4/",
+   "kind": "wheel",
+   "variant": "air4",
+   "label": "90s 4-spoke airbag wheel (big square pad)",
+   "budget": {
+    "race": 440,
+    "close": 704
+   }
+  },
+  {
    "id": "shifter_stock",
    "dir": "shifter_stock/",
    "kind": "shifter",

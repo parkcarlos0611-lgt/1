@@ -2,7 +2,8 @@
 // ?pkg=<id>, a phone on its side, the drift look, the test driver at the wheel on Millbrook's straight; the near chase at
 // a speed and the driver's seat. Build first with the packages beside the page:
 //   node tools/ref/buildsite.mjs ui/drive.ts ui/drive.page.html <dir> index.html --copy=render/car/n33/pkg2:pkg/n33 --copy=render/car/e46/pkg2:pkg/e46
-//   node tools/ref/pkgdriveshot.mjs <dir> <outPrefix> [car=e46] [kmh=120] [shots=near,cabin] [port=8732]
+//   node tools/ref/pkgdriveshot.mjs <dir> <outPrefix> [car=e46] [kmh=120] [shots=near,cabin] [port=8732] [hide=htach,hgear,hspd]
+//   hide: screen elements (by id) hidden for the pictures, e.g. the rev gauge drawn over the cockpit's cluster
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
@@ -22,6 +23,7 @@ await page.evaluate(() => globalThis.__drive.ready);
 await page.waitForFunction(() => (globalThis.__drive.car?.spec.id ?? '').startsWith('design:') && globalThis.__drive.car.spec.kin?.corners, null, { timeout: 240000 });
 const s0 = await page.evaluate(() => { const l = document.getElementById('look'); l.value = 'drift'; l.dispatchEvent(new Event('change'));
   const T = globalThis.__drive.T; for (let s = 0; s < T.length; s += 10) { let ok = true; for (let d = -150; d <= 300; d += 10) if (Math.abs(T.at(s + d).k) > 1 / 3000) { ok = false; break; } if (ok) return s; } return 100; });
+if (q.hide) await page.addStyleTag({ content: q.hide.split(',').map(id => `#${id}`).join(',') + '{visibility:hidden!important}' });
 const shot = async (name, view) => {
   await page.evaluate(o => { const p = document.getElementById('pilot'); p.checked = true; p.dispatchEvent(new Event('change'));
     globalThis.__guide.place(o.s, 0, o.kmh / 3.6); const sel = document.getElementById('camview'), use = v => { sel.value = v; sel.dispatchEvent(new Event('change')); }; use('hood'); use(o.view); }, { s: s0, kmh: V, view });

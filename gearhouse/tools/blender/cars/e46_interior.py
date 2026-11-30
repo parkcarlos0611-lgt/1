@@ -15,7 +15,7 @@
 #     side's lower face; the dash ends wrap round into the doors; door cards with a long silver pull swept from the front
 #     top down along the armrest, the release handle high at the front, a round speaker low at the front, a pocket
 #   - the seat, wheel and pedal points are the class's (the H-point ~1.16 m behind the windscreen foot, 260 above the
-#     floor, the wheel 410 ahead of it and 333 up, tilted 24 degrees), checked against the photos' proportions
+#     floor, the wheel 410 ahead of it and 303 up, tilted 24 degrees: 30 lower than first set so the driver's eye sees the dials over the rim's top, as in the photos)
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
 from carlib import interior as IN
@@ -24,7 +24,7 @@ FLOOR = 245.0
 CAB = {
     'drive': 'L',
     'hipL': (2420.0, 365.0, 505.0), 'hipR': (2420.0, -365.0, 505.0), 'eye': (2330.0, 365.0, 1135.0),
-    'wheel': (2010.0, 365.0, 838.0), 'wheel_tilt': 24.0,
+    'wheel': (2010.0, 365.0, 808.0), 'wheel_tilt': 24.0,
     'shifter': (2075.0, 0.0, 510.0), 'handbrake': (2290.0, 0.0, 497.0),
     'pillar': [(1480.0, 640.0, 990.0), (1945.0, 515.0, 1262.0)], 'dash_top': (1520.0, 120.0, 975.0),
     'floor_z': FLOOR, 'roof_z': 1318.0, 'half_w_floor': 690.0, 'half_w_roof': 520.0, 'b_x': 2800.0, 'a_foot_x': 1560.0,
@@ -41,7 +41,11 @@ CAB = {
                  (640.0, [(1425, 952), (1490, 961), (1530, 959), (1552, 941), (1560, 880), (1556, 720), (1545, 650), (1455, 650)])],
         'profile': [(1272, 940), (1480, 972), (1640, 976), (1708, 948), (1738, 870), (1730, 650), (1672, 560), (1450, 560)],
         'upper': 3,
-        'cluster': {'y': 365.0, 'w': 400.0, 'x': 1745.0, 'z': 838.0, 'h': 125.0, 'cowls': 2, 'dip': 14.0},
+        # the twin hoods' two live dials (the game's faces and needles: speedometer at the left, rev counter at the right,
+        # each under its hood at a quarter of the plate's width from the middle; R 58 fills the hood's opening)
+        'cluster': {'y': 365.0, 'w': 400.0, 'x': 1745.0, 'z': 838.0, 'h': 125.0, 'cowls': 2, 'dip': 14.0, 'dials': [(0.25, 56.0, 8.0), (-0.25, 56.0, 8.0)]},
+        # the defroster's slot along the dash top under the windscreen (photos: a black grille strip each side of the middle)
+        'defrost': (60.0, 470.0), 'defrost_at': 0.3,
         'stack': {'x0': 1744.0, 'z0': 940.0, 'x1': 1895.0, 'z1': 520.0, 'w': 280.0},
         'vent_y': 465.0, 'vent_z': 880.0,
         'glovebox': {'y': (150.0, 470.0), 'z': (680.0, 800.0)}},
@@ -57,11 +61,11 @@ CAB = {
              'shelf': (3585.0, 3935.0, 995.0, 1030.0, 560.0)},
     'hinges': {'L': 'doorL', 'R': 'doorR'},
 }
-# stock M3: sport seats, the 3-spoke wheel, the short lever and the lever handbrake; no gauges, no cage; the shared centre
+# stock M3: sport seats, the period's 3-spoke airbag sport wheel (thick rim, split lower spoke: interior.py AIR), the short lever and the lever handbrake; no gauges, no cage; the shared centre
 # stack without gauges (two vents high, the hazard button row, the radio, the climate panel: the photos' order)
-CHOICE = {'seatL': 'sport', 'seatR': 'sport', 'wheel': 'sport3', 'shifter': 'stock', 'handbrake': 'stock', 'gauges': None, 'cage': None, 'console': 'stack'}
+CHOICE = {'seatL': 'sport', 'seatR': 'sport', 'wheel': 'air3', 'shifter': 'stock', 'handbrake': 'stock', 'gauges': None, 'cage': None, 'console': 'stack'}
 # the red leather of the reference photos (plain: one colour, no cloth pleats), a charcoal dash and black lower trim
-COL = {'seat': 'red', 'plain': True, 'trim': 'charcoal', 'trim2': 'black', 'carpet': 'carpet', 'knob': 'black', 'accent': 'charcoal'}
+COL = {'seat': 'red', 'plain': True, 'trim': 'charcoal', 'trim2': 'black', 'liner': 'charcoal', 'carpet': 'carpet', 'knob': 'black', 'accent': 'charcoal'}
 RECT = (8, 1576, 464)          # left, top, size: the kit's picture on the car's (free bottom-left corner of the 2048 picture)
 
 def paste(atlas_path):
@@ -74,4 +78,7 @@ def parts(out_dir, xf, atlas=2048):
     rows = IN.car_parts(out_dir, CAB, CHOICE, RECT, atlas, COL, xf)
     A = {k: (list(xf(CAB[k])) if isinstance(CAB[k], tuple) and len(CAB[k]) == 3 else CAB[k]) for k in ('hipL', 'hipR', 'eye', 'wheel', 'wheel_tilt', 'shifter', 'handbrake')}
     A['floor_z'] = xf((CAB['hipL'][0], 0.0, CAB['floor_z']))[2]
-    return rows, {'choice': CHOICE, 'anchors': A, 'rect': list(RECT)}
+    A['dials'] = IN.dial_places(CAB, xf)          # the live cluster (render/car/pkg.ts lays the faces and needles; gauges.ts 'twin')
+    return rows, {'choice': CHOICE, 'anchors': A, 'rect': list(RECT), 'gauges': GAUGES}
+# the cluster's data (render/car/interior/gauges.ts GaugeCar): the stock M3's red line 7900, its limited 250 km/h
+GAUGES = {'set': 'twin', 'redline': 7900, 'topKmh': 250, 'glow': '#ff8a3c'}

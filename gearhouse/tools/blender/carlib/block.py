@@ -306,7 +306,8 @@ def export(out_dir, C, build, uv, texture=None, style=None, wheels=None, interio
         for lod in ('race', 'close'): (doc['parts'] if lod == 'race' else doc['close']['parts']).extend(rows[lod]); doc['budget'][lod]['wheels'] = sum(r['tris'] for r in rows[lod])          # counted apart from the shell's total
     if interior:
         rows, meta = interior(out_dir, lambda q: tuple(SP(q))); doc['interior'] = meta
-        for r in rows['race']: doc['sockets'].setdefault(r['socket'], {'object': r['socket'], 'parts': []})['parts'].append(r['name'])
+        for r in rows['race']:
+            if r.get('socket'): doc['sockets'].setdefault(r['socket'], {'object': r['socket'], 'parts': []})['parts'].append(r['name'])          # the trim over the body's inside has none: it is the chassis's
         for lod in ('race', 'close'): (doc['parts'] if lod == 'race' else doc['close']['parts']).extend(rows[lod]); doc['budget'][lod]['interior'] = sum(r['tris'] for r in rows[lod])          # counted apart, as the wheels
     if texture: doc['texture'] = texture
     keep = {p['file'] for p in doc['parts'] + doc['close']['parts']} | {'car.json', texture}

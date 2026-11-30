@@ -263,10 +263,10 @@ def table(T, t):
 
 # ------------------------------------------------------------------------------------------------ shared parts
 # Every builder: (lod, colours) -> {part key: M} in the part's OWN frame (origin the anchor, x back, y left, z up).
-VARIANTS = {'seat': ['sport', 'bucket'], 'wheel': ['stock4', 'sport3', 'dish'], 'shifter': ['stock', 'tall'], 'handbrake': ['stock', 'hydro'],
+VARIANTS = {'seat': ['sport', 'bucket'], 'wheel': ['stock4', 'sport3', 'dish', 'air3', 'air4'], 'shifter': ['stock', 'tall'], 'handbrake': ['stock', 'hydro'],
             'gauges': ['pillar2', 'pillar3', 'dash3'], 'cage': ['half', 'full'], 'console': ['stack', 'stack3', 'kit']}
 LABEL = {'seat_sport': 'stock sports seat', 'seat_bucket': 'bucket seat', 'wheel_stock4': 'stock 4-spoke wheel', 'wheel_sport3': '3-spoke sport wheel',
-         'wheel_dish': 'deep-dish wheel', 'shifter_stock': 'stock short shifter', 'shifter_tall': 'tall drift lever', 'handbrake_stock': 'stock lever',
+         'wheel_dish': 'deep-dish wheel', 'wheel_air3': 'late-90s 3-spoke airbag sport wheel (split lower spoke)', 'wheel_air4': '90s 4-spoke airbag wheel (big square pad)', 'shifter_stock': 'stock short shifter', 'shifter_tall': 'tall drift lever', 'handbrake_stock': 'stock lever',
          'handbrake_hydro': 'hydraulic handbrake', 'gauges_pillar2': 'A-pillar pod, 2 gauges', 'gauges_pillar3': 'A-pillar pod, 3 gauges',
          'gauges_dash3': 'dash-top row, 3 gauges', 'cage_half': 'half cage', 'cage_full': 'full cage',
          'console_stack': 'centre stack (vents, radio, climate) + console', 'console_stack3': 'centre stack with 3 round gauges + console', 'console_kit': 'simple stack slab + console (fallback)'}
@@ -332,9 +332,58 @@ def seat(variant, lod, col=None, floor=280.0):
     box(m, Fr((0, 0, 0)), (-380, 40), (-205, 205), (-floor, -150), 'dark', 'black')
     return {'seat': m}
 
+# The airbag wheels of the 1990s (period pattern, sized from public numbers; no maker's shape or badge): solid spokes and a
+# padded hub instead of the alpha-cut plate. Numbers (mm): outer diameter 370 for both (the period's stock wheels: 365..380);
+#   air3  the late-90s German sport wheel: a thick rim (grip 36 across, 40 deep), two side spokes ~58 wide dropping ~8
+#         degrees to the rim, the lower spoke split into two prongs 20 wide with a 22 gap, a flat-faced airbag pad
+#         ~156 x 118 with soft corners standing ~42 proud of the spokes, dish ~28
+#   air4  the 90s Japanese wheel: rim grip 30 across, four flat spokes 40 wide (the upper pair near horizontal, the lower
+#         pair at five and seven o'clock), a big squarish pad ~206 x 150 (corner radius 24) standing ~46 proud, dish ~34
+AIR = {'air3': {'R': 185.0, 'gw': 18.0, 'gd': 20.0, 'dish': 28.0, 'pad': (156.0, 118.0, 34.0, 42.0, -4.0),
+                'spokes': [(-8.0, 58.0, 0.0), (188.0, 58.0, 0.0), (-84.0, 20.0, 0.0), (-96.0, 20.0, 0.0)]},
+       'air4': {'R': 185.0, 'gw': 15.0, 'gd': 16.0, 'dish': 34.0, 'pad': (206.0, 150.0, 24.0, 46.0, -8.0),
+                'spokes': [(-6.0, 40.0, 0.0), (186.0, 40.0, 0.0), (-58.0, 40.0, 0.0), (-122.0, 40.0, 0.0)]}}
+def _rrect(w, h, r, k):
+    """a rounded rectangle's outline (y, z), counter-clockwise, `k` points a corner"""
+    out = []
+    for cy, cz, a0 in ((w / 2 - r, h / 2 - r, 0.0), (-w / 2 + r, h / 2 - r, 90.0), (-w / 2 + r, -h / 2 + r, 180.0), (w / 2 - r, -h / 2 + r, 270.0)):
+        for i in range(k): a = math.radians(a0 + 90.0 * i / max(k - 1, 1)); out.append((cy + r * math.cos(a), cz + r * math.sin(a)))
+    return out
+def _air_wheel(variant, lod, c):
+    W = AIR[variant]; close = lod == 'close'; m = M(); R, gw, gd, dish = W['R'] - W['gw'], W['gw'], W['gd'], W['dish']
+    nR, nr = (28, 8) if close else (18, 6); rows = []
+    for i in range(nR):          # the rim: an oval section (wider across the driver's view than deep)
+        a = 2 * math.pi * i / nR; u = (0, math.cos(a), math.sin(a))
+        rows.append([add(mul(u, R + gw * math.cos(2 * math.pi * q / nr)), (gd * math.sin(2 * math.pi * q / nr), 0, 0)) for q in range(nr)])
+    k0 = m.mark()
+    for i in range(nR):
+        A, B = rows[i], rows[(i + 1) % nR]
+        for j in range(nr): j1 = (j + 1) % nr; m.poly([A[j], A[j1], B[j1], B[j]], 'rubber', 'rubber', True)
+    m.solid(k0)
+    pw, ph, pr, pt, pz = W['pad']; hub_r = 0.5 * min(pw, ph)
+    for ang, w, _ in W['spokes']:          # each spoke a flat bar from under the pad out into the rim, dished back toward the hub
+        a = math.radians(ang); d = (0, math.cos(a), math.sin(a)); s_ = (0, -math.sin(a), math.cos(a))
+        r0, r1 = hub_r * 0.55, R - gw * 0.3; x0, x1 = -dish - 4, -gd * 0.15; t = 11.0 if variant == 'air3' else 9.0
+        P = lambda r, x, side, dz: add(add(mul(d, r), mul(s_, side)), (x + dz, 0, pz * (1 - r / R)))
+        ring = lambda r, x, ww: [P(r, x, -ww / 2, -t / 2), P(r, x, ww / 2, -t / 2), P(r, x, ww / 2, t / 2), P(r, x, -ww / 2, t / 2)]
+        loft(m, [ring(r0, x0, w * 1.15), ring(R * 0.62, lerpf(x0, x1, 0.55), w), ring(r1, x1, w * 0.8)], 'painted', c['trim2'], caps=True, smooth=False)
+    # the pad: a soft-cornered block, its face flat with a bevel round it, a lighter seam line where the cover splits
+    k = 4 if close else 3; O = _rrect(pw, ph, pr, k); I_ = _rrect(pw - 14, ph - 14, max(pr - 7, 3), k)
+    ring = lambda P, x: [(x, y, z + pz) for y, z in P]
+    k1 = m.mark(); loft(m, [ring(O, -dish - 12), ring(O, -dish + pt - 10), ring(I_, -dish + pt)], 'painted', c['trim2'], caps=True, smooth=True, cap_uv=c['trim2'], solid=False); m.solid(k1)
+    sm = _rrect(pw - 44, ph - 44, max(pr - 18, 3), k)          # the cover's tear seam: a thin dark line set 15 in
+    for (ya, za), (yb, zb) in zip(sm, sm[1:] + sm[:1]):
+        dy, dz = yb - ya, zb - za; L = math.hypot(dy, dz) or 1.0; ny, nz = -dz / L * 1.2, dy / L * 1.2
+        m.poly([(-dish + pt + 0.6, ya - ny, za - nz + pz), (-dish + pt + 0.6, yb - ny, zb - nz + pz), (-dish + pt + 0.6, yb + ny, zb + nz + pz), (-dish + pt + 0.6, ya + ny, za + nz + pz)], 'painted', 'charcoal', False, face=(1, 0, 0))
+    # the boss behind the pad onto the column
+    lathe(m, Fr((-dish - 12, 0, 0), (0, 1, 0), (0, 0, 1), (-1, 0, 0)), [(0, 0), (34, 0), (34, 40), (0, 40)], 8, 'dark', 'black', smooth=False)
+    return {'wheel': m}
+
 def wheel(variant, lod, col=None):
-    """a steering wheel about its rim centre, facing +x (the driver); its spokes a painted plate cut by alpha"""
+    """a steering wheel about its rim centre, facing +x (the driver); its spokes a painted plate cut by alpha (the airbag
+    wheels: solid spokes and pad, _air_wheel)"""
     c = dict(COL, **(col or {})); close = lod == 'close'; m = M()
+    if variant in AIR: return _air_wheel(variant, lod, c)
     R, r, dish, cell = {'stock4': (190.0, 17.0, 34.0, 'spokes4'), 'sport3': (175.0, 15.0, 24.0, 'spokes3'), 'dish': (175.0, 15.0, 82.0, 'spokes_dish')}[variant]
     nR, nr = (24, 8) if close else (16, 6); rows = []
     for i in range(nR):
@@ -565,8 +614,27 @@ def cabin_parts(cab, lod, col=None):
         ts = [0, 0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88, 1.0] if close else [0, 0.25, 0.5, 0.75, 1.0]; hump = lambda t: -K.get('dip', 14.0) * (1 - abs(math.sin(2 * math.pi * t)))
         loft(m, [[(x, cy - cw / 2 + cw * t, z + hump(t) * (1 if i in (0, 1, 2, 3) else 0.6)) for i, (x, z) in enumerate(vis)] for t in ts], 'painted', c['trim2'], cap_uv=c['trim2'])
     else: loft(m, [[(x, cy - cw / 2, z) for x, z in vis], [(x, cy + cw / 2, z) for x, z in vis]], 'painted', c['trim2'], cap_uv=c['trim2'])
-    for dyy, rr, dzz, nm in ((-0.17, 56, 0, 'dial_speed'), (0.17, 56, 0, 'dial_tach'), (-0.39, 26, -22, 'dial_small'), (0.39, 26, -22, 'dial_small')):
-        disc(m, Fr((cx + 1.5, cy + dyy * cw, cz + ch * 0.5 + dzz), (0, -1, 0), (0, 0, 1), (1, 0, 0)), rr, 16 if close else 12, 'painted', _dial(nm))
+    if K.get('dials'):          # live dials (the game's faces and needles, dial_places): a dark ring round each, the plate between them black
+        for dyy, rr, dzz in K['dials']:
+            ctr = (cx + 1.5, cy + dyy * cw, cz + ch * 0.5 + dzz); nn = 20 if close else 14
+            o = [(ctr[0], ctr[1] + (rr + 5) * math.cos(2 * math.pi * q / nn), ctr[2] + (rr + 5) * math.sin(2 * math.pi * q / nn)) for q in range(nn)]
+            i_ = [(ctr[0] + 0.6, ctr[1] + (rr + 0.5) * math.cos(2 * math.pi * q / nn), ctr[2] + (rr + 0.5) * math.sin(2 * math.pi * q / nn)) for q in range(nn)]
+            for q in range(nn): m.poly([o[q], o[(q + 1) % nn], i_[(q + 1) % nn], i_[q]], 'painted', 'grey', False, face=(1, 0, 0))
+    else:
+        for dyy, rr, dzz, nm in ((-0.17, 56, 0, 'dial_speed'), (0.17, 56, 0, 'dial_tach'), (-0.39, 26, -22, 'dial_small'), (0.39, 26, -22, 'dial_small')):
+            disc(m, Fr((cx + 1.5, cy + dyy * cw, cz + ch * 0.5 + dzz), (0, -1, 0), (0, 0, 1), (1, 0, 0)), rr, 16 if close else 12, 'painted', _dial(nm))
+    if D.get('defrost'):          # the defroster's slot along the dash top under the glass: a black grille strip standing 1.5 proud
+        (ya, yb), fr_ = D['defrost'], D.get('defrost_at', 0.35)
+        for y0_ in (ya, -yb):
+            y1_ = y0_ + (yb - ya) if y0_ > 0 else -ya
+            pts = []
+            for y in (y0_, y1_):
+                R = rows[0]
+                for A_, B_ in zip(rows, rows[1:]):
+                    if A_[0][1] <= y <= B_[0][1]: t_ = (y - A_[0][1]) / ((B_[0][1] - A_[0][1]) or 1.0); R = [lerp(a, b, t_) for a, b in zip(A_, B_)]; break
+                p0, p1 = R[0], R[1]; pts.append((lerp(p0, p1, fr_ - 0.06), lerp(p0, p1, fr_ + 0.06)))
+            (a0, a1), (b0, b1) = pts; up_ = (0, 0, 1.5)
+            m.poly([add(a0, up_), add(b0, up_), add(b1, up_), add(a1, up_)], 'painted', [cell_px('vent', 0, 0), cell_px('vent', 1, 0), cell_px('vent', 1, 1), cell_px('vent', 0, 1)], False, face=(0, 0, 1))
     # (the centre stack is the shared console part's: console() below)
     # side vents at the dash's ends, painted
     for s in (-1, 1):
@@ -632,6 +700,95 @@ def cabin_parts(cab, lod, col=None):
     out['rear'] = m
     return out
 
+# ------------------------------------------------------------------------------------------------ the cabin's trim over the body
+# docs/systems/147 §4 C1: from the driver's eye no body-colour inside face, no raw panel edge, no open backface. The body
+# keeps its outer skin; these pieces close it from the cabin side, each a closed solid (every face drawn from any side):
+#   - the A-pillar covers: a moulded strip from the windscreen's side edge to the side glass's front edge, standing
+#     `pillar_t` into the cabin, its two lips 2 mm inside the glass edges, its foot and head closed
+#   - the headliner: a 6 mm slab 14 mm under the roof from the windscreen's top edge to the rear window's, across to the
+#     roof rails; the rails' trim (black) over the band from the roof's outer line down to the side glass's top edge;
+#     the header trims along the windscreen's and the rear window's top edges
+#   - the mirror sail's inner panel (on the door: the dark triangle at the glass's front corner) and the belt's inner
+#     cap and seal along the door's top (on the door), the B-pillar's inner cover when the car names one
+# The car gives curves on its OUTER skin, left side (y > 0); the pieces are mirrored for the right:
+#   apillar   [(a, b)]: pairs from foot to head, a on the windscreen's side edge, b on the side glass's front edge
+#   roof      [[p]]: sections from the windscreen's top edge (first) to the rear window's top edge (last), each from the
+#             centre line out to the side glass's top edge; `rail` the index where the rail band begins
+#   sail      the triangle's corners on the door's skin; belt: the door's top line along the glass (front to back);
+#             belt_y the door card's inner face (the cap reaches it)
+#   bpillar   optional [(a, b)] from the belt up: the B-pillar's front and rear edges
+def _in_normal(sec, j):
+    """a roof section's inward normal at point j (in the yz plane: down under the roof, in at the rail)"""
+    q0, q1 = sec[max(j - 1, 0)], sec[min(j + 1, len(sec) - 1)]; t = unit((0.0, q1[1] - q0[1], q1[2] - q0[2])); return (0.0, t[2], -t[1])
+def _offset(sec, d): return [add(p, mul(_in_normal(sec, j), d)) for j, p in enumerate(sec)]
+def _strip(m, pairs, inward, t, tone, lip=2.0, mid=(0.18, 0.82)):
+    """a moulded cover between two edges (pairs of points along it): its lips `lip` inside each edge, its middle `t` in"""
+    rings = []
+    for i, (a, b) in enumerate(pairs):
+        al = sub(pairs[min(i + 1, len(pairs) - 1)][0], pairs[max(i - 1, 0)][0]); cv = sub(b, a); n = unit(cross(al, cv))
+        if dot(n, inward(a)) < 0: n = mul(n, -1)
+        rings.append([add(a, mul(n, lip)), add(add(a, mul(cv, mid[0])), mul(n, t)), add(add(a, mul(cv, mid[1])), mul(n, t)), add(b, mul(n, lip))])
+    return loft(m, rings, 'painted', tone, closed=True, caps=True, smooth=True)
+def trim_parts(T, lod, col=None):
+    """the cabin's trim over the body's inside -> {'trim': M (pillars, headliner, rails, headers), 'trimDoorL'/'R': M}"""
+    c = dict(COL, **(col or {})); close = lod == 'close'; liner, edge = c.get('liner', 'charcoal'), c.get('trim2', 'black'); out = {}
+    m = M(); inward = lambda p: (0.0, -p[1], 760.0 - p[2])          # toward the cabin's middle
+    for s in (1, -1):
+        Y = lambda p, s=s: (p[0], s * p[1], p[2])
+        _strip(m, [(Y(a), Y(b)) for a, b in T['apillar']], lambda p: (0.0, -p[1], 760.0 - p[2]), T.get('pillar_t', 22.0), edge)
+        if T.get('bpillar'): _strip(m, [(Y(a), Y(b)) for a, b in T['bpillar']], lambda p: (0.0, -p[1], 0.0), T.get('bpillar_t', 16.0), edge, mid=(0.12, 0.88))
+    secs = T['roof']; kr = T.get('rail', len(secs[0]) - 3)
+    full = lambda sec: [(p[0], -p[1], p[2]) for p in reversed(sec[1:])] + list(sec)
+    # the headliner slab: lower face 14 under the skin, upper 8; its own tone, the outer columns the rail's
+    rings = []
+    for sec in secs:
+        lo, hi = full(_offset(sec[:kr + 1], 14.0)), full(_offset(sec[:kr + 1], 8.0)); rings.append(lo + hi[::-1])
+    n = len(rings[0]); h = n // 2
+    loft(m, rings, 'painted', lambda k, j: liner if j < h - 1 and 0 < j < h - 2 else edge, closed=True, caps=True, smooth=True, cap='u', cap_uv=edge)
+    # the rails' trim: over the band from the roof's outer line to the side glass's top edge, standing 20 in at its middle
+    for s in (1, -1):
+        Y = lambda p, s=s: (p[0], s * p[1], p[2])
+        pairs = [(Y(_offset(sec, 10.0)[kr]), Y(sec[-1])) for sec in secs]
+        _strip(m, pairs, lambda p: (0.0, -p[1], 760.0 - p[2]), T.get('rail_t', 20.0), edge, lip=2.0, mid=(0.3, 0.85))
+    # the header trims: a band 55 deep along the windscreen's and the rear window's top edges, under the headliner's ends
+    for sec, nxt, dep in ((secs[0], secs[1], T.get('header', 55.0)), (secs[-1], secs[-2], T.get('header_rear', 45.0))):
+        A, Bn = full(sec[:kr + 1]), full(nxt[:kr + 1]); rows = []
+        for p, q, j in zip(A, Bn, range(len(A))):
+            back = unit(sub(q, p)); nn = _in_normal(sec[:kr + 1], min(abs(j - (len(A) // 2)), kr))
+            rows.append([add(p, mul(nn, 3.0)), add(p, mul(nn, 22.0)), add(add(p, mul(back, dep)), mul(nn, 20.0)), add(add(p, mul(back, dep)), mul(nn, 12.0))])
+        rr = [[r[i] for r in rows] for i in range(4)]; k0 = m.mark()
+        loft(m, [rr[0], rr[1], rr[2], rr[3], rr[0]], 'painted', edge, closed=False, caps=False, smooth=True, solid=False)
+        m.poly(rows[0], 'painted', edge, False); m.poly(rows[-1][::-1], 'painted', edge, False); m.solid(k0)
+    out['trim'] = m
+    # the door's pieces (they swing with it)
+    for side, s in (('L', 1), ('R', -1)):
+        md = M(); Y = lambda p, s=s: (p[0], s * p[1], p[2])
+        if T.get('sail'):
+            P = [Y(p) for p in T['sail']]; cy = sum(p[1] for p in P) / len(P)
+            k0 = md.mark(); r0 = [(p[0], p[1] - s * 4.0, p[2]) for p in P]; r1 = [(p[0], p[1] - s * 16.0, p[2]) for p in P]
+            loft(md, [r0, r1], 'painted', edge, closed=True, caps=True, smooth=False, solid=False); md.solid(k0)
+        if T.get('belt'):
+            yin = T.get('belt_y', 712.0); rows = []
+            for p in T['belt']:
+                q = Y(p); yo, yi = q[1] - s * 3.0, s * (yin - 2.0)
+                rows.append([(q[0], yo, q[2] + 2.0), (q[0], yi, q[2] - 4.0), (q[0], yi, q[2] - 22.0), (q[0], yo, q[2] - 18.0)])
+            loft(md, rows, 'painted', edge, closed=True, caps=True, smooth=False)
+            # the glass's inner seal: a rubber lip on the cap's outer edge
+            rows = [[(r[0][0], r[0][1], r[0][2]), (r[0][0], r[0][1] - s * 5.0, r[0][2] + 1.0), (r[0][0], r[0][1] - s * 5.0, r[0][2] + 7.0), (r[0][0], r[0][1], r[0][2] + 8.0)] for r in rows]
+            loft(md, rows, 'rubber', 'rubber', closed=True, caps=True, smooth=False)
+        if md.F: out['trimDoor' + side] = md
+    return out
+
+def dial_places(cab, xf=None):
+    """the live dials' places on the cluster plate (the game lays the faces and needles: render/car/pkg.ts): each
+    {c, n, up, R} in the car's numbers (through the stylize transform xf), as the plate's painted discs would sit"""
+    D = cab['dash']; K = D['cluster']; drv = 1 if cab['drive'] == 'L' else -1; cy, cw, cx, cz, ch = drv * K['y'], K['w'], K['x'], K['z'], K['h']; out = []
+    for dyy, rr, dzz in K['dials']:
+        c = (cx + 2.5, cy + dyy * cw, cz + ch * 0.5 + dzz); top = (c[0], c[1], c[2] + rr)
+        if xf: q, qt = xf(c), xf(top); rr = length(sub(qt, q)); c = q
+        out.append({'c': [round(v, 1) for v in c], 'n': [1.0, 0.0, 0.0], 'up': [0.0, 0.0, 1.0], 'R': round(rr, 1)})
+    return out
+
 # ------------------------------------------------------------------------------------------------ the demo cabin
 # A worked example sized from a late-1990s compact coupe (left-hand drive) in its real numbers: the windscreen base
 # (x 1259, z 948) and top (x 1973, z 1305), belt ~915, roof 1379 outside, sill top 293, body half width 888, wheelbase
@@ -673,6 +830,9 @@ def assemble(cab, choice, lod, col=None, percar=True):
         for k, mm in cabin_parts(cab, lod, col).items():
             hinge = cab.get('hinges', {}).get(k[-1]) if k.startswith('doorTrim') else None
             out[k] = (mm, k if k in ('dash', 'rear', 'floor') else 'doorTrim' + k[-1], hinge)
+    if percar and cab.get('trim'):          # the trim over the body's inside: the chassis's own part (no socket), the door's on its hinge
+        for k, mm in trim_parts(cab['trim'], lod, col).items():
+            out[k] = (mm, None if k == 'trim' else 'door' + k[-1], cab.get('hinges', {}).get(k[-1]) if k != 'trim' else None)
     for s in ('L', 'R'):
         v = choice.get('seat' + s)
         if v: out['seat' + s] = (seat(v, lod, col, floor=cab['hip' + s][2] - cab['floor_z'])['seat'].moved(_place(cab['hip' + s])), 'seat' + s, None)
@@ -708,7 +868,7 @@ def car_parts(out_dir, cab, choice, rect=None, atlas=N, col=None, xf=None, lods=
             for mat, g in sorted(mm.geoms().items(), key=lambda kv: SLOTS.index(kv[0])):
                 name = part if mat == 'painted' else '%s_%s' % (part, mat); f = '%s_%s.json' % (lod, name)
                 with open(os.path.join(out_dir, f), 'w') as fh: json.dump(_file(g, rect, atlas, xf), fh, separators=(',', ':'))
-                rows.append({'name': name, 'file': f, 'mat': mat, 'tris': g.tris(), 'socket': sock, 'interior': True, **({'hinge': hinge} if hinge else {})})
+                rows.append({'name': name, 'file': f, 'mat': mat, 'tris': g.tris(), **({'socket': sock} if sock else {}), 'interior': True, **({'hinge': hinge} if hinge else {})})
     return out
 def budget(rows):
     b = {}

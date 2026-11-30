@@ -20,7 +20,7 @@ export interface DialScale { id: DialId; min: number; max: number; /** the needl
   /** a second, inner scale of figures only (the speedometer's other unit): the reading times `k`, a figure every `num` */ inner?: { k: number; num: number; label: string } }
 export interface GaugeFace { region: Region; /** the bezel's radius (mm) */ R: number; scales: DialScale[]; /** a thin bright ring round the scale, open at the foot (the large saloon's dials) */ ring?: boolean; /** distance counters: digits in windows (km), the total and the trip */ odo?: { total: number; trip: number }; /** warning lamps drawn on the face (unlit) */ lamps?: boolean }
 /** what the dials are drawn for: the engine's red line (rpm), the car's top speed (km/h), its boost if it is blown (bar) */
-export interface GaugeCar { redline: number; topKmh: number; boostBar?: number; mph?: boolean; odoKm?: number; tripKm?: number; /** whose cluster: none the first car's five dials; 'saloon' the large saloon's three (render/car/s180/cabin.ts); 'coupe' the 2+2 coupe's five (render/car/n33/cabin.ts) */ set?: 'saloon' | 'coupe';
+export interface GaugeCar { redline: number; topKmh: number; boostBar?: number; mph?: boolean; odoKm?: number; tripKm?: number; /** whose cluster: none the first car's five dials; 'saloon' the large saloon's three (render/car/s180/cabin.ts); 'coupe' the 2+2 coupe's five (render/car/n33/cabin.ts); 'twin' the E46's two large dials */ set?: 'saloon' | 'coupe' | 'twin';
   /** the instruments' glow at night (docs/systems/127 §5; default DASH_GLOW, a warm white) */ glow?: string }
 /** the instruments' night glow colour when a car gives none: a warm white */
 export const DASH_GLOW = '#ffe2b0';
@@ -51,8 +51,21 @@ function coupeSet(car: GaugeCar): GaugeFace[] { const tachMax = Math.max(9000, M
     { region: 'speedo', R: 45, odo: { total: car.odoKm ?? 0, trip: car.tripKm ?? 0 }, scales: [{ id: 'speedo', min: 0, max: vMax, a0: -135, a1: 135, major: 20, minor: 10, num: step, c: [0, 0], r: 0.9, unit: 'KM/H', rest: 0, tau: 0.18 }] },
     { region: 'dialC', R: 20, scales: [small('fuel', 0, 1, ['E', 'F'], 'FUEL', [0, 0.12], 0, 2.5)] },
   ]; }
+/** the E46 coupe's two faces under its twin hoods (public photographs of the stock cluster): the speedometer at the left
+ *  (to 300 km/h, a figure every 20; the fuel gauge set into its foot), the rev counter at the right (to 9000, a figure
+ *  every 1000, the red band from the engine's red line; the oil's temperature set into its foot). Both sweep from about
+ *  twenty past seven round to twenty to five, as the period's German clusters do */
+function twinSet(car: GaugeCar): GaugeFace[] { const tachMax = Math.max(8000, Math.ceil((car.redline + 900) / 1000) * 1000), vMax = Math.max(240, Math.ceil(car.topKmh * 1.08 / 20) * 20);
+  return [
+    { region: 'tach', R: 66, odo: { total: car.odoKm ?? 0, trip: car.tripKm ?? 0 }, scales: [
+      { id: 'speedo', min: 0, max: vMax, a0: -128, a1: 128, major: 20, minor: 10, num: 20, c: [0, 0.06], r: 0.9, unit: 'KM/H', rest: 0, tau: 0.18 },
+      { id: 'fuel', min: 0, max: 1, a0: -40, a1: 40, major: 0.5, minor: 0.25, c: [0, -0.62], r: 0.3, ends: ['0', '1'], red: [0, 0.12], rest: 0, tau: 2.5 }] },
+    { region: 'speedo', R: 66, scales: [
+      { id: 'tach', min: 0, max: tachMax, a0: -128, a1: 128, major: 1000, minor: 500, num: 1000, div: 1000, red: [car.redline, tachMax], amber: [Math.max(0, car.redline - 1000), car.redline], c: [0, 0.06], r: 0.9, unit: 'X1000', rest: 0, tau: 0.06 },
+      { id: 'oilTemp', min: 50, max: 150, a0: -40, a1: 40, major: 50, minor: 25, c: [0, -0.62], r: 0.3, ends: ['50', '150'], red: [130, 150], rest: 50, tau: 1.5 }] },
+  ]; }
 /** the five faces for a car, left to right (a car with a cluster of its own: its faces) */
-export function gaugeSet(car: GaugeCar = P959_GAUGES): GaugeFace[] { if (car.set === 'saloon') return saloonSet(car); if (car.set === 'coupe') return coupeSet(car);
+export function gaugeSet(car: GaugeCar = P959_GAUGES): GaugeFace[] { if (car.set === 'saloon') return saloonSet(car); if (car.set === 'coupe') return coupeSet(car); if (car.set === 'twin') return twinSet(car);
   const tachMax = Math.max(6000, Math.ceil((car.redline + 400) / 1000) * 1000), k = car.mph ? 0.621371 : 1, top = car.topKmh * k, step = nice(top * 1.08, [10, 20, 30, 40, 50]), vMax = Math.ceil(top * 1.06 / step) * step;
   const boostMax = car.boostBar ? Math.max(1, Math.ceil(car.boostBar * 1.6 * 2) / 2) : 0;
   const tach: DialScale = { id: 'tach', min: 0, max: tachMax, a0: -140, a1: 125, major: 1000, minor: 250, num: 1000, numFrom: 1000, div: 1000, red: [car.redline, tachMax], c: [0, 0], r: 0.9, label: '1/MIN', unit: 'X1000', rest: 0, tau: 0.06 };

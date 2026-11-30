@@ -113,6 +113,11 @@ export class DriveField {
     for (const n of nodes) { const list = n && typeof (n as Element).querySelectorAll === 'function' ? Array.from((n as Element).querySelectorAll('option')) : [n];
       for (const o of list as { value?: string; text?: string }[]) if (o && typeof o.value === 'string') got.push({ value: o.value, text: o.text ?? o.value, disabled: false }); }
     this.options = [...got, ...this.options.filter(x => !got.some(g => g.value === x.value))]; this.tell(); }
+  /** options (or groups of options) added after the ones there (the drive's car list adds its groups this way) */
+  append(...nodes: unknown[]): void { const got: FieldOption[] = [];
+    for (const n of nodes) { const list = n && typeof (n as Element).querySelectorAll === 'function' ? Array.from((n as Element).querySelectorAll('option')) : [n];
+      for (const o of list as { value?: string; text?: string }[]) if (o && typeof o.value === 'string') got.push({ value: o.value, text: o.text ?? o.value, disabled: false }); }
+    this.options = [...this.options.filter(x => !got.some(g => g.value === x.value)), ...got]; if (!this.v && this.options.length) this.v = this.options[0]!.value; this.tell(); }
   addEventListener(type: string, f: Listener): void { const a = this.ls.get(type) ?? []; a.push(f); this.ls.set(type, a); }
   removeEventListener(type: string, f: Listener): void { this.ls.set(type, (this.ls.get(type) ?? []).filter(g => g !== f)); }
   /** an event sent to the field's listeners (the form control's dispatchEvent: the type is all that is read) */

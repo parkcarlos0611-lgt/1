@@ -21,7 +21,7 @@ SWATCHES = ['mesh', 'duct', 'bowlwall', 'bowl', 'corner', 'red', 'clear', 'slats
 RGB = {'mesh': (34, 35, 38), 'duct': (44, 45, 48), 'bowlwall': (190, 194, 200), 'bowl': (226, 229, 233), 'corner': (214, 214, 208), 'red': (168, 22, 26),
        'clear': (214, 214, 218), 'slats': (22, 22, 24), 'amber': (214, 132, 36), 'lens': (200, 205, 210), 'silver': (222, 224, 228), 'hlcase': (38, 40, 45), 'mirror': (120, 130, 142)}
 CELL = 26; PITCH = 34
-def cell_px(name): k = SWATCHES.index(name); return (1830 + PITCH * (k % 6), 570 + PITCH * (k // 6))
+def cell_px(name): k = SWATCHES.index(name); return (895 + PITCH * (k % 3), 1200 + PITCH * (k // 3))          # in the free column beside REAR
 
 # ---- the lamps' numbers (e46_block.py builds the shapes from these too)
 HL_OUT = [(114, 311, 592), (133, 355, 672), (148, 386, 695), (169, 432, 701), (230, 572, 703), (286, 686, 701), (320, 726, 689), (337, 745, 666), (356, 769, 602), (357, 771, 584), (344, 764, 573),
@@ -143,7 +143,7 @@ def paint(out):
     brow = [Lp(a, b + 12) for a, b in top] + [Lp(a, b - 6) for a, b in reversed(top)]; poly(LAMP, brow, (150, 154, 160))
     line(LAMP, [Lp(a, b - 6) for a, b in top], (18, 19, 21), 2.2)
     for (yc, zc, r, deep), kind in zip(HL_BOWLS, ('reflector', 'projector')):
-        _, vy = hl_din(yc); ux = math.hypot(1, 0) if False else abs(hl_din(yc)[0])          # the bowl's across axis in plan has a y share of din's x
+        ux, vy = hl_din(yc)          # into the car: y share vy; the bowl's across axis (square to it in plan) has a y share ux
         for k in range(16):          # the wall: from the hole (30 mm back, radius r) to the floor (deep, 0.55 r), dim to bright
             t = k / 15.0; off = HL_BACK + (deep - HL_BACK) * t; rr_ = r * (1 - 0.45 * t)
             col = tuple(round(a + (b - a) * t ** 0.8) for a, b in zip((104, 108, 114), (206, 210, 216)))
@@ -184,7 +184,7 @@ def paint(out):
     line(SIDE, [Sd(2512, 840), Sd(2650, 840)], (206, 208, 212), 1.6)                                       # the lit top of the grip (a lighter paint tone)
     ell(SIDE, *Sd(2652, 829), 8, 8, (64, 66, 70)); ell(SIDE, *Sd(2652, 829), 5.5, 5.5, (168, 171, 176)); line(SIDE, [Sd(2652, 833), Sd(2652, 825)], (44, 45, 48), 1.4)          # the key's lock
     gill = [Sd(1150, 734), Sd(1372, 738), Sd(1386, 724), Sd(1378, 694), Sd(1150, 688), Sd(1134, 698), Sd(1130, 712), Sd(1134, 726)]
-    poly(SIDE, gill, (200, 204, 210)); g2 = [(a, b) for a, b in _inset2([(a, 1400 - b) for a, b in [(p[0] / 1, 0) for p in []]] or [], 0)] if False else None
+    poly(SIDE, gill, (200, 204, 210))          # the gill's bright surround
     inner = [Sd(1156, 728), Sd(1366, 732), Sd(1376, 723), Sd(1370, 699), Sd(1156, 694), Sd(1142, 701), Sd(1139, 712), Sd(1142, 722)]
     poly(SIDE, inner, (24, 25, 28))
     for zz in (703.5, 712, 720.5):

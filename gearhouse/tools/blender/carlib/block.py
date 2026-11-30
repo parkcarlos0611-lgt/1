@@ -144,10 +144,10 @@ def _hard(e, crease):
     fl = e.link_faces
     if len(fl) != 2: return False
     return math.degrees(fl[0].normal.angle(fl[1].normal, 0)) > SHARP or fl[0].material_index != fl[1].material_index or bool(crease and crease(e))
-def reference(ref_part, crease=None):
+def reference(ref_part, crease=None, weighted=True):
     """the reference the cage's panels take their shading normals from: the whole skin in one piece (no gaps, no flanges,
     no pockets), not subdivided, its creases (the angle, and the car's named character lines) split, weighted normals:
-    big faces stay flat. -> (tree, verts, triangles, the triangles' corner normals)"""
+    big faces stay flat (weighted=False: plain angle-averaged normals, for a rounded crest that must shade as one sweep). -> (tree, verts, triangles, the triangles' corner normals)"""
     from mathutils.bvhtree import BVHTree
     bm = ref_part.bm.copy(); bm.normal_update()
     for v in bm.verts:
@@ -157,7 +157,7 @@ def reference(ref_part, crease=None):
     for e in bm.edges: e.smooth = not _hard(e, crease)
     me = bpy.data.meshes.new('ref'); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new('ref', me); bpy.context.scene.collection.objects.link(ob)
     md = ob.modifiers.new('mirror', 'MIRROR'); md.use_axis = (False, True, False); md.use_clip = True; md.merge_threshold = 0.05
-    wn = ob.modifiers.new('wn', 'WEIGHTED_NORMAL'); wn.keep_sharp = True; wn.weight = 60; wn.mode = 'FACE_AREA_WITH_ANGLE'
+    if weighted: wn = ob.modifiers.new('wn', 'WEIGHTED_NORMAL'); wn.keep_sharp = True; wn.weight = 60; wn.mode = 'FACE_AREA_WITH_ANGLE'
     dg = bpy.context.evaluated_depsgraph_get(); e = ob.evaluated_get(dg); m = e.to_mesh(); m.calc_loop_triangles(); cn = m.corner_normals
     V = [v.co.copy() for v in m.vertices]; T = [tuple(t.vertices) for t in m.loop_triangles]; CN = [[cn[l].vector.copy() for l in t.loops] for t in m.loop_triangles]
     e.to_mesh_clear(); bpy.data.objects.remove(ob); bpy.data.meshes.remove(me)
@@ -195,6 +195,7 @@ def objects(parts, C, lod='race', pose=None):
     C: the car's settings (order, hinges, cage_parts, crease(edge) -> bool, swatches); pose: {hinge: 0..1}"""
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     crease = C.get('crease'); ref = reference(parts['_ref'], crease) if '_ref' in parts else None; out = {}; SW = C.get('swatches', [])
+    ref_s = reference(parts['_ref'], crease, False) if ref and C.get('smooth_ref') else None          # C['smooth_ref']: the parts that take the smooth reference
     for n in C['order']:
         p = parts[n]; bm = p.bm.copy(); bm.normal_update(); L = mat_layer(bm); sw = bm.faces.layers.int.new('sw')
         if p.mirror:          # the half meets its mirror image on the centre plane: nothing lies in that plane
@@ -211,7 +212,7 @@ def objects(parts, C, lod='race', pose=None):
         if p.mirror: md = ob.modifiers.new('mirror', 'MIRROR'); md.use_axis = (False, True, False); md.use_clip = True; md.merge_threshold = 0.05
         wn = ob.modifiers.new('wn', 'WEIGHTED_NORMAL'); wn.keep_sharp = True; wn.weight = 60; wn.mode = 'FACE_AREA_WITH_ANGLE'
         dg = bpy.context.evaluated_depsgraph_get(); me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg); ob.modifiers.clear(); ob.data = me2; bpy.data.meshes.remove(me); me2.name = n
-        if ref and n in C['cage_parts']: clean_normals(me2, ref)
+        if ref and n in C['cage_parts']: clean_normals(me2, ref_s if ref_s and n in C.get('smooth_ref', ()) else ref)
         ob['hinge'] = p.hinge or ''; out[n] = ob
     S = Matrix.Diagonal((1, -1, 1, 1))
     for h in C['hinges']:
@@ -271,7 +272,7 @@ def export(out_dir, C, build, uv, texture=None, style=None, wheels=None):
         'hinges': [dict(h, a=SP(h['a']), b=SP(h['b'])) for h in C['hinges']], 'parts': [], 'close': {'parts': []},
         'hubs': {k: SP(v, True) for k, v in C['hubs'].items()},
         'slots': {k: dict(v, at=SP(v['at'])) for k, v in C.get('slots', {}).items()},
-        'sockets': {}, 'stylize': ({k: style[k] for k in ('length', 'wheelbase', 'height', 'width', 'drop')} if style else None), 'budget': {}}
+        'sockets': {}, **({'suspension': C['suspension']} if C.get('suspension') else {}), 'stylize': ({k: style[k] for k in ('length', 'wheelbase', 'height', 'width', 'drop')} if style else None), 'budget': {}}
     for o, sk in SOCKETS.items(): doc['sockets'][sk] = {'object': o, 'parts': []}
     for lod in ('race', 'close'):
         objs = objects(build(lod == 'close'), C, lod); budget = {}

@@ -1,0 +1,315 @@
+{
+ "version": 2,
+ "units": "mm",
+ "axes": "x back, y to the car's left (outboard), z up; origin: the hub mounting face on the axle",
+ "texture": "atlas.png",
+ "materials": [
+  "painted",
+  "cutout",
+  "dark"
+ ],
+ "designs": [
+  {
+   "id": "five",
+   "label": "5-spoke",
+   "spokes": 5,
+   "lugs": 5
+  },
+  {
+   "id": "mesh",
+   "label": "cross-spoke mesh",
+   "spokes": 12,
+   "lugs": 5
+  },
+  {
+   "id": "multi",
+   "label": "multi-spoke",
+   "spokes": 15,
+   "lugs": 5
+  },
+  {
+   "id": "twin",
+   "label": "twin 5-spoke",
+   "spokes": 5,
+   "lugs": 5
+  }
+ ],
+ "wheels": [
+  {
+   "id": "five_16",
+   "dir": "five_16/",
+   "design": "five",
+   "rim": 16,
+   "width": 7.0,
+   "et": 38.0,
+   "tyre": [
+    205,
+    55
+   ],
+   "tyreR": 315.9,
+   "rimR": 203.2,
+   "tyreW": 205.0,
+   "centreY": -38.0,
+   "outerY": 64.5,
+   "innerY": -140.5,
+   "discR": 161.2,
+   "budget": {
+    "race": 508,
+    "close": 1036
+   }
+  },
+  {
+   "id": "five_17",
+   "dir": "five_17/",
+   "design": "five",
+   "rim": 17,
+   "width": 7.5,
+   "et": 40.0,
+   "tyre": [
+    225,
+    45
+   ],
+   "tyreR": 317.1,
+   "rimR": 215.9,
+   "tyreW": 225.0,
+   "centreY": -40.0,
+   "outerY": 72.5,
+   "innerY": -152.5,
+   "discR": 173.9,
+   "budget": {
+    "race": 508,
+    "close": 1036
+   }
+  },
+  {
+   "id": "five_18",
+   "dir": "five_18/",
+   "design": "five",
+   "rim": 18,
+   "width": 8.0,
+   "et": 42.0,
+   "tyre": [
+    225,
+    40
+   ],
+   "tyreR": 318.6,
+   "rimR": 228.6,
+   "tyreW": 225.0,
+   "centreY": -42.0,
+   "outerY": 70.5,
+   "innerY": -154.5,
+   "discR": 186.6,
+   "budget": {
+    "race": 508,
+    "close": 1036
+   }
+  },
+  {
+   "id": "mesh_16",
+   "dir": "mesh_16/",
+   "design": "mesh",
+   "rim": 16,
+   "width": 7.0,
+   "et": 38.0,
+   "tyre": [
+    205,
+    55
+   ],
+   "tyreR": 315.9,
+   "rimR": 203.2,
+   "tyreW": 205.0,
+   "centreY": -38.0,
+   "outerY": 64.5,
+   "innerY": -140.5,
+   "discR": 161.2,
+   "budget": {
+    "race": 508,
+    "close": 1036
+   }
+  },
+  {
+   "id": "mesh_17",
+   "dir": "mesh_17/",
+   "design": "mesh",
+   "rim": 17,
+   "width": 7.5,
+   "et": 40.0,
+   "tyre": [
+    225,
+    45
+   ],
+   "tyreR": 317.1,
+   "rimR": 215.9,
+   "tyreW": 225.0,
+   "centreY": -40.0,
+   "outerY": 72.5,
+   "innerY": -152.5,
+   "discR": 173.9,
+   "budget": {
+    "race": 508,
+    "close": 1036
+   }
+  },
+  {
+   "id": "mesh_18",
+   "dir": "mesh_18/",
+   "design": "mesh",
+   "rim": 18,
+   "width": 8.0,
+   "et": 42.0,
+   "tyre": [
+    225,
+    40
+   ],
+   "tyreR": 318.6,
+   "rimR": 228.6,
+   "tyreW": 225.0,
+   "centreY": -42.0,
+   "outerY": 70.5,
+   "innerY": -154.5,
+   "discR": 186.6,
+   "budget": {
+    "race": 508,
+    "close": 1036
+   }
+  },
+  {
+   "id": "multi_16",
+   "dir": "multi_16/",
+   "design": "multi",
+   "rim": 16,
+   "width": 7.0,
+   "et": 38.0,
+   "tyre": [
+    205,
+    55
+   ],
+   "tyreR": 315.9,
+   "rimR": 203.2,
+   "tyreW": 205.0,
+   "centreY": -38.0,
+   "outerY": 64.5,
+   "innerY": -140.5,
+   "discR": 161.2,
+   "budget": {
+    "race": 508,
+    "close": 1036
+   }
+  },
+  {
+   "id": "multi_17",
+   "dir": "multi_17/",
+   "design": "multi",
+   "rim": 17,
+   "width": 7.5,
+   "et": 40.0,
+   "tyre": [
+    225,
+    45
+   ],
+   "tyreR": 317.1,
+   "rimR": 215.9,
+   "tyreW": 225.0,
+   "centreY": -40.0,
+   "outerY": 72.5,
+   "innerY": -152.5,
+   "discR": 173.9,
+   "budget": {
+    "race": 508,
+    "close": 1036
+   }
+  },
+  {
+   "id": "multi_18",
+   "dir": "multi_18/",
+   "design": "multi",
+   "rim": 18,
+   "width": 8.0,
+   "et": 42.0,
+   "tyre": [
+    225,
+    40
+   ],
+   "tyreR": 318.6,
+   "rimR": 228.6,
+   "tyreW": 225.0,
+   "centreY": -42.0,
+   "outerY": 70.5,
+   "innerY": -154.5,
+   "discR": 186.6,
+   "budget": {
+    "race": 508,
+    "close": 1036
+   }
+  },
+  {
+   "id": "twin_16",
+   "dir": "twin_16/",
+   "design": "twin",
+   "rim": 16,
+   "width": 7.0,
+   "et": 38.0,
+   "tyre": [
+    205,
+    55
+   ],
+   "tyreR": 315.9,
+   "rimR": 203.2,
+   "tyreW": 205.0,
+   "centreY": -38.0,
+   "outerY": 64.5,
+   "innerY": -140.5,
+   "discR": 161.2,
+   "budget": {
+    "race": 508,
+    "close": 1036
+   }
+  },
+  {
+   "id": "twin_17",
+   "dir": "twin_17/",
+   "design": "twin",
+   "rim": 17,
+   "width": 7.5,
+   "et": 40.0,
+   "tyre": [
+    225,
+    45
+   ],
+   "tyreR": 317.1,
+   "rimR": 215.9,
+   "tyreW": 225.0,
+   "centreY": -40.0,
+   "outerY": 72.5,
+   "innerY": -152.5,
+   "discR": 173.9,
+   "budget": {
+    "race": 508,
+    "close": 1036
+   }
+  },
+  {
+   "id": "twin_18",
+   "dir": "twin_18/",
+   "design": "twin",
+   "rim": 18,
+   "width": 8.0,
+   "et": 42.0,
+   "tyre": [
+    225,
+    40
+   ],
+   "tyreR": 318.6,
+   "rimR": 228.6,
+   "tyreW": 225.0,
+   "centreY": -42.0,
+   "outerY": 70.5,
+   "innerY": -154.5,
+   "discR": 186.6,
+   "budget": {
+    "race": 508,
+    "close": 1036
+   }
+  }
+ ]
+}

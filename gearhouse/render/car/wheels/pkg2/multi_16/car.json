@@ -1,0 +1,103 @@
+{
+ "version": 2,
+ "car": "multi_16",
+ "kind": "wheel",
+ "units": "mm",
+ "axes": "x back, y to the car's left (outboard), z up; origin: the hub mounting face on the axle",
+ "length": 632,
+ "materials": [
+  "painted",
+  "cutout",
+  "dark"
+ ],
+ "texture": "../atlas.png",
+ "wheel": {
+  "design": "multi",
+  "rim": 16,
+  "width": 7.0,
+  "et": 38.0,
+  "tyre": [
+   205,
+   55
+  ],
+  "tyreR": 315.9,
+  "rimR": 203.2,
+  "tyreW": 205.0,
+  "centreY": -38.0,
+  "outerY": 64.5,
+  "innerY": -140.5,
+  "discR": 161.2
+ },
+ "parts": [
+  {
+   "name": "wheel_painted",
+   "file": "race_wheel_painted.json",
+   "mat": "painted",
+   "tris": 288,
+   "spin": true
+  },
+  {
+   "name": "wheel_cutout",
+   "file": "race_wheel_cutout.json",
+   "mat": "cutout",
+   "tris": 48,
+   "spin": true
+  },
+  {
+   "name": "wheel_dark",
+   "file": "race_wheel_dark.json",
+   "mat": "dark",
+   "tris": 96,
+   "spin": true
+  },
+  {
+   "name": "brake_painted",
+   "file": "race_brake_painted.json",
+   "mat": "painted",
+   "tris": 76
+  }
+ ],
+ "close": {
+  "parts": [
+   {
+    "name": "wheel_painted",
+    "file": "close_wheel_painted.json",
+    "mat": "painted",
+    "tris": 624,
+    "spin": true
+   },
+   {
+    "name": "wheel_cutout",
+    "file": "close_wheel_cutout.json",
+    "mat": "cutout",
+    "tris": 120,
+    "spin": true
+   },
+   {
+    "name": "wheel_dark",
+    "file": "close_wheel_dark.json",
+    "mat": "dark",
+    "tris": 144,
+    "spin": true
+   },
+   {
+    "name": "brake_painted",
+    "file": "close_brake_painted.json",
+    "mat": "painted",
+    "tris": 148
+   }
+  ]
+ },
+ "budget": {
+  "race": {
+   "wheel": 432,
+   "brake": 76,
+   "total": 508
+  },
+  "close": {
+   "wheel": 888,
+   "brake": 148,
+   "total": 1036
+  }
+ }
+}

@@ -1,0 +1,226 @@
+{
+ "frame": "mm; x from the nose back (front wheel centre 776, rear 3507), y from the centre line (+y = the car's LEFT), z up from the ground",
+ "blender": "the car frame is left-handed; in Blender use X = x, Y = -y, Z = z (metres = mm/1000). Corners are image top-left/top-right/bottom-right/bottom-left in the car frame; each plane sits behind the car as seen from its view.",
+ "handedness": "side photo shows the car's left; front photo image right = car's left; rear (blueprint) image left = car's left; plan top = car's right. No plate is mirrored. The blueprint views are symmetric, so their handedness comes from the view geometry, not a feature.",
+ "dims": {
+  "length": 4492,
+  "wheelbase": 2731,
+  "width": 1780,
+  "width_mirrors": 1924,
+  "height": 1372,
+  "track_front": 1508,
+  "track_rear": 1525,
+  "front_overhang": 776,
+  "rear_overhang": 985,
+  "uncertain": "height (sheet label illegible; 1372 published); overhangs from the blueprint side view (not on the sheet); blueprint side view is 1429 tall on its wheelbase scale (+57 mm vs 1372) -> side shape comes from the photo, not the blueprint"
+ },
+ "plates": {
+  "side": {
+   "file": "side.png",
+   "source": "photo_side_base_yellow.jpg",
+   "size_px": [
+    1250,
+    425
+   ],
+   "mm_per_px": 4.0,
+   "view": "from the car's left (+y), nose to the left",
+   "px_to_mm": "x = -200.0 + col*4.0 ; z = 1600.0 - row*4.0",
+   "source_scale_mm_per_px": 4.3626,
+   "source_roll_deg": 0.0,
+   "fit": "scale: wheelbase 2731 between the two wheel-badge centres; z: ground = tyre contact row 548 (both tyres); no roll correction (contacts level; hub centres differ 5 px = 22 mm, rear higher: rake or reading error)",
+   "checks": {
+    "roof_z": 1344,
+    "roof_spec": 1372,
+    "hub_z": [
+     305,
+     327
+    ],
+    "hub_spec": "~330 (225/40R19, 255/35R19 unloaded)",
+    "rim_dia": 502,
+    "rim_dia_spec": "19 in = 483 + lip",
+    "nose_x": 274,
+    "nose_spec": 0,
+    "tail_x": 4611,
+    "tail_spec": 4492
+   },
+   "end_offset": {
+    "why": "the nose and tail tips are on the centre line, ~0.9 m behind the wheel plane. The camera sits a little behind the car's middle (the tail lamp's rear face and the exhaust tip show; the front rim reads 4% narrow), so both tips shift rearward on the plate, on top of the usual perspective pull toward the camera axis (x 2337, centre-line factor 1.040).",
+    "observed": {
+     "front_overhang": 502,
+     "rear_overhang": 1104
+    },
+    "drawings": {
+     "front_overhang_blueprint": 776,
+     "front_overhang_dim_sheet": "750 +-17",
+     "rear_overhang_blueprint": 985,
+     "rear_overhang_dim_sheet": "1000 +-17"
+    },
+    "use": "do NOT take the overhangs or the nose/tail profile x from this plate; take them from the blueprint side view and the plan plate. The side surface between the arches is good."
+   },
+   "blender_plane_corners_mm": {
+    "tl": [
+     -200.0,
+     -1300,
+     1600.0
+    ],
+    "tr": [
+     4800.0,
+     -1300,
+     1600.0
+    ],
+    "br": [
+     4800.0,
+     -1300,
+     -100.0
+    ],
+    "bl": [
+     -200.0,
+     -1300,
+     -100.0
+    ]
+   }
+  },
+  "front": {
+   "file": "front.png",
+   "source": "photo_front_base_yellow.webp",
+   "size_px": [
+    880,
+    640
+   ],
+   "mm_per_px": 2.5,
+   "view": "from in front, camera ~10-15 deg toward the car's right and slightly low; image right = the car's left (+y); not mirrored",
+   "px_to_mm": "y = -1100.0 + col*2.5 ; z = 1500.0 - row*2.5",
+   "source_scale_mm_per_px": 2.766,
+   "source_roll_deg": 0.0,
+   "fit": "bumper-face plane: EU number plate width 520 (plate centre = centre line); z: ground = mean front tyre contact row 495",
+   "checks": {
+    "plate_h": 111,
+    "plate_h_spec": 110,
+    "plate_centre_z": 415,
+    "fog_y": [
+     -678,
+     584
+    ],
+    "fog_y_note": "should be symmetric; -678/+584 shows the yaw",
+    "roof_z": 1217,
+    "roof_spec": 1372
+   },
+   "residual": "NOT an orthographic view: the camera sits ~10-15 deg to the car's right, so the car's right half reads ~8% wide and the left half ~8% narrow (fog lamps -678/+584 for a symmetric pair), and the right flank shows. Ground is taken at the tyres, ~0.8 m behind the bumper, so bumper heights read ~3% low. Use only for the face (grille, lamp, intake shapes, centre-line heights) at +-25 mm; widths from the plan and rear plates.",
+   "blender_plane_corners_mm": {
+    "tl": [
+     5000,
+     -1100.0,
+     1500.0
+    ],
+    "tr": [
+     5000,
+     1100.0,
+     1500.0
+    ],
+    "br": [
+     5000,
+     1100.0,
+     -100.0
+    ],
+    "bl": [
+     5000,
+     -1100.0,
+     -100.0
+    ]
+   }
+  },
+  "rear": {
+   "file": "rear.png",
+   "source": "bp_line_4view_coupe.gif (rear view; no straight-on rear photo exists)",
+   "size_px": [
+    550,
+    400
+   ],
+   "mm_per_px": 4.0,
+   "view": "from behind; image left = the car's left (+y); not mirrored (the drawing is symmetric)",
+   "px_to_mm": "y = 1100.0 - col*4.0 ; z = 1500.0 - row*4.0",
+   "source_scale_mm_per_px": [
+    4.3735,
+    4.3556
+   ],
+   "source_roll_deg": 0.0,
+   "fit": "y: body width 1780 below the mirrors (cols 1064..1471); z: tyre bottoms row 709 = 0, roof row 394 = 1372 (per-axis: the drawing is 0.4% taller than wide vs the specs)",
+   "checks": {
+    "track": 1496,
+    "track_spec": 1525,
+    "track_note": "tyre centres from the edges of the tyre runs at row 700: drawn track reads 2% narrow (tyres drawn 260 wide, inner edge partly behind the bumper line)",
+    "height_on_width_scale": 1378,
+    "height_spec": 1372
+   },
+   "residual": "+-9 mm (one drawing px = 4.4 mm, line width ~2 px). Line drawing: shapes are artist-traced, lamp and diffuser details +-20 mm; confirm against the rear 3/4 photos. Height scale forced to the published 1372 (the drawing alone gives 1378 on the width scale).",
+   "blender_plane_corners_mm": {
+    "tl": [
+     -300,
+     1100.0,
+     1500.0
+    ],
+    "tr": [
+     -300,
+     -1100.0,
+     1500.0
+    ],
+    "br": [
+     -300,
+     -1100.0,
+     -100.0
+    ],
+    "bl": [
+     -300,
+     1100.0,
+     -100.0
+    ]
+   }
+  },
+  "plan": {
+   "file": "plan.png",
+   "source": "bp_line_4view_coupe.gif (plan view)",
+   "size_px": [
+    1000,
+    440
+   ],
+   "mm_per_px": 5.0,
+   "view": "from above, nose to the left; top = the car's right (-y), bottom = the car's left (+y)",
+   "px_to_mm": "x = -200.0 + col*5.0 ; y = -1100.0 + row*5.0",
+   "source_scale_mm_per_px": [
+    4.3953,
+    4.3735
+   ],
+   "fit": "x: length 4492 over the scanned nose/tail cols 3..1025; y: width 1780 over the widest body column (col 780, 407 px, mirrors excluded)",
+   "checks": {
+    "x_scale_vs_side_view": [
+     4.395,
+     4.398
+    ],
+    "xy_aspect_pct": 0.5
+   },
+   "residual": "+-9 mm (one drawing px ~4.4 mm). Symmetric line drawing; fuel lid not drawn, so handedness follows from the view geometry only. Wheel positions are not drawn in plan: take x from the side plate.",
+   "blender_plane_corners_mm": {
+    "tl": [
+     -200.0,
+     -1100.0,
+     -50
+    ],
+    "tr": [
+     4800.0,
+     -1100.0,
+     -50
+    ],
+    "br": [
+     4800.0,
+     1100.0,
+     -50
+    ],
+    "bl": [
+     -200.0,
+     1100.0,
+     -50
+    ]
+   }
+  }
+ }
+}

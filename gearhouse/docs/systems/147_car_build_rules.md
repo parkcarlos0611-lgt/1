@@ -104,7 +104,7 @@ FRL E36 기본 차대처럼: 부품을 모두 떼어도 "부품 뺀 실제 차"�
 - [ ] **C4 엔진룸 자리:** 벽·스트럿 탑·방화벽·서포트·배터리 자리 = 차대. 엔진은 엔진 공방의 매개변수 메시(`render/car/powertrain/*`, 스왑 때문)가 얹힌다. `BAY` 상자로 크기를 준다. 엔진이 아직 없으면 닫힌 어두운 엔진룸 상자만, **지어낸 엔진 세부를 그리지 않는다.** 경고선 약 3,000.
 - [ ] **C5 실내 상자:** 바닥(z 약 200~245), 방화벽, 쿼터 안벽, 뒷좌석 뒤 벽, 선반 밑 — 어두운 재질. 실내 키트(§5-11)가 그 안에 들어간다.
 - [ ] **C6 소켓 자리마다 마감:** 소켓이 비었을 때 보이는 차대 면은 칠·어두운 재질로 닫혀 있다(허공·뒷면·검은 통짜 상자 금지; BCNR33 `docs/reference/n33v3/removed_bumper_ingame.jpg`가 실패 예).
-- [ ] **C7 소켓 이름**(pkg2 `sockets`): `bonnet`, `boot`, `doorL/R`, `fenderL/R`, `skirtL/R`, `bumperF`, `bumperR`, `grille`, `headlampL/R`, `taillampL/R`(트렁크 쪽 `taillampLidL/R`), `wing`, `mirrorL/R`, `wheels`, 실내 `seatL/R`·`wheel`·`shifter`·`handbrake`·`console`·`dash`·`doorTrimL/R`·`floor`·`rear`(앞으로 `gauges`·`cage`). 소켓 없는 부품(`body`, `trim`, `fuellid`)이 차대. 사제 부품은 같은 소켓에 들어간다(문서 153).
+- [ ] **C7 소켓 이름**(pkg2 `sockets`): `bonnet`, `boot`, `doorL/R`, `fenderL/R`, `skirtL/R`, `bumperF`, `bumperR`, `grille`, `headlampL/R`, `taillampL/R`(트렁크 쪽 `taillampLidL/R`), `wing`, `mirrorL/R`, `exhaustL/R`, `wheels`, 실내 `seatL/R`·`wheel`·`shifter`·`handbrake`·`console`·`dash`·`doorTrimL/R`·`floor`·`rear`(앞으로 `gauges`·`cage`). 소켓 없는 부품(`body`, `trim`, `fuellid`)이 차대. 사제 부품은 같은 소켓에 들어간다(문서 153).
 
 ## 5. 단계 M — 부품 (하나씩, 부품마다 관문 §10을 통과한 뒤 다음)
 **모든 부품 공통:**

@@ -1,7 +1,7 @@
 {
   "name": "gearhouse",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.5.0",
   "type": "module",
   "description": "GEARHOUSE - a 1930s-onward car company and founder-family simulation in detailed pixel art",
   "scripts": {

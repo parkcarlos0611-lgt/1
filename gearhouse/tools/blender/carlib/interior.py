@@ -287,7 +287,7 @@ def seat(variant, lod, col=None, floor=280.0):
             P, H = cush(t); R = H + [(-s, n) for s, n in reversed(H)]; rows.append([(P[0], s, n) for s, n in R]); us.append(t)
         ui = 5          # the quad between half-ring corners 5 and 6 is the pleated middle
         def cuv(k, j):
-            if j == ui: return pfn(lambda p: cell_px('pleat', (p[1] + 165) / 330, (p[0] + 470) / 540))
+            if j == ui and not c.get('plain'): return pfn(lambda p: cell_px('pleat', (p[1] + 165) / 330, (p[0] + 470) / 540))
             return c['seat']
         loft(m, rows, 'painted', cuv, cap_uv=c['seat'])
         # the back, leaning 17 degrees, its bolsters full at the ribs and low at the shoulders
@@ -298,7 +298,7 @@ def seat(variant, lod, col=None, floor=280.0):
             H = [(W - 16, 0), (W, 22), (W, d + bh - 18), (W - 22, d + bh), (W - 56, d + bh - 8), (165, d)]; R = H + [(-s, n) for s, n in reversed(H)]
             P = add(o, mul(U, u)); rows.append([add(add(P, (0, s, 0)), mul(Nf, n)) for s, n in R])
         def buv(k, j):
-            if j == ui: return pfn(lambda p: cell_px('pleat', (p[1] + 165) / 330, 1 - (dot(sub(p, o), U)) / 640))
+            if j == ui and not c.get('plain'): return pfn(lambda p: cell_px('pleat', (p[1] + 165) / 330, 1 - (dot(sub(p, o), U)) / 640))
             return c['seat']
         loft(m, rows, 'painted', buv, cap_uv=c['seat'])
         # the head restraint on two posts
@@ -459,13 +459,23 @@ def cabin_parts(cab, lod, col=None):
     """the car's own cabin from its outline numbers (see DEMO_CAB): dash, door trims, floor and tunnel, console, rear seat
     and parcel shelf -> {part: M} in the car's numbers"""
     c = dict(COL, **(col or {})); close = lod == 'close'; out = {}; drv = 1 if cab['drive'] == 'L' else -1
-    D = cab['dash']; hw = D['half_w']
+    D = cab['dash']; hw = D.get('half_w') or max(y for y, _ in D['rows'])
     # ---- the dash: its side section carried across the car, the ends pulled back toward the doors
     ys = [-1.0, -0.82, -0.5, 0.0, 0.5, 0.82, 1.0] if close else [-1.0, -0.7, 0.0, 0.7, 1.0]
     dx, dz = D.get('ends', (0.0, 0.0)); crown = D.get('crown', 0.0); rows = []
-    for f in ys:
+    if D.get('rows'):          # the car's own sections across the dash: [(y >= 0, profile)], mirrored (the ends wrap into the doors)
+        half = sorted(D['rows']); sec = [(-y, q) for y, q in reversed(half) if y > 0] + half; hw = half[-1][0]
+        rows = [[(x, y, z) for x, z in q] for y, q in sec]
+    for f in ([] if rows else ys):
         e = max(0.0, (abs(f) - 0.6) / 0.4) ** 2; k = 1.0 - f * f
         rows.append([(x + dx * e * (0 if i == 0 else 1), f * hw, z + crown * k * (1 if i in (1, 2) else 0) + dz * e * (0 if i == 0 else 1)) for i, (x, z) in enumerate(D['profile'])])
+    def face_x(y, zc):
+        """the dash face's x at a height, at a place across the car (read off the sections)"""
+        def one(R): return next(lerpf(a[0], b[0], (zc - a[2]) / ((b[2] - a[2]) or 1.0)) for a, b in zip(R, R[1:]) if (a[2] - zc) * (b[2] - zc) <= 0 and a[0] > R[1][0] - 1)
+        Ys = [R[0][1] for R in rows]
+        for A, B_ in zip(rows, rows[1:]):
+            if A[0][1] <= y <= B_[0][1]: t = (y - A[0][1]) / ((B_[0][1] - A[0][1]) or 1.0); return lerpf(one(A), one(B_), t)
+        return one(rows[0] if y < Ys[0] else rows[-1])
     m = M(); prof = D['profile']; npf = len(prof); k0 = m.mark()
     for a in range(len(rows) - 1):
         for i in range(npf):
@@ -479,7 +489,10 @@ def cabin_parts(cab, lod, col=None):
     K = D['cluster']; cy, cw, cx, cz, ch = drv * K['y'], K['w'], K['x'], K['z'], K['h']
     box(m, Fr((cx, cy, cz)), (-44, 0), (-cw / 2 + 12, cw / 2 - 12), (0, ch), 'painted', 'black')
     vis = [(cx - 84, cz + ch - 6), (cx - 44, cz + ch + 22), (cx + 10, cz + ch + 20), (cx + 50, cz + ch - 14), (cx + 42, cz + ch - 20), (cx + 6, cz + ch + 5), (cx - 44, cz + ch + 6)]
-    loft(m, [[(x, cy - cw / 2, z) for x, z in vis], [(x, cy + cw / 2, z) for x, z in vis]], 'painted', c['trim2'], cap_uv=c['trim2'])
+    if K.get('cowls', 1) == 2:          # two hoods, one over each big dial, a dip between them and lower ends
+        ts = [0, 0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88, 1.0] if close else [0, 0.25, 0.5, 0.75, 1.0]; hump = lambda t: -K.get('dip', 14.0) * (1 - abs(math.sin(2 * math.pi * t)))
+        loft(m, [[(x, cy - cw / 2 + cw * t, z + hump(t) * (1 if i in (0, 1, 2, 3) else 0.6)) for i, (x, z) in enumerate(vis)] for t in ts], 'painted', c['trim2'], cap_uv=c['trim2'])
+    else: loft(m, [[(x, cy - cw / 2, z) for x, z in vis], [(x, cy + cw / 2, z) for x, z in vis]], 'painted', c['trim2'], cap_uv=c['trim2'])
     for dyy, rr, dzz, nm in ((-0.17, 56, 0, 'dial_speed'), (0.17, 56, 0, 'dial_tach'), (-0.39, 26, -22, 'dial_small'), (0.39, 26, -22, 'dial_small')):
         disc(m, Fr((cx + 1.5, cy + dyy * cw, cz + ch * 0.5 + dzz), (0, -1, 0), (0, 0, 1), (1, 0, 0)), rr, 16 if close else 12, 'painted', _dial(nm))
     # the centre stack: a slab standing off the dash face, its face painted with vents, a radio and the climate knobs
@@ -489,9 +502,17 @@ def cabin_parts(cab, lod, col=None):
     m.poly([(x + 1.5, y, z) for x, y, z in front], 'painted', [cell_px('stack', 0, 0), cell_px('stack', 1, 0), cell_px('stack', 1, 1), cell_px('stack', 0, 1)], False, face=(1, 0, 0))
     # side vents at the dash's ends, painted
     for s in (-1, 1):
-        vy = s * (hw - 110); zc = prof[3][1] - 40; f_ = abs(vy) / hw; e_ = max(0.0, (f_ - 0.6) / 0.4) ** 2
-        x0 = next(lerpf(a[0], b[0], (zc - a[1]) / (b[1] - a[1])) for a, b in zip(prof, prof[1:]) if (a[1] - zc) * (b[1] - zc) <= 0 and a[0] > prof[1][0]) + dx * e_ + 2
+        vy = s * (D.get('vent_y') or (hw - 110)); zc = D.get('vent_z') or (prof[3][1] - 40); f_ = abs(vy) / hw; e_ = max(0.0, (f_ - 0.6) / 0.4) ** 2
+        if D.get('rows'): x0 = face_x(vy, zc) + 2
+        else: x0 = next(lerpf(a[0], b[0], (zc - a[1]) / (b[1] - a[1])) for a, b in zip(prof, prof[1:]) if (a[1] - zc) * (b[1] - zc) <= 0 and a[0] > prof[1][0]) + dx * e_ + 2
         m.poly([(x0, vy - 60, zc - 32), (x0, vy + 60, zc - 32), (x0, vy + 60, zc + 32), (x0, vy - 60, zc + 32)], 'painted', [cell_px('vent', 0, 1), cell_px('vent', 1, 1), cell_px('vent', 1, 0), cell_px('vent', 0, 0)], False, face=(1, 0, 0))
+    # the glovebox lid (passenger side): a seam, the lid a tone lighter standing 3 mm off the face, its latch
+    if D.get('glovebox'):
+        Gb = D['glovebox']; s = -drv; (ya, yb), (za, zb) = Gb['y'], Gb['z']
+        P_ = lambda y, z, d: (face_x(s * y, z) + d, s * y, z)
+        m.poly([P_(ya - 5, za - 5, 1.5), P_(yb + 5, za - 5, 1.5), P_(yb + 5, zb + 5, 1.5), P_(ya - 5, zb + 5, 1.5)], 'painted', 'black', False, face=(1, 0, 0))
+        m.poly([P_(ya, za, 3.0), P_(yb, za, 3.0), P_(yb, zb, 3.0), P_(ya, zb, 3.0)], 'painted', c['trim'], False, face=(1, 0, 0))
+        ym = (ya + yb) / 2; m.poly([P_(ym - 50, zb - 32, 4.0), P_(ym + 50, zb - 32, 4.0), P_(ym + 50, zb - 18, 4.0), P_(ym - 50, zb - 18, 4.0)], 'painted', 'silver', False, face=(1, 0, 0))
     # the column shroud from the dash face to the wheel's boss
     W = cab['wheel']; th = math.radians(cab['wheel_tilt']); ax = (math.cos(th), 0, math.sin(th)); up = (-math.sin(th), 0, math.cos(th))
     box(m, Fr(sub(W, mul(ax, 40)), mul(ax, -1), (0, 1, 0), up), (40, 300), (-48, 48), (-70, 40), 'painted', c['trim2'], ch=(14 if close else 10))
@@ -511,6 +532,12 @@ def cabin_parts(cab, lod, col=None):
         slab(x0 + 60, T['arm'][0] + 120, z0 + 40, z0 + 120, 54, c['trim2'])                           # the door pocket's lip
         hx, hz = T['handle']; yh = yz(hz) - s * 19
         m.poly([(hx - 40, yh, hz - 16), (hx + 40, yh, hz - 16), (hx + 40, yh, hz + 16), (hx - 40, yh, hz + 16)], 'painted', 'silver', False, face=(0, -s, 0))
+        if T.get('pull'):          # a grab handle swept along the card from the front top down to the armrest: a bar standing off it
+            pp = [(x, yz(z) - s * (18 + 22), z) for x, z in T['pull']]; tube(m, pp, 11.0, 8 if close else 6, 'painted', 'silver')
+        if T.get('speaker'):          # a round grille low on the card: a grey rim, a dark mesh
+            sx_, sz_, sr = T['speaker']; d0 = 24 if sz_ < T['zm'] else 18
+            for r_, d_, col_ in ((sr, d0 + 1.0, 'grey'), (sr * 0.84, d0 + 2.0, 'black')):
+                disc(m, Fr((sx_, yz(sz_) - s * d_, sz_), (1, 0, 0), (0, 0, 1), (0, -s, 0)), r_, 14 if close else 10, 'painted', lambda a, q, col_=col_: swatch_px(col_))
         out['doorTrim' + side] = m
     # ---- the floor: carpet across the car with the tunnel, the toe board rising to the firewall
     F = cab['floor']; wf = F['half_w']; m = M(); rows = []

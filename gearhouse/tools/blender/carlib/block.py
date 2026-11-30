@@ -261,11 +261,12 @@ def stylizer(S, C):
     sz = lambda z: z - d if z <= BELT else BELT - d + (z - BELT) * k; kz = lambda z: 1.0 if z <= BELT else k
     return sx, sz, kx, kz
 
-def export(out_dir, C, build, uv, texture=None, style=None, wheels=None):
+def export(out_dir, C, build, uv, texture=None, style=None, wheels=None, interior=None):
     """render/car/pkg.ts's package: car.json (parts: name, file, mat, hinge, socket; hinges; close: the same for the close-up
     model; sockets; stylize) and one file a part and material (positions, normals, uvs, indices; the car's numbers).
     build(close) -> parts; uv(part, slot, swatch name or None, normal, middle, point) -> (u, v), on the car as measured: the
-    stylized proportions are put on last. wheels(out_dir, hubs) -> {lod: [part rows]} (the wheel library's car_parts)"""
+    stylized proportions are put on last. wheels(out_dir, hubs) -> {lod: [part rows]} (the wheel library's car_parts);
+    interior(out_dir, xf) -> ({lod: [part rows]}, meta): the interior kit's car_parts, xf the same stylize transform for points"""
     sx, sz, kx, kz = stylizer(style, C); wy = (style or {}).get('width', 1.0); SP = lambda q, wheel=False: [round(sx(q[0]), 1), round(q[1] * wy, 1), round(q[2] if wheel else sz(q[2]), 1)]
     SW = C.get('swatches', []); SOCKETS = C['sockets']; os.makedirs(out_dir, exist_ok=True)
     doc = {'version': 2, 'car': C['car'], 'units': 'mm', 'axes': 'x back from the nose, y to the car\'s left, z up', 'length': round(sx(C['len']) - sx(0)), 'materials': SLOTS + (['cutout'] if wheels else []),
@@ -301,6 +302,10 @@ def export(out_dir, C, build, uv, texture=None, style=None, wheels=None):
     if wheels:
         rows = wheels(out_dir, doc['hubs']); doc['sockets']['wheels'] = {'object': 'wheels', 'parts': [r['name'] for r in rows['race']]}
         for lod in ('race', 'close'): (doc['parts'] if lod == 'race' else doc['close']['parts']).extend(rows[lod]); doc['budget'][lod]['wheels'] = sum(r['tris'] for r in rows[lod])          # counted apart from the shell's total
+    if interior:
+        rows, meta = interior(out_dir, lambda q: tuple(SP(q))); doc['interior'] = meta
+        for r in rows['race']: doc['sockets'].setdefault(r['socket'], {'object': r['socket'], 'parts': []})['parts'].append(r['name'])
+        for lod in ('race', 'close'): (doc['parts'] if lod == 'race' else doc['close']['parts']).extend(rows[lod]); doc['budget'][lod]['interior'] = sum(r['tris'] for r in rows[lod])          # counted apart, as the wheels
     if texture: doc['texture'] = texture
     keep = {p['file'] for p in doc['parts'] + doc['close']['parts']} | {'car.json', texture}
     for fn in os.listdir(out_dir):

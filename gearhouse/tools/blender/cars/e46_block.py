@@ -312,6 +312,14 @@ def kidney(p):
     p.face(F, 'painted.slats', (-1, 0, 0))
     return O
 
+def nose_panel(bon, KO):
+    """the body-colour nose round the kidneys (front photo): the divider between them and the strip under them down to the
+    bumper's top line, so nothing dark shows through between the kidneys, the lamps and the bumper"""
+    for k in range(3, 6): a, b = KO[k], KO[k + 1]; bon.face([a, b, (b[0], 0.0, b[2]), (a[0], 0.0, a[2])], 'paint', (-1, 0, 0))
+    L = [KO[6], KO[7], KO[8], KO[9], KO[10], (90.0, 262.0, 548.0), (XT(HL_OUT[0][1]), HL_OUT[0][1], 541.0)]; Bq = [(XT(q[1]), q[1], 541.0) for q in L]
+    bon.face([(KO[6][0], 0.0, KO[6][2]), KO[6], Bq[0], (XT(0.0), 0.0, 541.0)], 'paint', (-1, 0, 1))
+    for i in range(len(L) - 1): bon.face([L[i], L[i + 1], Bq[i + 1], Bq[i]], 'paint', (-1, 0, 1))
+
 def mirror_part(side):
     """the door mirror (body.mirror_L: housing x 1599..1783, y 755..945, z 915..1037): a housing fuller at its glass and
     tapering forward to a blunt nose, swept back toward its outer end, on a stalk from the sail in the glass's front corner"""
@@ -354,8 +362,9 @@ def build(close=False):
     # ---- the bonnet: its own grid, the wedge between kidney and lamp, the kidneys (they open with it)
     bon = parts['bonnet']; BG = bonnet_grid(); bon.grid(BG, 'paint', (0, 0, 1)); ref.grid(BG, 'paint', (0, 0, 1))
     gr = parts['grille']; gr.hinge = 'bonnet'; KO = kidney(gr)
-    bon.face([BG[0][1], BG[0][2], HL_OUT[2], HL_OUT[1], KO[12], KO[13], KO[0]], 'paint', (-1, 0.2, 0.2)); bon.face([KO[12], HL_OUT[1], HL_OUT[0], (110, 300, 541), (90, 262, 548), KO[10], KO[11]], 'paint', (-1, 0.2, 0))
+    bon.face([BG[0][1], BG[0][2], HL_OUT[2], HL_OUT[1], KO[12], KO[13], KO[0]], 'paint', (-1, 0.2, 0.2)); bon.face([KO[12], HL_OUT[1], HL_OUT[0], (XT(HL_OUT[0][1]), HL_OUT[0][1], 541.0), (90, 262, 548), KO[10], KO[11]], 'paint', (-1, 0.2, 0))
     bon.face([BG[0][0], BG[0][1], KO[0], KO[1], (92, 0, 708)], 'paint', (-1, 0, 0.3)); bon.face([BG[0][2], BG[0][3], HL_OUT[3], HL_OUT[2]], 'paint', (-1, 0, 0.5)); bon.face([BG[0][3], BG[0][4], HL_OUT[5], HL_OUT[4], HL_OUT[3]], 'paint', (-1, 0, 0.5))
+    nose_panel(bon, KO)
     parts['headlamp'] = head_lamp()
     # ---- the tail: the boot lid's rear face with the plate recess, the tail panel round the lamps (rear_face)
     E = [P[CI['te']][r] for r in range(9)]; boot = parts['boot']; rear = (1, 0, 0.1)
@@ -400,8 +409,10 @@ def build(close=False):
     a, b = P[c0][13], P[CI['dg']][13]; a = (a[0] - 4, a[1], a[2]); T_ = lambda q, dy, z=None: (q[0], q[1] - dy, q[2] - 4 if z is None else z)
     body.face([T_(a, 3), T_(b, 3), T_(b, 58), T_(a, 58)], 'paint', (0, 0, 1)); body.face([T_(a, 16), T_(b, 16), T_(b, 16, 170), T_(a, 16, 170)], 'dark', (0, 1, 0))
     # ---- inner skins (simple): the door's inner panel, the lids' undersides
-    def inner(part, loop, off, rim0):
-        a = [tuple(q[k] + rim0[k] for k in range(3)) for q in loop]; b = [tuple(q[k] + off[k] for k in range(3)) for q in loop]; c = mid(loop)
+    def inner(part, loop, off, rim0, front=None):
+        """front: (x below which, its offset, its rim): the lid's leading edge, whose inner skin slopes back instead of dropping in front of the lamps and kidneys"""
+        O_ = lambda q: front[1] if front and q[0] < front[0] else off; R_ = lambda q: front[2] if front and q[0] < front[0] else rim0
+        a = [tuple(q[k] + R_(q)[k] for k in range(3)) for q in loop]; b = [tuple(q[k] + O_(q)[k] for k in range(3)) for q in loop]; c = mid(loop)
         b = [tuple((q[k] + (c[k] + off[k] - q[k]) * 0.04) if not (k == 1 and abs(q[1]) < 0.01) else 0.0 for k in range(3)) for q in b]
         part.face(b, 'dark', tuple(off))
         for k in range(len(loop)):
@@ -411,7 +422,7 @@ def build(close=False):
     c0, c1 = CI['sb'], CI['dg']
     dl = [P[c][6] for c in range(c0, c1 + 1)] + [P[c1][r] for r in range(7, 14)] + [P[c][13] for c in range(c1 - 1, c0 - 1, -1)] + [P[c0][r] for r in range(12, 6, -1)]
     inner(door, dl, (0, -110, 0), (0, -16, 0))
-    bl_ = [g[0] for g in BG] + [BG[-1][k] for k in (1, 2, 3, 4)] + [g[4] for g in BG[-2::-1]] + [BG[0][k] for k in (3, 2, 1)]; inner(bon, bl_, (0, 0, -34), (0, 0, -14))
+    bl_ = [g[0] for g in BG] + [BG[-1][k] for k in (1, 2, 3, 4)] + [g[4] for g in BG[-2::-1]] + [BG[0][k] for k in (3, 2, 1)]; inner(bon, bl_, (0, 0, -34), (0, 0, -14), (400, (60, 0, -16), (10, 0, -6)))
     c0, c1 = CI['bl'], CI['te']
     tl = [P[c][0] for c in range(c0, c1 + 1)] + [P[c1][r] for r in (1, 2, 3, 4)] + [P[c][4] for c in range(c1 - 1, c0 - 1, -1)] + [P[c0][r] for r in (3, 2, 1)]; inner(boot, tl, (0, 0, -34), (0, 0, -14))
     # ---- the body's dark insides, so nothing is seen through: engine bay, cabin, boot (the real ones come later as sub-assets)
@@ -420,9 +431,11 @@ def build(close=False):
         if front: body.face([(x0, 0, zf), (x0, y, zf), (x0, y, top0), (x0, 0, top0)], 'dark', (1, 0, 0))
         if back: body.face([(x0, 0, zf), (x0, y, zf), (x0, y, top0), (x0, 0, top0)][:0] or [(x1, 0, zf), (x1, y, zf), (x1, y, top1), (x1, 0, top1)], 'dark', (-1, 0, 0))
     tub(330, 1240, 640, 200, 690, 900); tub(3990, 4290, 430, 480, 1000, 940)          # the engine tub's walls down to z 200: the front wells' inner wall below the hub
-    body.face([(1440, 0, 250), (3300, 0, 250), (3300, 780, 250), (1440, 780, 250)], 'dark', (0, 0, 1)); body.face([(1440, 0, 250), (1440, 780, 250), (1440, 720, 900), (1440, 0, 950)], 'dark', (1, 0, 0))
-    body.face([(3300, 0, 250), (3300, 780, 250), (3300, 700, 950), (3300, 0, 950)], 'dark', (-1, 0, 0)); body.face([(3300, 0, 950), (3300, 700, 950), (3900, 540, 1030), (3950, 0, 1040)], 'dark', (0, 0, 1))
-    body.face([(2740, 780, 250), (3300, 780, 250), (3300, 700, 950), (2740, 740, 930)], 'dark', (0, -1, 0))
+    # the cabin's dark box round the interior kit's parts (e46_interior.py): the floor under its carpet (z 245), the firewall
+    # behind the dash, the quarter's inner wall behind the door, the back wall behind the rear seat's back, the deck under the parcel shelf
+    body.face([(1440, 0, 200), (3590, 0, 200), (3590, 780, 200), (1440, 780, 200)], 'dark', (0, 0, 1)); body.face([(1440, 0, 200), (1440, 780, 200), (1440, 720, 900), (1440, 0, 950)], 'dark', (1, 0, 0))
+    body.face([(3590, 0, 200), (3590, 760, 200), (3590, 660, 972), (3590, 0, 972)], 'dark', (-1, 0, 0)); body.face([(3590, 0, 972), (3590, 660, 972), (3900, 540, 1004), (3950, 0, 1008)], 'dark', (0, 0, 1))
+    body.face([(2740, 780, 200), (3590, 760, 200), (3590, 660, 972), (2740, 740, 930)], 'dark', (0, -1, 0))
     # ---- bumpers, then every arch: the flare's face down to the lip (the measured lip circle), the lip rolled in, the liner
     parts['bumperF'] = front_bumper(); parts['bumperR'] = rear_bumper()
     for n in ('body', 'fender', 'skirt', 'bumperF', 'bumperR'):
@@ -523,6 +536,7 @@ SOCKETS = {'bonnet': 'bonnet', 'boot': 'boot', 'door_L': 'doorL', 'door_R': 'doo
 STYLE = {'length': 0.93, 'wheelbase': 0.96, 'height': 0.95, 'width': 1.0, 'drop': 15.0}
 # stock M3 wheels and tyres: 225/45 R18 on 8J front, 255/40 R18 on 9J rear; the tyres' outer faces sit just inside the arch lips
 from carlib import wheels as WH
+import e46_interior as IC          # the cabin from the shared interior kit (docs/systems/139 §2-2c)
 WSPEC = {'F': WH.spec('multi', 18, 8.0, 47, (225, 45)), 'R': WH.spec('multi', 18, 9.0, 26, (255, 40))}
 def _hub(x, outer, s, side): d = WH.dims(s); return [x, side * (outer - d['outerY']), round(d['tyreR'])]
 HUBS = {'FL': _hub(754, 866, WSPEC['F'], 1), 'FR': _hub(754, 866, WSPEC['F'], -1), 'RL': _hub(3485, 872, WSPEC['R'], 1), 'RR': _hub(3485, 872, WSPEC['R'], -1)}          # y: the mounting face
@@ -535,8 +549,10 @@ CAR = {'car': 'e46', 'order': ORDER, 'sockets': SOCKETS, 'hinges': HINGES, 'cage
 def objects(parts, lod='race', pose=None): return K.objects(parts, CAR, lod, pose)
 def export(out_dir, style=STYLE):
     AT.paint(os.path.join(out_dir, 'atlas.png'))
+    IC.paste(os.path.join(out_dir, 'atlas.png'))          # the interior kit's picture in its corner
     wheels = lambda d, hubs: WH.car_parts(d, hubs, WSPEC, AT.WHEEL_RECT, AT.N, anchor='mount')
-    return K.export(out_dir, CAR, build, AT.uv, 'atlas.png', style, wheels)
+    interior = lambda d, xf: IC.parts(d, xf, AT.N)
+    return K.export(out_dir, CAR, build, AT.uv, 'atlas.png', style, wheels, interior)
 
 if __name__ == '__main__':
     parts = build(); objs = objects(parts); c = K.tri_counts(objs); print('race', c, 'total', sum(c.values()))

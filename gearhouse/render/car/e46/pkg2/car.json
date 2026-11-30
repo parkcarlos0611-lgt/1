@@ -106,7 +106,7 @@
    "name": "bonnet",
    "file": "race_bonnet.json",
    "mat": "paint",
-   "tris": 252,
+   "tris": 342,
    "hinge": "bonnet",
    "socket": "bonnet"
   },
@@ -674,6 +674,144 @@
    "tris": 76,
    "socket": "wheels",
    "wheel": "RR"
+  },
+  {
+   "name": "dash",
+   "file": "race_dash.json",
+   "mat": "painted",
+   "tris": 394,
+   "socket": "dash",
+   "interior": true
+  },
+  {
+   "name": "doorTrimL",
+   "file": "race_doorTrimL.json",
+   "mat": "painted",
+   "tris": 146,
+   "socket": "doorTrimL",
+   "interior": true,
+   "hinge": "doorL"
+  },
+  {
+   "name": "doorTrimR",
+   "file": "race_doorTrimR.json",
+   "mat": "painted",
+   "tris": 146,
+   "socket": "doorTrimR",
+   "interior": true,
+   "hinge": "doorR"
+  },
+  {
+   "name": "floor",
+   "file": "race_floor.json",
+   "mat": "painted",
+   "tris": 74,
+   "socket": "floor",
+   "interior": true
+  },
+  {
+   "name": "console",
+   "file": "race_console.json",
+   "mat": "painted",
+   "tris": 24,
+   "socket": "console",
+   "interior": true
+  },
+  {
+   "name": "rear",
+   "file": "race_rear.json",
+   "mat": "painted",
+   "tris": 156,
+   "socket": "rear",
+   "interior": true
+  },
+  {
+   "name": "seatL",
+   "file": "race_seatL.json",
+   "mat": "painted",
+   "tris": 264,
+   "socket": "seatL",
+   "interior": true
+  },
+  {
+   "name": "seatL_dark",
+   "file": "race_seatL_dark.json",
+   "mat": "dark",
+   "tris": 16,
+   "socket": "seatL",
+   "interior": true
+  },
+  {
+   "name": "seatR",
+   "file": "race_seatR.json",
+   "mat": "painted",
+   "tris": 264,
+   "socket": "seatR",
+   "interior": true
+  },
+  {
+   "name": "seatR_dark",
+   "file": "race_seatR_dark.json",
+   "mat": "dark",
+   "tris": 16,
+   "socket": "seatR",
+   "interior": true
+  },
+  {
+   "name": "wheel",
+   "file": "race_wheel.json",
+   "mat": "painted",
+   "tris": 38,
+   "socket": "wheel",
+   "interior": true
+  },
+  {
+   "name": "wheel_cutout",
+   "file": "race_wheel_cutout.json",
+   "mat": "cutout",
+   "tris": 24,
+   "socket": "wheel",
+   "interior": true
+  },
+  {
+   "name": "wheel_dark",
+   "file": "race_wheel_dark.json",
+   "mat": "dark",
+   "tris": 32,
+   "socket": "wheel",
+   "interior": true
+  },
+  {
+   "name": "wheel_rubber",
+   "file": "race_wheel_rubber.json",
+   "mat": "rubber",
+   "tris": 192,
+   "socket": "wheel",
+   "interior": true
+  },
+  {
+   "name": "shifter",
+   "file": "race_shifter.json",
+   "mat": "painted",
+   "tris": 152,
+   "socket": "shifter",
+   "interior": true
+  },
+  {
+   "name": "handbrake",
+   "file": "race_handbrake.json",
+   "mat": "painted",
+   "tris": 104,
+   "socket": "handbrake",
+   "interior": true
+  },
+  {
+   "name": "handbrake_rubber",
+   "file": "race_handbrake_rubber.json",
+   "mat": "rubber",
+   "tris": 12,
+   "socket": "handbrake",
+   "interior": true
   }
  ],
  "close": {
@@ -706,7 +844,7 @@
     "name": "bonnet",
     "file": "close_bonnet.json",
     "mat": "paint",
-    "tris": 382,
+    "tris": 560,
     "hinge": "bonnet",
     "socket": "bonnet"
    },
@@ -1274,6 +1412,144 @@
     "tris": 148,
     "socket": "wheels",
     "wheel": "RR"
+   },
+   {
+    "name": "dash",
+    "file": "close_dash.json",
+    "mat": "painted",
+    "tris": 466,
+    "socket": "dash",
+    "interior": true
+   },
+   {
+    "name": "doorTrimL",
+    "file": "close_doorTrimL.json",
+    "mat": "painted",
+    "tris": 170,
+    "socket": "doorTrimL",
+    "interior": true,
+    "hinge": "doorL"
+   },
+   {
+    "name": "doorTrimR",
+    "file": "close_doorTrimR.json",
+    "mat": "painted",
+    "tris": 170,
+    "socket": "doorTrimR",
+    "interior": true,
+    "hinge": "doorR"
+   },
+   {
+    "name": "floor",
+    "file": "close_floor.json",
+    "mat": "painted",
+    "tris": 74,
+    "socket": "floor",
+    "interior": true
+   },
+   {
+    "name": "console",
+    "file": "close_console.json",
+    "mat": "painted",
+    "tris": 24,
+    "socket": "console",
+    "interior": true
+   },
+   {
+    "name": "rear",
+    "file": "close_rear.json",
+    "mat": "painted",
+    "tris": 268,
+    "socket": "rear",
+    "interior": true
+   },
+   {
+    "name": "seatL",
+    "file": "close_seatL.json",
+    "mat": "painted",
+    "tris": 384,
+    "socket": "seatL",
+    "interior": true
+   },
+   {
+    "name": "seatL_dark",
+    "file": "close_seatL_dark.json",
+    "mat": "dark",
+    "tris": 16,
+    "socket": "seatL",
+    "interior": true
+   },
+   {
+    "name": "seatR",
+    "file": "close_seatR.json",
+    "mat": "painted",
+    "tris": 384,
+    "socket": "seatR",
+    "interior": true
+   },
+   {
+    "name": "seatR_dark",
+    "file": "close_seatR_dark.json",
+    "mat": "dark",
+    "tris": 16,
+    "socket": "seatR",
+    "interior": true
+   },
+   {
+    "name": "wheel",
+    "file": "close_wheel.json",
+    "mat": "painted",
+    "tris": 82,
+    "socket": "wheel",
+    "interior": true
+   },
+   {
+    "name": "wheel_cutout",
+    "file": "close_wheel_cutout.json",
+    "mat": "cutout",
+    "tris": 64,
+    "socket": "wheel",
+    "interior": true
+   },
+   {
+    "name": "wheel_dark",
+    "file": "close_wheel_dark.json",
+    "mat": "dark",
+    "tris": 32,
+    "socket": "wheel",
+    "interior": true
+   },
+   {
+    "name": "wheel_rubber",
+    "file": "close_wheel_rubber.json",
+    "mat": "rubber",
+    "tris": 384,
+    "socket": "wheel",
+    "interior": true
+   },
+   {
+    "name": "shifter",
+    "file": "close_shifter.json",
+    "mat": "painted",
+    "tris": 200,
+    "socket": "shifter",
+    "interior": true
+   },
+   {
+    "name": "handbrake",
+    "file": "close_handbrake.json",
+    "mat": "painted",
+    "tris": 152,
+    "socket": "handbrake",
+    "interior": true
+   },
+   {
+    "name": "handbrake_rubber",
+    "file": "close_handbrake_rubber.json",
+    "mat": "rubber",
+    "tris": 16,
+    "socket": "handbrake",
+    "interior": true
    }
   ]
  },
@@ -1508,6 +1784,78 @@
     "wheel_RR_dark",
     "brake_RR_painted"
    ]
+  },
+  "dash": {
+   "object": "dash",
+   "parts": [
+    "dash"
+   ]
+  },
+  "doorTrimL": {
+   "object": "doorTrimL",
+   "parts": [
+    "doorTrimL"
+   ]
+  },
+  "doorTrimR": {
+   "object": "doorTrimR",
+   "parts": [
+    "doorTrimR"
+   ]
+  },
+  "floor": {
+   "object": "floor",
+   "parts": [
+    "floor"
+   ]
+  },
+  "console": {
+   "object": "console",
+   "parts": [
+    "console"
+   ]
+  },
+  "rear": {
+   "object": "rear",
+   "parts": [
+    "rear"
+   ]
+  },
+  "seatL": {
+   "object": "seatL",
+   "parts": [
+    "seatL",
+    "seatL_dark"
+   ]
+  },
+  "seatR": {
+   "object": "seatR",
+   "parts": [
+    "seatR",
+    "seatR_dark"
+   ]
+  },
+  "wheel": {
+   "object": "wheel",
+   "parts": [
+    "wheel",
+    "wheel_cutout",
+    "wheel_dark",
+    "wheel_rubber"
+   ]
+  },
+  "shifter": {
+   "object": "shifter",
+   "parts": [
+    "shifter"
+   ]
+  },
+  "handbrake": {
+   "object": "handbrake",
+   "parts": [
+    "handbrake",
+    "handbrake_rubber"
+   ]
   }
  },
  "suspension": {
@@ -1538,7 +1886,7 @@
  "budget": {
   "race": {
    "body": 1018,
-   "bonnet": 400,
+   "bonnet": 490,
    "boot": 288,
    "door_L": 236,
    "door_R": 236,
@@ -1558,12 +1906,13 @@
    "wing": 40,
    "mirror_L": 100,
    "mirror_R": 100,
-   "total": 5032,
-   "wheels": 2032
+   "total": 5122,
+   "wheels": 2032,
+   "interior": 2054
   },
   "close": {
    "body": 1288,
-   "bonnet": 548,
+   "bonnet": 726,
    "boot": 420,
    "door_L": 300,
    "door_R": 300,
@@ -1583,9 +1932,60 @@
    "wing": 60,
    "mirror_L": 182,
    "mirror_R": 182,
-   "total": 6726,
-   "wheels": 4144
+   "total": 6904,
+   "wheels": 4144,
+   "interior": 2902
   }
+ },
+ "interior": {
+  "choice": {
+   "seatL": "sport",
+   "seatR": "sport",
+   "wheel": "sport3",
+   "shifter": "stock",
+   "handbrake": "stock",
+   "gauges": null,
+   "cage": null
+  },
+  "anchors": {
+   "hipL": [
+    2273.3,
+    365.0,
+    490.0
+   ],
+   "hipR": [
+    2273.3,
+    -365.0,
+    490.0
+   ],
+   "eye": [
+    2188.4,
+    365.0,
+    1095.4
+   ],
+   "wheel": [
+    1886.5,
+    365.0,
+    823.0
+   ],
+   "wheel_tilt": 24.0,
+   "shifter": [
+    1947.8,
+    0.0,
+    495.0
+   ],
+   "handbrake": [
+    2150.7,
+    0.0,
+    482.0
+   ],
+   "floor_z": 245.0
+  },
+  "rect": [
+   8,
+   1576,
+   464
+  ]
  },
  "texture": "atlas.png"
 }

@@ -105,6 +105,7 @@ COLS = [('lead', {0: 123, 1: 150, 2: 205, 3: 290}), ('n1', {0: 250, 2: 290, 3: 3
         ('sf', {0: 1420, 1: 1432, 2: 1480, 3: 1620, 4: 1601, 5: 1601, 6: 1585, 7: 1545, 8: 1531, 9: 1533, 10: 1540, 11: 1575}),
         ('sa', {0: 1530, 1: 1540, 2: 1570, 3: 1690, 4: 1680}), ('s1', {0: 1750, 1: 1758, 2: 1775, 3: 1850, 4: 1870}), ('st', {0: 2075, 1: 2080, 2: 2082, 3: 2100, 4: 2125}),
         ('ra', {0: 2140, 3: 2160, 4: 2200}), ('rb', {0: 2270, 3: 2280, 4: 2300}), ('r1', {0: 2500}),
+        ('bp', {0: 2700, 3: 2705, 4: 2716, 5: 2782, 6: 2795, 7: 2800, 8: 2785, 9: 2750, 10: 2715, 11: 2640}),          # the black B-pillar trim's front edge (side plate: 2718 at its head, 2782 at the belt)
         ('dr', {0: 2790, 4: 2790, 5: 2860, 6: 2880, 7: 2893, 8: 2870, 9: 2835, 10: 2797, 11: 2715}), ('q0', {0: 2950, 3: 2955, 4: 2960, 5: 3000, 7: 3000, 11: 2950}), ('q1', {0: 3100, 4: 3110, 5: 3100}), ('gt', {0: 3222, 1: 3232, 2: 3270, 3: 3290, 4: 3250, 5: 3290, 6: 3230, 8: 3200}),
         ('q2', {0: 3330, 3: 3365, 4: 3360, 5: 3370, 6: 3340, 7: 3330, 8: 3310, 9: 3275, 10: 3262, 11: 3252}),
         ('qt', {0: 3441}), ('b1', {0: 3520}), ('b2', {0: 3600}), ('b3', {0: 3677}), ('b4', {0: 3760}), ('b5', {0: 3850}), ('b6', {0: 4034, 1: 4025, 2: 3990, 3: 3960, 7: 3941}),
@@ -155,7 +156,8 @@ def cell(i, j):
     if j == 3: return 'body', 'paint'
     if j == 4:
         if I('lead', 'sf'): return 'body', 'paint'
-        if I('sa', 'dr'): return 'door', 'glass'
+        if I('sa', 'bp'): return 'door', 'glass'
+        if I('bp', 'dr'): return 'door', 'dark'           # the B-pillar trim: on the door's frame, behind its glass
         if I('dr', 'qt'): return 'qg', 'glass'
         return ('body', 'paint') if I('qt', 'b1') else None
     if j <= 10:
@@ -322,7 +324,7 @@ def build():
         fs = [f for f in src.bm.faces if f[src.L] == b'glass']; g, s = CB.glass_and_seal(fs, seal=seal, recess=recess, thick=0, glass='glass', seal_mat=seal_mat, e_pred=OFFC)
         if src is dst: bmesh.ops.delete(src.bm, geom=fs, context='FACES_ONLY')
         CB.join(dst.bm, g); CB.join(dst.bm, s); g.free(); s.free()
-    glaze(parts['ws'], body, 16, 4, 'rubber'); glaze(parts['rs'], body, 16, 4, 'rubber'); glaze(parts['qg'], body, 20, 5, 'dark'); glaze(door, door, 26, 6, 'dark')
+    glaze(parts['ws'], body, 16, 4, 'rubber'); glaze(parts['rs'], body, 16, 4, 'rubber'); glaze(parts['qg'], body, 28, 5, 'dark'); glaze(door, door, 26, 6, 'dark')
     for src, seal, rec, m in ((lamp, 7, 3, 'dark'), (house, 6, 8, 'paint')):
         g, s = CB.glass_and_seal(list(src.bm.faces), seal=seal, recess=rec, thick=0, glass='lamp' if src is lamp else 'dark', seal_mat=m); CB.join(body.bm, g); CB.join(body.bm, s)
     # ---- inner skins (simple): the door's inner panel, the lids' undersides

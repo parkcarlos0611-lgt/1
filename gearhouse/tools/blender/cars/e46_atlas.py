@@ -17,9 +17,9 @@ REAR = (8, 1180, 0.95)       # u = |y|, v = 1090 - z: the tail lamps, the boot l
 BLANK = (950, 1500)          # a white place: every face with nothing painted on it
 WHEEL_RECT = (1024, 1024, 1024)          # left, top, size: the wheel library's picture (wheels.paint()), as it is
 # flat swatches (a face's whole colour)
-SWATCHES = ['mesh', 'duct', 'bowlwall', 'bowl', 'corner', 'red', 'clear', 'slats', 'amber', 'lens', 'silver', 'hlcase', 'mirror']
+SWATCHES = ['mesh', 'duct', 'bowlwall', 'bowl', 'corner', 'red', 'clear', 'slats', 'amber', 'lens', 'silver', 'hlcase', 'mirror', 'badge', 'gill', 'strip']
 RGB = {'mesh': (34, 35, 38), 'duct': (44, 45, 48), 'bowlwall': (190, 194, 200), 'bowl': (226, 229, 233), 'corner': (214, 214, 208), 'red': (168, 22, 26),
-       'clear': (214, 214, 218), 'slats': (22, 22, 24), 'amber': (214, 132, 36), 'lens': (200, 205, 210), 'silver': (222, 224, 228), 'hlcase': (38, 40, 45), 'mirror': (120, 130, 142)}
+       'clear': (214, 214, 218), 'slats': (22, 22, 24), 'amber': (214, 132, 36), 'lens': (200, 205, 210), 'silver': (222, 224, 228), 'hlcase': (38, 40, 45), 'mirror': (120, 130, 142), 'badge': (196, 200, 206), 'gill': (40, 42, 46), 'strip': (196, 200, 206)}
 CELL = 26; PITCH = 34
 def cell_px(name): k = SWATCHES.index(name); return (895 + PITCH * (k % 3), 1200 + PITCH * (k // 3))          # in the free column beside REAR
 
@@ -50,6 +50,8 @@ def place(part, mat, swatch, n, c, co):
         if part == 'bumperF' and swatch in ('bowl', 'bowlwall'): return P(FOG, ay - 560, 400 - z)
         if part.startswith('headlamp') and swatch in ('bowl', 'bowlwall', 'corner', 'hlcase'): return P(LAMP, ay - 290, 720 - z)
         if part.startswith('taillamp') and swatch in ('red', 'clear', 'amber'): return P(REAR, ay, 1090 - z)
+        if swatch == 'badge': return P(NOSE, ay, x - 100) if part == 'bonnet' else P(REAR, ay, 1090 - z)
+        if swatch in ('gill', 'strip'): return P(SIDE, x, 1400 - z)
         return cell_px(swatch) if swatch in RGB else BLANK
     if mat != 'paint' or part.startswith(('mirror', 'headlamp', 'wing', 'wheel', 'grille', 'taillamp')): return BLANK
     if part == 'bonnet' and c[0] < 300 and abs(c[1]) < 160 and n[2] > 0.3: return P(NOSE, ay, x - 100)
@@ -157,13 +159,13 @@ def paint(out):
             boss = [Lp(fy + 21 * ux * math.cos(a), zc + 21 * math.sin(a)) for a in [2 * math.pi * k / 40 for k in range(40)]]
             soft(LAMP, boss, (86, 94, 106), [(*Lp(fy - 6, zc + 7), 8, 7, (168, 178, 192)), (*Lp(fy + 4, zc - 10), 16, 7, (60, 66, 76))], 2.5)
     corner = [Lp(HL_SPLIT, 720), Lp(800, 720), Lp(800, 550), Lp(HL_SPLIT, 550)]
-    soft(LAMP, corner, (216, 216, 212), [(*Lp(695, 622), 34, 26, (230, 150, 48)), (*Lp(700, 626), 14, 12, (246, 190, 96)), (*Lp(735, 660), 30, 20, (196, 198, 200))], 5)
+    soft(LAMP, corner, (216, 216, 212), [(*Lp(690, 625), 24, 34, (230, 150, 48)), (*Lp(692, 630), 10, 16, (246, 190, 96)), (*Lp(740, 660), 30, 20, (198, 200, 202))], 7)
     line(LAMP, [Lp(HL_SPLIT, 720), Lp(HL_SPLIT, 550)], (58, 60, 64), 2.5)
     brow2 = [Lp(a, b + 12) for a, b in top if a >= HL_SPLIT - 5] + [Lp(a, b - 6) for a, b in reversed(top) if a >= HL_SPLIT - 5]
     if len(brow2) >= 3: poly(LAMP, brow2, (150, 154, 160))
     # ---- the bonnet's roundel (NOSE): a plain disc, no mark
     No = lambda y, x: (y, x - 100)
-    for rr_, col in ((41, (34, 36, 40)), (37, (196, 200, 206)), (30, (232, 234, 238))): ell(NOSE, *No(0, 190), rr_, rr_, col)
+    for rr_, col in ((42, (34, 36, 40)), (37, (196, 200, 206)), (30, (232, 234, 238))): ell(NOSE, *No(0, 190), rr_, rr_, col)
     # ---- the tail lamps (REAR): flat sections by the rear photograph. Body part: clear above (a pale tone, a faint warm mass),
     # red below (a soft lighter middle, darker toward the case); lid part: red with the clear reverse strip high in it,
     # red margins at its ends. Crisp edges only where the sections meet; no grid, bulbs or rings
@@ -176,7 +178,7 @@ def paint(out):
     soft(REAR, lamp_mask(TL_LID, 600, 960), (166, 22, 26), [(*R(440, 750), 70, 34, (194, 40, 40)), (*R(430, 705), 100, 10, (132, 14, 18))], 10)
     soft(REAR, [R(372, 768), R(500, 768), R(500, 807), R(372, 807)], (214, 214, 218), [(*R(436, 790), 50, 10, (232, 232, 236)), (*R(436, 770), 60, 4, (192, 194, 200))], 3)
     line(REAR, [R(372, 768), R(500, 768), R(500, 807), R(372, 807), R(372, 768)], (96, 18, 20), 1.6)
-    for rr_, col in ((40, (34, 36, 40)), (36, (196, 200, 206)), (29, (232, 234, 238))): ell(REAR, *R(0, 948), rr_, rr_, col)          # the boot lid's roundel: a plain disc
+    for rr_, col in ((37, (34, 36, 40)), (33, (196, 200, 206)), (26, (232, 234, 238))): ell(REAR, *R(0, 935), rr_, rr_, col)          # the boot lid's roundel: a plain disc
     # ---- the sides (SIDE): door handle and key, the gill behind the front wheel, the side strip, the belt's rubber seal, shut line accents
     Sd = lambda x, z: (x, 1400 - z)
     rrect(SIDE, 2500, 1400 - 846, 2668, 1400 - 812, 11, None, outline=(60, 62, 66), width=2.6)          # the pull handle: body colour, its outline

@@ -151,7 +151,7 @@ def cell(i, j):
 
 # the named character lines kept as creases whatever their angle: the shoulder crease, the low band's three lines
 def _polyline(r, c0, c1): return [P[c][r] for c in range(CI[c0], CI[c1] + 1)]
-CREASES = [_polyline(7, 'n1', 'te'), _polyline(9, 'a6', 'q2'), _polyline(10, 'a6', 'q2'), _polyline(11, 'a6', 'q2')]
+CREASES = [_polyline(7, 'n1', 'te'), _polyline(9, 'a6', 'q2'), _polyline(10, 'a6', 'q2'), _polyline(11, 'a6', 'q2'), _polyline(5, 'lead', 'sb')]          # + the wing's crest (its tone changes on that line, not in patches)
 def _near(v, line, tol=3.0):
     x, y, z = v.co.x, abs(v.co.y), v.co.z
     for a, b in zip(line, line[1:]):
@@ -439,22 +439,60 @@ def build(close=False):
     parts['wing'] = lip_spoiler(); parts['mirror_L'] = mirror_part(1); parts['mirror_R'] = mirror_part(-1)
     for n in ('ws', 'rs', 'qg'): del parts[n]
     door.name = 'door_L'; door.hinge = 'doorL'; parts['door_L'] = parts.pop('door'); parts['door_R'] = door.copy('door_R', True, 'doorR'); parts['bonnet'].hinge = 'bonnet'; parts['boot'].hinge = 'boot'
+    decals(parts)
     for n in ('fender', 'skirt', 'headlamp', 'taillamp', 'taillampLid'):          # a left and a right part each: one socket a side
         a = parts.pop(n); a.name = n + '_L'; a.mirror = False; parts[a.name] = a; parts[n + '_R'] = a.copy(n + '_R', True)
     parts['_ref'] = ref
     return parts
+def decal(part, pts2, to3, ray, mat, lift=1.5, rings=(1.0, 0.55, 0.0), half=False):
+    """a thin painted plate lying on a part's skin (badges, the gill): its outline (2D, in the chart's own numbers) scaled
+    toward its middle in rings, each point dropped onto the skin along `ray` (car numbers) and lifted `lift` mm off it along
+    the skin's normal; quads between the rings, a fan at the middle. half: the outline's first and last points lie on
+    the centre line (a mirrored part's half badge)"""
+    from mathutils.bvhtree import BVHTree
+    part.bm.normal_update(); tree = BVHTree.FromBMesh(part.bm); c2 = tuple(sum(q[k] for q in pts2) / len(pts2) for k in range(2))
+    if half: c2 = (0.0, c2[1])
+    def drop(q):
+        p3 = Vector(K.B(to3(q))); d = Vector(K.B(ray)).normalized(); hit = tree.ray_cast(p3 - d * 600, d, 1500)
+        if hit[0] is None: return None, None
+        nrm = hit[1] if hit[1].dot(d) < 0 else -hit[1]; w = hit[0] + nrm * lift; return (w.x, -w.y, w.z), (nrm.x, -nrm.y, nrm.z)
+    loops = []
+    for k in rings:
+        L_ = [drop((c2[0] + (q[0] - c2[0]) * k, c2[1] + (q[1] - c2[1]) * k)) for q in (pts2 if k > 0 else [c2])]
+        if any(a is None for a, _ in L_): return
+        loops.append(L_)
+    for A, Bq in zip(loops, loops[1:]):
+        n = len(A)
+        for i in range(n if not half else n - 1):
+            j = (i + 1) % n
+            if len(Bq) == 1:
+                if half and i == n - 1: continue
+                part.face([A[i][0], A[j][0], Bq[0][0]], mat, A[i][1])
+            else: part.face([A[i][0], A[j][0], Bq[j][0], Bq[i][0]], mat, A[i][1])
+def decals(parts):
+    """the painted plates on the skin: the bonnet's and the boot lid's roundels (plain discs, no mark), the gill behind the
+    front wheel and the side strip under it on the wing (e46_atlas paints them)"""
+    m = ROUND['lamp'] // 2 + 2
+    half = lambda r: [(r * math.cos(a), r * math.sin(a)) for a in [math.pi * (k / m - 0.5) for k in range(m + 1)]]          # (y, along) from the centre line round and back
+    decal(parts['bonnet'], [(y, 190 + a) for y, a in half(41)], lambda q: (q[1], q[0], 1200), (0, 0, -1), 'painted.badge', half=True)
+    decal(parts['boot'], [(y, 935 + a) for y, a in half(36)], lambda q: (4300, q[0], q[1]), (-1, 0, 0), 'painted.badge', half=True)
+    gill = [(1150, 734), (1260, 736), (1372, 738), (1386, 724), (1378, 694), (1260, 691), (1150, 688), (1134, 698), (1130, 712), (1134, 726)]
+    decal(parts['fender'], gill, lambda q: (q[0], 900, q[1]), (0, -1, 0), 'painted.gill')
+    strip = [(1222, 533), (1280, 533), (1338, 533), (1338, 521), (1280, 521), (1222, 521)]
+    decal(parts['fender'], strip, lambda q: (q[0], 900, q[1]), (0, -1, 0), 'painted.strip')
+
 def rear_tub(body):
-    """the rear well's inner tub (dark): from the arch liner's inner end (y ~625, radius ~348) in to y 300, its top lifted
-    flat to z 705 over the wheel so the multilink's space (90..300 mm inboard of the wheel, z 550..650) stays clear, a wall
-    at y 300 down to z 200, so nothing is seen through to the cabin or the other side"""
+    """the rear well's inner tub (dark): a box from the arch liner's inner end (y ~625, radius ~348) in to y 300, its top flat
+    at z 705 over the whole arch so the multilink's space (90..300 mm inboard of the wheel, z 550..650) stays clear, a
+    step face at the liner's end from its arc up to that top, a wall at y 300 down to z 200: nothing is seen through to
+    the cabin, the quarter's inside or the other side"""
     xc, zc, r0 = RING_R; r = (r0 - LIP - 3) * 0.96; y0, y1, ztop, zlow = 625.0, 300.0, 705.0, 200.0
     arc = [(xc - r * math.cos(math.radians(a)), zc + r * math.sin(math.radians(a))) for a in range(0, 181, 15)]
-    hi = [k for k, (x, z) in enumerate(arc) if z >= 520]; k0, k1 = hi[0], hi[-1]
-    prof = arc[:k0] + [(arc[k0][0], ztop), (arc[k1][0], ztop)] + arc[k1 + 1:]
-    body.face([(arc[k0][0], y0, ztop), (arc[k1][0], y0, ztop)] + [(x, y0, z) for x, z in reversed(arc[k0:k1 + 1])], 'dark', (0, 1, 0))          # the step from the liner's end up to the top
+    xl, xr = arc[0][0], arc[-1][0]
+    body.face([(xl, y0, ztop), (xr, y0, ztop)] + [(x, y0, z) for x, z in reversed(arc)], 'dark', (0, 1, 0))          # the step from the liner's end up to the top
+    prof = [(xl, zlow), (xl, ztop), (xr, ztop), (xr, zlow)]
     for (xa, za), (xb, zb) in zip(prof, prof[1:]): body.face([(xa, y0, za), (xb, y0, zb), (xb, y1, zb), (xa, y1, za)], 'dark', (xc - (xa + xb) / 2, 0, zc - (za + zb) / 2))
-    for x, z in (prof[0], prof[-1]): body.face([(x, y0, z), (x, y1, z), (x, y1, zlow), (x, y0, zlow)], 'dark', (xc - x, 0, 0))
-    body.face([(x, y1, z) for x, z in prof] + [(prof[-1][0], y1, zlow), (prof[0][0], y1, zlow)], 'dark', (0, 1, 0))
+    body.face([(x, y1, z) for x, z in prof], 'dark', (0, 1, 0))
 
 def _flange(bm, depth, pred):
     """a return flange on the open edges passing pred -> its faces"""

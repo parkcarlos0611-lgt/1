@@ -25,6 +25,7 @@ import { engineScreen } from './engine';
 import { viewerScreen } from './viewer';
 import { closeDialog, dialogBox, navKey, padKeys, uiSounds, blip } from './ui';
 import { recentEnabled } from '../../core/bodies';
+import { legacyOn } from './dev';
 import { PHYSICS } from '../../race/kin';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -55,7 +56,7 @@ const ctx: ShellCtx = { router, stage, backdrop, store, settings, layer: $('gh-l
   changed() { saveSettings(store, settings); applySettings(); },
   last() { try { const o = JSON.parse(store?.getItem(LAST_KEY) ?? 'null') as Last | null; return o && ['garage', 'builder', 'drive'].includes(o.screen) ? o : null; } catch { return null; } },
   keepLast(l) { try { store?.setItem(LAST_KEY, JSON.stringify(l)); } catch { /* not kept */ } },
-  recent() { return recentEnabled(store); } };   // an enabled body's design, else the stock 959 (docs/systems/113 V0)
+  recent() { return recentEnabled(store, legacyOn(store)); } };   // an enabled body's design, else the stock 959 (docs/systems/113 V0)
 /** the settings at work: the theme, the menus' sounds, the calm screen, the drive's own fields */
 function applySettings() { const t = settings.screen.theme; if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   setPalette(settings.screen.palette); document.documentElement.toggleAttribute('data-calm', settings.screen.calm);   // the design system's palette and its motion (docs/systems/110 G2)

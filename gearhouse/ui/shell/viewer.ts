@@ -9,10 +9,10 @@ import type { Screen } from './router';
 import type { ShellCtx } from './ctx';
 import { el, tile, noren } from './ui';
 import { silEl, type SilName } from '../kit/sil';
-import { viewerCars, carInfo, pkgFlag, type ViewerCar, type Trim } from './viewercars';
+import { viewerCars, carInfo, pkgFlag, PKG_DEFAULT, type ViewerCar, type Trim } from './viewercars';
 import { Showroom, VIEW_PRESETS, type Preset, type WheelPose, type LoadState } from './showroom';
 import { meshBox } from '../builder_thumbs';
-import { isDev } from './dev';
+import { isDev, legacyOn } from './dev';
 import type { PanelKind } from '../../render/car/hinge';
 export { VIEW_PRESETS, type WheelPose };
 
@@ -78,7 +78,7 @@ export function viewerScreen(ctx: ShellCtx): Screen<ViewerParams> & { root: HTML
     const up = (e: PointerEvent) => { pts.delete(e.pointerId); pinch = spread(); }; s.addEventListener('pointerup', up); s.addEventListener('pointercancel', up);
     s.addEventListener('wheel', e => { e.preventDefault(); hold(); if (room.preset !== 'cabin') room.zoomBy(e.deltaY > 0 ? 1 / 1.1 : 1.1); }, { passive: false });
     s.addEventListener('dblclick', () => setPreset('three')); }
-  function build() { root.textContent = ''; const pk = typeof location === 'undefined' ? null : pkgFlag(location.search); cars = viewerCars(ctx.store, { pkg: pk });
+  function build() { root.textContent = ''; const pk = typeof location === 'undefined' ? null : pkgFlag(location.search); const legacy = legacyOn(ctx.store); cars = viewerCars(ctx.store, { pkg: legacy ? pk : pk ?? PKG_DEFAULT, legacy });
     title = el('h1', 'kb-noren-t'); const infoT = tile('info', '제원', () => { if (info) { info.remove(); info = null; infoT.setAttribute('aria-pressed', 'false'); } else { info = el('aside', 'gh-vinfo'); root.append(info); drawInfo(); infoT.setAttribute('aria-pressed', 'true'); } }, { id: 'info', on: false });
     const bar = noren('', () => ctx.router.back(), { kanji: '見', right: [infoT] }); bar.querySelector('.kb-noren-t')!.replaceWith(title); infoT.classList.add('kb-s');
     picEl = el('div', 'gh-vpic'); wire(picEl);

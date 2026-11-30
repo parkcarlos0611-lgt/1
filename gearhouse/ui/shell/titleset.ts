@@ -11,7 +11,7 @@ import { Build, type Mesh, type V } from '../../render/car/mesh';
 import { edgeTyres } from '../../render/props/trackside';
 import { treeRound, treePoplar } from '../../render/props/aerodrome';
 import type { Design } from '../../core/design';
-import { stockP959 } from '../../core/bodies';
+import { stockP959, PKG_STOCK } from '../../core/bodies';
 
 const hex = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 /** a fixed scatter (the same set every time) */
@@ -79,8 +79,10 @@ export function titleProps(L: LiveRenderer): LiveProp[] {
     if (pick < 0.62) at(`fir${s}`, () => fir(s), x, y, rnd(i + 3) * 6); else if (pick < 0.85) at('round', treeRound, x, y, rnd(i + 3) * 6); else at('poplar', treePoplar, x, y, rnd(i + 3) * 6); }
   return out; }
 
-/** the title's car: the stock one, without its plates */
-export function titleCar(): Design { const d = stockP959(); if (d.body.model) d.body.model = { ...d.body.model, plateF: false, plateR: false }; return d; }
+/** the title's car: the first package car (core/bodies.ts PKG_STOCK); with the old cars on (ui/features.ts
+ *  legacyCars), the stock 959 without its plates */
+export function titleCar(legacy = false): Design { if (!legacy) return PKG_STOCK[0]!();
+  const d = stockP959(); if (d.body.model) d.body.model = { ...d.body.model, plateF: false, plateR: false }; return d; }
 
 /** the car's front wheels turned away from the camera (rad, left +; the inner one more): the near front tyre's side
  *  and its wheel's face toward the camera */

@@ -23,16 +23,18 @@ export const pkgFlag = (search: string): string[] | null => { const v = new URLS
 /** the package cars: their stock designs (core/bodies.ts, the ones the drive takes: docs/systems/139 §2-3e), named there */
 const PKG_CARS: Record<string, () => Design> = { n33: stockN33Pkg, e46: stockE46 };
 
-/** the cars the viewer offers: the stock models first (a package car after them when `o.pkg` names one), then the saved designs (and the one on the bench) on enabled bodies */
-export function viewerCars(s: KeyStore | null, o: { pkg?: string | string[] | null } = {}): ViewerCar[] {
-  const p = stockP959(), n = stockN33();
-  const out: ViewerCar[] = [
+/** the cars the viewer offers: the stock models first (a package car after them when `o.pkg` names one), then the saved
+ *  designs (and the one on the bench) on enabled bodies. `legacy` false (ui/features.ts legacyCars): the package cars alone */
+export function viewerCars(s: KeyStore | null, o: { pkg?: string | string[] | null; legacy?: boolean } = {}): ViewerCar[] {
+  const p = stockP959(), n = stockN33(), legacy = o.legacy ?? true;
+  const out: ViewerCar[] = !legacy ? [] : [
     { id: p.id, name: p.name, kind: 'stock', design: () => structuredClone(p) },
     { id: n.id, name: n.name, kind: 'stock', design: () => structuredClone(n) },
     { id: 'kremlinstock', name: CAR_KREMLIN, kind: 'stock', design: t => kremlin(t), trims: [['olympic', TRIM_OLYMPIC], ['tsar', TRIM_TSAR]] } ];
   const pk = o.pkg == null ? [] : typeof o.pkg === 'string' ? [o.pkg] : o.pkg;
   for (const id of [...pk].reverse()) { const c = PKG_CARS[id]; if (!c) continue;
     out.unshift({ id: `pkg-${id}`, name: c().name, kind: 'stock', design: c, pkg: id }); }
+  if (!legacy) return out;
   const all = savedDesigns(s), cur = currentDesign(s), list = cur && !all.some(d => d.id === cur.id) ? [cur, ...all] : all;
   for (const d of list) if (enabledDesign(d) && !out.some(c => c.id === d.id)) out.push({ id: d.id, name: d.name, kind: 'saved', design: () => structuredClone(d) });
   return out; }

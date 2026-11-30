@@ -45,14 +45,15 @@ describe('a car package', () => {
     const M = await loadPkg('n33', { get }); expect(M?.n).toBe(4); expect(M?.close?.n).toBe(6);
     expect(await loadPkg('nothing', { get })).toBeNull();
   });
-  it('shows in the viewer only behind its flag', () => {
+  it('shows in the viewer only behind its flag; without the old cars the package cars alone', () => {
     expect(viewerCars(null).some(c => c.pkg)).toBe(false);
-    const c = viewerCars(null, { pkg: 'n33' }).find(c => c.pkg); expect(c?.name).toContain('(블렌더 시험)'); expect(c?.design().body.base).toBe('bnr33');
+    expect(viewerCars(null, { pkg: pkgFlag(''), legacy: false }).map(c => c.pkg)).toEqual(['n33', 'e46']);
+    const c = viewerCars(null, { pkg: 'n33' }).find(c => c.pkg); expect(c?.name).toBe('BCNR33'); expect(c?.design().body.base).toBe('bnr33');
   });
   it('lists the N33 and E46 packages by default, ?pkg=off hides them', () => {
     expect(pkgFlag('')).toEqual(['n33', 'e46']); expect(pkgFlag('?pkg=off')).toBeNull(); expect(pkgFlag('?pkg=e46')).toEqual(['e46']);
     const cs = viewerCars(null, { pkg: pkgFlag('') }).filter(c => c.pkg); expect(cs.map(c => c.pkg)).toEqual(['n33', 'e46']);
-    expect(cs[1]!.name).toBe('E46 (블렌더 시험)'); expect(cs[1]!.name).toContain('(블렌더 시험)'); expect(PKG_BASES.e46).toContain('pkg/e46/');
+    expect(cs[1]!.name).toBe('E46'); expect(cs[1]!.name).not.toContain('블렌더'); expect(PKG_BASES.e46).toContain('pkg/e46/');
   });
   it('reads the E46 package from the source tree (its hinges, sockets and stylized proportions)', () => {
     const dir = join(__dirname, '..', 'render', 'car', 'e46', 'pkg2'), pkg = JSON.parse(readFileSync(join(dir, 'car.json'), 'utf8')) as CarPkg & { stylize?: unknown; sockets?: Record<string, unknown> };

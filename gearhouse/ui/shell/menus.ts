@@ -19,9 +19,9 @@ import { designFigures } from '../../race/design';
 import { TRACKS } from '../../race/tracks';
 import { SMOKE_SETTINGS } from '../../race/smoke';
 import { titleCar } from './titleset';
-import { viewerCars, pkgFlag, type ViewerCar } from './viewercars';
+import { viewerCars, pkgFlag, PKG_DEFAULT, type ViewerCar } from './viewercars';
 import { Showroom } from './showroom';
-import { isDev, setDev, tapCounter } from './dev';
+import { isDev, setDev, tapCounter, legacyOn } from './dev';
 import pbrMeta from '../../assets/textures/pbr/pbr.json';
 import groundMeta from '../../assets/textures/ground/ground.json';
 import buildMeta from '../../assets/textures/buildings/buildings.json';
@@ -85,17 +85,19 @@ function menu(ctx: ShellCtx, id: string, build: (root: HTMLElement) => void, o: 
 export function titleScreen(ctx: ShellCtx): Screen<never> {
   return menu(ctx, 'title', root => { const r = ctx.router, last = ctx.last(), c0 = currentDesign(ctx.store), cur = c0 && enabledDesign(c0) ? c0 : null, d = ctx.recent();
     const go = (screen: string, p?: unknown) => () => void r.go(screen, p);
+    const legacy = legacyOn(ctx.store);   // without the old cars there is no builder to go back to: the drive again with the package car
     const cont = () => { const l = ctx.last(), c1 = currentDesign(ctx.store), des = c1 && enabledDesign(c1) ? c1 : d; void (async () => { await r.go('garage');
+      if (!legacy) { if (l?.screen === 'drive') await r.go('drive', { design: d, track: l.track }); return; }
       if (l?.screen === 'builder' || l?.screen === 'drive') await r.go('builder', { design: des });
       if (l?.screen === 'drive') await r.go('drive', { design: des, track: l.track, from: 'builder' }); })(); };
-    const goOn = !!(last && last.screen !== 'garage') || !!(last && cur);
+    const goOn = legacy ? !!(last && last.screen !== 'garage') || !!(last && cur) : last?.screen === 'drive';
     const nav = el('nav', 'gh-tnav', goOn ? menuBar('play', '이어하기', '続', cont, { main: true, id: 'continue' }) : null,
       menuBar(goOn ? 'flag' : 'play', '레이스', '競', go('pick', { mode: 'race' }), { main: !goOn, id: 'race' }),
       menuBar('garage', '차고', '車庫', go('garage'), { id: 'garage' }), menuBar('eye', '전시', '見', go('viewer'), { id: 'viewer' }));
     nav.setAttribute('aria-label', '메인 메뉴'); nav.querySelector('button')?.setAttribute('data-first', '');
     const corner = el('div', 'gh-tcorner', tile('info', '정보', go('about'), { id: 'about' }), tile('settings', '설정', go('settings'), { id: 'settings' }));
     const board = el('div', 'gh-board', ...'歯車屋'.split('').map(k => el('b', '', k))); board.setAttribute('aria-hidden', 'true');
-    root.append(el('div', 'gh-sign', board, el('div', 'gh-latin', el('h1', '', 'GEARHOUSE'), el('div', '', hanko('峠'), el('span', 'gh-ver', `ALPHA ${ALPHA}`)))), nav, corner); }, { car: titleCar }); }
+    root.append(el('div', 'gh-sign', board, el('div', 'gh-latin', el('h1', '', 'GEARHOUSE'), el('div', '', hanko('峠'), el('span', 'gh-ver', `ALPHA ${ALPHA}`)))), nav, corner); }, { car: () => titleCar(legacyOn(ctx.store)) }); }
 
 // ---- the garage (docs/systems/145 §4-5 (2)): one car at a time, the whole screen, in the garage's 3D room
 // (ui/shell/garageroom.ts); the arrows and a swipe go from car to car (the stock cars, the package cars, the saved
@@ -104,11 +106,13 @@ export function titleScreen(ctx: ShellCtx): Screen<never> {
 // the page dots, the main action 走 (the test track with this car). A long press on a saved design: delete, export ----
 const ZERO = { min: 2, max: 12, low: true };
 export function garageScreen(ctx: ShellCtx): Screen<never> {
-  const s = ctx.store; let root: HTMLElement, free: HTMLElement, cars: ViewerCar[] = [], at = 0, menuEl: HTMLElement | null = null;
+  const s = ctx.store; let root: HTMLElement, free: HTMLElement, cars: ViewerCar[] = [], at = 0, menuEl: HTMLElement | null = null, legacy = false;
+  /** the pages: the cars, and the empty floor with "+" (a design brought in) only with the old cars (ui/features.ts legacyCars) */
+  const pages = () => cars.length + (legacy ? 1 : 0);
   const room = new Showroom(ctx, 'garage', () => free);
   const pick = () => cars[at] ?? null;
   const designOf = (c: ViewerCar) => c.design();
-  function draw() { menuEl?.remove(); menuEl = null; for (const x of Array.from(root.children)) if (x !== free) x.remove(); const c = pick(), n = cars.length + 1;
+  function draw() { menuEl?.remove(); menuEl = null; for (const x of Array.from(root.children)) if (x !== free) x.remove(); const c = pick(), n = pages();
     const title = c?.name ?? '';
     root.append(noren(title, () => ctx.router.back(), { kanji: '車庫', right: [slotsFig(savedDesigns(s).length)] }));
     root.append(Object.assign(tile('left', '이전', () => show(at - 1), { id: 'prev' }), { className: 'kb-press kb-tile kb-chev gh-gprev' }), Object.assign(tile('right', '다음', () => show(at + 1), { id: 'next' }), { className: 'kb-press kb-tile kb-chev gh-gnext' }));
@@ -123,9 +127,9 @@ export function garageScreen(ctx: ShellCtx): Screen<never> {
       saved ? tile('wrench', '빌더', () => { keepCurrent(s, D); void ctx.router.go('builder', { design: D }); }, { id: 'builder' }) : null,
       tile('eye', '전시', () => void ctx.router.go('viewer', { car: c.id }), { id: 'showcase' })));
     const go = goPlate('play', '走', '주행', () => { if (saved) keepCurrent(s, D); void ctx.router.go('pick', { mode: 'test', design: D }); }, { id: 'drive' }); go.setAttribute('data-first', ''); root.append(go); }
-  function show(i: number) { const n = cars.length + 1; at = ((i % n) + n) % n; const c = pick(); if (c) room.use(c); else room.clear(); draw(); }
+  function show(i: number) { const n = Math.max(1, pages()); at = ((i % n) + n) % n; const c = pick(); if (c) room.use(c); else room.clear(); draw(); }
   const importOne = () => void pickFile().then(t => { if (t === null) return; const d = parseDesign(t); if (!d) { toast('', { stamp: '✕' }); return; } saveDesign(s, d); toast(d.name, { stamp: '確' }); load(d.id); });
-  function load(want?: string) { const pk = typeof location === 'undefined' ? null : pkgFlag(location.search); cars = viewerCars(s, { pkg: pk });
+  function load(want?: string) { const pk = typeof location === 'undefined' ? null : pkgFlag(location.search); legacy = legacyOn(s); cars = viewerCars(s, { pkg: legacy ? pk : pk ?? PKG_DEFAULT, legacy });
     const id = want ?? ctx.recent().id, i = cars.findIndex(c => c.id === id || c.design().id === id); show(i >= 0 ? i : 0); }
   /** the long press on a saved design: a pair of tiles under the finger (delete, export) */
   function longMenu(x: number, y: number) { const c = pick(); if (!c || c.kind !== 'saved') return; const D = c.design(); menuEl?.remove();
@@ -157,11 +161,13 @@ const TRACK_KEY = 'gearhouse.drive.track';
 export function pickScreen(ctx: ShellCtx): Screen<never> {
   let mode: PickParams['mode'] = 'test', brought: Design | undefined;
   const m = menu(ctx, 'pick', root => { const s = ctx.store, d = brought ?? ctx.recent(); let track = (() => { try { return s?.getItem(TRACK_KEY) ?? 'millbrook'; } catch { return 'millbrook'; } })();
-    const race = { opp: 3, lineup: 'p959', laps: 2 }; let car: 'design' | 'p959' | 'n33' | keyof typeof PKG_PICK = d.id === 'n33pkg' ? 'n33pkg' : d.id === 'e46stock' ? 'e46' : enabledDesign(d) && d.id !== 'p959stock' && d.id !== 'n33stock' ? 'design' : d.id === 'n33stock' ? 'n33' : 'p959';
+    const race = { opp: 3, lineup: legacyOn(s) ? 'p959' : 'pkg', laps: 2 }; let car: 'design' | 'p959' | 'n33' | keyof typeof PKG_PICK = d.id === 'n33pkg' ? 'n33pkg' : d.id === 'e46stock' ? 'e46' : enabledDesign(d) && d.id !== 'p959stock' && d.id !== 'n33stock' ? 'design' : d.id === 'n33stock' ? 'n33' : 'p959';
     const cards = el('div', 'gh-tracks'), drawTracks = () => { cards.textContent = ''; for (const t of TRACKS) { const c = card({ title: t.title, lines: [t.label], selected: t.id === track, onPick: () => { track = t.id; drawTracks(); (cards.querySelector('[aria-pressed="true"]') as HTMLElement | null)?.focus(); } }); c.dataset.id = `track-${t.id}`; cards.append(c); } }; drawTracks();
-    const opts = el('div', 'kb-panel kb-group', chips('차', [...(car === 'design' ? [['design', d.name] as ['design', string]] : []), ['p959', CAR_599], ['n33', CAR_N33], ['n33pkg', pkgStock('n33pkg').name], ['e46', pkgStock('e46').name]], car, v => { car = v; }));   // enabled bodies only (docs/systems/113 V0)
+    // enabled bodies only (docs/systems/113 V0); without the old cars (ui/features.ts legacyCars) the package cars alone
+    const legacy = legacyOn(s); if (!legacy && car !== 'e46') car = 'n33pkg';
+    const opts = el('div', 'kb-panel kb-group', chips('차', [...(legacy && car === 'design' ? [['design', d.name] as ['design', string]] : []), ...(legacy ? [['p959', CAR_599], ['n33', `${CAR_N33} (옛)`]] as [typeof car, string][] : []), ['n33pkg', pkgStock('n33pkg').name], ['e46', pkgStock('e46').name]], car, v => { car = v; }));
     if (mode === 'race') opts.append(slider('상대', [1, 7, 1], race.opp, v => { race.opp = v; }, v => `${v}`),
-      // the field is the 599's one-make whatever the player drives (docs/systems/117 R4: the N33 is the player's, not an opponent): nothing to choose
+      // the field is the package cars' (race/onemake.ts pkgField; the 599's one-make with the old cars on): nothing to choose
       chips('바퀴', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], race.laps, v => { race.laps = v; }));
     const start = goPlate('play', '走', mode === 'race' ? '레이스 시작' : '주행 시작', () => { try { s?.setItem(TRACK_KEY, track); } catch { /* not kept */ }
       void ctx.router.go('drive', { design: car === 'design' ? d : car === 'n33' ? n33Stock() : car === 'n33pkg' || car === 'e46' ? pkgStock(car) : p959Stock(), track, race: mode === 'race' ? { ...race } : undefined, from: 'pick' }); }, { id: 'start' });

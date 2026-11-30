@@ -2,6 +2,7 @@
 // seven times (kept in this browser). It shows what players do not need: the settings' developers' tab (every detailed
 // field, as a plain form), the drive's old drawer, the showcase's model figures and its suspension motion.
 import type { KeyStore } from './settings';
+import { FEATURES } from '../features';
 
 export const DEV_KEY = 'gearhouse.dev.v1';
 /** on by the address (?dev=1, ?dev=0 off for this visit) or by the kept switch */
@@ -11,3 +12,5 @@ export function setDev(st: KeyStore | null, on: boolean): void { try { if (on) s
 /** taps counted toward the switch: true on the seventh within a few seconds of each other */
 export function tapCounter(n = 7, gapMs = 1500): (now?: number) => boolean { let count = 0, last = -Infinity;
   return (now = performance.now()) => { count = now - last < gapMs ? count + 1 : 1; last = now; if (count >= n) { count = 0; return true; } return false; }; }
+/** the old cars on the lists (ui/features.ts legacyCars): by the switch, or in the developers' mode */
+export const legacyOn = (st: KeyStore | null, search?: string): boolean => FEATURES.legacyCars || isDev(st, search);

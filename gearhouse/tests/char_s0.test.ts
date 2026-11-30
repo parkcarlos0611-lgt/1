@@ -10,19 +10,19 @@ const dir = 'render/char/protag/head/', pkg = JSON.parse(readFileSync(dir + 'cha
 const files: Record<string, PkgGeom> = {}; for (const p of [...pkg.parts, ...(pkg.close?.parts ?? [])]) files[p.file] = JSON.parse(readFileSync(dir + p.file, 'utf8')) as PkgGeom;
 
 describe('character kinds', () => {
-  it('are added after the cars\' kinds, which keep their numbers', () => { expect(KINDS.indexOf('glow')).toBe(21); expect(KINDS.indexOf('facet')).toBe(22); expect(KINDS.indexOf('skin')).toBe(23); });
+  it('are added after the cars\' kinds, which keep their numbers', () => { expect(KINDS.indexOf('glow')).toBe(21); expect(KINDS.indexOf('facet')).toBe(22); expect(KINDS.indexOf('skin')).toBe(23); expect(KINDS.indexOf('hair')).toBe(24); });
   it('take half the cars\' outline; the cars keep theirs', () => {
-    expect(CHAR_OUTLINE).toBe(0.5); expect(outlineShare('hair', KINDS.indexOf('facet'))).toBe(0.5); expect(outlineShare('face_eyes', KINDS.indexOf('skin'))).toBe(0.5);
+    expect(CHAR_OUTLINE).toBe(0.5); expect(outlineShare('hair', KINDS.indexOf('hair'))).toBe(0.5); expect(outlineShare('shirt', KINDS.indexOf('facet'))).toBe(0.5); expect(outlineShare('face_eyes', KINDS.indexOf('skin'))).toBe(0.5);
     expect(outlineShare('door', KINDS.indexOf('paint'))).toBe(1); expect(outlineShare('screenPane', KINDS.indexOf('glass'))).toBe(0.7); });
 });
 
-describe('the protagonist head package', () => {
-  it('builds both models within the budget, faceted but for the face', () => {
+describe('the protagonist head package (S1b)', () => {
+  it('builds both models within the budget: the skin smooth in two tones, the hair faceted', () => {
     const W = charMesh(pkg, files), C = charMesh(pkg, files, { close: true });
-    expect(W.n).toBe(pkg.budget.world); expect(C.n).toBe(pkg.budget.close); expect(W.n).toBeLessThanOrEqual(600); expect(C.n).toBeLessThanOrEqual(1200);
-    const kinds = new Set(Array.from(W.kind)); expect(kinds).toEqual(new Set([KINDS.indexOf('facet'), KINDS.indexOf('skin')]));
+    expect(W.n).toBe(pkg.budget.world); expect(C.n).toBe(pkg.budget.close); expect(W.n).toBeLessThanOrEqual(700); expect(C.n).toBeLessThanOrEqual(2500);
+    const kinds = new Set(Array.from(W.kind)); expect(kinds).toEqual(new Set([KINDS.indexOf('hair'), KINDS.indexOf('skin')]));
     expect(W.lines).toEqual([]); expect(W.skin).toEqual({ url: 'face.png' });
-    // the picture's coordinates on the face's triangles only
+    // the picture's coordinates on every skin triangle (the face's cells; the ears and the neck on the cells' plain corners), none on the hair
     for (let t = 0; t < W.n; t++) expect(Number.isNaN(W.skinUV![t * 6]!)).toBe(W.kind[t] !== KINDS.indexOf('skin')); });
   it('stands on the cars\' axes: the face toward -x from 0, the neck\'s foot at z 0, about 6 heads of a 1.70 m body', () => {
     const M = charMesh(pkg, files); let x0 = Infinity, z0 = Infinity, z1 = -Infinity, ys = 0;

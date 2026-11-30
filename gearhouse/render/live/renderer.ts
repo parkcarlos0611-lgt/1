@@ -382,10 +382,10 @@ vec3 charLit(vec3 c, float tone, vec3 n, vec3 p) { vec3 sunT = mix(vec3(1., 0.62
   return c * sunT * (0.2 + 0.8 * uDay) * (0.97 + 0.03 * uLightK) * tone + c * min(vec3(1.), lampsAt(p, n) * 0.12); }
 vec3 facetLight(vec3 c, vec3 eye, vec3 l, float sh, vec3 p) { vec3 n = normalize(cross(dFdx(p), dFdy(p))); if (dot(n, eye) < 0.) n = -n;
   float step5 = clamp(floor(charK(n, l, sh) * 5.), 0., 4.); return charLit(c, 0.78 + 0.055 * step5, n, p); }
-/* 'hair' (kind 24): the facets' five steps over 0.64..1, wide enough for the facets to read on near-black hair (the
+/* 'hair' (kind 24): the facets' five steps over 0.56..1, wide enough for the facets to read on near-black hair (the
    user's picture, docs/systems/149 §8-2 S1b) */
 vec3 hairLight(vec3 c, vec3 eye, vec3 l, float sh, vec3 p) { vec3 n = normalize(cross(dFdx(p), dFdy(p))); if (dot(n, eye) < 0.) n = -n;
-  float step5 = clamp(floor(charK(n, l, sh) * 5.), 0., 4.); return charLit(c, 0.64 + 0.09 * step5, n, p); }
+  float step5 = clamp(floor(charK(n, l, sh) * 5.), 0., 4.); return charLit(c, 0.56 + 0.11 * step5, n, p); }
 vec3 skinLight(vec3 c, vec3 n, vec3 l, float sh, vec3 p) { float k = charK(n, l, sh), w = max(fwidth(k), 1e-4);
   return charLit(c, 0.86 + 0.14 * smoothstep(0.15 - w, 0.15 + w, k), n, p); }
 /** the band shading's one highlight: a narrow white line where the sun mirrors on a rounded edge (the normal turning fast

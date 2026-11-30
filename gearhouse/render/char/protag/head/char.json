@@ -3,7 +3,7 @@
  "char": "protag",
  "units": "mm",
  "axes": "x back from the face, y to the left, z up (the cars' axes)",
- "length": 280,
+ "length": 299,
  "texture": "face.png",
  "cells": {
   "cols": 3,
@@ -34,7 +34,7 @@
    "name": "face_eyes",
    "file": "world_face_eyes.json",
    "mat": "face",
-   "tris": 130,
+   "tris": 118,
    "region": "eyes"
   },
   {
@@ -48,7 +48,7 @@
    "name": "hair",
    "file": "world_hair.json",
    "mat": "hair",
-   "tris": 370
+   "tris": 392
   }
  ],
  "close": {
@@ -57,26 +57,26 @@
     "name": "face_eyes",
     "file": "close_face_eyes.json",
     "mat": "face",
-    "tris": 344,
+    "tris": 398,
     "region": "eyes"
    },
    {
     "name": "face_mouth",
     "file": "close_face_mouth.json",
     "mat": "face",
-    "tris": 420,
+    "tris": 450,
     "region": "mouth"
    },
    {
     "name": "hair",
     "file": "close_hair.json",
     "mat": "hair",
-    "tris": 812
+    "tris": 854
    }
   ]
  },
  "budget": {
-  "world": 648,
-  "close": 1576
+  "world": 658,
+  "close": 1702
  }
 }

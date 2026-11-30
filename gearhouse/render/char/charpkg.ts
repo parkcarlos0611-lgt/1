@@ -20,7 +20,7 @@ export interface CharPkg extends CharLod { char: string; /** the model's extent 
 
 /** a character material's look: colour, gloss, the renderer's kind */
 export const CHAR_MATS: Record<string, [string, number, Kind]> = {
-  face: ['#ffffff', 0.1, 'skin'], skin: ['#efbd95', 0.1, 'facet'], hair: ['#4a4249', 0.15, 'hair'],
+  face: ['#ffffff', 0.1, 'skin'], skin: ['#efbd95', 0.1, 'facet'], hair: ['#4a3f46', 0.15, 'hair'],
   shirt: ['#f3eee4', 0.1, 'facet'], jeans: ['#3f5f9c', 0.1, 'facet'], shoe: ['#f1f1ee', 0.1, 'facet'], sole: ['#d8d6d0', 0.1, 'facet'] };
 
 /** where the part's cell lies: the cell for its region under this expression (blink and talk over it) */

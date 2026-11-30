@@ -12,7 +12,7 @@
 #   - the hair: tapered, curved spikes, each a bezier sweep with a triangular section (a ridge outward, so every spike
 #     shows two faces of different light), in layers: bangs over the forehead, sides over the ears, back and nape
 #     spikes sweeping back and down, top tufts scattered; over the scalp's own hair-coloured, inflated cap;
-#   - ears: a rim, a hollow and a lobe; the neck a slim smooth tube in the skin's shade.
+#   - ears: a rim round a hollow; the neck a slim smooth tube in the skin's shade (both on the atlas's plain corners).
 #   python3.13 tools/blender/chars/protag_head.py [out dir]      (default render/char/protag/head)
 # Writes char.json (render/char/charpkg.ts), one file a part and level of detail, and face.png. Runs as plain Python
 # with the bpy module (bmesh, mathutils), or inside Blender, where it also leaves the two models in the scene.
@@ -50,14 +50,14 @@ def table(T, z):
 # tip 0.043, eyes 0.084, brows 0.119): half width (the front view: a jaw wide down to the mouth, then a quick turn to a
 # soft, flat-bottomed chin), the front (the side view; the eyes a little in from the brow), the back (the jaw's
 # underside, rising from the chin to under the ear), the front's squareness (the face's front plane)
-HALF = [(-0.004, 0.011), (0.000, 0.019), (0.0076, 0.036), (0.015, 0.049), (0.023, 0.058), (0.035, 0.064), (0.050, 0.067),
-        (0.065, 0.069), (0.084, 0.070), (0.100, 0.0705), (0.120, 0.0705), (0.140, 0.0705)]
+HALF = [(-0.004, 0.0110), (0.000, 0.0190), (0.0076, 0.0315), (0.015, 0.0430), (0.023, 0.0530), (0.035, 0.0630), (0.050, 0.0700),
+        (0.065, 0.0750), (0.084, 0.0770), (0.100, 0.0775), (0.120, 0.0775), (0.140, 0.0775)]
 FRONT = [(-0.004, 0.062), (0.000, 0.068), (0.010, 0.075), (0.025, 0.078), (0.043, 0.080), (0.060, 0.081), (0.084, 0.080),
          (0.105, 0.084), (0.125, 0.088), (0.140, 0.090)]
 BACK = [(-0.004, 0.058), (0.000, 0.050), (0.008, 0.030), (0.016, 0.010), (0.026, -0.010), (0.040, -0.026), (0.060, -0.040),
         (0.080, -0.050), (0.100, -0.056), (0.140, -0.060)]
-SQ = [(-0.004, 2.0), (0.010, 2.3), (0.030, 2.7), (0.060, 3.0), (0.090, 3.0), (0.140, 2.8)]
-CRANIUM = ((-0.014, 0.0, 0.132), (0.101, 0.074, 0.086))   # no wider than the face at the eyes: the picture's face is 0.31 eye widths a side
+SQ = [(-0.004, 2.0), (0.010, 2.3), (0.030, 2.8), (0.060, 3.4), (0.090, 3.6), (0.140, 3.0)]
+CRANIUM = ((-0.014, 0.0, 0.134), (0.101, 0.080, 0.088))   # no wider than the face at the eyes: the picture's face is 0.31 eye widths a side
 NOSE = (Vector((0.079, 0.0, 0.074)), Vector((0.091, 0.0, 0.046)), 0.0015, 0.0040)   # bridge root, tip, their radii
 ZMAX = 0.140
 def lower_face(p):
@@ -89,17 +89,17 @@ def ray_hit(d):
 def ray_dir(th, ph): return Vector((math.cos(ph) * math.cos(th), math.cos(ph) * math.sin(th), math.sin(ph)))
 
 # the ellipsoid proxy whose normals the face takes (wide across, so the face's front stays mostly one tone)
-PROXY = ((-0.035, 0.0, 0.090), (0.118, 0.096, 0.150))
+PROXY = ((-0.030, 0.0, 0.090), (0.112, 0.082, 0.150))
 def proxy_n(p):
     c, r = PROXY; return Vector(((p.x - c[0]) / r[0] ** 2, (p.y - c[1]) / r[1] ** 2, (p.z - c[2]) / r[2] ** 2)).normalized()
 
 # the hair's line on the skull: below it skin, above it the hair's cap (by azimuth, degrees from the face)
-HAIRLINE = [(0, 0.152), (30, 0.150), (55, 0.140), (72, 0.124), (84, 0.096), (96, 0.092), (110, 0.095), (125, 0.075), (145, 0.045), (180, 0.035)]
+HAIRLINE = [(0, 0.146), (30, 0.145), (55, 0.140), (72, 0.124), (84, 0.096), (96, 0.092), (110, 0.095), (125, 0.075), (145, 0.045), (180, 0.035)]
 def hairline(th): return table([(math.radians(a), z) for a, z in HAIRLINE], abs(th))
 def inflate(p, th):
     """how far the hair's cap stands off the skull: more on the crown and the back (the picture's big hair)"""
     up = max(0.0, min(1.0, (p.z - 0.10) / 0.12)); back = max(0.0, min(1.0, (abs(th) - math.radians(60)) / math.radians(90)))
-    return 0.010 + 0.016 * up + 0.010 * back
+    return 0.010 + 0.022 * up + 0.010 * back
 
 # ---------------------------------------------------------------------------------------------------------------------
 class Part:
@@ -119,10 +119,12 @@ SWATCH_SKIN, SWATCH_SHADE = (0.015, 0.985), (0.985, 0.985)     # plain corners o
 def face_uv(p): return ((CELL_R - p.y) / (2 * CELL_R), (CELL_TOP - p.z) / CELL_H)   # the head's right shows on the picture's left
 
 def skull(close):
-    """the skull's grid: columns by azimuth (dense across the face), rows by elevation from C0 (on the features)"""
+    """the skull's grid: columns by azimuth (dense across the face; the eyes' inner corners at 14, middles at 29, outer
+    corners at 48 degrees), rows by elevation from C0 (on the features)"""
     cols = [0, 7, 14, 21, 29, 38, 48, 59, 71, 84, 100, 120, 145, 180] if close else [0, 12, 26, 42, 60, 82, 110, 145, 180]
     TH = sorted(set([math.radians(a) for a in cols] + [-math.radians(a) for a in cols if 0 < a < 180]))
-    rows = ([-74, -64, -57, -51, -45, -39, -33, -27, -21, -14, -7, 0, 8, 16, 25, 36, 50, 66] if close else
+    # rows on the features, seen from C0: chin -54, mouth -42, nose tip -30, eyes -7, brows 17
+    rows = ([-74, -64, -58, -54, -48, -42, -36, -30, -24, -17, -12, -7, -2, 4, 10, 17, 25, 36, 50, 66] if close else
             [-68, -57, -46, -35, -24, -12, 0, 14, 30, 50, 70])
     PH = [math.radians(a) for a in rows]
     bm = bmesh.new(); grid = []
@@ -144,7 +146,6 @@ def skull(close):
     bm.normal_update()
     # hair cover: a face is hair when its middle is over the hairline; a vertex every face round it covers is inflated
     def th_of(p): return math.atan2(p.y, p.x)
-    hairf = {f.index: f.calc_center_median().z > hairline(th_of(f.calc_center_median())) for f in bm.faces}
     bm.verts.index_update(); bm.faces.index_update()
     hairf = {f.index: (lambda c: c.z > hairline(th_of(c)))(f.calc_center_median()) for f in bm.faces}
     real_n = {v.index: v.normal.copy() for v in bm.verts}
@@ -168,16 +169,15 @@ def skull(close):
     bm.free(); return eyes, mouth, hair
 
 def ears(close, eyes, mouth):
-    """each ear: a rim round a hollow, leaning back off the skull's side, a lobe; smooth normals, the skin's swatch"""
+    """each ear: a rim round a hollow, standing off the skull's side more at the back; smooth normals, the skin's swatch"""
     E = [(-0.010, 0.088), (-0.020, 0.093), (-0.031, 0.090), (-0.038, 0.078), (-0.037, 0.062), (-0.030, 0.049), (-0.022, 0.040), (-0.013, 0.039)]
     if not close: E = E[::2]
     for side in (1, -1):
         def on(F, z, out):
-            d = ray_dir(math.atan2(side * 0.07, F), 0); p = Vector((F, side * 0.06, z))
             q = Vector((F, side * 0.04, z))
             while head_sdf(q) < 0: q.y += side * 0.001
             back = max(0.0, (-0.010 - F) / 0.028); return q + Vector((0, side * (out * (0.35 + 0.65 * back) - 0.002), 0))
-        rim = [on(F, z, 0.020) for F, z in E]; hollow = on(-0.022, 0.067, 0.007); root = [on(F, z, 0.0) for F, z in E]
+        rim = [on(F, z, 0.030) for F, z in E]; hollow = on(-0.022, 0.067, 0.010); root = [on(F, z, 0.0) for F, z in E]
         mid = Vector((-0.024, side * 0.03, 0.066)); n_out = Vector((-0.25, side, 0.0)).normalized()
         for j in range(len(E)):
             j2 = (j + 1) % len(E); part = eyes if (rim[j].z + rim[j2].z) / 2 > SPLIT else mouth
@@ -207,23 +207,24 @@ def neck(close, mouth):
 SPIKES = [
     # the bangs: five broad blades from the front of the crown over the forehead, ending at the brows' top; the middle
     # one longer, down between the brows
-    (32, 48, (None, 0.070, 0.128), 0.040, 0.020, 0.012, 'r'), (12, 54, (None, 0.036, 0.126), 0.040, 0.020, 0.012, 'r'),
-    (-6, 56, (None, 0.004, 0.098), 0.038, 0.020, 0.012, 'r'), (-26, 52, (None, -0.034, 0.130), 0.040, 0.020, 0.012, 'r'),
-    (-48, 46, (None, -0.068, 0.124), 0.040, 0.020, 0.010, 'r'),
-    # the sides: out past the face's width (the picture's hair is twice as wide), the low ones down behind the jaw
-    (78, 56, (-0.005, 0.160, 0.186), 0.044, 0.022, 0.010, 'f'), (90, 36, (0.000, 0.150, 0.132), 0.042, 0.021, 0.008, 'f'),
-    (100, 16, (-0.015, 0.130, 0.076), 0.038, 0.019, 0.008, 'f'), (115, 2, (-0.040, 0.096, 0.034), 0.032, 0.016, 0.006, 'f'),
-    (-80, 50, (-0.005, -0.150, 0.160), 0.044, 0.022, 0.010, 'f'), (-94, 28, (-0.010, -0.142, 0.104), 0.042, 0.021, 0.008, 'f'),
-    (-108, 8, (-0.030, -0.120, 0.056), 0.036, 0.018, 0.006, 'f'), (-66, 68, (0.010, -0.118, 0.214), 0.040, 0.020, 0.010, 'f'),
-    # the top: tufts scattered up, out and back (not a crown: lengths and leans differ)
-    (10, 80, (0.012, 0.022, 0.268), 0.044, 0.022, 0.012, 'f'), (60, 70, (-0.010, 0.106, 0.250), 0.042, 0.021, 0.012, 'f'),
-    (-30, 74, (0.000, -0.050, 0.244), 0.040, 0.020, 0.012, 'f'), (130, 74, (-0.075, 0.060, 0.252), 0.042, 0.021, 0.012, 'f'),
-    (-140, 70, (-0.085, -0.045, 0.246), 0.042, 0.021, 0.012, 'f'),
+    (34, 42, (None, 0.076, 0.130), 0.054, 0.024, 0.012, 'r'), (14, 46, (None, 0.040, 0.128), 0.054, 0.024, 0.012, 'r'),
+    (-6, 48, (None, 0.004, 0.100), 0.054, 0.024, 0.012, 'r'), (-26, 46, (None, -0.038, 0.132), 0.054, 0.024, 0.012, 'r'),
+    (-48, 40, (None, -0.074, 0.126), 0.052, 0.024, 0.010, 'r'),
+    # the sides: out past the face's width (the picture's hair is twice as wide): high ones out and up, middle ones out,
+    # low ones out and down behind the ears and the jaw
+    (74, 62, (0.000, 0.165, 0.200), 0.050, 0.024, 0.010, 'f'), (88, 42, (0.000, 0.160, 0.142), 0.050, 0.024, 0.008, 'f'),
+    (104, 22, (-0.025, 0.142, 0.088), 0.044, 0.022, 0.008, 'f'), (125, 6, (-0.050, 0.098, 0.030), 0.038, 0.018, 0.006, 'f'),
+    (-76, 58, (0.000, -0.150, 0.208), 0.050, 0.024, 0.010, 'f'), (-92, 36, (-0.006, -0.158, 0.128), 0.050, 0.024, 0.008, 'f'),
+    (-110, 14, (-0.035, -0.130, 0.068), 0.042, 0.021, 0.006, 'f'), (-128, 2, (-0.055, -0.094, 0.028), 0.036, 0.018, 0.006, 'f'),
+    # the top: tufts up, out and back, scattered (not a crown: lengths and leans differ), the tallest a little off the middle
+    (12, 80, (0.020, 0.026, 0.288), 0.050, 0.024, 0.012, 'f'), (56, 70, (-0.005, 0.112, 0.262), 0.048, 0.023, 0.012, 'f'),
+    (-28, 74, (0.010, -0.050, 0.262), 0.046, 0.022, 0.012, 'f'), (-62, 64, (0.000, -0.098, 0.242), 0.044, 0.022, 0.010, 'f'),
+    (130, 74, (-0.085, 0.062, 0.262), 0.048, 0.023, 0.012, 'f'), (-140, 70, (-0.095, -0.050, 0.252), 0.048, 0.023, 0.012, 'f'),
     # the back: spikes sweeping back and down, the nape's points under them
-    (155, 50, (-0.165, 0.055, 0.205), 0.044, 0.022, 0.010, 's'), (-160, 46, (-0.170, -0.060, 0.190), 0.044, 0.022, 0.010, 's'),
-    (180, 26, (-0.180, 0.000, 0.140), 0.044, 0.022, 0.010, 's'), (135, 26, (-0.150, 0.105, 0.115), 0.040, 0.020, 0.010, 's'),
-    (-135, 24, (-0.150, -0.110, 0.108), 0.040, 0.020, 0.010, 's'), (160, 4, (-0.145, 0.050, 0.060), 0.040, 0.020, 0.008, 's'),
-    (-160, 2, (-0.142, -0.054, 0.056), 0.040, 0.020, 0.008, 's'), (180, -16, (-0.112, 0.000, 0.026), 0.034, 0.017, 0.006, 's'),
+    (155, 50, (-0.170, 0.055, 0.205), 0.048, 0.023, 0.010, 's'), (-160, 46, (-0.172, -0.060, 0.190), 0.048, 0.023, 0.010, 's'),
+    (180, 26, (-0.185, 0.000, 0.140), 0.048, 0.023, 0.010, 's'), (140, 26, (-0.150, 0.108, 0.112), 0.044, 0.022, 0.010, 's'),
+    (-140, 24, (-0.150, -0.112, 0.106), 0.044, 0.022, 0.010, 's'), (162, 4, (-0.145, 0.050, 0.058), 0.044, 0.022, 0.008, 's'),
+    (-162, 2, (-0.142, -0.054, 0.054), 0.044, 0.022, 0.008, 's'), (180, -16, (-0.112, 0.000, 0.024), 0.038, 0.019, 0.006, 's'),
 ]
 def front_at(R, z):
     """the head's front surface F at (R, z): scanned in from ahead"""
@@ -247,7 +248,7 @@ def spike(part, root, tip, w0, h0, bulge, way, close):
         u = hint - t * hint.dot(t)
         if u.length < 0.2: u = rad - t * rad.dot(t)
         u = u.normalized(); side = t.cross(u).normalized()
-        w, h = w0 * (1 - s) ** 0.65, h0 * (1 - s) ** 0.8
+        w, h = w0 * (1 - s) ** 0.95, h0 * (1 - s) ** 0.9
         rings.append([c - side * w - u * h * 0.35, c + u * h * 0.65, c + side * w - u * h * 0.35])
     apex = pts[-1]
     for r in range(len(rings) - 1):
@@ -302,7 +303,7 @@ SKIN = (246, 180, 122)
 def mul(c, k): return tuple(max(0, min(255, int(round(v * k)))) for v in c)
 SHADE = mul(SKIN, 0.80)
 INK, LASH = (34, 22, 22), (26, 16, 16)
-IRIS_DARK, IRIS_MID, IRIS_LIGHT, PUPIL = (40, 20, 14), (86, 46, 26), (150, 92, 52), (20, 10, 8)
+IRIS_DARK, IRIS_MID, IRIS_LIGHT, PUPIL = (34, 18, 12), (72, 38, 22), (132, 80, 46), (18, 9, 7)
 BROW, LIP_LINE, MOUTH_IN, TONGUE, TEETH, WHITE = (44, 34, 34), (150, 78, 58), (120, 36, 40), (226, 112, 112), (252, 250, 246), (252, 251, 248)
 def atlas(out):
     W, H = 3 * CPX * SS, 2 * CPX * SS; im = Image.new('RGB', (W, H), SKIN); d = ImageDraw.Draw(im)
@@ -339,18 +340,18 @@ def eye(d, P, s, side, look):
     eye's height (dark under the lash, lighter low down), the pupil, a big highlight up to the picture's right and a
     small one low on the other side, a thin lower lash on the outer half"""
     from PIL import ImageChops
-    cx, cz, hw = side * 0.0420, 0.0845, 0.0215
+    cx, cz, hw = side * 0.0460, 0.0845, 0.0240
     X = lambda t: cx + side * t * hw            # t -1 the inner corner, +1 the outer
     if look == 'shut':
         arc = [(X(t), cz - 0.0030 - 0.0040 * (1 - t * t)) for t in [i / 12 - 1 for i in range(25)]]
         band(d, P, arc, 0.0030, 0.0046, LASH)
         poly(d, [P(X(0.90), cz - 0.0052), P(X(1.32), cz - 0.0006), P(X(1.02), cz - 0.0020)], LASH)
         band(d, P, [(X(t), cz - 0.0105 - 0.0012 * (1 - t * t)) for t in [i / 8 - 0.2 for i in range(10)]], 0.0004, 0.0010, mul(SKIN, 0.80)); return
-    top_h = {'surprised': 0.0185, 'smile': 0.0150, 'angry': 0.0128}.get(look, 0.0165)
-    bot_h = {'surprised': -0.0175, 'smile': -0.0115, 'angry': -0.0135}.get(look, -0.0150)
+    top_h = {'surprised': 0.0205, 'smile': 0.0168, 'angry': 0.0125}.get(look, 0.0185)
+    bot_h = {'surprised': -0.0195, 'smile': -0.0125, 'angry': -0.0150}.get(look, -0.0165)
     def top(t):     # the upper lid: a broad arch, highest a little outward of the middle, the inner end low
         a = abs((t - 0.12) / 1.12); z = cz + top_h * (1 - a ** 2.4) ** 0.6 - 0.0030 * max(0.0, -t)
-        if look == 'angry': z -= 0.0070 * (1 - t) / 2      # the lid drawn down toward the nose
+        if look == 'angry': z -= 0.0095 * (1 - t) / 2      # the lid drawn down toward the nose
         return z
     def bot(t): return cz + bot_h * max(0.0, 1 - abs(t / 1.0) ** 2.8) ** 0.55 + 0.0016 * (1 + t) / 2
     ts = [i / 50 - 1 for i in range(101)]
@@ -358,7 +359,7 @@ def eye(d, P, s, side, look):
     poly(d, [P(*q) for q in T + B], WHITE)
     size = d._image.size
     mask = Image.new('L', size, 0); ImageDraw.Draw(mask).polygon([P(*q) for q in T + B], fill=255)
-    ir, iz = (0.0105, 0.0150) if look != 'surprised' else (0.0086, 0.0122)
+    ir, iz = (0.0118, 0.0168) if look != 'surprised' else (0.0094, 0.0134)
     icr, icz = cx - side * 0.0006, cz - 0.0008 + (0.0012 if look == 'smile' else 0)
     lay = Image.new('RGB', size, IRIS_MID); ld = ImageDraw.Draw(lay)
     for k in range(10):      # the gradient: lighter toward the bottom
@@ -375,12 +376,12 @@ def eye(d, P, s, side, look):
     sh = Image.new('L', size, 0); ImageDraw.Draw(sh).polygon([P(*q) for q in T + [(x, z - 0.0022) for x, z in T[::-1]]], fill=110)
     d._image.paste(Image.new('RGB', size, (150, 130, 135)), (0, 0), ImageChops.multiply(ImageChops.subtract(mask, m), sh))
     # the highlights, the same way in both eyes
-    hl = Image.new('L', size, 0); hd = ImageDraw.Draw(hl); hr = 0.0036 if look != 'surprised' else 0.0030
-    hx, hz = icr - 0.0040, icz + 0.0050; hd.ellipse([P(hx + hr, hz + hr), P(hx - hr, hz - hr)], fill=255)
-    hx, hz, hr = icr + 0.0042, icz - 0.0068, 0.0014; hd.ellipse([P(hx + hr, hz + hr), P(hx - hr, hz - hr)], fill=255)
+    hl = Image.new('L', size, 0); hd = ImageDraw.Draw(hl); hr = 0.0050 if look != 'surprised' else 0.0040
+    hx, hz = icr - 0.0045, icz + 0.0056; hd.ellipse([P(hx + hr, hz + hr), P(hx - hr, hz - hr)], fill=255)
+    hx, hz, hr = icr + 0.0046, icz - 0.0076, 0.0016; hd.ellipse([P(hx + hr, hz + hr), P(hx - hr, hz - hr)], fill=255)
     d._image.paste(Image.new('RGB', size, (255, 255, 255)), (0, 0), ImageChops.multiply(mask, hl))
     # the upper lash: heavy, thickening outward, then past the outer corner into a point; tapering at the inner end
-    up = [(X(t), top(t) + 0.0012 + 0.0030 * (1 + t) / 2) for t in ts[3:]]
+    up = [(X(t), top(t) + 0.0026 + 0.0030 * (1 + t) / 2 - 0.0016 * max(0.0, -t) ** 2) for t in ts[3:]]
     lo = [(X(t), top(t) - 0.0010) for t in ts[3:]]
     poly(d, [P(*q) for q in [(X(-0.97), top(-0.97) - 0.0004)] + up + [(X(1.24), top(1.0) - 0.0010), (X(1.02), top(1.0) - 0.0045)] + lo[::-1]], LASH)
     poly(d, [P(X(0.55), top(0.55) + 0.0038), P(X(1.06), top(1.0) + 0.0068), P(X(0.85), top(0.85) + 0.0030)], LASH)    # a small flick over it
@@ -391,12 +392,12 @@ def eye(d, P, s, side, look):
 def brow(d, P, s, side, look):
     """a short thick brow, thick at the inner end: level (neutral), lifted (smile), drawn down hard at the inner end
     (angry), high and arched (surprised)"""
-    cx = side * 0.0405
-    X = lambda t: cx + side * t * 0.0235      # t -1 inner end, +1 outer
-    base, arch, tilt = {'neutral': (0.1180, 0.0022, 0.0010), 'smile': (0.1200, 0.0028, 0.0), 'angry': (0.1110, 0.0, 0.0120),
-                        'surprised': (0.1265, 0.0045, -0.0015), 'shut': (0.1170, 0.0020, 0.0010)}[look]
+    cx = side * 0.0450
+    X = lambda t: cx + side * t * 0.0265      # t -1 inner end, +1 outer
+    base, arch, tilt = {'neutral': (0.1200, 0.0022, 0.0010), 'smile': (0.1220, 0.0028, 0.0), 'angry': (0.1100, -0.0010, 0.0190),
+                        'surprised': (0.1290, 0.0045, -0.0015), 'shut': (0.1190, 0.0020, 0.0010)}[look]
     pts = [(X(t), base + arch * (1 - t * t) - tilt * (1 - t) / 2 + tilt * 0.5) for t in [i / 16 * 2 - 1 for i in range(17)]]
-    band(d, P, pts, 0.0105 if look == 'angry' else 0.0095, 0.0045, BROW)
+    band(d, P, pts, 0.0135 if look == 'angry' else 0.0110, 0.0060 if look == 'angry' else 0.0052, BROW)
     if look == 'angry':     # the frown's creases between the brows
         for o in (0.0, 0.003):
             band(d, P, [(side * (0.0140 + o), 0.1110), (side * (0.0112 + o), 0.1180), (side * (0.0105 + o), 0.1230)], 0.0010, 0.0004, mul(SKIN, 0.80))
@@ -409,9 +410,9 @@ def mouth(d, P, s, look):
         band(d, P, [(r, mz + 0.0030 * (1 - (r / 0.014) ** 2) - 0.0010) for r in [i / 10 * 0.028 - 0.014 for i in range(11)]], 0.0017, 0.0017, LIP_LINE)
         band(d, P, [(r, mz - 0.0065) for r in (-0.005, 0.0, 0.005)], 0.0010, 0.0010, mul(SKIN, 0.86))
     else:
-        if look == 'smile': hw, top, depth, corner = 0.0215, 0.0315, 0.0175, 0.0030
+        if look == 'smile': hw, top, depth, corner = 0.0250, 0.0330, 0.0215, 0.0030
         elif look == 'talk': hw, top, depth, corner = 0.0125, 0.0300, 0.0105, 0.0005
-        else: hw, top, depth, corner = 0.0080, 0.0350, 0.0190, 0.0
+        else: hw, top, depth, corner = 0.0095, 0.0365, 0.0230, 0.0
         if look == 'surprised':
             O = [(hw * math.sin(a), top - depth / 2 + depth / 2 * math.cos(a)) for a in [i / 48 * 2 * math.pi for i in range(48)]]
         else:

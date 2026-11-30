@@ -2,6 +2,11 @@
 
 Each decision is listed with its date. The newest come first.
 
+## 2026-11-30 — 주인공 캐릭터는 사용자가 직접 제작, 에이전트 제작분(S1·S1b·S2)은 시도로 보존 (사용자 결정)
+- 에이전트가 만든 머리(S1 거절, S1b)와 몸(S2, 뼈대 19개)은 시도 기록으로 남긴다: `tools/blender/chars/protag_head.py`·`protag_body.py`, `render/char/protag/`, 시트 `docs/reference/protagonist/s1b_head.jpg`·`s2_body.jpg`, 문서 149 §8-2·§8-3.
+- 주인공 모델은 사용자가 만든다. 셰이더 분기(면 5단 facet·얼굴 2톤 skin·hair, 캐릭터 절반 외곽선 최소 1px)와 로더 `render/char/charpkg.ts`는 사용자 모델을 받아들이는 쪽으로 유지한다.
+- 에이전트는 캐릭터 모델링을 더 하지 않는다. 사용자 모델을 들여오는 변환·로더 작업만 요청이 있을 때 한다.
+
 ## 2026-11-30 — 주행 HUD를 간판 체계 최소 세트로, 주행 서랍 삭제; 옛 TS 차는 꾸러미 차에 자리를 내줌 (사용자 요청, 문서 145 U4)
 - HUD는 순위·바퀴, 랩 시간 + 최고 랩 대비 차이(速), 미니맵, 일시정지, 칸 호 회전계(30칸, 마지막 5칸 주색)·기어·속도, 종이색 실루엣 터치 장치(55 %, 누르면 90 %, 부드러운 어두운 그림자). 칩·LAP 카드·안내 문장·C/⚙/⛶ 버튼은 없다.
 - 주행 상태는 `ui/drivefields.ts`의 평범한 값(입력 칸 얼굴만 흉내); 서랍 DOM은 지웠고, 개발자 모드·단독 페이지만 같은 표로 만든 디버그 패널을 쓴다. 셸 설정은 `DriveApi.set`으로 넘긴다.

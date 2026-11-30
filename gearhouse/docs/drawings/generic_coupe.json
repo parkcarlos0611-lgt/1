@@ -1,0 +1,355 @@
+{
+ "note": "GENERIC values measured on reference coupes of the same era/class, NOT car-specific. Use only as a fallback where a car drawing marks a figure MISSING; a photo of the real car overrides. Reference models are not in the repository (numbers only). Sampling: 0.5-1 mm ray steps, so gaps below 2 mm read as 1-2.",
+ "frame": "mm; x from the nose back, y lateral (+ = left), z up from the ground",
+ "values": {
+  "gap_bonnet": {
+   "value": 2,
+   "unit": "mm",
+   "how": "vertical ray scan across the bonnet side and front shut lines, 0.5 mm step: dark groove 1-2 mm wide",
+   "part": "bonnet vs fender / front panel",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "gap_door": {
+   "value": 2,
+   "unit": "mm",
+   "how": "horizontal ray scans along the body side at z 450 and 650, 1 mm step: door cut lines show as 1-2 mm grooves lined with a dark material, 10-40 mm deep",
+   "part": "front and rear door shut lines",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "gap_boot": {
+   "value": 2,
+   "unit": "mm",
+   "how": "ray scan across the boot lid side and rear edge: 1-2 mm groove to the rear panel; front edge meets the rear window through a 9 mm drain channel",
+   "part": "boot lid vs rear panel / quarter",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "gap_bumper": {
+   "value": 2,
+   "unit": "mm",
+   "how": "side ray scan at the bumper-to-body joints: 1-3 mm dark seam; front bumper ends at the wheel arch",
+   "part": "front and rear bumper ends",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "bumper_proud_of_rear_panel": {
+   "value": 22,
+   "unit": "mm",
+   "how": "ray along the length over the rear bumper top",
+   "part": "rear bumper top vs rear panel",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "door_shell_thickness": {
+   "value": [
+    105,
+    190
+   ],
+   "unit": "mm",
+   "how": "ray across the door at x 2200: outer skin to inner door card, 105 at the belt, 160-190 at mid height",
+   "part": "door (outer skin to trim panel)",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "window_frame_section": {
+   "value": null,
+   "unit": "mm",
+   "how": "the reference has frameless door glass, so no frame section; belt rubber sits 9 mm inboard of the door skin",
+   "part": "door belt",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "glass_setin_side": {
+   "value": [
+    15,
+    20
+   ],
+   "unit": "mm",
+   "how": "side glass plane vs door skin at the belt",
+   "part": "side glass",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "glass_setin_screen": {
+   "value": [
+    0,
+    4
+   ],
+   "unit": "mm",
+   "how": "vertical rays across the windscreen top and rear window top edges: glass flush with the roof, joined by a rubber strip",
+   "part": "windscreen / rear window",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "door_jamb_depth": {
+   "value": [
+    10,
+    40
+   ],
+   "unit": "mm",
+   "how": "depth of the dark-lined door cut grooves (the jamb itself is not modelled as an open door)",
+   "part": "door cut lines",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "sill_step": {
+   "value": [
+    0,
+    6
+   ],
+   "unit": "mm",
+   "how": "side ray profile at x 1500 and 2200: skirt face 0-6 mm proud of the door bottom, seam groove 2 mm at the top of the skirt",
+   "part": "sill / skirt to door bottom",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "skirt_section": {
+   "value": {
+    "face_height": [
+     110,
+     130
+    ],
+    "proud": [
+     0,
+     6
+    ],
+    "underside_return": "turns under the floor"
+   },
+   "unit": "mm",
+   "how": "side ray profile z 160-460",
+   "part": "side skirt",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "bonnet_edge_return": {
+   "value": [
+    40,
+    60
+   ],
+   "unit": "mm",
+   "how": "distance of the bonnet return/inner-panel vertices from the outer skin (p90 42, max 60)",
+   "part": "bonnet",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "boot_edge_return": {
+   "value": [
+    27,
+    33
+   ],
+   "unit": "mm",
+   "how": "same method (p90 27, max 33)",
+   "part": "boot lid",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "bumper_skin": {
+   "value": {
+    "thickness": "single surface",
+    "edge_return": [
+     70,
+     200
+    ]
+   },
+   "unit": "mm",
+   "how": "rays through the bumper hit one skin surface, then a dark inner return/backing 70-200 mm behind it",
+   "part": "front and rear bumper",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "kidney_recess": {
+   "value": {
+    "slats": [
+     20,
+     35
+    ],
+    "dark_back": [
+     45,
+     60
+    ]
+   },
+   "unit": "mm",
+   "how": "ray through the kidney grille: slats behind the chrome rim, dark backing behind that",
+   "part": "kidney grille",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "intake_mesh_recess": {
+   "value": {
+    "mesh": [
+     48,
+     60
+    ],
+    "dark_back": [
+     70,
+     85
+    ]
+   },
+   "unit": "mm",
+   "how": "ray through the front bumper centre intake: mesh behind the bumper face, dark backing behind the mesh",
+   "part": "front bumper intake",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "hl_lens_crown": {
+   "value": [
+    5,
+    10
+   ],
+   "unit": "mm",
+   "how": "lens profile over 115 mm height; straight across in plan",
+   "part": "headlamp outer lens",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "hl_housing_depth": {
+   "value": {
+    "inner_glass": [
+     30,
+     35
+    ],
+    "reflector": [
+     50,
+     95
+    ],
+    "back": [
+     105,
+     115
+    ]
+   },
+   "unit": "mm",
+   "how": "rays through each lamp, depth behind the outer lens",
+   "part": "headlamp",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "tl_lens_crown": {
+   "value": [
+    3,
+    8
+   ],
+   "unit": "mm",
+   "how": "lens profile (lens raked 12 mm over 150 mm, nearly flat; wraps round the corner)",
+   "part": "tail lamp lens",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "tl_housing_depth": {
+   "value": {
+    "red_layer": [
+     3,
+     7
+    ],
+    "reflector": [
+     16,
+     23
+    ],
+    "back": [
+     64,
+     86
+    ]
+   },
+   "unit": "mm",
+   "how": "rays through the tail lamp, depth behind the outer lens",
+   "part": "tail lamp",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "hl_housing_depth_frl": {
+   "value": {
+    "bowl": [
+     70,
+     90
+    ],
+    "divider": 45,
+    "rim": [
+     25,
+     35
+    ]
+   },
+   "unit": "mm",
+   "how": "rays through the case behind the glass",
+   "part": "headlamp case",
+   "ref": "FR Legends-style reference chassis"
+  },
+  "tl_housing_depth_frl": {
+   "value": {
+    "face_strips": [
+     2,
+     3
+    ],
+    "tray": [
+     26,
+     31
+    ],
+    "corner": 85
+   },
+   "unit": "mm",
+   "how": "rays through the case behind the glass",
+   "part": "tail lamp case",
+   "ref": "FR Legends-style reference chassis"
+  },
+  "mirror_housing": {
+   "value": {
+    "length": 217,
+    "outboard": 171,
+    "height": 133,
+    "glass_w": 128,
+    "glass_h": 104,
+    "top_above_belt": 130,
+    "rel_car_length": 0.049,
+    "rel_car_height": 0.098
+   },
+   "unit": "mm",
+   "how": "bounding box of the housing and glass in the car frame",
+   "part": "door mirror",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "washer_nozzle": {
+   "value": {
+    "l": 20,
+    "w": 11,
+    "h": 7
+   },
+   "unit": "mm",
+   "how": "bounding box",
+   "part": "bonnet washer nozzles",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "wiper": {
+   "value": null,
+   "unit": "mm",
+   "how": "not modelled on the reference (parked under the cowl panel)",
+   "part": "wipers",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  },
+  "aerial": {
+   "value": null,
+   "unit": "mm",
+   "how": "not modelled on the reference (antenna in the rear glass)",
+   "part": "aerial",
+   "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+  }
+ },
+ "n33_fallback": {
+  "bn.gap": [
+   "gap_bonnet",
+   "bonnet_edge_return"
+  ],
+  "dr.frameSec": [
+   "door_shell_thickness",
+   "window_frame_section",
+   "glass_setin_side",
+   "gap_door",
+   "door_jamb_depth"
+  ],
+  "sk.y": [
+   "skirt_section",
+   "sill_step"
+  ],
+  "gr.depth": [
+   "intake_mesh_recess",
+   "kidney_recess"
+  ],
+  "hl.crown": [
+   "hl_lens_crown",
+   "hl_housing_depth",
+   "hl_housing_depth_frl"
+  ],
+  "tp.depth": [
+   "tl_housing_depth",
+   "tl_housing_depth_frl",
+   "tl_lens_crown"
+  ],
+  "mr.glass": [
+   "mirror_housing"
+  ],
+  "mr.sweep": [
+   "mirror_housing"
+  ],
+  "rb.plStep": [
+   "bumper_proud_of_rear_panel"
+  ]
+ }
+}

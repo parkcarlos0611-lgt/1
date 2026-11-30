@@ -1105,7 +1105,56 @@
    "v": null,
    "src": "MISSING",
    "label": "렌즈 볼록 깊이(평탄도)",
-   "note": "4차는 20 mm로 가정. 위나 옆에서 본 확대 사진 필요"
+   "note": "4차는 20 mm로 가정. 위나 옆에서 본 확대 사진 필요",
+   "generic": {
+    "hl_lens_crown": {
+     "value": [
+      5,
+      10
+     ],
+     "unit": "mm",
+     "how": "lens profile over 115 mm height; straight across in plan",
+     "part": "headlamp outer lens",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "hl_housing_depth": {
+     "value": {
+      "inner_glass": [
+       30,
+       35
+      ],
+      "reflector": [
+       50,
+       95
+      ],
+      "back": [
+       105,
+       115
+      ]
+     },
+     "unit": "mm",
+     "how": "rays through each lamp, depth behind the outer lens",
+     "part": "headlamp",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "hl_housing_depth_frl": {
+     "value": {
+      "bowl": [
+       70,
+       90
+      ],
+      "divider": 45,
+      "rim": [
+       25,
+       35
+      ]
+     },
+     "unit": "mm",
+     "how": "rays through the case behind the glass",
+     "part": "headlamp case",
+     "ref": "FR Legends-style reference chassis"
+    }
+   }
   },
   "hl.rise": {
    "v": 10,
@@ -1185,7 +1234,41 @@
    "v": null,
    "src": "MISSING",
    "label": "그물 판이 물러난 깊이",
-   "note": "4차는 42~75 mm로 가정. 그릴을 위·옆에서 본 확대 사진 필요"
+   "note": "4차는 42~75 mm로 가정. 그릴을 위·옆에서 본 확대 사진 필요",
+   "generic": {
+    "intake_mesh_recess": {
+     "value": {
+      "mesh": [
+       48,
+       60
+      ],
+      "dark_back": [
+       70,
+       85
+      ]
+     },
+     "unit": "mm",
+     "how": "ray through the front bumper centre intake: mesh behind the bumper face, dark backing behind the mesh",
+     "part": "front bumper intake",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "kidney_recess": {
+     "value": {
+      "slats": [
+       20,
+       35
+      ],
+      "dark_back": [
+       45,
+       60
+      ]
+     },
+     "unit": "mm",
+     "how": "ray through the kidney grille: slats behind the chrome rim, dark backing behind that",
+     "part": "kidney grille",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    }
+   }
   },
   "gr.pitch": {
    "v": null,
@@ -1602,7 +1685,26 @@
    "v": null,
    "src": "MISSING",
    "label": "보닛 틈 폭·안쪽 판 단면",
-   "note": "보닛을 연 사진 필요"
+   "note": "보닛을 연 사진 필요",
+   "generic": {
+    "gap_bonnet": {
+     "value": 2,
+     "unit": "mm",
+     "how": "vertical ray scan across the bonnet side and front shut lines, 0.5 mm step: dark groove 1-2 mm wide",
+     "part": "bonnet vs fender / front panel",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "bonnet_edge_return": {
+     "value": [
+      40,
+      60
+     ],
+     "unit": "mm",
+     "how": "distance of the bonnet return/inner-panel vertices from the outer skin (p90 42, max 60)",
+     "part": "bonnet",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    }
+   }
   },
   "fw.len": {
    "v": 927,
@@ -1716,7 +1818,53 @@
    "v": null,
    "src": "MISSING",
    "label": "창틀 단면·문 두께·잼",
-   "note": "파일럿은 115 / 24 × 32로 가정. 문을 연 사진 필요"
+   "note": "파일럿은 115 / 24 × 32로 가정. 문을 연 사진 필요",
+   "generic": {
+    "door_shell_thickness": {
+     "value": [
+      105,
+      190
+     ],
+     "unit": "mm",
+     "how": "ray across the door at x 2200: outer skin to inner door card, 105 at the belt, 160-190 at mid height",
+     "part": "door (outer skin to trim panel)",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "window_frame_section": {
+     "value": null,
+     "unit": "mm",
+     "how": "the reference has frameless door glass, so no frame section; belt rubber sits 9 mm inboard of the door skin",
+     "part": "door belt",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "glass_setin_side": {
+     "value": [
+      15,
+      20
+     ],
+     "unit": "mm",
+     "how": "side glass plane vs door skin at the belt",
+     "part": "side glass",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "gap_door": {
+     "value": 2,
+     "unit": "mm",
+     "how": "horizontal ray scans along the body side at z 450 and 650, 1 mm step: door cut lines show as 1-2 mm grooves lined with a dark material, 10-40 mm deep",
+     "part": "front and rear door shut lines",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "door_jamb_depth": {
+     "value": [
+      10,
+      40
+     ],
+     "unit": "mm",
+     "how": "depth of the dark-lined door cut grooves (the jamb itself is not modelled as an open door)",
+     "part": "door cut lines",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    }
+   }
   },
   "dr.hW": {
    "v": 187,
@@ -1845,13 +1993,49 @@
    "src": "MISSING",
    "label": "평면에서 뒤로 젖힌 각·하우징 평면 모양",
    "note": "평면도는 측면도와 45 mm 어긋남",
-   "c": "C6"
+   "c": "C6",
+   "generic": {
+    "mirror_housing": {
+     "value": {
+      "length": 217,
+      "outboard": 171,
+      "height": 133,
+      "glass_w": 128,
+      "glass_h": 104,
+      "top_above_belt": 130,
+      "rel_car_length": 0.049,
+      "rel_car_height": 0.098
+     },
+     "unit": "mm",
+     "how": "bounding box of the housing and glass in the car frame",
+     "part": "door mirror",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    }
+   }
   },
   "mr.glass": {
    "v": null,
    "src": "MISSING",
    "label": "거울 유리 크기·테 폭",
-   "note": "뒤에서 본 미러 확대 사진 필요"
+   "note": "뒤에서 본 미러 확대 사진 필요",
+   "generic": {
+    "mirror_housing": {
+     "value": {
+      "length": 217,
+      "outboard": 171,
+      "height": 133,
+      "glass_w": 128,
+      "glass_h": 104,
+      "top_above_belt": 130,
+      "rel_car_length": 0.049,
+      "rel_car_height": 0.098
+     },
+     "unit": "mm",
+     "how": "bounding box of the housing and glass in the car frame",
+     "part": "door mirror",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    }
+   }
   },
   "mr.repeater": {
    "v": "없음",
@@ -2095,7 +2279,56 @@
    "v": null,
    "src": "MISSING",
    "label": "하우징의 얕은 단 깊이",
-   "note": "확대 사진에서 얕다는 것만 확인"
+   "note": "확대 사진에서 얕다는 것만 확인",
+   "generic": {
+    "tl_housing_depth": {
+     "value": {
+      "red_layer": [
+       3,
+       7
+      ],
+      "reflector": [
+       16,
+       23
+      ],
+      "back": [
+       64,
+       86
+      ]
+     },
+     "unit": "mm",
+     "how": "rays through the tail lamp, depth behind the outer lens",
+     "part": "tail lamp",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "tl_housing_depth_frl": {
+     "value": {
+      "face_strips": [
+       2,
+       3
+      ],
+      "tray": [
+       26,
+       31
+      ],
+      "corner": 85
+     },
+     "unit": "mm",
+     "how": "rays through the case behind the glass",
+     "part": "tail lamp case",
+     "ref": "FR Legends-style reference chassis"
+    },
+    "tl_lens_crown": {
+     "value": [
+      3,
+      8
+     ],
+     "unit": "mm",
+     "how": "lens profile (lens raked 12 mm over 150 mm, nearly flat; wraps round the corner)",
+     "part": "tail lamp lens",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    }
+   }
   },
   "rb.rearX": {
    "v": 4648,
@@ -2160,7 +2393,16 @@
    "v": null,
    "src": "MISSING",
    "label": "번호판 홈의 단 깊이",
-   "note": "4차 13~22로 가정. 뒤 범퍼를 3/4 위에서 본 확대 사진 필요"
+   "note": "4차 13~22로 가정. 뒤 범퍼를 3/4 위에서 본 확대 사진 필요",
+   "generic": {
+    "bumper_proud_of_rear_panel": {
+     "value": 22,
+     "unit": "mm",
+     "how": "ray along the length over the rear bumper top",
+     "part": "rear bumper top vs rear panel",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    }
+   }
   },
   "rb.exY0": {
    "v": 234,
@@ -2350,7 +2592,36 @@
    "v": null,
    "src": "MISSING",
    "label": "스커트 단면(가로 위치·단 깊이)",
-   "note": "평면도는 최대 폭만 보임. 낮은 3/4 또는 문턱 확대 사진 필요"
+   "note": "평면도는 최대 폭만 보임. 낮은 3/4 또는 문턱 확대 사진 필요",
+   "generic": {
+    "skirt_section": {
+     "value": {
+      "face_height": [
+       110,
+       130
+      ],
+      "proud": [
+       0,
+       6
+      ],
+      "underside_return": "turns under the floor"
+     },
+     "unit": "mm",
+     "how": "side ray profile z 160-460",
+     "part": "side skirt",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "sill_step": {
+     "value": [
+      0,
+      6
+     ],
+     "unit": "mm",
+     "how": "side ray profile at x 1500 and 2200: skirt face 0-6 mm proud of the door bottom, seam groove 2 mm at the top of the skirt",
+     "part": "sill / skirt to door bottom",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    }
+   }
   },
   "sk.env": {
    "v": 864,

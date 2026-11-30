@@ -16,7 +16,7 @@ await page.goto('http://127.0.0.1:8731/game.html?pkg=' + ID, { waitUntil: 'domco
 await page.waitForFunction(() => globalThis.__shell?.router, null, { timeout: 240000 });
 await page.waitForTimeout(20000); await page.evaluate(() => { const r = globalThis.__shell.router, f = r.onChange; r.onChange = x => { console.warn('screen ' + x.id); f?.(x); }; r.go('viewer'); });
 // the router names the screen before it has entered: wait for the showcase's own controls (ui/shell/viewer.ts) to be built
-await page.waitForFunction(() => globalThis.__shell.router.current?.id === 'viewer' && document.querySelector('[data-screen="viewer"] .gh-vleft [data-v="three"]'), null, { timeout: 60000 });
+await page.waitForFunction(() => globalThis.__shell.router.current?.id === 'viewer' && document.querySelector('[data-screen="viewer"] .gh-vleft [data-v="front"]'), null, { timeout: 60000 });
 await page.evaluate(id => { const v = globalThis.__shell.viewer; v.select('pkg-' + id); }, ID);
 await page.waitForFunction(() => ['ready', 'missing', 'none'].includes(globalThis.__shell.viewer.state), null, { timeout: 400000, polling: 2000 }).catch(async () => console.log('state', await page.evaluate(() => globalThis.__shell.viewer.state)));
 await page.evaluate(shut => { const v = globalThis.__shell.viewer; v.spin = false; v.view('three'); if (!shut) v.panel('door'); }, !!process.env.NO_DOOR);

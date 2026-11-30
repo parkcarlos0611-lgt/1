@@ -111,6 +111,11 @@ atlas.png           2048² (race는 게임이 밉으로)
 | 품질 검사(`tools/ref/*_gate.ts`, `check.ts`) | 공용 `tools/ref/carpkg_gate.ts`: 꾸러미 + 카메라 이름으로 사진 대조 그림, 문 열림 그림, 실루엣 대조(§3). `n33_v4_gate.ts`의 카메라 맞춤을 옮겨 씀 | 문서 108 측정(`check.ts measure`)을 꾸러미 메시에 물림 |
 | 테스트 | `tests/carpkg.test.ts`: 형식 읽기, 힌지 그룹, 램프 슬롯, 예산, 대칭 | 기존 차 테스트는 그 차가 옮겨질 때 바꿈 |
 
+**2-3a. 시험 꾸러미 보기 (임시 `pkg2`, 2026-11-30 구현).** `render/car/pkg.ts`가 `render/car/n33/pkg2/car.json`(부품 `{name, file, mat, hinge?}`, 힌지 `{name, a, b, open}`, 선택 `close`)과 부품 파일(색인 형식 `positions·normals·uvs·indices`, 또는 `external.ts`의 삼각형 형식)을 `Mesh` 하나로 만든다: 부품 이름 그대로, 재질 → `KINDS`(`paint`·`glass`·`chrome`·`lamp`→`lens`·`rubber`·`dark` 등, 표 `PKG_MATS`), 꼭짓점 노멀 유지, 힌지 → `PanelHinge`(이름으로 문·보닛·트렁크·해치 구분) → 둘러보기의 문/보닛/트렁크 버튼이 그대로 연다. `close`는 `Mesh.close`(힌지 순서를 주행 모델과 맞춤). **`closure`·`autoHinges`·`panelExtras`는 부르지 않는다.**
+- 켜는 법: 게임 페이지 주소에 `?pkg=n33` → 차량 둘러보기 목록에 "NISSINO N33 GT-X (블렌더 시험)". 스타일 검사 페이지도 `?pkg=n33`이면 고른 차 대신 꾸러미를 그린다. 깃발이 없으면 목록에 없다.
+- 내려받기: 처음 고를 때 `fetch`로 받는다(본 스크립트는 꾸러미 크기만큼 커지지 않음). 찾는 곳: `pkg/n33/`(게시된 미리보기) → `render/car/n33/pkg2/`(개발 서버). 미리보기는 `node tools/ref/buildsite.mjs ui/shell/main.ts ui/shell/game.page.html <dir> game.html --copy=render/car/n33/pkg2:pkg/n33`로 꾸러미를 옆에 복사한다.
+- 꾸러미가 없거나 파일이 빠지면 목록 버튼 아랫줄이 "아직 없음", 정보 칸에 같은 말.
+
 ## 3. 차 한 대의 품질 관문 (통과해야 기본값이 됨)
 판정 순서는 결정 2026-11-25·11-29대로 **사진 대조가 먼저, 숫자는 그다음**이다. 그림은 관문 한 번에 한 장(여러 칸)으로 만든다(CLAUDE.md: 그림 한두 장).
 

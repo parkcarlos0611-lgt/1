@@ -27,7 +27,7 @@ export const DISC_OUT = 10;
 const STEEL = '#3a3c40', RUBBER = '#18181a', BRIGHT = '#c9ccd0';
 
 /** a corner's parts into the collector; `at`: each bone's map from the hardpoints' own pose to the car as it stands */
-export function cornerParts(g: Geo, H: Hardpoints, look: SuspLook, det: Detail, at: Aff[]): void {
+export function cornerParts(g: Geo, H: Hardpoints, look: SuspLook, det: Detail, at: Aff[], brakes = true): void {
   const dr = g.drift, on = (bone: number) => g.frame(p => affPt(at[bone]!, p)), s = H.side, out: V = [0, s, 0], w = H.wheel, wc = H.wc, tube = look.armKind === 'tube';
   const along = (y: number): V => add(wc, mul(out, y));
   // ---- the arms ----
@@ -49,8 +49,8 @@ export function cornerParts(g: Geo, H: Hardpoints, look: SuspLook, det: Detail, 
   // the hub: through the wheel's back to where the wheel bolts on
   const y0 = DISC_OUT - H.brake.t / 2, y1 = DISC_OUT + H.brake.t / 2, bell = y1 + 18;
   if (det > 0) { g.part('hubFlange', STEEL, 0.5, 'metal').cyl(along(-w.back + 4), along(bell + 3), 34, det === 2 ? 6 : 5, 'b', [1, 0, 0]); }
-  // ---- the caliper: a body bridging the disc's edge, its bridge standing a little proud ----
-  { const B = H.brake, a = B.at * Math.PI / 180, dir: V = [-Math.cos(a), 0, Math.sin(a)], tan: V = [Math.sin(a), 0, Math.cos(a)], hy = B.t / 2 + 20;
+  // ---- the caliper (unless the wheel brings its own brake): a body bridging the disc's edge, its bridge standing a little proud ----
+  if (brakes) { const B = H.brake, a = B.at * Math.PI / 180, dir: V = [-Math.cos(a), 0, Math.sin(a)], tan: V = [Math.sin(a), 0, Math.cos(a)], hy = B.t / 2 + 20;
     g.part('caliper', look.caliper, 0.6, 'paint');
     if (dr) { const c = add(add(along(DISC_OUT), mul(out, -5)), mul(dir, B.r - 24));   // the drift look: a big block over a third of the disc, grown inboard and toward the hub (the wheel's face and barrel stay clear)
       const half = Math.min(B.caliper * 0.72, B.r * 0.62);
@@ -62,7 +62,7 @@ export function cornerParts(g: Geo, H: Hardpoints, look: SuspLook, det: Detail, 
     else g.obox(add(along(DISC_OUT), mul(dir, B.r - 14)), tan, B.caliper / 2, out, hy, dir, 24);
     if (det === 2 && !dr) g.obox(add(along(DISC_OUT), mul(dir, B.r + 13)), tan, B.caliper * 0.3, out, hy * 0.62, dir, 4, '-3'); }
   // ---- the disc and its bell: they turn with the wheel ----
-  { const B = H.brake, n = det === 2 ? (dr ? 14 : 10) : det === 1 ? 8 : 6, rin = B.r * 0.58; on(3);
+  if (brakes) { const B = H.brake, n = det === 2 ? (dr ? 14 : 10) : det === 1 ? 8 : 6, rin = B.r * 0.58; on(3);
     g.part('brakeDisc', look.disc, 0.75, 'metal').lathe(wc, out, det === 0 ? [[y1, rin], [y1, B.r], [y0, B.r]] : [[y0, rin], [y0, B.r], [y1, B.r], [y1, rin]], n, false, [1, 0, 0]);
     if (det > 0) g.part('brakeDisc', STEEL, 0.4, 'metal').lathe(wc, out, [[y1, rin], [bell, rin * 0.6]], n, false, [1, 0, 0]);
     // slots across the outer face, so its turning shows

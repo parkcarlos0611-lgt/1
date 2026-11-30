@@ -13,13 +13,13 @@ import { frontToe, rigCorners } from './setup';
 import type { SuspDesign } from '../../../core/design';
 import { AFF_ID, NB, affInv, affMul, affPt, bones, m3m, m3t, m3v, solve, sub, type Aff, type M3, type Pose, type V } from './kinematics';
 import { axleParts, cornerParts, type Detail } from './parts';
-import { PART_BONE } from './names';
+import { partBone } from './names';
 import { resolveStyle, type StyleOpt } from '../powertrain/style';
 
 export type { Hardpoints, SuspSpec, SuspWheel, SuspType, AxleSpec, WishboneSpec } from './hardpoints';
 export { SUSPENSION, TRAVEL, axlePoints, wishbonePoints } from './hardpoints';
 export { solve, forward, bones, barAt, steerOf, camberOf, BONES, NB } from './kinematics';
-export { PART_BONE, isSuspPart, WHEEL_FACE } from './names';
+export { PART_BONE, isSuspPart, partBone, WHEEL_FACE } from './names';
 export type { Detail } from './parts';
 
 /** a car's suspension as its mesh carries it: the four corners' hardpoints in the car's frame (+y front, -y front, +y rear,
@@ -32,12 +32,14 @@ export interface SuspBuilt { rig: SuspRig; tris: number; parts: Map<string, Boun
 
 /** the suspension built into a car's mesh at its static ride: `ride` how far the body is raised over its wheels from the
  *  base's own height (the wheels then hang that much lower on their arms) */
-export function addSuspension(b: Build, spec: SuspSpec, wheels: { f: SuspWheel; r: SuspWheel }, opts: { detail?: Detail; ride?: number; setup?: SuspDesign; /** the look the parts are drawn in (default: the setting's, ../powertrain/style.ts): the same parts on the same bones either way */ style?: StyleOpt } = {}): SuspBuilt {
-  const det = opts.detail ?? 2, ride = opts.ride ?? 0, g = new Geo(resolveStyle(opts.style), det === 2), corners = rigCorners(spec, wheels, opts.setup, ride), undo: Aff[][] = [];
+export function addSuspension(b: Build, spec: SuspSpec, wheels: { f: SuspWheel; r: SuspWheel }, opts: { detail?: Detail; ride?: number; setup?: SuspDesign; /** the look the parts are drawn in (default: the setting's, ../powertrain/style.ts): the same parts on the same bones either way */ style?: StyleOpt;
+  /** the corners' hardpoints as given (+y front, -y front, +y rear, -y rear), in place of the ones made from `spec` about the wheels (a Blender package's own points: render/car/pkg.ts) */ corners?: Hardpoints[];
+  /** false: no disc and caliper (the wheel brings its own brake, which then rides on the upright's bone: names.ts PART_BONE) */ brakes?: boolean } = {}): SuspBuilt {
+  const det = opts.detail ?? 2, ride = opts.ride ?? 0, g = new Geo(resolveStyle(opts.style), det === 2), corners = opts.corners ?? rigCorners(spec, wheels, opts.setup, ride), undo: Aff[][] = [];
   // the parts are drawn in the hardpoints' own pose and carried to the static ride (with its toe) by their bones
   const toe = corners.map(H => H.steer.rack && opts.setup ? frontToe(H.side, opts.setup.front.toe) : 0);
   corners.forEach((H, k) => { const P = solve(H, -ride, toe[k]), at = bones(H, P); if (!P.ok) throw new Error(`suspension: the ${H.front ? 'front' : 'rear'} linkage does not reach its static ride`);
-    cornerParts(g, H, spec.look, det, at); undo.push(at.map(affInv)); if (k % 2) axleParts(g, corners[k - 1]!, H, det); });
+    cornerParts(g, H, spec.look, det, at, opts.brakes !== false); undo.push(at.map(affInv)); if (k % 2) axleParts(g, corners[k - 1]!, H, det); });
   const parts = g.emit(b);
   return { rig: { corners, ride: corners.map(() => -ride), undo, midX: (wheels.f.x + wheels.r.x) / 2, toe }, tris: g.count(), parts };
 }
@@ -46,7 +48,7 @@ export function moveRig(r: SuspRig, d: V): SuspRig { const to: Aff = [1, 0, 0, d
   return { ...r, corners: r.corners.map(H => movePoints(H, d)), undo: r.undo.map(u => u.map(a => affMul(to, affMul(a, back)))), midX: r.midX + d[0] }; }
 
 /** the bone a triangle of a suspension part hangs on: 0 the still one, else 1 + corner * NB + its bone; -1: not the suspension's */
-export function boneAt(rig: SuspRig, name: string, cx: number, cy: number): number { const k = PART_BONE[name]; if (k === undefined) return -1; if (k < 0) return 0;
+export function boneAt(rig: SuspRig, name: string, cx: number, cy: number): number { const k = partBone(name); if (k === undefined) return -1; if (k < 0) return 0;
   return 1 + ((cx < rig.midX ? 0 : 2) + (cy > 0 ? 0 : 1)) * NB + k; }
 
 /** a rig posed: every bone's map from the mesh as built (three rows of four each, the still bone first), each wheel's

@@ -1,7 +1,7 @@
 // The vehicle viewer's picture of a Blender package car (docs/systems/139 §2-3a): the game page served locally (fetch needs
 // http), ?pkg=n33, phone width, 3/4 view, doors open. Build first with buildsite.mjs --copy=render/car/n33/pkg2:pkg/n33.
 //   node tools/ref/viewershot.mjs <site dir> <out.png|-> [shots.json]        PKG_ID=e46: another package (default n33); NO_DOOR=1: doors shut in the first picture
-// shots.json: more pictures after the first, each { out, view, dx?, dy?, wheel?, panel? } (a preset, then a drag in px and wheel notches in; panel toggles one)
+// shots.json: more pictures after the first, each { out, view, dx?, dy?, wheel?, panel?, pose? } (a preset, then a drag in px and wheel notches in; panel toggles one; pose holds the wheels: { travel: [m x4], steerL, steerR, spin })
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
@@ -23,7 +23,7 @@ await page.waitForTimeout(8000); const f0 = await page.evaluate(() => globalThis
 console.log(await page.evaluate(sel => ({ meta: document.querySelector(sel + ' small').textContent, dev: document.querySelector('.gh-vdev')?.textContent, door: document.querySelector('[data-panel="door"]')?.textContent, spin: globalThis.__shell.viewer.spin }), SEL), 'frames', f0);
 if (out !== '-') await page.screenshot({ path: out, timeout: 180000 });
 if (shotsFile) for (const s of JSON.parse(readFileSync(shotsFile, 'utf8'))) {
-  await page.evaluate(([view, panel]) => { const v = globalThis.__shell.viewer; v.view(view); if (panel) v.panel(panel); }, [s.view ?? 'three', s.panel ?? null]);
+  await page.evaluate(([view, panel, pose]) => { const v = globalThis.__shell.viewer; v.view(view); if (panel) v.panel(panel); if (pose) v.pose(pose); }, [s.view ?? 'three', s.panel ?? null, s.pose ?? null]);
   const c = await page.evaluate(() => { const r = document.querySelector('.gh-vtools').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top - 130 }; });   /* a place on the picture, above the tools */
   if (s.dx || s.dy) { await page.mouse.move(c.x, c.y); await page.mouse.down(); await page.mouse.move(c.x + (s.dx ?? 0), c.y + (s.dy ?? 0), { steps: 8 }); await page.mouse.up(); }
   await page.mouse.move(c.x, c.y); for (let i = 0; i < Math.abs(s.wheel ?? 0); i++) await page.mouse.wheel(0, s.wheel > 0 ? -100 : 100);

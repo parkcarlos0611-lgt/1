@@ -3,19 +3,33 @@
 // panels on the hinge system's bones (render/car/hinge.ts), its close-up model as Mesh.close. Nothing generic is added
 // (no closure, no found hinges, no panel extras): what the package brings is what is drawn.
 //
-// car.json: { parts: [{ name, file, mat, hinge?, socket? }], hinges: [{ name, a, b, open }], close?: { parts, hinges }, texture?, sockets?, stylize? }
+// car.json: { parts: [{ name, file, mat, hinge?, socket?, wheel?, spin? }], hinges: [{ name, a, b, open }], close?: { parts, hinges }, texture?, sockets?, stylize?, hubs?, suspension? }
+// The suspension (docs/systems/139 §2-3b) is the TS cars' own (render/car/suspension): its linkage built from hardpoints
+// (the package's `suspension` block, or a stock preset about the package's wheels), its rig on Mesh.susp; the package's
+// wheels (named `wheel_<corner>_*`) turn and steer on it, its brakes (`brake_<corner>_*`) ride on the upright.
 // each part file: { positions, normals?, uvs?, indices? } (mm, the car's axes: x back from the nose, y left, z up), or
 // the triangle format of render/car/external.ts ({ texture, tris }).
 import { Build, type Kind, type Mesh, type V } from './mesh';
 import type { PanelHinge, PanelKind } from './hinge';
 import type { ExtPart } from './external';
+import { SUSPENSION, addSuspension, type AxleSpec, type Hardpoints, type SuspSpec, type SuspType, type SuspWheel, type SuspRig } from './suspension';
+import type { SuspLook } from './suspension/hardpoints';
+import { rigCorners, strutOf } from './suspension/setup';
+import { solve } from './suspension/kinematics';
 
-export interface PkgPart { name: string; file: string; mat: string; hinge?: string; /** the socket this part sits in (a tuning kit's part may take its place); none: the base chassis */ socket?: string }
+export interface PkgPart { name: string; file: string; mat: string; hinge?: string; /** the socket this part sits in (a tuning kit's part may take its place); none: the base chassis */ socket?: string;
+  /** the wheel library's (docs/systems/139 §2-2b): the corner it is at, and whether it turns on the axle (the wheel; a brake does not) */ wheel?: Corner; spin?: boolean }
+export type Corner = 'FL' | 'FR' | 'RL' | 'RR';
+/** one corner's hardpoints in the car's frame (mm, the package's numbers: after `stylize`), the +y side's; the -y side is its mirror */
+export interface PkgSuspCorner { lower: { f: V; r: V; bj: V }; upper?: { f: V; r: V; bj: V }; steer?: { inner: V; outer: V }; dampers?: { top: V; bot: V }[]; bar?: { pivot: V; end: V; link: V } }
+/** the suspension block (docs/systems/139 §2-3b): a stock preset (render/car/suspension/hardpoints.ts SUSPENSION) laid about
+ *  the package's wheels, each axle's type, its across-car lengths scaled, its colours; or each axle's own points */
+export interface PkgSusp { preset?: string; scale?: number; front?: { type?: SuspType }; rear?: { type?: SuspType }; points?: { F?: PkgSuspCorner; R?: PkgSuspCorner }; look?: Partial<SuspLook> }
 /** a socket: the Blender object that fills it as built, and that object's parts (one a material) */
 export interface PkgSocket { object: string; parts: string[] }
 export interface PkgHinge { name: string; a: V; b: V; open: number; kind?: PanelKind; shut?: number }
 export interface PkgLod { parts: PkgPart[]; hinges?: PkgHinge[] }
-export interface CarPkg extends PkgLod { close?: PkgLod; /** the car's picture beside car.json (its parts' uvs on it) */ texture?: string; length?: number; sockets?: Record<string, PkgSocket>;
+export interface CarPkg extends PkgLod { car?: string; close?: PkgLod; /** each wheel's centre (the export's anchor: docs/systems/139 §2-2b) */ hubs?: Partial<Record<Corner, V>>; suspension?: PkgSusp; /** the car's picture beside car.json (its parts' uvs on it) */ texture?: string; length?: number; sockets?: Record<string, PkgSocket>;
   /** the stylized proportions already put on the package's numbers (factors of the real car; drop: mm lower on its wheels) */ stylize?: { length: number; wheelbase: number; height: number; width: number; drop?: number } | null }
 export interface PkgGeom { positions: number[]; normals?: number[]; uvs?: number[]; indices?: number[] }
 export type PkgFile = PkgGeom | ExtPart;
@@ -40,29 +54,103 @@ export function hingeKind(h: PkgHinge): PanelKind {
 const look = (mat: string, paint?: string): [string, number, Kind] => { const m = PKG_MATS[mat] ?? (/^#[0-9a-f]{6}$/i.test(mat) ? [mat, 0.3, 'plain'] : ['#808080', 0.2, 'plain']);
   return m[2] === 'paint' && paint ? [paint, m[1], 'paint'] : m; };
 
-/** one level of detail of a package as a mesh (`files`: each part file by its name in car.json) */
-function lodMesh(L: PkgLod, files: Record<string, PkgFile>, o: { paint?: string; skin?: boolean; length?: number }): Mesh {
-  const b = new Build(); let x0 = Infinity, x1 = -Infinity;
-  for (const p of L.parts) { const f = files[p.file]; if (!f) continue;
-    if ('tris' in f) { for (const t of f.tris) { const [c, g, k] = look(t.m === 'paint' ? 'paint' : PKG_MATS[t.m] ? t.m : p.mat, o.paint); b.name(p.name).mat(c, g, k);
+// ---- the wheels and the suspension (docs/systems/139 §2-3b) ----
+/** what a part is of a wheel: the wheel itself (it turns on the axle), its brake (it steers and travels, does not turn), or neither */
+export function wheelRole(p: PkgPart): 'wheel' | 'brake' | null {
+  if (/^brake/i.test(p.name)) return p.wheel || p.socket === 'wheels' || /^brake_[FR][LR](_|$)/.test(p.name) ? 'brake' : null;
+  return p.spin || p.wheel || /^wheels?(_|$)/.test(p.name) ? 'wheel' : null; }
+/** the corner a point is at (the axles' middle station between the front and the rear) */
+const cornerAt = (x: number, y: number, midX: number): Corner => `${x < midX ? 'F' : 'R'}${y > 0 ? 'L' : 'R'}` as Corner;
+/** the name a wheel part's triangles take at a corner: its own when it already names its corner, else `<role>_<corner>_<mat>` (the placeholder `wheels_rubber` that holds all four) */
+const wheelName = (p: PkgPart, role: 'wheel' | 'brake', c: Corner): string => /^(wheel|brake)_[FR][LR](_|$)/.test(p.name) ? p.name : `${role}_${c}_${p.mat}`;
+/** the axles' middle station: between the hubs', else the car's middle */
+const midOf = (pkg: CarPkg, len: number): number => { const h = pkg.hubs; return h?.FL && h.RL ? (h.FL[0] + h.RL[0]) / 2 : len / 2; };
+/** a part file's triangles, three corners each */
+function trisOf(f: PkgFile, each: (a: V, b: V, c: V) => void): void {
+  if ('tris' in f) { for (const t of f.tris) { const q = t.p; each([q[0]!, q[1]!, q[2]!], [q[3]!, q[4]!, q[5]!], [q[6]!, q[7]!, q[8]!]); } return; }
+  const P = f.positions, I = f.indices ?? Array.from({ length: P.length / 3 }, (_, i) => i), v = (i: number): V => [P[i * 3]!, P[i * 3 + 1]!, P[i * 3 + 2]!];
+  for (let t = 0; t + 2 < I.length; t += 3) each(v(I[t]!), v(I[t + 1]!), v(I[t + 2]!)); }
+
+/** the stock preset a package's car takes when its car.json has no `suspension` block (its own kind of axle, a preset's points) */
+export const PKG_SUSP: Record<string, PkgSusp> = { n33: { preset: 'bnr33' }, e46: { preset: 'f355', front: { type: 'macpherson' }, rear: { type: 'multilink' }, look: SUSPENSION.bnr33!.look } };
+const DEFAULT_PRESET = 'f355';
+/** an axle's spec as another type (a strut from a wishbone's lower arm, a multilink's longer upper link: setup.ts axleFor's rule) */
+function retype(A: AxleSpec, t: SuspType | undefined): AxleSpec {
+  if (!t || A.type !== 'doubleWishbone') return A;
+  if (t === 'macpherson') return strutOf(A, A.caster ?? 4);
+  if (t === 'multilink') return A.kind === 'multilink' ? A : { ...A, kind: 'multilink', upper: { ...A.upper, len: Math.round(A.upper.len * 1.18), span: [A.upper.span[0] - 30, A.upper.span[1]] } };
+  if (t === 'doubleWishbone') return { ...A, kind: 'doubleWishbone' };
+  return A; }
+/** an axle's across-car lengths (the arms, their spans, the strut's top) scaled by k */
+function scaleAxle(A: AxleSpec, k: number): AxleSpec {
+  if (k === 1 || A.type === 'beamLeaf') return A; const arm = <T extends { len: number; span: [number, number] }>(a: T): T => ({ ...a, len: Math.round(a.len * k), span: [a.span[0] * k, a.span[1] * k] });
+  return A.type === 'macpherson' ? { ...A, lower: arm(A.lower), top: [A.top[0] * k, A.top[1]] } : { ...A, lower: arm(A.lower), upper: arm(A.upper) }; }
+/** a corner's points from the package (the +y side's, mirrored to -y) over the ones made about the wheel */
+function withPoints(H: Hardpoints, P: PkgSuspCorner): Hardpoints {
+  const m = (v: V): V => [v[0], H.side * v[1], v[2]], arm = (a: { f: V; r: V; bj: V }) => ({ f: m(a.f), r: m(a.r), bj: m(a.bj) });
+  const d0 = H.dampers[0]!, dampers = P.dampers?.map((d, i) => { const top = m(d.top), bot = m(d.bot), L = Math.hypot(top[0] - bot[0], top[1] - bot[1], top[2] - bot[2]), o = H.dampers[i] ?? d0;
+    return { ...o, top, bot, seat: [L * 0.5, 30] as [number, number] }; });
+  return { ...H, lower: arm(P.lower), ...(P.upper ? { upper: arm(P.upper) } : {}), ...(P.steer ? { steer: { ...H.steer, inner: m(P.steer.inner), outer: m(P.steer.outer) } } : {}), ...(dampers ? { dampers } : {}),
+    ...(P.bar && H.bar ? { bar: { ...H.bar, pivot: m(P.bar.pivot), end: m(P.bar.end), link: m(P.bar.link) } } : {}) }; }
+
+/** what a package's suspension is made of: the spec (its preset with the block's types, scale and look), the wheels it
+ *  holds (each axle's: its station, half its track, the hub's height, the tyre's width, read off the wheel parts), its
+ *  four corners' hardpoints (+y front, -y front, +y rear, -y rear), whether the wheels bring their own brakes. The physics
+ *  of a package car takes its corners from here, as the picture does */
+export interface PkgSuspBuilt { spec: SuspSpec; wheels: { f: SuspWheel; r: SuspWheel }; corners: Hardpoints[]; ownBrakes: boolean }
+export function pkgSuspension(pkg: CarPkg, files: Record<string, PkgFile>, length = pkg.length ?? 4500): PkgSuspBuilt | null {
+  const mid = midOf(pkg, length), box = new Map<Corner, number[]>(); let ownBrakes = false;
+  // the wheels' bounds, corner by corner (the race model's; the close one's when the race model has no wheels)
+  for (const L of [pkg as PkgLod, pkg.close]) { if (!L || box.size) continue;
+    for (const p of L.parts) { const role = wheelRole(p), f = files[p.file]; if (!role || !f) continue; if (role === 'brake') { ownBrakes = true; continue; }
+      trisOf(f, (a, b, c) => { const k = p.wheel ?? cornerAt((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, mid); let B = box.get(k); if (!B) box.set(k, B = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]);
+        for (const v of [a, b, c]) for (let i = 0; i < 3; i++) { B[i] = Math.min(B[i]!, v[i]!); B[i + 3] = Math.max(B[i + 3]!, v[i]!); } }); } }
+  // each axle's wheel: the two sides' middles averaged (the rig mirrors one side), the hub's height its z (the ground at 0)
+  const axle = (front: boolean): SuspWheel | null => { const ks: Corner[] = front ? ['FL', 'FR'] : ['RL', 'RR'], bs = ks.map(k => box.get(k)).filter((b): b is number[] => !!b);
+    if (bs.length) { const av = (f: (b: number[]) => number) => bs.reduce((s, b) => s + f(b), 0) / bs.length, w = av(b => b[4]! - b[1]!), r = av(b => (b[2]! + b[5]!) / 2);
+      return { x: av(b => (b[0]! + b[3]!) / 2), y: av(b => Math.abs((b[1]! + b[4]!) / 2)), r, w, rim: Math.round(r * 0.66), back: 0.6 * w / 2 }; }
+    const h = pkg.hubs?.[ks[0]!] ?? pkg.hubs?.[ks[1]!]; return h ? { x: h[0], y: Math.abs(h[1]) - 112, r: h[2], w: 225, rim: Math.round(h[2] * 0.66), back: 0.6 * 225 / 2 } : null; };
+  const f = axle(true), r = axle(false); if (!f || !r) return null;
+  const B: PkgSusp = pkg.suspension ?? PKG_SUSP[pkg.car ?? ''] ?? {}, S = SUSPENSION[B.preset ?? DEFAULT_PRESET] ?? SUSPENSION[DEFAULT_PRESET]!, k = B.scale ?? 1;
+  const spec: SuspSpec = { front: scaleAxle(retype(S.front, B.front?.type), k), rear: scaleAxle(retype(S.rear, B.rear?.type), k), look: { ...S.look, ...(B.look ?? {}) } };
+  let corners: Hardpoints[]; try { corners = rigCorners(spec, { f, r }); } catch (e) { console.warn('car package suspension', e); return null; }
+  // the package's own points where it gives them (and they solve; else the preset's, with a warning)
+  corners = corners.map(H => { const P = B.points?.[H.front ? 'F' : 'R']; if (!P) return H; const G = withPoints(H, P);
+    try { if (solve(G, 0).ok) return G; } catch { /* the preset's */ } console.warn('car package suspension: its points do not solve, the preset is used', H.front ? 'F' : 'R'); return H; });
+  return { spec, wheels: { f, r }, corners, ownBrakes }; }
+
+/** one level of detail of a package as a mesh (`files`: each part file by its name in car.json); its wheel parts named by
+ *  their corners, the suspension built into it when `susp` is given (its detail: 1 the race model's, 2 the close one's) */
+function lodMesh(L: PkgLod, files: Record<string, PkgFile>, o: { paint?: string; skin?: boolean; length?: number; mid?: number; susp?: PkgSuspBuilt | null; detail?: 1 | 2 }): Mesh {
+  const b = new Build(); let x0 = Infinity, x1 = -Infinity; const mid = o.mid ?? (o.length ?? 4500) / 2;
+  for (const p of L.parts) { const f = files[p.file]; if (!f) continue; const role = wheelRole(p);
+    /* a wheel's part named by its corner: the whole part's when it says (`wheel`), else each triangle's by where it is */
+    const nameAt = (cx: number, cy: number) => role ? wheelName(p, role, p.wheel ?? cornerAt(cx, cy, mid)) : p.name;
+    if ('tris' in f) { for (const t of f.tris) { const [c, g, k] = look(t.m === 'paint' ? 'paint' : PKG_MATS[t.m] ? t.m : p.mat, o.paint); b.name(nameAt((t.p[0]! + t.p[3]! + t.p[6]!) / 3, (t.p[1]! + t.p[4]! + t.p[7]!) / 3)).mat(c, g, k);
         const q = t.p, v = (i: number): V => [q[i * 3]!, q[i * 3 + 1]!, q[i * 3 + 2]!]; b.tri(v(0), v(1), v(2)).normals(t.n); if (o.skin) b.skinUV(t.uv, CUT_MATS.has(t.m)); for (let i = 0; i < 9; i += 3) { x0 = Math.min(x0, q[i]!); x1 = Math.max(x1, q[i]!); } }
       continue; }
-    const P = f.positions, N = f.normals, U = f.uvs, I = f.indices ?? Array.from({ length: P.length / 3 }, (_, i) => i), [c, g, k] = look(p.mat, o.paint), cut = CUT_MATS.has(p.mat); b.name(p.name).mat(c, g, k);
+    const P = f.positions, N = f.normals, U = f.uvs, I = f.indices ?? Array.from({ length: P.length / 3 }, (_, i) => i), [c, g, k] = look(p.mat, o.paint), cut = CUT_MATS.has(p.mat); let nm = p.name; b.name(nm).mat(c, g, k);
     const v = (i: number): V => [P[i * 3]!, P[i * 3 + 1]!, P[i * 3 + 2]!];
-    for (let t = 0; t + 2 < I.length; t += 3) { const [i, j, l] = [I[t]!, I[t + 1]!, I[t + 2]!]; b.tri(v(i), v(j), v(l));
+    for (let t = 0; t + 2 < I.length; t += 3) { const [i, j, l] = [I[t]!, I[t + 1]!, I[t + 2]!];
+      if (role) { const n = nameAt((P[i * 3]! + P[j * 3]! + P[l * 3]!) / 3, (P[i * 3 + 1]! + P[j * 3 + 1]! + P[l * 3 + 1]!) / 3); if (n !== nm) b.name(nm = n).mat(c, g, k); }
+      b.tri(v(i), v(j), v(l));
       if (N && N.length === P.length) b.normals([i, j, l].flatMap(q => [N[q * 3]!, N[q * 3 + 1]!, N[q * 3 + 2]!]));
       if (o.skin && U && U.length * 3 === P.length * 2) b.skinUV([i, j, l].flatMap(q => [U[q * 2]!, U[q * 2 + 1]!]), cut); }
     for (let i = 0; i < P.length; i += 3) { x0 = Math.min(x0, P[i]!); x1 = Math.max(x1, P[i]!); } }
-  const M = b.mesh(o.length ?? (x1 > x0 ? x1 - x0 : 4500));
+  // the suspension's linkage from its hardpoints (the TS cars' parts), the rig the renderer poses it and the wheels by
+  let rig: SuspRig | undefined;
+  if (o.susp) { try { rig = addSuspension(b, o.susp.spec, o.susp.wheels, { detail: o.detail ?? 2, corners: o.susp.corners, brakes: !o.susp.ownBrakes }).rig; } catch (e) { console.warn('car package suspension', e); } }
+  const M = b.mesh(o.length ?? (x1 > x0 ? x1 - x0 : 4500)); if (rig) M.susp = rig;
   const hinges: PanelHinge[] = (L.hinges ?? []).map(h => ({ id: h.name, kind: hingeKind(h), parts: L.parts.filter(p => p.hinge === h.name).map(p => p.name), axis: [h.a, h.b] as const, open: h.open, ...(h.shut !== undefined ? { shut: h.shut } : {}) }))
     .filter(h => h.parts.length);
   if (hinges.length) M.hinges = hinges;
   return M; }
 
 /** a package as the car's mesh: its race model, its close-up one on it (Mesh.close) when it has one */
-export function pkgMesh(pkg: CarPkg, files: Record<string, PkgFile>, o: { paint?: string; base?: string } = {}): Mesh {
-  const skin = !!pkg.texture, M = lodMesh(pkg, files, { ...o, skin, ...(pkg.length ? { length: pkg.length } : {}) });
-  if (pkg.close?.parts.length) { const C = lodMesh({ ...pkg.close, hinges: pkg.close.hinges ?? pkg.hinges ?? [] }, files, { ...o, skin, length: M.length });
+export function pkgMesh(pkg: CarPkg, files: Record<string, PkgFile>, o: { paint?: string; base?: string; /** false: no suspension (the body and wheels alone) */ suspension?: boolean } = {}): Mesh {
+  const skin = !!pkg.texture, len = pkg.length ?? 4500, mid = midOf(pkg, len), susp = o.suspension === false ? null : pkgSuspension(pkg, files, len);
+  const M = lodMesh(pkg, files, { ...o, skin, mid, susp, detail: 1, ...(pkg.length ? { length: pkg.length } : {}) });
+  if (pkg.close?.parts.length) { const C = lodMesh({ ...pkg.close, hinges: pkg.close.hinges ?? pkg.hinges ?? [] }, files, { ...o, skin, mid, susp, detail: 2, length: M.length });
     // the panels open by one state (the viewer's, in the race model's hinge order): the close model's hinges in that order
     const order = (M.hinges ?? C.hinges ?? []).map(h => h.id);
     if (C.hinges) C.hinges.sort((a, b) => (order.indexOf(a.id) + 1 || 99) - (order.indexOf(b.id) + 1 || 99)); if (!M.hinges && C.hinges) M.hinges = C.hinges.map(h => ({ ...h, parts: [] }));

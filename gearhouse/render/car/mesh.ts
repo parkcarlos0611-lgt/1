@@ -155,6 +155,7 @@ const wheelCache = new WeakMap<Mesh, WheelGroup[]>();
  *  rings that touch the ground kept (a spare stands clear of it), and every triangle lying wholly inside a ring's
  *  cylinder taken as that wheel's (rim, spokes, hub) */
 export function wheelsOf(M: Mesh): WheelGroup[] { const have = wheelCache.get(M); if (have) return have; const p = M.pos, T = KINDS.indexOf('tyre');
+  const named = pkgWheels(M); if (named) { wheelCache.set(M, named); return named; }
   const rings: { tris: number[]; x0: number; x1: number; y0: number; y1: number; z0: number; z1: number; cx: number; cy: number }[] = [];
   for (let t = 0; t < M.n; t++) { if (M.kind[t] !== T) continue; let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (let k = 0; k < 3; k++) { const x = p[t * 9 + k * 3]!, y = p[t * 9 + k * 3 + 1]!, z = p[t * 9 + k * 3 + 2]!; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
@@ -171,6 +172,14 @@ export function wheelsOf(M: Mesh): WheelGroup[] { const have = wheelCache.get(M)
     for (let k = 0; k < 3 && inside; k++) { const x = p[t * 9 + k * 3]! - w.hx, y = p[t * 9 + k * 3 + 1]! - w.hy, z = p[t * 9 + k * 3 + 2]! - w.hz; if (x * x + z * z > (w.r * 1.03) ** 2 || Math.abs(y) > w.hw + 90) inside = false; }
     if (inside) { w.tris.push(t); break; } }
   wheelCache.set(M, out); return out; }
+/** a Blender package's wheels (docs/systems/139 §2-3b): its parts named `wheel_<FL|FR|RL|RR>_*` (render/car/pkg.ts names
+ *  them so), each corner's triangles one wheel, its hub the middle of their bounds; null: the mesh has none */
+const PKG_WHEEL = /^wheel_([FR])([LR])(_|$)/;
+function pkgWheels(M: Mesh): WheelGroup[] | null { const N = M.names; if (!N?.some(n => PKG_WHEEL.test(n))) return null;
+  const corner = N.map(n => { const m = PKG_WHEEL.exec(n); return m ? m[1]! + m[2]! : ''; }), G = new Map<string, { tris: number[]; b: number[] }>(), p = M.pos;
+  for (let t = 0; t < M.n; t++) { const k = corner[M.part[t]!]; if (!k) continue; let g = G.get(k); if (!g) G.set(k, g = { tris: [], b: [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity] }); g.tris.push(t);
+    for (let i = 0; i < 9; i++) { const v = p[t * 9 + i]!, a = i % 3; if (v < g.b[a]!) g.b[a] = v; if (v > g.b[a + 3]!) g.b[a + 3] = v; } }
+  return [...G].map(([k, { tris, b }]) => ({ hx: (b[0]! + b[3]!) / 2, hy: (b[1]! + b[4]!) / 2, hz: (b[2]! + b[5]!) / 2, r: (b[5]! - b[2]!) / 2, hw: (b[4]! - b[1]!) / 2, front: k[0] === 'F', tris })); }
 /** the mesh with its front wheels steered and every wheel turned on its axle */
 function posed(M: Mesh, steer: number, spin: number): Mesh { if (!steer && !spin) return M; const W = wheelsOf(M); if (!W.length) return M; const pos = Float32Array.from(M.pos);
   const cs = Math.cos(spin), ss2 = Math.sin(spin), cd = Math.cos(steer), sd = Math.sin(steer);

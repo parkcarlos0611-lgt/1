@@ -1,6 +1,8 @@
 // A Blender car package (render/car/pkg.ts, docs/systems/139 §2) on a tiny made-up package: two parts, one hinge.
 import { describe, it, expect } from 'vitest';
-import { pkgMesh, loadPkg, hingeKind, PKG_BASES, type CarPkg, type PkgFile } from '../render/car/pkg';
+import { pkgMesh, loadPkg, hingeKind, pkgSuspension, wheelRole, PKG_BASES, type CarPkg, type PkgFile } from '../render/car/pkg';
+import { wheelsOf as wheelsOfMesh } from '../render/car/mesh';
+import { boneAt, poseRig, poseMesh, solve, NB } from '../render/car/suspension';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { KINDS } from '../render/car/mesh';
@@ -57,5 +59,36 @@ describe('a car package', () => {
     const files: Record<string, PkgFile> = {}; for (const p of [...pkg.parts, ...(pkg.close?.parts ?? [])]) files[p.file] = JSON.parse(readFileSync(join(dir, p.file), 'utf8')) as PkgFile;
     const M = pkgMesh(pkg, files); expect(M.n).toBeGreaterThan(4000); expect(M.hinges?.map(h => h.id).sort()).toEqual(['bonnet', 'boot', 'doorL', 'doorR']);
     expect(pkg.stylize).toBeTruthy(); expect(Object.keys(pkg.sockets ?? {})).toContain('bumperF'); expect(M.close?.n).toBeGreaterThan(M.n);
+  });
+  // docs/systems/139 §2-3c: the TS cars' solved suspension under a package's own wheels
+  const readPkg = (id: string) => { const dir = join(__dirname, '..', 'render', 'car', id, 'pkg2'), pkg = JSON.parse(readFileSync(join(dir, 'car.json'), 'utf8')) as CarPkg;
+    const files: Record<string, PkgFile> = {}; for (const p of [...pkg.parts, ...(pkg.close?.parts ?? [])]) files[p.file] = JSON.parse(readFileSync(join(dir, p.file), 'utf8')) as PkgFile; return { pkg, files }; };
+  it('builds the linkage under the N33 package: four wheels on the rig, its brakes on the uprights, the wheels steer and travel', () => {
+    const { pkg, files } = readPkg('n33'), M = pkgMesh(pkg, files);
+    for (const X of [M, M.close!]) { const rig = X.susp!; expect(rig.corners).toHaveLength(4); const W = wheelsOfMesh(X); expect(W).toHaveLength(4);
+      // each wheel's hub is where the rig holds it at the static ride, within a millimetre
+      const P = poseRig(rig); for (const w of W) { const k = (w.front ? 0 : 2) + (w.hy > 0 ? 0 : 1), f = P.wheels[k]!.from; expect(Math.hypot(f[0] - w.hx, f[1] - w.hy, f[2] - w.hz)).toBeLessThan(2); }
+      const N = X.names!; expect(N).toContain('wishboneLower'); expect(N).toContain('spring'); expect(N).not.toContain('caliper');   // the library's brake in place of the rig's
+      const t = Array.from({ length: X.n }, (_, i) => i).find(i => N[X.part[i]!] === 'brake_FL_painted')!, q = t * 9;
+      expect(boneAt(rig, 'brake_FL_painted', X.pos[q]!, X.pos[q + 1]!)).toBe(1 + 0 * NB + 2);   // the front left upright
+      expect(W.every(w => w.tris.every(i => !/^brake/.test(N[X.part[i]!]!)))).toBe(true);
+      const S = poseRig(rig, [50, 0, 0, 0], 0.3, 0.3); expect(S.wheels[0]!.wc[2] - S.wheels[0]!.from[2]).toBeGreaterThan(40);
+      const moved = poseMesh(X, S); expect(moved.pos.some((v, i) => Math.abs(v - X.pos[i]!) > 20)).toBe(true); }
+  });
+  it('lays the E46\'s struts and multilinks about its wheels, and takes a car.json suspension block\'s points', () => {
+    const { pkg, files } = readPkg('e46'), S = pkgSuspension(pkg, files)!; expect(S.corners.map(H => H.type)).toEqual(['macpherson', 'macpherson', 'multilink', 'multilink']); expect(S.ownBrakes).toBe(true);
+    expect(S.wheels.f.x).toBeCloseTo(pkg.hubs!.FL![0], 0);
+    const H = S.corners[0]!, own = { preset: 'f355', points: { F: { lower: { f: H.lower.f.map((v, i) => v + (i === 2 ? 10 : 0)) as [number, number, number], r: H.lower.r, bj: H.lower.bj } } } };
+    const T = pkgSuspension({ ...pkg, suspension: own }, files)!; expect(T.corners[0]!.lower.f[2]).toBeCloseTo(H.lower.f[2] + 10, 5); expect(T.corners[1]!.lower.f[1]).toBeCloseTo(-H.lower.f[1], 5);
+    expect(T.corners[0]!.type).toBe('doubleWishbone'); expect(solve(T.corners[0]!, 0).ok).toBe(true);
+    expect(wheelRole({ name: 'wheels_rubber', file: '', mat: 'rubber', socket: 'wheels' })).toBe('wheel'); expect(wheelRole({ name: 'brake_FL_painted', file: '', mat: 'painted', wheel: 'FL' })).toBe('brake'); expect(wheelRole({ name: 'body', file: '', mat: 'paint' })).toBeNull();
+  });
+  it('names a placeholder that holds all four wheels by corner', () => {
+    const ring = (x: number, y: number): PkgFile => { const P: number[] = [], I: number[] = []; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; P.push(x + Math.cos(a) * 320, y, 320 + Math.sin(a) * 320); } for (let k = 1; k < 11; k++) I.push(0, k, k + 1); return { positions: P, indices: I }; };
+    const four: PkgFile = (() => { const fs = [ring(800, 760), ring(800, -760), ring(3400, 760), ring(3400, -760)] as { positions: number[]; indices: number[] }[], P: number[] = [], I: number[] = [];
+      for (const f of fs) { const o = P.length / 3; P.push(...f.positions); I.push(...f.indices.map(i => i + o)); } return { positions: P, indices: I }; })();
+    const M = pkgMesh({ length: 4200, hubs: { FL: [800, 760, 320], RL: [3400, 760, 320] }, parts: [{ name: 'body', file: 'body.json', mat: 'paint' }, { name: 'wheels_rubber', file: 'w.json', mat: 'rubber', socket: 'wheels' }] }, { 'body.json': FILES['body.json']!, 'w.json': four });
+    expect([...new Set(M.names)].filter(n => n?.startsWith('wheel_')).sort()).toEqual(['wheel_FL_rubber', 'wheel_FR_rubber', 'wheel_RL_rubber', 'wheel_RR_rubber']);
+    expect(wheelsOfMesh(M)).toHaveLength(4); expect(M.susp?.corners).toHaveLength(4); expect(M.names).toContain('caliper');   // no brake of its own: the rig's
   });
 });

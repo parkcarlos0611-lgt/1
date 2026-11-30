@@ -4,6 +4,11 @@
 /** -1: it stands still on the chassis */
 export const PART_BONE: Record<string, number> = { wishboneLower: 0, wishboneUpper: 1, upright: 2, hubFlange: 2, caliper: 2, brakeDisc: 3, tieRod: 4, toeLink: 4,
   damper: 5, damperRod: 6, spring: 7, antiRollBar: 8, dropLink: 9, steeringRack: -1 };
-export const isSuspPart = (name: string): boolean => name in PART_BONE;
+/** a Blender package's brake (docs/systems/139 §2-2b: `brake_FL_painted`, the disc and the caliper the wheel library
+ *  brings): it steers and travels with the upright and does not turn with the wheel */
+const PKG_BRAKE = /^brake_[FR][LR](_|$)/;
+/** the bone a part hangs on (PART_BONE's, a package brake's the upright's); undefined: not the suspension's */
+export const partBone = (name: string): number | undefined => PART_BONE[name] ?? (PKG_BRAKE.test(name) ? PART_BONE.upright : undefined);
+export const isSuspPart = (name: string): boolean => partBone(name) !== undefined;
 /** the parts a wheel's face hides: the builder's suspension view takes these off (the tyre and the rim's barrel stay) */
 export const WHEEL_FACE = ['wheel', 'hub'];

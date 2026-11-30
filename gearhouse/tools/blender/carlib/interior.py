@@ -1,0 +1,863 @@
+# The interior kit (docs/systems/139 §2-2c): a car's cabin assembled from parts the way FR Legends builds one. Two kinds:
+#   - SHARED parts that any car takes and that become tuning parts later: seats, steering wheels, gear shifters,
+#     handbrakes, gauge pods and roll cages, each in a few variants (VARIANTS);
+#   - PER-CAR parts made by one parametric helper from the car's own outline numbers: the dash (with its cluster hood,
+#     dials, centre stack and column shroud), the door trims, the floor with its tunnel, the console, the rear seat and
+#     the parcel shelf (`cabin_parts`).
+# Style (docs/systems/108, 141): big flat faces, explicit creases (normals split over 38 degrees), flat painted colour
+# from one small picture (swatches + a few painted cells: dials, seat cloth, the centre stack, vents, and the steering
+# wheels' spokes cut by the picture's alpha, slot `cutout`). No chrome: silver is painted. Nothing here is traced or
+# taken from another game's files or a real brand: the shapes are generic period patterns sized from real-car numbers.
+#
+# Numbers are the car's (mm: x back from the nose, y to the car's LEFT, z up). Every face's winding is set so the cross
+# product computed on the numbers points out (as wheels.py and the car packages): closed solids are turned by their
+# signed volume, open sheets by a facing hint. Geometry and painting need no Blender (plain Python + PIL); Blender
+# only draws the check sheet.
+#   python tools/blender/carlib/interior.py --export    -> render/car/interior/pkg2/ (atlas.png, interior.json, <item>/car.json, demo/)
+#   python tools/blender/carlib/interior.py --sheet     -> docs/reference/interior/kit_sheet.jpg (needs bpy)
+#
+# Anchors a car gives (car numbers, documented in doc 139 §2-2c; DEMO_CAB is a worked example):
+#   hipL, hipR     front seat H-points [x, y, z]; the seat's own origin, its rails reach down to floor_z
+#   eye            the driver's eye point: gauge pods turn their faces to it
+#   wheel          the steering wheel's rim centre [x, y, z]; wheel_tilt: the rim's plane from vertical (deg, top forward)
+#   shifter        the gear lever's base on the console top; handbrake: the handbrake's pivot on the tunnel/console
+#   pillar         the driver's A-pillar inner line [[x, y, z] low, [x, y, z] high] (the pillar pods sit on it)
+#   dash_top       a point on the dash top for the dash-row pod
+#   cage box       floor_z, roof_z (headliner at the main hoop), half_w_floor, half_w_roof, b_x (main hoop), a_foot_x,
+#                  dash_z, a_top [x, z] (the windscreen header inside), rear [x, y, z] (rear stays' feet), belt_z
+import json, math, os, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
+PKG = os.path.join(ROOT, 'render', 'car', 'interior', 'pkg2')
+SLOTS = ['painted', 'cutout', 'dark', 'rubber', 'glass']
+SHARP = 38.0
+
+# ------------------------------------------------------------------------------------------------ small vector helpers
+def add(a, b): return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+def sub(a, b): return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+def mul(a, k): return (a[0] * k, a[1] * k, a[2] * k)
+def dot(a, b): return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+def cross(a, b): return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+def length(a): return math.sqrt(dot(a, a))
+def unit(a): l = length(a) or 1.0; return (a[0] / l, a[1] / l, a[2] / l)
+def lerp(a, b, t): return tuple(x + (y - x) * t for x, y in zip(a, b))
+def lerpf(a, b, t): return a + (b - a) * t
+
+class Fr:
+    """a frame: o + x*a + y*b + z*c"""
+    def __init__(s, o=(0, 0, 0), x=(1, 0, 0), y=(0, 1, 0), z=(0, 0, 1)): s.o, s.x, s.y, s.z = tuple(o), tuple(x), tuple(y), tuple(z)
+    def at(s, p): return tuple(s.o[i] + s.x[i] * p[0] + s.y[i] * p[1] + s.z[i] * p[2] for i in range(3))
+def facing(o, fwd, up=(0, 0, 1)):
+    """a frame whose z is fwd, x across (level), y up-ish"""
+    z = unit(fwd); x = cross(up, z)
+    if length(x) < 1e-6: x = (0, 1, 0)
+    x = unit(x); y = cross(z, x); return Fr(o, x, y, z)
+
+# ------------------------------------------------------------------------------------------------ the picture
+N = 1024
+SW_COL = {'black': (22, 22, 24), 'charcoal': (46, 47, 50), 'grey': (86, 88, 92), 'lightgrey': (142, 144, 148), 'silver': (186, 189, 194),
+          'white': (236, 236, 232), 'carpet': (36, 36, 39), 'red': (172, 34, 30), 'blue': (34, 74, 162), 'purple': (128, 54, 172),
+          'yellow': (226, 186, 42), 'tan': (152, 122, 90), 'green': (40, 118, 72), 'orange': (222, 112, 32), 'gunmetal': (70, 74, 80),
+          'rubber': (30, 30, 32), 'cream': (214, 206, 186), 'pale': (200, 202, 205)}
+SWATCH = list(SW_COL)
+def swatch_px(name): k = SWATCH.index(name); return (6 + 34 * k + 15, 6 + 15)
+CELLS = {'dial_speed': (0, 48, 224), 'dial_tach': (224, 48, 224), 'dial_small': (448, 48, 160), 'dial_white': (608, 48, 160), 'vent': (768, 48, 128),
+         'knob': (896, 48, 128), 'stack': (0, 288, 256), 'pleat': (256, 288, 256), 'bucket': (512, 288, 256), 'door': (768, 288, 256),
+         'spokes4': (0, 560, 300), 'spokes3': (310, 560, 300), 'spokes_dish': (620, 560, 300)}
+CUT_CELLS = ('spokes4', 'spokes3', 'spokes_dish')
+def cell_px(name, u, v):
+    """a point of a cell by its fractions (u right, v down, 0..1, kept off the edge)"""
+    l, t, s = CELLS[name]; m = 2.5; return (l + m + (s - 2 * m) * min(max(u, 0.0), 1.0), t + m + (s - 2 * m) * min(max(v, 0.0), 1.0))
+def polar_px(name, q, ang):
+    """a round cell at radius fraction q (0 centre, 1 the cell's edge), angle from +u counter-clockwise"""
+    return cell_px(name, 0.5 + 0.5 * q * math.cos(ang), 0.5 - 0.5 * q * math.sin(ang))
+
+# ------------------------------------------------------------------------------------------------ the mesh
+class Geom:
+    """one material's triangles, indexed (as wheels.Geom): positions, normals, uvs (px until placed)"""
+    def __init__(s): s.p = []; s.n = []; s.uv = []; s.i = []
+    def tris(s): return len(s.i) // 3
+
+def _newell(pts):
+    n = [0.0, 0.0, 0.0]
+    for k in range(len(pts)):
+        a, b = pts[k], pts[(k + 1) % len(pts)]
+        n[0] += (a[1] - b[1]) * (a[2] + b[2]); n[1] += (a[2] - b[2]) * (a[0] + b[0]); n[2] += (a[0] - b[0]) * (a[1] + b[1])
+    return (-n[0], -n[1], -n[2])          # the same side as cross(b - a, c - a) for a counter-clockwise run
+
+class M:
+    """faces: (points, mat, uv spec, smooth). uv spec: a swatch name, an (u, v) px pair, a list of px pairs (one a corner)
+    or a function point -> px. Triangulated as a fan from the first corner (faces are convex, or given as triangles)."""
+    def __init__(s): s.F = []
+    def poly(s, pts, mat='painted', uv='black', smooth=True, face=None):
+        q = []
+        for p in pts:
+            p = tuple(float(c) for c in p)
+            if not q or length(sub(p, q[-1])) > 1e-6: q.append(p)
+        if len(q) > 1 and length(sub(q[0], q[-1])) < 1e-6: q.pop()
+        if len(q) < 3: return
+        n = _newell(q)
+        if length(n) < 1e-6: return
+        if face is not None and dot(n, face) < 0:
+            q.reverse()
+            if isinstance(uv, list): uv = uv[::-1]
+        s.F.append((q, mat, uv, smooth))
+    def mark(s): return len(s.F)
+    def solid(s, k0):
+        """faces k0.. form one closed solid: turned so their numbers' cross products point out (signed volume > 0)"""
+        v = 0.0
+        for q, *_ in s.F[k0:]:
+            for j in range(1, len(q) - 1): v += dot(q[0], cross(q[j], q[j + 1]))
+        if v < 0: s.flip(k0)
+    def flip(s, k0=0):
+        s.F[k0:] = [(q[::-1], m, (uv[::-1] if isinstance(uv, list) else uv), sm) for q, m, uv, sm in s.F[k0:]]
+    def extend(s, o): s.F += o.F; return s
+    def moved(s, fn, mirror=False):
+        o = M(); o.F = [([fn(p) for p in q], m, (uv if not callable(uv) else (lambda f, p0: [f(p) for p in p0])(uv, q)), sm) for q, m, uv, sm in s.F]
+        if mirror: o.flip()
+        return o
+    def tris(s): return sum(len(q) - 2 for q, *_ in s.F)
+    def geoms(s):
+        """{mat: Geom}: corner normals averaged over faces of the same material meeting within SHARP degrees (by area)"""
+        key = lambda p: (round(p[0] * 4), round(p[1] * 4), round(p[2] * 4)); at = {}; FN = []
+        for fi, (q, m, uv, sm) in enumerate(s.F):
+            n = _newell(q); a = length(n); FN.append(unit(n))
+            for p in q: at.setdefault((key(p), m), []).append((fi, a))
+        cs = math.cos(math.radians(SHARP)); out = {}; idx = {}
+        for fi, (q, m, uv, sm) in enumerate(s.F):
+            g = out.setdefault(m, Geom()); ix = idx.setdefault(m, {}); nf = FN[fi]; ids = []
+            for ci, p in enumerate(q):
+                if sm:
+                    acc = (0.0, 0.0, 0.0)
+                    for fj, a in at[(key(p), m)]:
+                        if s.F[fj][3] and dot(FN[fj], nf) >= cs: acc = add(acc, mul(FN[fj], a))
+                    nv = unit(acc) if length(acc) > 1e-9 else nf
+                else: nv = nf
+                w = swatch_px(uv) if isinstance(uv, str) else uv[ci] if isinstance(uv, list) else uv(p) if callable(uv) else uv
+                k = (key(p), round(nv[0], 3), round(nv[1], 3), round(nv[2], 3), round(w[0], 2), round(w[1], 2)); i = ix.get(k)
+                if i is None: i = ix[k] = len(g.p); g.p.append(p); g.n.append(nv); g.uv.append((float(w[0]), float(w[1])))
+                ids.append(i)
+            for j in range(1, len(ids) - 1): g.i += [ids[0], ids[j], ids[j + 1]]
+        return out
+
+# ------------------------------------------------------------------------------------------------ shape operations
+def loft(m, rows, mat='painted', uv='black', closed=True, caps=True, smooth=True, cap_uv=None, cap='fan', solid=True):
+    """rings (lists of points, all the same length) joined in order; caps: the end rings closed ('fan' from the ring's
+    middle, 'u' bridged across a thick U whose ring is its outer run then its inner run back). uv: a spec, or a function
+    (k, j) -> spec for the quad between rows k, k+1 and columns j, j+1."""
+    k0 = m.mark(); n = len(rows[0]); cols = n if closed else n - 1
+    for k in range(len(rows) - 1):
+        A, B = rows[k], rows[k + 1]
+        for j in range(cols):
+            j1 = (j + 1) % n; sp = uv(k, j) if callable(uv) and not _is_point_fn(uv) else uv
+            m.poly([A[j], A[j1], B[j1], B[j]], mat, sp, smooth)
+    if caps:
+        cu = cap_uv or (uv if isinstance(uv, str) else 'black')
+        for R, rev in ((rows[0], True), (rows[-1], False)):
+            R2 = R[::-1] if rev else R
+            if cap == 'u':
+                h = len(R2) // 2
+                for i in range(h - 1): m.poly([R2[i], R2[i + 1], R2[n - 2 - i], R2[n - 1 - i]], mat, cu, smooth)
+            else:
+                c = mul(tuple(map(sum, zip(*R2))), 1.0 / len(R2))
+                for i in range(len(R2)): m.poly([c, R2[i], R2[(i + 1) % len(R2)]], mat, cu, smooth)
+    if solid and caps and closed: m.solid(k0)
+    return k0
+def _is_point_fn(f): return getattr(f, 'point_fn', False)
+def pfn(f): f.point_fn = True; return f
+
+def box(m, fr, xs, ys, zs, mat='painted', uv='black', ch=0.0, smooth=False):
+    """a box in a frame (xs, ys, zs: the two limits on each axis), its long edges along x chamfered by ch (and the
+    ends' edges too, as a shrunk ring)"""
+    y0, y1 = ys; z0, z1 = zs; x0, x1 = xs
+    def ring(x, c):
+        if c <= 0: P = [(y0, z0), (y1, z0), (y1, z1), (y0, z1)]
+        else: P = [(y0 + c, z0), (y1 - c, z0), (y1, z0 + c), (y1, z1 - c), (y1 - c, z1), (y0 + c, z1), (y0, z1 - c), (y0, z0 + c)]
+        return [fr.at((x, y, z)) for y, z in P]
+    if ch > 0:
+        e = ch * 0.6; rows = [[fr.at((x0, y, z)) for y, z in _shrink([(y0, z0), (y1, z0), (y1, z1), (y0, z1)], ch, e)], ring(x0 + e, ch), ring(x1 - e, ch),
+                             [fr.at((x1, y, z)) for y, z in _shrink([(y0, z0), (y1, z0), (y1, z1), (y0, z1)], ch, e)]]
+        rows[0] = _oct(rows[0]); rows[-1] = _oct(rows[-1])
+    else: rows = [ring(x0, 0), ring(x1, 0)]
+    k0 = m.mark(); loft(m, rows, mat, uv, caps=True, smooth=smooth, solid=False); m.solid(k0)
+def _shrink(P, ch, e):
+    (y0, z0), (y1, z0b), (y1b, z1), _ = P; return [(y0 + e, z0 + e), (y1 - e, z0 + e), (y1 - e, z1 - e), (y0 + e, z1 - e)]
+def _oct(R):
+    """a four-corner ring as eight points (to join an eight-point chamfered ring)"""
+    out = []
+    for i in range(4): a, b = R[i], R[(i + 1) % 4]; out += [lerp(a, b, 0.2), lerp(a, b, 0.8)]
+    return out
+
+def lathe(m, fr, prof, n, mat='painted', uv='black', turn=0.0, smooth=True, caps=True):
+    """a profile [(r, h)] turned about the frame's z; rings at r 0 close to a point"""
+    rows = []
+    for r, h in prof: rows.append([fr.at((r * math.cos(2 * math.pi * (q + turn) / n), r * math.sin(2 * math.pi * (q + turn) / n), h)) for q in range(n)])
+    return loft(m, rows, mat, uv, closed=True, caps=caps, smooth=smooth)
+
+def fillet(path, r, steps):
+    """a polyline with its inner corners rounded (a quadratic arc of `steps` segments, reaching r along each side)"""
+    if steps < 1 or len(path) < 3: return list(path)
+    out = [path[0]]
+    for k in range(1, len(path) - 1):
+        a, b, c = path[k - 1], path[k], path[k + 1]; da = min(r, length(sub(b, a)) * 0.45); dc = min(r, length(sub(c, b)) * 0.45)
+        p0 = add(b, mul(unit(sub(a, b)), da)); p2 = add(b, mul(unit(sub(c, b)), dc))
+        for i in range(steps + 1):
+            t = i / steps; out.append(add(add(mul(p0, (1 - t) ** 2), mul(b, 2 * t * (1 - t))), mul(p2, t * t)))
+    out.append(path[-1]); return out
+
+def tube(m, path, r, n, mat='painted', uv='black', ref=None):
+    """a round tube along a polyline (open ends: its feet stand in the floor or another tube); rings mitred at the bends"""
+    T = [unit(sub(path[1], path[0]))] + [unit(add(unit(sub(path[k], path[k - 1])), unit(sub(path[k + 1], path[k])))) for k in range(1, len(path) - 1)] + [unit(sub(path[-1], path[-2]))]
+    t0 = T[0]; u = cross(t0, ref or (0, 0, 1))
+    if length(u) < 1e-3: u = cross(t0, (0, 1, 0))
+    u = unit(u); rows = []; d_in = t0
+    for k, P in enumerate(path):
+        if k > 0:
+            d_in = unit(sub(P, path[k - 1])); u = unit(sub(u, mul(d_in, dot(u, d_in))))          # carried along (no twist)
+        v = cross(d_in, u); ring = []
+        for q in range(n):
+            a = 2 * math.pi * q / n; p = add(P, add(mul(u, r * math.cos(a)), mul(v, r * math.sin(a))))
+            den = dot(d_in, T[k]); p = sub(p, mul(d_in, dot(sub(p, P), T[k]) / den)) if abs(den) > 1e-3 else p          # onto the bend's bisecting plane
+            ring.append(p)
+        rows.append(ring)
+    k0 = m.mark()
+    for k in range(len(rows) - 1):
+        A, B = rows[k], rows[k + 1]
+        for j in range(n): j1 = (j + 1) % n; m.poly([A[j], B[j], B[j1], A[j1]], mat, uv, True)
+    _orient_tube(m, k0, path)
+def _orient_tube(m, k0, path):
+    """an open tube: its faces turned away from its own axis"""
+    q, *_ = m.F[k0]; c = mul(tuple(map(sum, zip(*q))), 1.0 / len(q)); n = _newell(q)
+    a, b = path[0], path[1]; d = unit(sub(b, a)); foot = add(a, mul(d, dot(sub(c, a), d)))
+    if dot(n, sub(c, foot)) < 0: m.flip(k0)
+
+def disc(m, fr, r, n, mat, uvf, face_z=True):
+    """a flat round face in the frame's xy plane, facing +z (uvf(angle, q) -> px)"""
+    pts = [fr.at((r * math.cos(2 * math.pi * q / n), r * math.sin(2 * math.pi * q / n), 0.0)) for q in range(n)]
+    uv = [uvf(2 * math.pi * q / n, 1.0) for q in range(n)]; m.poly(pts, mat, uv, False, face=fr.z)
+
+def section_sweep(path, N, ring2d):
+    """rings across a path in the xz plane: each ring point (s, n) at P + s*y + n*N (y the car's left, N per station)"""
+    return [[(P[0] + n * Nk[0], P[1] + s, P[2] + n * Nk[2]) for s, n in R] for P, Nk, R in zip(path, N, ring2d)]
+def path_normals(path):
+    """for a path in the xz plane: the side toward the occupant (the tangent turned a quarter, back -> up, up -> forward)"""
+    out = []
+    for k in range(len(path)):
+        a = path[max(k - 1, 0)]; b = path[min(k + 1, len(path) - 1)]; t = unit(sub(b, a)); out.append(unit((-t[2], 0.0, t[0])))
+    return out
+def resample(path, k):
+    """k + 1 points evenly along a polyline"""
+    L = [0.0]
+    for i in range(1, len(path)): L.append(L[-1] + length(sub(path[i], path[i - 1])))
+    out = []
+    for q in range(k + 1):
+        s = L[-1] * q / k; i = 1
+        while i < len(L) - 1 and L[i] < s: i += 1
+        t = (s - L[i - 1]) / ((L[i] - L[i - 1]) or 1.0); out.append(lerp(path[i - 1], path[i], t))
+    return out, [L[-1] * q / k / L[-1] for q in range(k + 1)]
+def table(T, t):
+    """a row of numbers read off a table [(t, v0, v1...)] by straight lines"""
+    for (ta, *a), (tb, *b) in zip(T, T[1:]):
+        if t <= tb: f = (t - ta) / ((tb - ta) or 1.0); return [lerpf(x, y, min(max(f, 0.0), 1.0)) for x, y in zip(a, b)]
+    return list(T[-1][1:])
+
+# ------------------------------------------------------------------------------------------------ shared parts
+# Every builder: (lod, colours) -> {part key: M} in the part's OWN frame (origin the anchor, x back, y left, z up).
+VARIANTS = {'seat': ['sport', 'bucket'], 'wheel': ['stock4', 'sport3', 'dish'], 'shifter': ['stock', 'tall'], 'handbrake': ['stock', 'hydro'],
+            'gauges': ['pillar2', 'pillar3', 'dash3'], 'cage': ['half', 'full']}
+LABEL = {'seat_sport': 'stock sports seat', 'seat_bucket': 'bucket seat', 'wheel_stock4': 'stock 4-spoke wheel', 'wheel_sport3': '3-spoke sport wheel',
+         'wheel_dish': 'deep-dish wheel', 'shifter_stock': 'stock short shifter', 'shifter_tall': 'tall drift lever', 'handbrake_stock': 'stock lever',
+         'handbrake_hydro': 'hydraulic handbrake', 'gauges_pillar2': 'A-pillar pod, 2 gauges', 'gauges_pillar3': 'A-pillar pod, 3 gauges',
+         'gauges_dash3': 'dash-top row, 3 gauges', 'cage_half': 'half cage', 'cage_full': 'full cage'}
+COL = {'seat': 'charcoal', 'seat2': 'grey', 'shell': 'black', 'cage': 'purple', 'trim': 'charcoal', 'trim2': 'black', 'carpet': 'carpet', 'knob': 'white', 'accent': 'red'}
+
+def seat(variant, lod, col=None, floor=280.0):
+    """a front seat about its H-point; `floor`: how far below the H-point the floor is (the rails reach it)"""
+    c = dict(COL, **(col or {})); close = lod == 'close'; m = M()
+    if variant == 'sport':
+        # the cushion: a pleated middle between raised side bolsters, its front rolled down
+        st = [0.0, 0.12, 0.35, 0.65, 1.0] if close else [0.0, 0.18, 1.0]
+        if close: st = [0.0, 0.06, 0.16, 0.40, 0.70, 1.0]
+        def cush(t):
+            x = lerpf(-470, 70, t); roll = max(0.0, 1.0 - t / 0.16); top = -95 - 40 * roll ** 1.5 + 8 * t; bh = 42 * (1 - roll * 0.6); W = 255 - 14 * roll; Wi = 165
+            H = [(W - 22, -150), (W, -128), (W, top + bh - 20), (W - 24, top + bh), (W - 58, top + bh - 8), (Wi, top + 2)]
+            return (x, 0, 0), H
+        rows = []; us = []
+        for t in st:
+            P, H = cush(t); R = H + [(-s, n) for s, n in reversed(H)]; rows.append([(P[0], s, n) for s, n in R]); us.append(t)
+        ui = 5          # the quad between half-ring corners 5 and 6 is the pleated middle
+        def cuv(k, j):
+            if j == ui: return pfn(lambda p: cell_px('pleat', (p[1] + 165) / 330, (p[0] + 470) / 540))
+            return c['seat']
+        loft(m, rows, 'painted', cuv, cap_uv=c['seat'])
+        # the back, leaning 17 degrees, its bolsters full at the ribs and low at the shoulders
+        rc = math.radians(17); U = (math.sin(rc), 0, math.cos(rc)); Nf = (-math.cos(rc), 0, math.sin(rc)); o = (120, 0, -120)
+        sb = [0.0, 0.15, 0.4, 0.7, 0.88, 1.0] if close else [0.0, 0.35, 0.8, 1.0]; rows = []
+        for t in sb:
+            u = 640 * t; d, bh, W = table([(0, 95, 30, 258), (0.15, 100, 62, 262), (0.45, 100, 75, 262), (0.75, 96, 48, 248), (0.9, 92, 30, 238), (1.0, 70, 18, 228)], t)
+            H = [(W - 16, 0), (W, 22), (W, d + bh - 18), (W - 22, d + bh), (W - 56, d + bh - 8), (165, d)]; R = H + [(-s, n) for s, n in reversed(H)]
+            P = add(o, mul(U, u)); rows.append([add(add(P, (0, s, 0)), mul(Nf, n)) for s, n in R])
+        def buv(k, j):
+            if j == ui: return pfn(lambda p: cell_px('pleat', (p[1] + 165) / 330, 1 - (dot(sub(p, o), U)) / 640))
+            return c['seat']
+        loft(m, rows, 'painted', buv, cap_uv=c['seat'])
+        # the head restraint on two posts
+        ht = add(o, mul(U, 640)); hf = Fr(add(ht, mul(U, 120)), Nf, (0, 1, 0), U)
+        box(m, Fr(hf.o, (0, 0, 1), (0, 1, 0), mul(Nf, -1)) if False else Fr(add(hf.o, mul(Nf, 10)), U, (0, 1, 0), Nf), (-95, 95), (-128, 128), (-12, 78), 'painted', c['seat'], ch=(22 if close else 14))
+        if close:
+            for y in (-70, 70): box(m, Fr(add(ht, (0, y, 0)), U, (0, 1, 0), Nf), (-10, 40), (-6, 6), (34, 46), 'painted', 'silver')
+    else:
+        # the bucket: one thick shell along an L path (cushion, then up the back to the head), wings hugging hips,
+        # ribs and shoulders, a waist at the harness slots, a fabric pad laid in it
+        rc = math.radians(14); U = (math.sin(rc), 0, math.cos(rc))
+        base = [(-440, 0, -88), (-220, 0, -140), (40, 0, -152), add((40, 0, -152), mul(U, 140)), add((40, 0, -152), mul(U, 860))]
+        P0 = fillet(base, 120, 2); path, ts = resample(P0, 12 if close else 8); Nn = path_normals(path); th = 14.0
+        T = [(0.0, 238, 40), (0.16, 250, 70), (0.33, 262, 150), (0.46, 250, 120), (0.62, 268, 165), (0.74, 262, 150), (0.80, 205, 95), (0.88, 178, 125), (1.0, 165, 100)]
+        rows = []; pad = []
+        for P, Nk, t in zip(path, Nn, ts):
+            W, H = table(T, t); cc = 34.0
+            out = [(-W, H), (-W, cc), (-W + cc, 0), (W - cc, 0), (W, cc), (W, H)]
+            inn = [(W - th, H), (W - th, cc + th * 0.4), (W - cc - th * 0.4, th), (-W + cc + th * 0.4, th), (-W + th, cc + th * 0.4), (-W + th, H)]
+            R = out + inn; rows.append([(P[0] + n * Nk[0], s, P[2] + n * Nk[2]) for s, n in R])
+            w = W - th - 30; pad.append([(P[0] + n * Nk[0], s, P[2] + n * Nk[2]) for s, n in ((-w, th - 1), (w, th - 1), (w, th + 22), (-w, th + 22))])
+        loft(m, rows, 'painted', c['shell'], cap='u')
+        L = len(pad) - 1
+        def puv(k, j):
+            if j == 2: return pfn(lambda p, k=k: cell_px('bucket', 0.5 + p[1] / 440, (L - k - 0.5) / L))
+            return c['trim2']
+        loft(m, pad, 'painted', puv, cap_uv=c['trim2'])
+        # side mounts down to the rails
+        for y in (-1, 1): box(m, Fr((0, y * 248, 0)), (-300, 60), (-8, 8), (-230, -120), 'dark', 'black')
+    # the rails and the base, down to the floor
+    box(m, Fr((0, 0, 0)), (-380, 40), (-205, 205), (-floor, -150), 'dark', 'black')
+    return {'seat': m}
+
+def wheel(variant, lod, col=None):
+    """a steering wheel about its rim centre, facing +x (the driver); its spokes a painted plate cut by alpha"""
+    c = dict(COL, **(col or {})); close = lod == 'close'; m = M()
+    R, r, dish, cell = {'stock4': (190.0, 17.0, 34.0, 'spokes4'), 'sport3': (175.0, 15.0, 24.0, 'spokes3'), 'dish': (175.0, 15.0, 82.0, 'spokes_dish')}[variant]
+    nR, nr = (24, 8) if close else (16, 6); rows = []
+    for i in range(nR + 1 if False else nR):
+        a = 2 * math.pi * i / nR; u = (0, math.cos(a), math.sin(a)); C = mul(u, R)
+        rows.append([add(C, add(mul(u, r * math.cos(2 * math.pi * q / nr)), mul((1, 0, 0), r * 1.05 * math.sin(2 * math.pi * q / nr)))) for q in range(nr)])
+    k0 = m.mark()
+    for i in range(nR):
+        A, B = rows[i], rows[(i + 1) % nR]
+        for j in range(nr): j1 = (j + 1) % nr; m.poly([A[j], A[j1], B[j1], B[j]], 'rubber', 'rubber', True)
+    m.solid(k0)
+    # the spoke plate: a shallow cone from inside the rim back to the hub (both sides drawn: `cutout`)
+    ns = 16 if close else 12; rq = [(R - r * 0.4, -dish * 0.08, 1.0), (52.0, -dish, 52.0 / (R - r * 0.4))]
+    if close: rq.insert(1, (R * 0.55, -dish * 0.62, R * 0.55 / (R - r * 0.4)))
+    for (ra, xa, qa), (rb, xb, qb) in zip(rq, rq[1:]):
+        for i in range(ns):
+            a0, a1 = 2 * math.pi * i / ns, 2 * math.pi * (i + 1) / ns
+            P = lambda rr, x, a: (x, rr * math.cos(a), rr * math.sin(a))
+            m.poly([P(ra, xa, a0), P(rb, xb, a0), P(rb, xb, a1), P(ra, xa, a1)], 'cutout', [polar_px(cell, qa, a0), polar_px(cell, qb, a0), polar_px(cell, qb, a1), polar_px(cell, qa, a1)], True, face=(1, 0, 0))
+    # the hub, its horn button, the boss behind (and the deep dish's spacer)
+    hf = Fr((-dish, 0, 0), (0, 1, 0), (0, 0, 1), (1, 0, 0)); nh = 12 if close else 8
+    if variant == 'stock4':
+        box(m, Fr((-dish - 6, 0, -8)), (-6, 44), (-66, 66), (-52, 50), 'painted', c['trim2'], ch=(18 if close else 12))
+    else:
+        lathe(m, hf, [(0, 16), (44, 16), (52, 4), (52, -8), (0, -8)] if close else [(0, 16), (50, 16), (50, -8), (0, -8)], nh, 'painted', c['trim2'])
+        disc(m, Fr((-dish + 17, 0, 0), (0, 1, 0), (0, 0, 1), (1, 0, 0)), 30, nh, 'painted', lambda a, q: swatch_px(c['accent']))
+    lathe(m, Fr((-dish - 6, 0, 0), (0, 1, 0), (0, 0, 1), (-1, 0, 0)), [(0, 0), (30, 0), (30, 60 if variant == 'dish' else 34), (0, 60 if variant == 'dish' else 34)], 8, 'dark', 'black', smooth=False)
+    return {'wheel': m}
+
+def shifter(variant, lod, col=None):
+    c = dict(COL, **(col or {})); close = lod == 'close'; m = M(); nk = 10 if close else 8
+    if variant == 'stock':
+        # a leather gaiter (square, pinched), a short lever, a round knob
+        rings = [(78, 0), (70, 26), (34, 62), (14, 82)]
+        rows = [[(-s, -s, z), (s, -s, z), (s, s, z), (-s, s, z)] if True else None for s, z in [(a, b) for a, b in rings]]
+        rows = [[(x * s, y * s, z) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for s, z in rings]
+        loft(m, rows, 'painted', c['trim2'], caps=True)
+        box(m, Fr((0, 0, 0)), (-92, 92), (-92, 92), (-4, 6), 'painted', 'silver', ch=6)
+        lathe(m, Fr((4, 0, 82)), [(0, 0), (8, 0), (8, 40), (0, 40)], 6, 'painted', 'silver', smooth=False)
+        lathe(m, Fr((6, 0, 118)), [(0, 0), (20, 6), (28, 24), (27, 40), (16, 52), (0, 55)] if close else [(0, 0), (24, 8), (27, 34), (0, 54)], nk, 'painted', c['knob'])
+    else:
+        # the drift lever: a base plate, a long rod leaning back and kinking forward at the top, a tall knob
+        box(m, Fr((0, 0, 0)), (-70, 70), (-50, 50), (-2, 10), 'painted', 'gunmetal', ch=4)
+        rows = [[(x * s, y * s, z) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for s, z in ((40, 8), (26, 34), (10, 54))]
+        loft(m, rows, 'rubber', 'rubber')
+        top = (52.0, 0.0, 380.0); kink = (70.0, 0.0, 320.0)
+        tube(m, [(0, 0, 10), kink, top], 7.0, 6 if not close else 8, 'painted', 'silver')
+        lathe(m, Fr(add(top, (-2, 0, -4))), [(0, 0), (14, 0), (19, 18), (22, 52), (17, 68), (0, 72)] if close else [(0, 0), (16, 0), (22, 50), (0, 72)], nk, 'painted', c['knob'])
+    return {'shifter': m}
+
+def handbrake(variant, lod, col=None):
+    c = dict(COL, **(col or {})); close = lod == 'close'; m = M()
+    if variant == 'stock':
+        # the lever lies back along the console, raised 14 degrees, its grip and button
+        box(m, Fr((60, 0, 0)), (-60, 190), (-30, 30), (-6, 4), 'painted', c['trim2'], ch=4)
+        a = math.radians(14); d = (math.cos(a), 0, math.sin(a)); up = (-math.sin(a), 0, math.cos(a)); f = Fr((0, 0, 8), d, (0, 1, 0), up)
+        box(m, f, (0, 150), (-14, 14), (0, 30), 'painted', 'silver', ch=(5 if close else 0))
+        tube(m, [f.at((140, 0, 16)), f.at((265, 0, 18))], 17.0, 8 if close else 6, 'rubber', 'rubber')
+        lathe(m, Fr(f.at((265, 0, 18)), (0, 1, 0), up, d), [(0, 0), (11, 0), (11, 10), (0, 10)], 6, 'painted', 'silver', smooth=False)
+    else:
+        # the hydraulic lever: a bracket and master cylinder on the tunnel, a tall rod leaning back, a long grip on top
+        box(m, Fr((0, 0, 0)), (-70, 90), (-38, 38), (-2, 12), 'painted', 'gunmetal', ch=4)
+        box(m, Fr((-40, 0, 12)), (-20, 60), (-20, 20), (0, 40), 'painted', 'silver', ch=(6 if close else 0))
+        lathe(m, Fr((60, 0, 12)), [(0, 0), (18, 0), (18, 52), (14, 58), (0, 58)] if close else [(0, 0), (18, 0), (18, 56), (0, 56)], 8 if close else 6, 'painted', c['accent'])
+        top = (70.0, 0.0, 330.0)
+        tube(m, [(0, 0, 12), (30, 0, 200), top], 9.0, 8 if close else 6, 'painted', 'silver')
+        tube(m, [add(top, (-10, 0, -60)), add(top, (5, 0, 50))], 16.0, 8 if close else 6, 'rubber', 'rubber')
+    return {'handbrake': m}
+
+def _dial(name):
+    return lambda a, q: polar_px(name, q * 0.97, a)
+def cup(m, fr, r, depth, n, dial, close, bezel='black'):
+    """a gauge cup in a frame (z: the way it faces): its shell, the dial at the bottom, a glass in the close model"""
+    lathe(m, Fr(add(fr.o, mul(fr.z, -depth)), fr.x, fr.y, fr.z), [(0, 0), (r, 0), (r, depth), (r * 0.86, depth)] if not close else [(0, 0), (r * 0.94, 0), (r, 8), (r, depth), (r * 0.86, depth + 2)], n, 'painted', bezel, smooth=True, caps=False)
+    disc(m, Fr(add(fr.o, mul(fr.z, -8)), fr.x, fr.y, fr.z), r * 0.86, n, 'painted', _dial(dial))
+    if close: disc(m, Fr(add(fr.o, mul(fr.z, -1)), fr.x, fr.y, fr.z), r * 0.86, n, 'glass', lambda a, q: swatch_px('white'))
+
+def gauges(variant, lod, A, col=None):
+    """gauge pods, built in the car's numbers from its anchors (pillar, eye, dash_top)"""
+    c = dict(COL, **(col or {})); close = lod == 'close'; m = M(); n = 14 if close else 10; eye = A['eye']
+    if variant.startswith('pillar'):
+        k = 3 if variant == 'pillar3' else 2; p0, p1 = A['pillar']; ax = unit(sub(p1, p0)); L = length(sub(p1, p0))
+        mid = lerp(p0, p1, 0.12 + 0.09 * k); fwd = unit(sub(eye, mid)); side = unit(cross(ax, fwd)); nrm = unit(cross(side, ax))
+        if dot(nrm, fwd) < 0: nrm = mul(nrm, -1); side = mul(side, -1)
+        # the pod: a moulded strip on the pillar
+        s0, s1 = 0.08 * L, (0.16 + 0.18 * k) * L; f = Fr(add(p0, mul(nrm, -6)), ax, side, nrm)
+        box(m, f, (s0, s1), (-46, 46), (0, 26), 'painted', c['trim2'], ch=(10 if close else 6))
+        for i in range(k):
+            ctr = f.at((s0 + 0.5 * (s1 - s0) * (2 * i + 1) / k * 1.0 + 0, 0, 26 + 30)); ff = facing(ctr, unit(sub(eye, ctr)), ax)
+            cup(m, ff, 34.0, 36.0, n, 'dial_small' if i % 2 == 0 else 'dial_white', close)
+    else:
+        p = A['dash_top']; fwd = unit(sub(eye, p)); side = unit(cross((0, 0, 1), fwd))
+        box(m, Fr(p, (1, 0, 0), (0, 1, 0), (0, 0, 1)), (-30, 30), (-140, 140), (-4, 16), 'painted', c['trim2'], ch=4)
+        for i in (-1, 0, 1):
+            ctr = add(add(p, mul(side, i * 86)), (0, 0, 52)); cup(m, facing(ctr, unit(sub(eye, ctr))), 36.0, 40.0, n, 'dial_white' if i == 0 else 'dial_small', close)
+            box(m, Fr(add(p, mul(side, i * 86))), (-10, 10), (-8, 8), (10, 20), 'painted', 'black')
+    return {'gauges': m}
+
+def cage(variant, lod, A, col=None):
+    """the roll cage in the car's numbers from its cabin box (see the anchors at the top)"""
+    c = dict(COL, **(col or {})); close = lod == 'close'; m = M(); r = 20.0; n = 10 if close else 6; st = 4 if close else 2; uv = c['cage']
+    fz, rz, wf, wr, bx = A['floor_z'], A['roof_z'] - r - 12, A['half_w_floor'] - r - 10, A['half_w_roof'] - r - 14, A['b_x']
+    yat = lambda z: lerpf(wf, wr, (z - fz) / (rz - fz))
+    T = lambda pts, rad=120: tube(m, fillet(pts, rad, st), r, n, 'painted', uv)
+    T([(bx, wf, fz), (bx, wr, rz), (bx, -wr, rz), (bx, -wf, fz)])                                   # the main hoop
+    T([(bx, wf, fz + 30), (bx, -wr + 60, rz - 40)])                                                # its diagonal
+    zh = A.get('harness_z', fz + 560); T([(bx, yat(zh), zh), (bx, -yat(zh), zh)])                  # the harness bar
+    rx, ry, rzz = A['rear']
+    for s in (1, -1): T([(bx + 5, s * (wr - 50), rz - 25), (rx, s * ry, rzz)])                      # the rear stays
+    if variant == 'full':
+        ax, dz, (tx, tz) = A['a_foot_x'], A['dash_z'], A['a_top']; tz -= r + 14; wa = lerpf(wf, wr, 0.7)
+        for s in (1, -1):
+            T([(ax, s * wf, fz), (ax + 30, s * wf, dz), (tx, s * wa, tz), (bx, s * wr, rz)], 160)    # the A-pillar bar over the roof to the hoop
+            zl, zu = fz + 150, A['belt_z'] - 90; yd = wf - 6
+            T([(ax + 12, s * yd, zl), (bx - 2, s * yd, zu)]); T([(ax + 22, s * yd, zu), (bx - 2, s * yd, zl)])          # the door bars (an X)
+        T([(tx + 15, wa, tz - 2), (tx + 15, -wa, tz - 2)])                                           # the windscreen header
+        T([(ax + 40, wf - 5, dz - 50), (ax + 40, -wf + 5, dz - 50)])                                  # the dash bar (mostly behind the dash)
+    if close:
+        for x, y in [(bx, wf), (bx, -wf)] + ([(A['a_foot_x'], wf), (A['a_foot_x'], -wf)] if variant == 'full' else []):
+            box(m, Fr((x, y, fz)), (-45, 45), (-40, 40), (0, 6), 'painted', uv)
+    return {'cage': m}
+
+# ------------------------------------------------------------------------------------------------ per-car parts
+def cabin_parts(cab, lod, col=None):
+    """the car's own cabin from its outline numbers (see DEMO_CAB): dash, door trims, floor and tunnel, console, rear seat
+    and parcel shelf -> {part: M} in the car's numbers"""
+    c = dict(COL, **(col or {})); close = lod == 'close'; out = {}; drv = 1 if cab['drive'] == 'L' else -1
+    D = cab['dash']; hw = D['half_w']
+    # ---- the dash: its side section carried across the car, the ends pulled back toward the doors
+    ys = [-1.0, -0.82, -0.5, 0.0, 0.5, 0.82, 1.0] if close else [-1.0, -0.7, 0.0, 0.7, 1.0]
+    dx, dz = D.get('ends', (0.0, 0.0)); crown = D.get('crown', 0.0); rows = []
+    for f in ys:
+        e = max(0.0, (abs(f) - 0.6) / 0.4) ** 2; k = 1.0 - f * f
+        rows.append([(x + dx * e * (0 if i == 0 else 1), f * hw, z + crown * k * (1 if i in (1, 2) else 0) + dz * e * (0 if i == 0 else 1)) for i, (x, z) in enumerate(D['profile'])])
+    m = M(); loft(m, [list(rr) for rr in zip(*rows)][0:0] or [[r_[i] for r_ in rows] for i in range(len(D['profile']))], 'painted', c['trim'], closed=False, caps=False, solid=False)
+    m = M(); prof = D['profile']; npf = len(prof); k0 = m.mark()
+    for a in range(len(rows) - 1):
+        for i in range(npf):
+            i1 = (i + 1) % npf; tone = c['trim'] if i < D.get('upper', 3) or i == npf - 1 else c['trim2']
+            m.poly([rows[a][i], rows[a][i1], rows[a + 1][i1], rows[a + 1][i]], 'painted', tone, True)
+    for R, rev in ((rows[0], False), (rows[-1], True)):
+        cc = mul(tuple(map(sum, zip(*R))), 1.0 / len(R))
+        for i in range(npf): q = [cc, R[i], R[(i + 1) % npf]]; m.poly(q[::-1] if rev else q, 'painted', c['trim2'], True)
+    m.solid(k0)
+    # the cluster hood over the driver's dials, the dial plate under it
+    K = D['cluster']; cy, cw, cx, cz, ch = drv * K['y'], K['w'], K['x'], K['z'], K['h']
+    hood = [(cx - 120, cz - 6), (cx - 60, cz + ch), (cx + 10, cz + ch - 8), (cx + 34, cz + ch - 40), (cx + 10, cz - 10)]
+    hr = [[(x, cy + s * cw / 2 * (1 if i else 0.92), z) for x, z in hood] for i, s in ((0, -1), (1, -1), (1, 1), (0, 1))]
+    hrows = [hr[1], hr[2]]; caps = M(); loft(m, hrows, 'painted', c['trim2'], cap_uv=c['trim2'])
+    pl = Fr((cx - 4, cy, cz + ch * 0.45), (0, -drv, 0) if False else (0, -1, 0), (0, 0, 1), (1, 0, 0))
+    box(m, Fr((cx - 30, cy, cz)), (-40, 2), (-cw / 2 + 12, cw / 2 - 12), (-8, ch - 20), 'painted', 'black')
+    for dyy, rr, nm in ((-0.24, 62, 'dial_speed'), (0.24, 62, 'dial_tach'), (-0.44, 30, 'dial_small'), (0.44, 30, 'dial_small')):
+        fr = Fr((cx + 3, cy + dyy * cw * (1 if drv > 0 else -1) * (-1), cz + ch * 0.42 + (0 if rr > 40 else -14)), (0, -1, 0), (0, 0, 1), (1, 0, 0))
+        disc(m, fr, rr, 16 if close else 12, 'painted', _dial(nm))
+    # the centre stack: a panel standing off the dash face, painted with vents, a radio and the climate knobs
+    S = D['stack']; sx0, sz0, sx1, sz1, sw = S['x0'], S['z0'], S['x1'], S['z1'], S['w']
+    a0, a1 = (sx0, -sw / 2, sz0), (sx0, sw / 2, sz0); b0, b1 = (sx1, -sw / 2, sz1), (sx1, sw / 2, sz1)
+    stk = M(); k1 = stk.mark()
+    q = [(a0, (sx0 - 30, -sw / 2, sz0 - 10)), (a1, (sx0 - 30, sw / 2, sz0 - 10)), (b1, (sx1 - 40, sw / 2, sz1)), (b0, (sx1 - 40, -sw / 2, sz1))]
+    stk.poly([a1, a0, b0, b1][::-1], 'painted', [cell_px('stack', 0, 0), cell_px('stack', 0, 1), cell_px('stack', 1, 1), cell_px('stack', 1, 0)][::-1] if False else
+             [cell_px('stack', 1, 0), cell_px('stack', 1, 1), cell_px('stack', 0, 1), cell_px('stack', 0, 0)], False)
+    for (p, pb), (p2, pb2) in zip(q, q[1:] + q[:1]): stk.poly([p, p2, pb2, pb], 'painted', c['trim2'], False)
+    stk.poly([pb for _, pb in q], 'painted', c['trim2'], False); stk.solid(k1)
+    m.extend(stk)
+    # side vents at the dash's ends, painted
+    for s in (-1, 1):
+        vy = s * (hw - 110); x0 = prof[3][0] + dx * 0.4 + 2; zc = prof[3][1] - 40
+        m.poly([(x0, vy - 60, zc - 32), (x0, vy + 60, zc - 32), (x0, vy + 60, zc + 32), (x0, vy - 60, zc + 32)], 'painted', [cell_px('vent', 0, 1), cell_px('vent', 1, 1), cell_px('vent', 1, 0), cell_px('vent', 0, 0)], False, face=(1, 0, 0))
+    # the column shroud from the dash face to the wheel's boss
+    W = cab['wheel']; th = math.radians(cab['wheel_tilt']); ax = (math.cos(th), 0, math.sin(th)); up = (-math.sin(th), 0, math.cos(th))
+    box(m, Fr(sub(W, mul(ax, 40)), mul(ax, -1), (0, 1, 0), up), (60, 300), (-48, 48), (-70, 40), 'painted', c['trim2'], ch=(14 if close else 10))
+    out['dash'] = m
+    # ---- the door trims: a card from the sill up to the window sill, an armrest, a pocket; the upper part in the trim tone
+    for side, s in (('L', 1), ('R', -1)):
+        T = cab['door']; m = M(); x0, x1, z0, z1, y0, lean = T['x0'], T['x1'], T['z0'], T['z1'], T['y'], math.radians(T.get('lean', 8))
+        yz = lambda z: s * (y0 - (z - z0) * math.tan(lean))
+        def slab(xa, xb, za, zb, d, tone, ch=0.0):
+            k = m.mark(); P = lambda x, z, dd: (x, yz(z) - s * dd, z)
+            rows = [[P(xa, za, 0), P(xb, za, 0), P(xb, za, d), P(xa, za, d)], [P(xa, zb, 0), P(xb, zb, 0), P(xb, zb, d), P(xa, zb, d)]]
+            loft(m, rows, 'painted', tone, caps=True, smooth=False, solid=False); m.solid(k)
+        slab(x0, x1, z0, T['zm'], 24, c['carpet'])                                                    # the lower card (carpet)
+        slab(x0, x1, T['zm'], z1 - 30, 18, c['trim'])                                                 # the upper card
+        slab(x0 - 10, x1 + 10, z1 - 30, z1, 46, c['trim2'])                                           # the window sill cap
+        slab(T['arm'][0], T['arm'][1], T['zm'] + 40, T['zm'] + 90, 86, c['trim2'])                   # the armrest
+        slab(x0 + 60, T['arm'][0] + 120, z0 + 40, z0 + 120, 54, c['trim2'])                           # the door pocket's lip
+        hx, hz = T['handle']; yh = yz(hz) - s * 19
+        m.poly([(hx - 40, yh, hz - 16), (hx + 40, yh, hz - 16), (hx + 40, yh, hz + 16), (hx - 40, yh, hz + 16)], 'painted', 'silver', False, face=(0, -s, 0))
+        out['doorTrim' + side] = m
+    # ---- the floor: carpet across the car with the tunnel, the toe board rising to the firewall
+    F = cab['floor']; wf = F['half_w']; m = M(); rows = []
+    for x, z, h, tb, tt in F['stations']:
+        top = [(-wf, z), (-tb, z), (-tt, z + h), (tt, z + h), (tb, z), (wf, z)]
+        rows.append([(x, y, zz) for y, zz in top + [(wf, z - 20), (-wf, z - 20)]])
+    loft(m, rows, 'painted', c['carpet'], smooth=False); out['floor'] = m
+    # ---- the console on the tunnel (its top carries the shifter and the handbrake)
+    C = cab.get('console')
+    if C:
+        m = M(); x0, x1, w, zf, zr, zb = C['x0'], C['x1'], C['w'], C['z_front'], C['z_rear'], C['z_base']
+        rows = [[(x, -w, zb), (x, w, zb), (x, w, zt), (x - 6, w - 14, zt + 10), (x - 6, -w + 14, zt + 10), (x, -w, zt)] for x, zt in ((x0, zf), (x1, zr))]
+        loft(m, rows, 'painted', c['trim2'], smooth=False); out['console'] = m
+    # ---- the rear seat: a cushion and a back across the car, dished at the two places; the parcel shelf behind
+    Rr = cab['rear']; m = M(); hr = Rr['half_w']
+    yst = [-1, -0.75, -0.53, -0.3, 0, 0.3, 0.53, 0.75, 1] if close else [-1, -0.55, 0, 0.55, 1]
+    def dip(y): d = min(abs(abs(y) * hr - Rr['seat_y']), 220) / 220.0; return -24 * (1 - d * d)
+    for prof, key in ((Rr['cushion'], 'c'), (Rr['back'], 'b')):
+        rows = [[(x + (0 if key == 'c' else -dip(f) * 0.6), f * hr, z + (dip(f) if key == 'c' and i in (1, 2) else 0)) for i, (x, z) in enumerate(prof)] for f in yst]
+        k = m.mark(); npf = len(prof)
+        for a in range(len(rows) - 1):
+            for i in range(npf): i1 = (i + 1) % npf; m.poly([rows[a][i], rows[a][i1], rows[a + 1][i1], rows[a + 1][i]], 'painted', c['seat'], True)
+        for R, rev in ((rows[0], False), (rows[-1], True)):
+            cc = mul(tuple(map(sum, zip(*R))), 1.0 / len(R))
+            for i in range(npf): q = [cc, R[i], R[(i + 1) % npf]]; m.poly(q[::-1] if rev else q, 'painted', c['seat'], True)
+        m.solid(k)
+    px0, px1, pz0, pz1, pw = Rr['shelf']
+    k = m.mark(); rows = [[(px0, -pw, pz0 - 14), (px0, pw, pz0 - 14), (px0, pw, pz0), (px0, -pw, pz0)], [(px1, -pw, pz1 - 14), (px1, pw, pz1 - 14), (px1, pw, pz1), (px1, -pw, pz1)]]
+    loft(m, rows, 'painted', c['trim2'], smooth=False, solid=False); m.solid(k)
+    out['rear'] = m
+    return out
+
+# ------------------------------------------------------------------------------------------------ the demo cabin
+# A worked example sized from a late-1990s compact coupe (left-hand drive) in its real numbers: the windscreen base
+# (x 1259, z 948) and top (x 1973, z 1305), belt ~915, roof 1379 outside, sill top 293, body half width 888, wheelbase
+# 2731 (front axle x 754). The seat, wheel and pedal points are typical for the class (H-point ~1.15 m behind the
+# windscreen base, ~280 above the floor), not measured: a car's own script gives its own.
+DEMO_CAB = {
+    'drive': 'L',
+    'hipL': (2420.0, 365.0, 500.0), 'hipR': (2420.0, -365.0, 500.0), 'eye': (2330.0, 365.0, 1110.0),
+    'wheel': (2010.0, 365.0, 830.0), 'wheel_tilt': 24.0,
+    'shifter': (2060.0, 0.0, 545.0), 'handbrake': (2280.0, 0.0, 492.0),
+    'pillar': [(1330.0, 640.0, 955.0), (1925.0, 590.0, 1278.0)], 'dash_top': (1520.0, 120.0, 990.0),
+    'floor_z': 220.0, 'roof_z': 1318.0, 'half_w_floor': 690.0, 'half_w_roof': 595.0, 'b_x': 2800.0, 'a_foot_x': 1560.0,
+    'dash_z': 930.0, 'a_top': (1935.0, 1285.0), 'rear': (3620.0, 540.0, 830.0), 'belt_z': 915.0, 'harness_z': 1020.0,
+    'dash': {'half_w': 700.0, 'profile': [(1262.0, 942.0), (1460.0, 985.0), (1650.0, 978.0), (1712.0, 935.0), (1745.0, 835.0), (1730.0, 650.0), (1672.0, 540.0), (1330.0, 560.0)],
+             'upper': 3, 'ends': (60.0, -10.0), 'crown': 8.0,
+             'cluster': {'y': 365.0, 'w': 330.0, 'x': 1660.0, 'z': 940.0, 'h': 110.0},
+             'stack': {'x0': 1752.0, 'z0': 880.0, 'x1': 1880.0, 'z1': 560.0, 'w': 270.0}},
+    'door': {'x0': 1700.0, 'x1': 2760.0, 'z0': 330.0, 'zm': 600.0, 'z1': 915.0, 'y': 712.0, 'lean': 9.0, 'arm': (2020.0, 2500.0), 'handle': (1960.0, 780.0)},
+    'floor': {'half_w': 700.0, 'stations': [(1340.0, 590.0, 0.0, 0.0, 0.0), (1600.0, 240.0, 250.0, 170.0, 110.0), (2300.0, 220.0, 220.0, 150.0, 100.0), (3000.0, 220.0, 150.0, 130.0, 90.0)]},
+    'console': {'x0': 1870.0, 'x1': 2560.0, 'w': 115.0, 'z_front': 545.0, 'z_rear': 490.0, 'z_base': 380.0},
+    'rear': {'half_w': 620.0, 'seat_y': 360.0, 'cushion': [(2990.0, 300.0), (2995.0, 440.0), (3060.0, 470.0), (3330.0, 455.0), (3360.0, 300.0)],
+             'back': [(3330.0, 450.0), (3330.0 + 60.0, 470.0), (3520.0, 965.0), (3600.0, 980.0), (3560.0, 440.0)], 'shelf': (3600.0, 3930.0, 985.0, 1000.0, 600.0)},
+    'hinges': {'L': 'doorL', 'R': 'doorR'},
+}
+DEMO_CHOICE = {'seatL': 'bucket', 'seatR': 'bucket', 'wheel': 'dish', 'shifter': 'tall', 'handbrake': 'hydro', 'gauges': 'pillar3', 'cage': 'full'}
+
+# ------------------------------------------------------------------------------------------------ assembly
+def _place(at, tilt=0.0, yaw=0.0):
+    """a part's own frame onto an anchor: turned about y by tilt (top toward the nose for tilt > 0), about z by yaw"""
+    t, w = math.radians(tilt), math.radians(yaw); ct, st_ = math.cos(t), math.sin(t); cw, sw = math.cos(w), math.sin(w)
+    def f(p):
+        x, y, z = p; x, z = x * ct - z * st_, x * st_ + z * ct; x, y = x * cw - y * sw, x * sw + y * cw; return (x + at[0], y + at[1], z + at[2])
+    return f
+def assemble(cab, choice, lod, col=None, percar=True):
+    """{part name: (M, socket, hinge)} for a whole cabin: the car's own parts and the chosen shared parts at its anchors"""
+    out = {}
+    if percar:
+        for k, mm in cabin_parts(cab, lod, col).items():
+            hinge = cab.get('hinges', {}).get(k[-1]) if k.startswith('doorTrim') else None
+            out[k] = (mm, k if k in ('dash', 'rear', 'console', 'floor') else 'doorTrim' + k[-1], hinge)
+    for s in ('L', 'R'):
+        v = choice.get('seat' + s)
+        if v: out['seat' + s] = (seat(v, lod, col, floor=cab['hip' + s][2] - cab['floor_z'])['seat'].moved(_place(cab['hip' + s])), 'seat' + s, None)
+    if choice.get('wheel'): out['wheel'] = (wheel(choice['wheel'], lod, col)['wheel'].moved(_place(cab['wheel'], -cab['wheel_tilt'])), 'wheel', None)
+    if choice.get('shifter'): out['shifter'] = (shifter(choice['shifter'], lod, col)['shifter'].moved(_place(cab['shifter'])), 'shifter', None)
+    if choice.get('handbrake'):
+        hb = cab['handbrake']; y = hb[1] + (36 if cab['drive'] == 'L' else -36) * (1 if choice['handbrake'] == 'hydro' else 0)
+        out['handbrake'] = (handbrake(choice['handbrake'], lod, col)['handbrake'].moved(_place((hb[0], y, hb[2]))), 'handbrake', None)
+    if choice.get('gauges'): out['gauges'] = (gauges(choice['gauges'], lod, cab, col)['gauges'], 'gauges', None)
+    if choice.get('cage'): out['cage'] = (cage(choice['cage'], lod, cab, col)['cage'], 'cage', None)
+    return out
+
+def _file(g, rect=None, atlas=N, xf=None):
+    """a Geom as a pkg2 part file: uvs into rect (left, top, size px) on a picture `atlas` px wide; xf moves the points
+    (a car's stylize transform), the normals kept"""
+    l, t, sz = rect or (0.0, 0.0, float(N)); k = sz / N; pos = []; nor = []; uvs = []
+    for p, n, uv in zip(g.p, g.n, g.uv):
+        q = xf(p) if xf else p; pos += [round(q[0], 1), round(q[1], 1), round(q[2], 1)]; nor += [round(n[0], 3), round(n[1], 3), round(n[2], 3)]
+        uvs += [round((l + uv[0] * k) / atlas, 5), round(1 - (t + uv[1] * k) / atlas, 5)]
+    return {'positions': pos, 'normals': nor, 'uvs': uvs, 'indices': list(g.i)}
+
+def car_parts(out_dir, cab, choice, rect=None, atlas=N, col=None, xf=None, lods=('race', 'close'), percar=True):
+    """a car's script puts the interior into its own package: part files written to out_dir (`<lod>_seatL_painted.json`...),
+    their uvs inside `rect` of the car's picture (where the script pasted `paint()`; the car's picture saved RGBA for the
+    wheel spokes' alpha), xf: the car's stylize transform for points. -> {lod: [part rows]}, each row with `socket` and
+    `interior: true`, door trims with the door's `hinge`"""
+    out = {}
+    for lod in lods:
+        rows = out[lod] = []
+        for part, (mm, sock, hinge) in assemble(cab, choice, lod, col, percar).items():
+            for mat, g in sorted(mm.geoms().items(), key=lambda kv: SLOTS.index(kv[0])):
+                name = part if mat == 'painted' else '%s_%s' % (part, mat); f = '%s_%s.json' % (lod, name)
+                with open(os.path.join(out_dir, f), 'w') as fh: json.dump(_file(g, rect, atlas, xf), fh, separators=(',', ':'))
+                rows.append({'name': name, 'file': f, 'mat': mat, 'tris': g.tris(), 'socket': sock, 'interior': True, **({'hinge': hinge} if hinge else {})})
+    return out
+def budget(rows):
+    b = {}
+    for r in rows: k = r['name'].split('_')[0]; b[k] = b.get(k, 0) + r['tris']
+    return dict(b, total=sum(b.values()))
+
+# ------------------------------------------------------------------------------------------------ the painting
+def _dial_img(S, kind):
+    from PIL import Image, ImageDraw
+    im = Image.new('RGB', (S, S), (16, 16, 18)); d = ImageDraw.Draw(im); C = S / 2; R = S / 2 * 0.97
+    white = kind == 'dial_white'; face = (232, 230, 222) if white else (20, 20, 23); ink = (24, 24, 26) if white else (236, 236, 232)
+    d.ellipse([C - R, C - R, C + R, C + R], fill=(150, 152, 158)); d.ellipse([C - R * 0.93, C - R * 0.93, C + R * 0.93, C + R * 0.93], fill=face)
+    a0, a1 = math.radians(225), math.radians(-45); big = {'dial_speed': 13, 'dial_tach': 9}.get(kind, 6)
+    if kind == 'dial_tach':          # the red zone
+        for k in range(40):
+            a = lerpf(a0, a1, 0.78 + 0.22 * k / 40); w = R * 0.10
+            d.line([(C + R * 0.80 * math.cos(a), C - R * 0.80 * math.sin(a)), (C + R * 0.88 * math.cos(a), C - R * 0.88 * math.sin(a))], fill=(200, 40, 30), width=max(2, int(w * 0.5)))
+    nt = (big - 1) * 4
+    for k in range(nt + 1):
+        a = lerpf(a0, a1, k / nt); major = k % 4 == 0; ri = R * (0.70 if major else 0.78)
+        d.line([(C + ri * math.cos(a), C - ri * math.sin(a)), (C + R * 0.88 * math.cos(a), C - R * 0.88 * math.sin(a))], fill=ink, width=max(1, int(R * (0.045 if major else 0.02))))
+    if kind in ('dial_speed', 'dial_tach'):          # number blocks (no digits: a flat dash each, as a far reading)
+        for k in range(big):
+            a = lerpf(a0, a1, k / (big - 1)); x, y = C + R * 0.55 * math.cos(a), C - R * 0.55 * math.sin(a); d.rectangle([x - R * 0.05, y - R * 0.022, x + R * 0.05, y + R * 0.022], fill=ink)
+    a = lerpf(a0, a1, 0.04); d.line([(C - R * 0.12 * math.cos(a), C + R * 0.12 * math.sin(a)), (C + R * 0.80 * math.cos(a), C - R * 0.80 * math.sin(a))], fill=(232, 96, 28), width=max(2, int(R * 0.05)))
+    d.ellipse([C - R * 0.09, C - R * 0.09, C + R * 0.09, C + R * 0.09], fill=(60, 60, 64)); return im
+def _spokes_img(S, kind):
+    """the spoke plate (alpha 0 between spokes): drawn in the cone's own polar picture (radius fraction of the plate)"""
+    from PIL import Image, ImageDraw, ImageFilter
+    C = S / 2; R = S / 2 * 0.98; mask = Image.new('L', (S, S), 0); d = ImageDraw.Draw(mask)
+    def ring(q0, q1): d.ellipse([C - R * q1, C - R * q1, C + R * q1, C + R * q1], fill=255); d.ellipse([C - R * q0, C - R * q0, C + R * q0, C + R * q0], fill=0)
+    def spoke(a, w0, w1, q0=0.20, q1=1.0):
+        ca, sa = math.cos(a), math.sin(a); px, py = -sa, ca
+        P = [(C + R * (q0 * ca + w0 * px), C - R * (q0 * sa + w0 * py)), (C + R * (q1 * ca + w1 * px), C - R * (q1 * sa + w1 * py)),
+             (C + R * (q1 * ca - w1 * px), C - R * (q1 * sa - w1 * py)), (C + R * (q0 * ca - w0 * px), C - R * (q0 * sa - w0 * py))]
+        d.polygon(P, fill=255)
+    holes = []
+    if kind == 'spokes4':
+        for a in (-20, 200, -100): spoke(math.radians(a), 0.20 if a != -100 else 0.16, 0.14 if a != -100 else 0.10)
+        d.ellipse([C - R * 0.42, C - R * 0.36, C + R * 0.42, C + R * 0.40], fill=255)
+    elif kind == 'spokes3':
+        for a in (0, 180, -90): spoke(math.radians(a), 0.11, 0.07)
+        d.ellipse([C - R * 0.32, C - R * 0.32, C + R * 0.32, C + R * 0.32], fill=255)
+    else:          # the deep dish: three wide flat spokes, drilled
+        for a in (0, 180, -90): spoke(math.radians(a), 0.17, 0.12)
+        d.ellipse([C - R * 0.30, C - R * 0.30, C + R * 0.30, C + R * 0.30], fill=255)
+        for a in (0, 180, -90):
+            for q in (0.48, 0.66, 0.84): holes.append((math.radians(a), q, 0.045))
+    for a, q, rr in holes: x, y = C + R * q * math.cos(a), C - R * q * math.sin(a); d.ellipse([x - R * rr, y - R * rr, x + R * rr, y + R * rr], fill=0)
+    mask = mask.filter(ImageFilter.GaussianBlur(R * 0.012)).point(lambda v: 255 if v > 127 else 0)
+    col = (34, 34, 37) if kind != 'spokes_dish' else (150, 152, 158)
+    im = Image.new('RGBA', (S, S), col + (0,)); body = Image.new('RGBA', (S, S), col + (255,)); im.paste(body, mask=mask)
+    dd = ImageDraw.Draw(im)
+    if kind == 'spokes_dish':
+        for a, q, rr in holes: x, y = C + R * q * math.cos(a), C - R * q * math.sin(a); dd.ellipse([x - R * rr * 1.5, y - R * rr * 1.5, x + R * rr * 1.5, y + R * rr * 1.5], outline=(96, 98, 104, 255), width=max(1, int(R * 0.012)))
+        for a, q, rr in holes: x, y = C + R * q * math.cos(a), C - R * q * math.sin(a); dd.ellipse([x - R * rr, y - R * rr, x + R * rr, y + R * rr], fill=col + (0,))
+    return im
+def paint(out=None, K=3):
+    """the interior picture (RGBA, N px; alpha 0 only between the steering wheels' spokes)"""
+    from PIL import Image, ImageDraw
+    im = Image.new('RGBA', (N, N), (255, 255, 255, 255)); d = ImageDraw.Draw(im)
+    for name in SWATCH: x, y = swatch_px(name); d.rectangle([x - 15, y - 15, x + 15, y + 15], fill=SW_COL[name] + (255,))
+    def put(name, img):
+        l, t, s = CELLS[name]; im.paste(img.resize((s, s), Image.LANCZOS), (l, t))
+    for k in ('dial_speed', 'dial_tach', 'dial_small', 'dial_white'): put(k, _dial_img(CELLS[k][2] * K, k).convert('RGBA'))
+    for k in CUT_CELLS: put(k, _spokes_img(CELLS[k][2] * K, k))
+    S = 256 * K
+    # the centre stack: two vents, a radio blank, three climate knobs, a hazard switch
+    st = Image.new('RGB', (S, S), SW_COL['black']); d2 = ImageDraw.Draw(st); f = S / 256
+    for x0 in (22, 136):
+        d2.rectangle([x0 * f, 14 * f, (x0 + 98) * f, 74 * f], fill=(58, 59, 63))
+        for k in range(6): y = (20 + k * 9) * f; d2.rectangle([(x0 + 4) * f, y, (x0 + 94) * f, y + 4 * f], fill=(18, 18, 20))
+    d2.rectangle([22 * f, 98 * f, 234 * f, 146 * f], fill=(30, 30, 33)); d2.rectangle([60 * f, 112 * f, 196 * f, 128 * f], fill=(70, 120, 60))
+    for k, x in enumerate((58, 128, 198)): d2.ellipse([(x - 22) * f, 172 * f, (x + 22) * f, 216 * f], fill=(70, 72, 76)); d2.ellipse([(x - 4) * f, 176 * f, (x + 4) * f, 192 * f], fill=(200, 200, 200) if k != 1 else (210, 60, 40))
+    d2.rectangle([116 * f, 228 * f, 140 * f, 246 * f], fill=(176, 40, 30)); put('stack', st.convert('RGBA'))
+    # seat cloth: pleated insert; the bucket's pad with its harness slots and a stripe
+    pl = Image.new('RGB', (S, S), (54, 55, 59)); d3 = ImageDraw.Draw(pl)
+    for k in range(9): d3.rectangle([0, (k * 28 + 10) * f, S, (k * 28 + 13) * f], fill=(32, 32, 35))
+    put('pleat', pl.convert('RGBA'))
+    bk = Image.new('RGB', (S, S), (40, 41, 45)); d4 = ImageDraw.Draw(bk)
+    d4.rectangle([108 * f, 0, 148 * f, S], fill=(60, 62, 68))
+    for x in (66, 166): d4.rounded_rectangle([x * f, 40 * f, (x + 24) * f, 74 * f], radius=6 * f, fill=(12, 12, 14))
+    d4.rounded_rectangle([116 * f, 196 * f, 140 * f, 226 * f], radius=6 * f, fill=(12, 12, 14)); put('bucket', bk.convert('RGBA'))
+    vt = Image.new('RGB', (S, S), (30, 30, 33)); d5 = ImageDraw.Draw(vt)
+    for k in range(7): y = (24 + k * 30) * f; d5.rectangle([18 * f, y, 238 * f, y + 12 * f], fill=(12, 12, 14))
+    put('vent', vt.convert('RGBA'))
+    if out: os.makedirs(os.path.dirname(out), exist_ok=True); im.save(out, optimize=True)
+    return im
+
+# ------------------------------------------------------------------------------------------------ export (the kit's own packages)
+def kit_item(kind, v, lod, cab=DEMO_CAB):
+    """one shared part in its own frame (pods and cages need a cabin box: the demo's, moved to its own origin)"""
+    if kind == 'seat': return seat(v, lod)['seat'], None
+    if kind == 'wheel': return wheel(v, lod)['wheel'], None
+    if kind == 'shifter': return shifter(v, lod)['shifter'], None
+    if kind == 'handbrake': return handbrake(v, lod)['handbrake'], None
+    mm = (gauges if kind == 'gauges' else cage)(v, lod, cab)[kind]; return mm, 'demo cabin numbers (DEMO_CAB), car axes'
+
+def export(out_dir=PKG):
+    os.makedirs(out_dir, exist_ok=True); paint(os.path.join(out_dir, 'atlas.png'))
+    axes = 'x back, y to the car\'s left, z up'
+    index = {'version': 2, 'units': 'mm', 'axes': axes, 'texture': 'atlas.png', 'materials': SLOTS, 'items': []}
+    for kind, vs in VARIANTS.items():
+        for v in vs:
+            iid = '%s_%s' % (kind, v); d = os.path.join(out_dir, iid); os.makedirs(d, exist_ok=True)
+            doc = {'version': 2, 'car': iid, 'kind': 'interior', 'units': 'mm', 'axes': axes, 'materials': SLOTS, 'texture': '../atlas.png', 'parts': [], 'close': {'parts': []}, 'budget': {}}
+            for lod in ('race', 'close'):
+                mm, frame = kit_item(kind, v, lod); rows = doc['parts'] if lod == 'race' else doc['close']['parts']; tot = 0
+                for mat, g in sorted(mm.geoms().items(), key=lambda kv: SLOTS.index(kv[0])):
+                    name = kind if mat == 'painted' else '%s_%s' % (kind, mat); f = '%s_%s.json' % (lod, name)
+                    with open(os.path.join(d, f), 'w') as fh: json.dump(_file(g), fh, separators=(',', ':'))
+                    rows.append({'name': name, 'file': f, 'mat': mat, 'tris': g.tris(), 'socket': kind, 'interior': True}); tot += g.tris()
+                doc['budget'][lod] = {'total': tot}
+            doc['origin'] = frame or {'seat': 'the H-point', 'wheel': 'the rim centre, facing +x (tilt at placement)', 'shifter': 'the lever base on the console top', 'handbrake': 'the pivot'}[kind]
+            json.dump(doc, open(os.path.join(d, 'car.json'), 'w'), indent=1)
+            index['items'].append({'id': iid, 'dir': iid + '/', 'kind': kind, 'variant': v, 'label': LABEL[iid], 'budget': {l: doc['budget'][l]['total'] for l in ('race', 'close')}})
+    # the demo: a whole cabin (the demo car's own parts + the chosen kit) as one package
+    dd = os.path.join(out_dir, 'demo'); os.makedirs(dd, exist_ok=True)
+    for fn in os.listdir(dd):
+        if fn.endswith('.json'): os.remove(os.path.join(dd, fn))
+    rows = car_parts(dd, DEMO_CAB, DEMO_CHOICE)
+    socks = {}
+    for r in rows['race']: socks.setdefault(r['socket'], {'object': r['socket'], 'parts': []})['parts'].append(r['name'])
+    demo = {'version': 2, 'car': 'interior_demo', 'kind': 'interior', 'units': 'mm', 'axes': axes, 'materials': SLOTS, 'texture': '../atlas.png', 'choice': DEMO_CHOICE,
+            'anchors': {k: DEMO_CAB[k] for k in ('hipL', 'hipR', 'eye', 'wheel', 'wheel_tilt', 'shifter', 'handbrake', 'pillar', 'dash_top', 'floor_z', 'roof_z', 'half_w_floor', 'half_w_roof', 'b_x', 'a_foot_x', 'dash_z', 'a_top', 'rear', 'belt_z')},
+            'parts': rows['race'], 'close': {'parts': rows['close']}, 'sockets': socks, 'budget': {l: budget(rows[l]) for l in ('race', 'close')}}
+    json.dump(demo, open(os.path.join(dd, 'car.json'), 'w'), indent=1)
+    index['demo'] = {'dir': 'demo/', 'choice': DEMO_CHOICE, 'budget': {l: demo['budget'][l]['total'] for l in ('race', 'close')}}
+    json.dump(index, open(os.path.join(out_dir, 'interior.json'), 'w'), indent=1)
+    return index, demo
+
+def report():
+    """the triangle table: every item, race / close"""
+    lines = []
+    for kind, vs in VARIANTS.items():
+        for v in vs: lines.append(('%s_%s' % (kind, v), kit_item(kind, v, 'race')[0].tris(), kit_item(kind, v, 'close')[0].tris()))
+    for k in ('dash', 'doorTrimL', 'doorTrimR', 'floor', 'console', 'rear'):
+        lines.append((k, cabin_parts(DEMO_CAB, 'race')[k].tris(), cabin_parts(DEMO_CAB, 'close')[k].tris()))
+    return lines
+
+# ------------------------------------------------------------------------------------------------ Blender: the check sheet
+def _objects(mm, name, picture, mats_cache):
+    import bpy
+    obs = []
+    for mat, g in mm.geoms().items():
+        P = g.p; I = g.i; me = bpy.data.meshes.new('%s_%s' % (name, mat))
+        me.from_pydata([(p[0], -p[1], p[2]) for p in P], [], [(I[k], I[k + 2], I[k + 1]) for k in range(0, len(I), 3)])
+        for p in me.polygons: p.use_smooth = True
+        me.normals_split_custom_set_from_vertices([(n[0], -n[1], n[2]) for n in g.n])
+        uvl = me.uv_layers.new(name='skin')
+        for l in me.loops: u = g.uv[l.vertex_index]; uvl.data[l.index].uv = (u[0] / N, 1 - u[1] / N)
+        me.materials.append(_material(mat, picture, mats_cache)); ob = bpy.data.objects.new(me.name, me); bpy.context.scene.collection.objects.link(ob); obs.append(ob)
+    return obs
+def _material(mat, picture, cache):
+    import bpy
+    if mat in cache: return cache[mat]
+    m = bpy.data.materials.new('kit_' + mat); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 0.7
+    if mat == 'dark': b.inputs['Base Color'].default_value = (0.02, 0.02, 0.022, 1)
+    elif mat == 'rubber': b.inputs['Base Color'].default_value = (0.012, 0.012, 0.013, 1); b.inputs['Roughness'].default_value = 0.9
+    elif mat == 'glass':
+        b.inputs['Base Color'].default_value = (0.8, 0.85, 0.9, 1); b.inputs['Alpha'].default_value = 0.18; b.inputs['Roughness'].default_value = 0.1
+    else:
+        t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(picture, check_existing=True); t.interpolation = 'Closest' if False else 'Linear'
+        nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
+        if mat == 'cutout':
+            cut = nt.nodes.new('ShaderNodeMath'); cut.operation = 'GREATER_THAN'; cut.inputs[1].default_value = 0.5; nt.links.new(t.outputs['Alpha'], cut.inputs[0]); nt.links.new(cut.outputs[0], b.inputs['Alpha'])
+    cache[mat] = m; return m
+
+def sheet(out, tmp):
+    """three panels: the small shared parts laid out (race model above, close below), the two cages and the demo car's own
+    parts, and the assembled demo cockpit from behind the seats (the FR Legends tuning view)"""
+    import bpy
+    from mathutils import Vector, Matrix
+    from PIL import Image, ImageDraw
+    pic = os.path.join(tmp, 'interior_atlas.png'); paint(pic); cache = {}
+    sc = bpy.context.scene
+    try: sc.render.engine = 'CYCLES'
+    except TypeError:
+        import addon_utils; addon_utils.enable('cycles'); sc.render.engine = 'CYCLES'
+    sc.cycles.device = 'CPU'; sc.cycles.samples = 20; sc.cycles.use_denoising = False; sc.cycles.max_bounces = 3; sc.view_settings.view_transform = 'Standard'
+    w = sc.world or bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.78, 0.79, 0.80, 1); bg.inputs[1].default_value = 1.0
+    def clear():
+        for o in list(bpy.data.objects): bpy.data.objects.remove(o)
+    def cam(eye, target, ortho=None, lens=24.0):
+        cd = bpy.data.cameras.new('cam'); co = bpy.data.objects.new('cam', cd); sc.collection.objects.link(co); sc.camera = co; cd.clip_start = 20; cd.clip_end = 40000
+        if ortho: cd.type = 'ORTHO'; cd.ortho_scale = ortho
+        else: cd.lens = lens
+        E = Vector((eye[0], -eye[1], eye[2])); Tg = Vector((target[0], -target[1], target[2])); co.matrix_world = Matrix.Translation(E) @ (Tg - E).to_track_quat('-Z', 'Y').to_matrix().to_4x4()
+    def sun(d, e=2.6):
+        ld = bpy.data.lights.new('sun', 'SUN'); ld.energy = e; ld.angle = math.radians(25); lo = bpy.data.objects.new('sun', ld); sc.collection.objects.link(lo)
+        lo.rotation_euler = Vector(d).normalized().to_track_quat('Z', 'Y').to_euler()
+    def render(name, W, H):
+        sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, 100
+        p = os.path.join(tmp, name); sc.render.filepath = p; sc.render.image_settings.file_format = 'PNG'; bpy.ops.render.render(write_still=True); return Image.open(p).convert('RGB')
+    def put(mm, name, at, yaw=0.0):
+        f = _place(at, 0.0, yaw); _objects(mm.moved(f), name, pic, cache)
+    labels = []
+    # ---- panel A: the small parts, race above, close below, each in its own frame turned to a three-quarter view
+    clear(); col = 0; small = []
+    for kind in ('seat', 'wheel', 'shifter', 'handbrake'):
+        for v in VARIANTS[kind]: small.append((kind, v))
+    gx = 640.0
+    for row, lod in enumerate(('race', 'close')):
+        for i, (kind, v) in enumerate(small):
+            mm, _ = kit_item(kind, v, lod); z = 0.0 if row == 0 else -1150.0
+            if kind == 'wheel': mm = mm.moved(_place((0, 0, 0), -24.0)); z += 520
+            if kind in ('shifter', 'handbrake'): z += 250
+            put(mm, '%s_%s_%s' % (kind, v, lod), (0.0, (i - 4) * gx, z + 350), yaw=0.0)
+    cam((-3600, -3000, 2400), (0, 0, -200), ortho=6400); sun((0.4, 0.6, 0.8)); A = render('kit_a.png', 1600, 760)
+    # ---- panel B: the cages and pods on the demo cabin (shown with its floor and dash for scale)
+    clear()
+    for k, (vv, dy) in enumerate((('half', 1100.0), ('full', -1100.0))):
+        f = lambda p, dy=dy: (p[0], p[1] + dy, p[2]); mm = cage(vv, 'race', DEMO_CAB)['cage'].moved(f); _objects(mm, 'cage_' + vv, pic, cache)
+        for pk in ('floor', 'dash'): _objects(cabin_parts(DEMO_CAB, 'race')[pk].moved(f), pk + vv, pic, cache)
+    cam((5200, 4200, 3600), (2300, 0, 600), ortho=5600); sun((-0.3, 0.5, 0.8)); B = render('kit_b.png', 1000, 760)
+    # ---- panel C: the assembled demo cabin (close model) from behind and above the seats
+    clear()
+    for part, (mm, sock, hinge) in assemble(DEMO_CAB, DEMO_CHOICE, 'close').items(): _objects(mm, part, pic, cache)
+    cam((3250, -40, 1330), (1700, 60, 820), lens=17.0); sun((0.5, 0.3, 0.9), 2.2); C = render('kit_c.png', 1200, 1000)
+    S = Image.new('RGB', (2800, 1520), (205, 207, 210)); S.paste(A, (0, 0)); S.paste(B, (0, 760)); S.paste(C.resize((1200, 1000)), (1600, 0))
+    d = ImageDraw.Draw(S); tab = report()
+    d.text((12, 8), 'shared parts, own frames (race above, close below): ' + ', '.join('%s_%s' % kv for kv in small), fill=(20, 20, 20))
+    d.text((12, 770), 'cages on the demo cabin box (half / full, race model) with its floor and dash', fill=(20, 20, 20))
+    d.text((1612, 8), 'demo cabin, close model: bucket seats, deep-dish wheel, tall lever, hydraulic handbrake, A-pillar pod x3, full cage', fill=(240, 240, 240))
+    y = 1020
+    for i, (k, a, b) in enumerate(tab):
+        d.text((1020 + (i // 25) * 300, 780 + (i % 25) * 18), '%-18s race %5d  close %5d' % (k, a, b), fill=(20, 20, 20))
+    os.makedirs(os.path.dirname(out), exist_ok=True); S.save(out, quality=88); return tab
+
+if __name__ == '__main__':
+    for k, a, b in report(): print('%-18s %6d %6d' % (k, a, b))
+    if '--export' in sys.argv:
+        ix, demo = export(); print('exported', len(ix['items']), 'items + demo ->', PKG); print(json.dumps(demo['budget']))
+    if '--sheet' in sys.argv: sheet(os.path.join(ROOT, 'docs', 'reference', 'interior', 'kit_sheet.jpg'), os.environ.get('KIT_TMP', '/tmp'))

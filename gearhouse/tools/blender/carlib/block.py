@@ -214,6 +214,7 @@ def objects(parts, C, lod='race', pose=None):
         wn = ob.modifiers.new('wn', 'WEIGHTED_NORMAL'); wn.keep_sharp = True; wn.weight = 60; wn.mode = 'FACE_AREA_WITH_ANGLE'
         dg = bpy.context.evaluated_depsgraph_get(); me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg); ob.modifiers.clear(); ob.data = me2; bpy.data.meshes.remove(me); me2.name = n
         if ref and n in C['cage_parts']: clean_normals(me2, ref_s if ref_s and n in C.get('smooth_ref', ()) else ref)
+        if C.get('normal_fix'): C['normal_fix'](n, me2)          # C['normal_fix'](part, mesh): a car's own corner normals (e.g. a lamp's inside shaded as one flat picture)
         ob['hinge'] = p.hinge or ''; out[n] = ob
     S = Matrix.Diagonal((1, -1, 1, 1))
     for h in C['hinges']:

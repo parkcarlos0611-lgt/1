@@ -118,7 +118,7 @@ COLS = [('lead', {4: 305, 8: 371}), ('af', {4: 430, 8: 418}), ('ab', {4: 1030, 7
         ('bl', {0: 4030, 1: 4020, 2: 3985, 3: 3880, 4: 3840}), ('dk', {0: 4200, 2: 4190, 3: 4100}), ('te', {0: 4388})]
 CI = {n: i for i, (n, _) in enumerate(COLS)}
 TE = {0: (4388, 0, 985), 1: (4386, 288, 982), 2: (4372, 440, 975), 3: (4348, 525, 969), 4: (4340, 574, 968), 5: (4330, 612, 952), 6: (4312, 652, 925), 7: (4223, 715, 824), 8: (4289, 720, 628)}
-LEAD = {4: (305, 672, 714), 5: (320, 726, 689), 6: (337, 745, 666), 7: (357, 771, 584), 8: LEAD8}          # the wing's leading edge: on the lamp's outer end (HL_OUT 6, 7, 9), to the bumper's top
+LEAD = {4: (305, 672, 714), 5: (320, 726, 690), 6: (337, 746, 666), 7: (357, 771, 582), 8: LEAD8}          # the wing's leading edge: on the lamp's outer end (HL_OUT 6, 7, 9), to the bumper's top
 def colx(c, r):
     d = COLS[CI[c]][1]; ks = sorted(d)
     if r <= ks[0]: return float(d[ks[0]])
@@ -152,7 +152,7 @@ def segpt(cA, cB, r, s):
         w = s * s; return lerp(lerp(a, b, s), q, w)
     return q
 
-def stations(cA, cB, rows, step=170.0, turn=11.0):
+def stations(cA, cB, rows, step=210.0, turn=14.0):
     """a segment's stations (s values, 0..1): curvature-driven (147 §6 T2): the cost of a stretch is its length / step plus
     its turning / turn degrees along the busiest of the given rows; stations equal in cost, neighbours' spacing ratio kept small"""
     best = None
@@ -172,7 +172,7 @@ def stations(cA, cB, rows, step=170.0, turn=11.0):
 
 class Grid:
     """a part's own grid over named columns: per segment its own stations (chosen once for the part), points from the rows"""
-    def __init__(s, cols, rows, step=170.0): s.cols = cols; s.S = {(a, b): stations(a, b, rows, step) for a, b in zip(cols, cols[1:])}
+    def __init__(s, cols, rows, step=210.0): s.cols = cols; s.S = {(a, b): stations(a, b, rows, step) for a, b in zip(cols, cols[1:])}
     def line(s, r, c0=None, c1=None):
         i0 = s.cols.index(c0) if c0 else 0; i1 = s.cols.index(c1) if c1 else len(s.cols) - 1; out = []
         for a, b in zip(s.cols[i0:i1], s.cols[i0 + 1:i1 + 1]):
@@ -187,35 +187,72 @@ class Grid:
             for k in range(len(A) - 1):
                 m = mat(r, seg[k]) if callable(mat) else mat
                 if m: p.face([A[k], A[k + 1], Bq[k + 1], Bq[k]], m, hint)
+    def coarse_line(s, r, every=2):
+        out = []
+        for a, b in zip(s.cols, s.cols[1:]):
+            T = s.S[(a, b)]; n = len(T) - 1; out += [segpt(a, b, r, T[k]) for k in sorted(set(list(range(0, n, every)) + [n]))[:-1]]
+        return out + [colpt(s.cols[-1], r)]
+    def cells(s, r0, r1, c0, c1, every=2, fine_top=True, fine_bot=False):
+        """a flat panel's cells at a coarser spacing along the car (147 §7: no triangles where the panel is flat): within each
+        segment every `every`-th station (the named columns always), and on the top row (fine_top: the band above keeps every
+        station, e.g. over a crease) the skipped stations stay on the top edge (an n-gon, no T-junction). -> (points, column, row)"""
+        i0 = s.cols.index(c0); out = []
+        for a, b in zip(s.cols[i0:s.cols.index(c1)], s.cols[i0 + 1:s.cols.index(c1) + 1]):
+            T = s.S[(a, b)]; n = len(T) - 1; keep = sorted(set(list(range(0, n, every)) + [n]))
+            for r in range(r0, r1):
+                for k0, k1 in zip(keep, keep[1:]):
+                    top = [segpt(a, b, r, T[k]) for k in (range(k0, k1 + 1) if (fine_top and r == r0) else (k0, k1))]
+                    bot = [segpt(a, b, r + 1, T[k]) for k in (range(k1, k0 - 1, -1) if (fine_bot and r == r1 - 1) else (k1, k0))]
+                    out += [(q, a, r) for q in split_cell(top, bot)]
+        return out
+def split_cell(top, bot):
+    """a cell with extra points on one long edge (top: left to right, bot: right to left), as clean faces: the long edge's
+    first half fanned to the short edge's first corner, the rest to its second, one triangle between (no sliver from
+    triangulating an n-gon with points in a line)"""
+    if len(top) == 2 and len(bot) == 2: return [top + bot]
+    if len(top) == 2: return [list(reversed(q)) for q in split_cell(bot, top)]
+    if len(bot) != 2: return [top + bot]
+    h = len(top) // 2; R_, L_ = bot          # bot runs right to left: R_ under the top's last point, L_ under its first
+    out = [[top[i], top[i + 1], L_] for i in range(h)] + [[top[i], top[i + 1], R_] for i in range(h, len(top) - 1)]
+    return out + [[top[h], R_, L_]]
 
 # ------------------------------------------------------------------------------------------------ the face's outlines (front_face, rear_face)
 # the head lamp's visible outline (headlamp_main_lens + corner_indicator_lens; the inner end read off the straight front
 # photo, measured.json photo_crosscheck), from its inner low tip up and round
-HL_OUT = [(120, 335, 594), (138, 366, 672), (148, 386, 695), (169, 432, 701), (230, 572, 703), (286, 686, 701), (320, 726, 689), (337, 745, 666), (356, 769, 602), (357, 771, 584), (344, 764, 573),
-          (226, 625, 574), (199, 564, 571), (189, 540, 579), (183, 526, 591), (166, 476, 591), (159, 458, 577), (148, 424, 571), (139, 400, 577), (132, 378, 591)]
+HL_OUT = [(114, 320, 594), (133, 358, 667), (148, 386, 693), (169, 432, 701), (230, 572, 706), (286, 686, 701), (320, 726, 690), (337, 746, 666), (356, 773, 602), (357, 771, 582), (344, 764, 577),
+          (226, 625, 574), (199, 564, 575), (189, 544, 584), (183, 526, 592), (166, 476, 588), (159, 458, 577), (148, 425, 573), (139, 400, 581), (132, 378, 592)]
+# refit 2026-11-30 to the straight front photo (plates/front.png, e46v3_photo.py: the lamp's pixels against the paint): the
+# inner tip back to measured.json's lens tip (114, 311 / 133, 355: the smoked case's dark corner is lamp, the earlier
+# read stopped at the reflector), every point snapped to the photo outline (mean 1.2 mm, p95 3.0 on the plate)
 HL_BOWLS = [(431, 638, 62.0, 78.0), (580, 637, 62.0, 92.0)]          # photo: centres y 431 / 580, z 638, diameter ~133; the floors' depth behind the glass
 HL_SPLIT = 640.0          # the corner lamp's section begins here
 def hl_din(y):
     """into the car, square to the head lamp's face in plan: it turns with the corner"""
     t = min(max((y - 560) / 200.0, 0), 1); v = Vector((1.0, -0.22 - 0.55 * t, 0)); return v.normalized()
-TL_BODY = [(552, 897), (535, 880), (503, 780), (467, 700), (738, 699), (747, 714), (743, 744), (715, 824), (691, 870), (666, 891)]
-TL_LID = [(518, 829), (410, 825), (398, 821), (385, 808), (363, 764), (351, 732), (353, 712), (368, 701), (462, 699)]
+TL_BODY = [(552, 897), (535, 880), (503, 780), (467, 700), (737, 701), (746, 714), (747, 744), (716, 824), (691, 870), (666, 889)]
+TL_LID = [(518, 829), (411, 826), (395, 821), (385, 809), (363, 764), (350, 732), (354, 713), (368, 701), (462, 699)]
+# the tail lamps (rear_face), their outer points snapped 2026-11-30 to the straight rear photo (plates/rear.png registered on
+# the boot lid's lower shut gap, e46v3_photo.py; the points on the boot's shut line kept): mean 2.9 mm, p95 8.2 on the plate
 KIDNEY = [(103, 236, 703), (95, 114, 709), (92, 52, 707), (84, 24, 697), (81, 13, 684), (67, 5, 602), (64, 12, 562), (68, 62, 541), (72, 122, 541), (77, 192, 545), (84, 245, 565), (91, 275, 626), (95, 281, 666), (98, 273, 686)]
 XF = pl([(0, 12), (194, 13), (262, 16), (300, 26), (369, 40), (468, 93), (560, 128), (620, 151), (687, 200), (740, 255), (800, 345), (843, 418)])          # the bumper's face in plan
 XT = pl([(0, 77), (120, 83), (240, 91), (300, 111), (360, 127), (480, 166), (600, 213), (660, 238), (720, 289), (780, 371), (843, 423)])        # the bumper's top line in plan
 _TXC = pl([(600, 4400), (633, 4397), (660, 4393), (700, 4386), (790, 4369), (880, 4364), (935, 4368), (985, 4388)])          # the tail's centre profile
 _TD = pl([(0, 0), (250, 7), (400, 20), (500, 37), (575, 50), (660, 80), (715, 140), (747, 190)])                                # how far the tail falls away from the centre in plan
 def tp(y, z): return (_TXC(z) - _TD(abs(y)), y, z)
-ROUND = {'lamp': 12, 'pipe': 8, 'fog': 8, 'mirror': 8}
+def B(k): return tp(*TL_BODY[k])          # a tail lamp's outline point on the tail (the panels round it share them)
+def Ld(k): return tp(*TL_LID[k])
+assert all(LEAD[r] == HL_OUT[k] for r, k in ((5, 6), (6, 7), (7, 9)))          # the wing's leading edge sits on the lamp's outline
+ROUND = {'lamp': 12, 'pipe': 8, 'fog': 8, 'mirror': 8, 'lens': (1.0, 0.6, 0.24)}
 
 def facex(O):
     """the head lamp's face in plan: x as a function of y from its outline's upper points"""
     pts = sorted({q[1]: q[0] for q in O[:10]}.items()); return pl(pts)
-def lens_grid(p, loop, din, crown, face=None, mat='lens', rings=(1.0, 0.72, 0.42, 0.16)):
+def lens_grid(p, loop, din, crown, face=None, mat='lens', rings=None):
     """one smooth crowned lens (147 §5-2): rings of the edge loop scaled to its middle, kept on the lamp's curved face
     (face(y, z) -> x: the scaled point is moved by the face's bulge over its chord, exact on the edge), each lifted out
-    of the face by crown * (1 - k^2): a smooth grid, closed by a small cap; no fan, no pyramid"""
-    c = mid(loop); L = []
+    of the face by crown * (1 - k^2): a smooth grid, closed by a small cap; no fan, no pyramid. rings: the scales (race: three,
+    close: four; the crown's smooth normals carry the roundness between them)"""
+    c = mid(loop); L = []; rings = rings or ROUND['lens']
     for k in rings:
         R = []
         for q in loop:
@@ -263,13 +300,15 @@ def chassis():
                 elif m == 'rs': rs.face(q, 'glass')
                 elif m == 'qg': qg.face(q, 'glass')
                 else: body.face(q, m)
-    put(top, 0, 3, 'br', 'bl')
+    put(top, 0, 3, 'br', 'st'); put(top, 0, 3, 'q3', 'bl')
+    for q, _, _ in G.cells(0, 3, 'st', 'q3', fine_top=False, fine_bot=True): body.face(q, 'paint')          # the roof: its profile's radius ~3.5 m, every other station (chord sag under 2 mm)
     put(lambda r, c: 'paint' if not (r == 3 and I(c) < I('sb')) else 'dark', 3, 4, 'br', 'bl')          # the screens' side strips and pillars (the cowl's side dark)
     put(lambda r, c: 'paint', 4, 5, 'sb', 'te')          # the A-pillar's crest, the roof rail, the C-pillar, the rear wing's deck edge
     put(lambda r, c: 'painted.seal' if I(c) < I('qf') else 'qg' if I(c) < I('qt') else 'paint', 5, 6, 'dg', 'te')          # the B-pillar's black face, the quarter glass
     put(lambda r, c: 'paint', 6, 7, 'dg', 'te')
-    put(lambda r, c: 'paint', 7, 8, 'dg', 'dk')
-    put(lambda r, c: 'paint', 8, 13, 'dg', 'q2')
+    for q, _, _ in G.cells(7, 8, 'dg', 'q2') + G.cells(7, 8, 'b2', 'dk'): body.face(q, 'paint')          # under the shoulder crease the quarter is flat: every other station
+    put(lambda r, c: 'paint', 7, 8, 'q2', 'b2')          # over the rear arch: every station (the arch's ring)
+    for q, _, _ in G.cells(8, 13, 'dg', 'q2', fine_top=False): body.face(q, 'paint')
     # the A-pillar's foot between the bonnet's rear corner and the windscreen's base (band 4, br..sb): body
     put(lambda r, c: 'paint', 4, 5, 'br', 'sb')
     # ---- the fixed glass: each opening's faces a pane sunk in a seal
@@ -287,11 +326,11 @@ def tail_panel(body, st):
     (rear_face): the strip under the lid, the corner round the lamp's wrapped end; each tail lamp sits in a dark pocket
     (its bucket) whose rim follows the lamp's outline"""
     E = [TE[r] for r in range(9)]; T = tp; rear = (1, 0, 0.1)
-    body.face([E[4], E[5], T(666, 891), T(552, 897)], 'paint', rear); body.face([E[5], E[6], T(691, 870), T(666, 891)], 'paint', (1, 0.5, 0.2)); body.face([E[6], E[7], T(691, 870)], 'paint', (1, 0.8, 0.2))
-    body.face([T(0, 633), T(430, 633), T(430, 659), T(0, 659)], 'paint', rear); body.face([T(430, 633), E[8], T(738, 699), T(467, 700), T(462, 699), T(430, 659)], 'paint', rear)
+    body.face([E[4], E[5], B(9), B(0)], 'paint', rear); body.face([E[5], E[6], B(8), B(9)], 'paint', (1, 0.5, 0.2)); body.face([E[6], E[7], B(8)], 'paint', (1, 0.8, 0.2))
+    body.face([T(0, 633), T(430, 633), T(430, 659), T(0, 659)], 'paint', rear); body.face([T(430, 633), E[8], B(4), B(3), Ld(8), T(430, 659)], 'paint', rear)
     D8 = colpt('dk', 8); D7 = colpt('dk', 7); Dm = lambda z: lerp(D7, D8, (D7[2] - z) / (D7[2] - D8[2]))
-    LE = [E[7], T(743, 744), T(747, 714), T(738, 699)]; DE = [D7, Dm(744), Dm(714), Dm(699)]
-    body.face([Dm(744)] + G_line(7, 'dk', 'te') + [LE[1]], 'paint')          # under the row's own stations (no T-junction)
+    LE = [E[7], B(6), B(5), B(4)]; DE = [D7, Dm(TL_BODY[6][1]), Dm(TL_BODY[5][1]), Dm(TL_BODY[4][1])]
+    body.face([Dm(TL_BODY[6][1])] + G_line(7, 'dk', 'te') + [LE[1]], 'paint')          # under the row's own stations (no T-junction)
     for k in range(1, 3): body.face([DE[k], LE[k], LE[k + 1], DE[k + 1]], 'paint')
     body.face([DE[3], LE[3], E[8], D8], 'paint')
     # the lamp buckets: a dark tray 40 mm behind each lamp's outline (what is seen with the lamp off)
@@ -315,29 +354,29 @@ def structure(body):
     dark = black plastic / shadowed boxes, painted.alu = the bumper beams, painted.core = the radiator's face"""
     b = body
     # ---- front: bumper beam on crash cans to the frame rails' ends (1:1 model's frame extents; section EST)
-    box(b, 150, 195, 0, 540, 330, 430, 'painted.alu')                                   # the beam (aluminium), across the car
-    box(b, 195, 300, 360, 470, 345, 420, 'painted.alu', skip=('x0',))                  # the crash can
-    box(b, 300, 1240, 360, 470, 300, 440, 'paint', skip=('x1',))                        # the frame rail (to the firewall)
-    box(b, 165, 195, 380, 440, 300, 330, 'dark')                                         # the tow eye's boss under the beam
+    box(b, 150, 195, 0, 540, 330, 430, 'painted.alu', skip=('z0',))                                 # the beam (aluminium), across the car
+    box(b, 195, 300, 360, 470, 345, 420, 'painted.alu', skip=('x0', 'z0'))                  # the crash can
+    box(b, 300, 1240, 360, 470, 300, 440, 'paint', skip=('x1', 'z0'))                        # the frame rail (to the firewall)
+    box(b, 165, 195, 380, 440, 300, 330, 'dark', skip=('z0', 'x1'))                                       # the tow eye's boss under the beam
     # the radiator support (black plastic): posts, top bar under the bonnet's front, bottom bar, the lamps' inner walls
-    box(b, 300, 340, 470, 560, 260, 660, 'painted.plastic')                             # the post beside the radiator
-    box(b, 280, 380, 0, 660, 640, 680, 'painted.plastic')                               # the top bar (latch)
-    box(b, 300, 340, 0, 560, 230, 270, 'painted.plastic')                               # the bottom bar
-    box(b, 340, 360, 0, 470, 270, 640, 'painted.core', skip=('x1',))                    # the radiator's core face (fins painted later)
-    box(b, 360, 470, 0, 470, 270, 640, 'dark', skip=('x0',))                            # behind it: the fan's shroud, dark
+    box(b, 300, 340, 470, 560, 260, 660, 'painted.plastic', skip=('z0', 'z1'))                           # the post beside the radiator
+    box(b, 280, 380, 0, 660, 640, 680, 'painted.plastic', skip=('z0',))                             # the top bar (latch)
+    box(b, 300, 340, 0, 560, 230, 270, 'painted.plastic', skip=('z0',))                             # the bottom bar
+    box(b, 340, 360, 0, 470, 270, 640, 'painted.core', skip=('x1', 'z0', 'z1'))                    # the radiator's core face (fins painted later)
+    box(b, 360, 470, 0, 470, 270, 640, 'dark', skip=('x0', 'z0'))                            # behind it: the fan's shroud, dark
     # ---- the engine bay: a closed dark box (floor, walls); its sides are the inner fenders (body colour above the rail)
     b.face([(380, 0, 200), (1240, 0, 200), (1240, 640, 200), (380, 640, 200)], 'dark', (0, 0, 1))                    # the bay's floor (the undertray's top)
     b.face([(380, 640, 200), (1240, 640, 200), (1240, 640, 440), (380, 640, 440)], 'dark', (0, -1, 0))              # the inner fender's low wall (wheel side behind the liner)
     apron = [(380, 640, 440), (1240, 640, 440), (1240, 690, 850), (980, 680, 790), (760, 670, 760), (470, 650, 690)]           # the inner fender's upper wall (paint), up to the apron rail
     b.face(apron, 'paint', (0, -1, 0.3))
-    box(b, 470, 1300, 630, 690, 680, 740, 'paint')                                      # the apron rail the wing bolts to (EST section)
+    box(b, 470, 1300, 630, 690, 680, 740, 'paint', skip=('z0',))                                    # the apron rail the wing bolts to (EST section)
     # the strut tower top: a raised dome on the inner fender over the front wheel (EST height)
     st = [(690, 560, 790), (830, 560, 790), (850, 640, 780), (850, 700, 700), (670, 700, 700), (670, 640, 780)]
     b.face(st, 'paint', (0, 0, 1)); b.face([(670, 640, 440), (850, 640, 440), (850, 640, 780), (670, 640, 780)], 'paint', (0, -1, 0))
     for a, c in zip(st, st[1:] + st[:1]): b.face([a, c, (c[0], min(c[1], 640.0), 600), (a[0], min(a[1], 640.0), 600)], 'paint', tuple(Vector(mid([a, c])) - Vector((760, 640, 600))))
     # the firewall (dark) from the bay floor to the cowl, the cowl's plenum box under the wipers
     b.face([(1240, 0, 200), (1240, 700, 200), (1240, 720, 880), (1240, 0, 940)], 'dark', (-1, 0, 0))
-    box(b, 1215, 1300, 0, 640, 860, 900, 'dark', skip=('z1', 'y0'))
+    box(b, 1215, 1300, 0, 640, 860, 900, 'dark', skip=('z1', 'y0', 'z0'))
     # the headlamp buckets' backs (the support's lamp walls) and the shelf's under side
     b.face([(400, 300, 560), (400, 700, 560), (400, 700, 690), (400, 300, 690)], 'painted.plastic', (-1, 0, 0))
     # the front wheel well: the liner's inner wall (beside the engine bay) and its top, dark
@@ -387,8 +426,8 @@ def structure(body):
     b.face([(4270, 0, 480), (4270, 520, 480), (4270, 520, 650), (4270, 0, 650)], 'paint', (-1, 0, 0))               # the rear panel's inside
     b.face([(3900, 0, 480), (3900, 560, 480), (3900, 560, 980), (3900, 0, 1004)], 'painted.carpet', (1, 0, 0))     # the boot's front wall (behind the rear seat's back)
     # ---- rear: the beam (1:1 model frame: x 4300..4424, z 470..567) on the rails, the rear panel down to the floor
-    box(b, 4320, 4375, 0, 480, 470, 560, 'painted.alu')
-    box(b, 3700, 4320, 380, 470, 300, 430, 'paint', skip=('x0',))                       # the rear frame rail's end (EST section)
+    box(b, 4320, 4375, 0, 480, 470, 560, 'painted.alu', skip=('z0',))
+    box(b, 4180, 4320, 380, 470, 300, 430, 'paint', skip=('x0', 'z0', 'z1'))           # the rear frame rail's end (EST section; ahead of x 4180 it is boxed in under the boot floor, never seen)
     TL = [tp(0, 633), tp(430, 633)]
     b.face([TL[0], TL[1], (4280, 430, 625), (4300, 0, 625)], 'paint', (0, 0, 1))                                      # the ledge under the bumper's top line
     b.face([(4300, 0, 625), (4280, 430, 625), (4280, 430, 300), (4300, 0, 300)], 'paint', (1, 0, 0))                # the rear panel (seen with the bumper off)
@@ -406,17 +445,18 @@ def G_line(r, c0, c1):
 # ================================================================================================ THE PARTS
 def fender():
     """the front wing (left): bands 4..7 from its leading edge round the lamp to the door, over the arch; bands 8..12 behind the arch"""
-    p = Part('fender_L', mirror=False); G = Grid(['lead', 'af', 'ab', 'br', 'sb'], [4, 7, 8], step=150)
+    p = Part('fender_L', mirror=False); G = Grid(['lead', 'af', 'ab', 'br', 'sb'], [4, 7, 8], step=180)
     G.fill(p, 4, 5, 'lead', 'br', 'paint'); G.fill(p, 5, 8, 'lead', 'sb', 'paint'); G.fill(p, 8, 13, 'ab', 'sb', 'paint')
     p.face([LEAD[4], HL_OUT[5], HL_OUT[6]], 'paint', (-1, 0.3, 0.6))          # the wing's tip over the lamp's top corner
     return p
 def door():
     """the door (left): the outer skin from the belt to the sill, the frameless glass above it (its front corner the mirror's
     dark sail), the inner skin and edges (the door card comes from the interior kit, on the same hinge)"""
-    p = Part('door_L', mirror=False, hinge='doorL'); G = Grid(['sb', 'sa', 'st', 'dg'], [5, 6, 7, 13], step=170)
+    p = Part('door_L', mirror=False, hinge='doorL'); G = Grid(['sb', 'sa', 'st', 'dg'], [5, 6, 7, 13])
     G.fill(p, 5, 6, 'sb', 'dg', lambda r, c: 'painted.seal' if c == 'sb' else 'glass')
-    G.fill(p, 6, 13, 'sb', 'dg', 'paint')
-    out = G.line(6) + [colpt('dg', r) for r in range(7, 14)] + G.line(13)[-2::-1] + [colpt('sb', r) for r in range(12, 6, -1)]
+    G.fill(p, 6, 7, 'sb', 'dg', 'paint')
+    for q, _, _ in G.cells(7, 13, 'sb', 'dg'): p.face(q, 'paint')          # under the shoulder crease the door is flat: every other station
+    out = G.line(6) + [colpt('dg', r) for r in range(7, 14)] + G.coarse_line(13)[-2::-1] + [colpt('sb', r) for r in range(12, 6, -1)]
     inner(p, out, (0, -110, 0), (0, -16, 0))
     return p
 def skirt():
@@ -447,7 +487,7 @@ def bon_col(x0):
 def bonnet():
     """its own grid (147 §5-5: one smooth group, no creases): across it the centre line, the power dome's edge and foot, a line
     midway, the shut line (row 4); its stations its own. Its leading edge runs over the kidneys and the lamps"""
-    p = Part('bonnet', hinge='bonnet'); xs = [93, 170, 250, 315, 380, 470, 560, 650, 740, 815, 890, 965, 1040, 1130, 1215]; BG = [bon_col(x0) for x0 in xs]
+    p = Part('bonnet', hinge='bonnet'); xs = [93, 170, 250, 330, 420, 540, 660, 780, 900, 1020, 1120, 1215]; BG = [bon_col(x0) for x0 in xs]          # dense where the nose curves down, ~120 mm over the flat crown
     p.grid(BG, 'paint', (0, 0, 1))
     KO = KIDNEY; HO = HL_OUT
     # the nose: body colour round the kidney's outline, down to the bumper's top line (front photo); its faces near-flat
@@ -481,18 +521,19 @@ def head_lamp():
     from mathutils.geometry import tessellate_polygon
     p = Part('headlamp_L', mirror=False); n = ROUND['lamp']; O = HL_OUT; din = lambda q: hl_din(q[1]); C = mid(O)
     back = lambda q, d: tuple(Vector(q) + din(q) * d)
-    M0 = [back(q, 1.0) for q in K.inset(O, 1.5)]; M1 = [back(q, 4.0) for q in K.inset(O, 7.5)]; R1 = [back(q, 30.0) for q in K.inset(O, 9.0)]
-    K.bands(p, [M0, M1], ['painted.hlcase'], lambda m: tuple(-din(Vector(m)))); K.bands(p, [M1, R1], ['dark'], lambda m: tuple(Vector(C) - Vector(m)))
+    M0 = [back(q, 1.0) for q in K.inset(O, 1.5)]; R1 = [back(q, 30.0) for q in K.inset(O, 9.0)]
+    K.bands(p, [M0, R1], ['painted.bezel'], lambda m: tuple(Vector(C) - Vector(m)))          # the bezel and the case wall in one band: from the front it reads as the photo's black rim (~7 mm)
     plane_x = pl([(q[1], q[0] + 30) for q in sorted([R1[k] for k in (0, 2, 3, 4, 5, 6, 9)], key=lambda q: q[1])])
     holes = []
-    for (yc, zc, r, deep) in HL_BOWLS:
+    for bi, (yc, zc, r, deep) in enumerate(HL_BOWLS):          # inner: the high beam's reflector (a bright floor); outer: the projector (147 §8-2: a darker lens blob, still a step over black)
         c = (plane_x(yc), yc, zc); d = din(c); u = Vector((-d.y, d.x, 0)).normalized()
         h = [tuple(Vector(c) + u * (-r * math.cos(a)) + Vector((0, 0, r * math.sin(a)))) for a in [2 * math.pi * (k + 0.5) / n for k in range(n)]]
         fl = [tuple(Vector(c) + u * (-r * 0.55 * math.cos(a)) + Vector((0, 0, r * 0.55 * math.sin(a))) + d * (deep - 30)) for a in [2 * math.pi * (k + 0.5) / n for k in range(n)]]
-        holes.append(h); K.bands(p, [h, fl], ['painted.bowlwall'], lambda m, c=c, d=d: tuple(Vector(c) - Vector(m) - d * 40)); p.face(fl, 'painted.bowl', tuple(-d))
+        holes.append(h); K.bands(p, [h, fl], ['painted.bowlwall'], lambda m, c=c, d=d: tuple(Vector(c) - Vector(m) - d * 40)); p.face(fl, 'painted.' + ('bowl', 'proj')[bi], tuple(-d))
     main = K.clip(R1, 1, None, HL_SPLIT); corner = K.clip(R1, 1, HL_SPLIT, None); v3 = main + holes[0] + holes[1]; flat = lambda L: [Vector((q[1], q[2], 0)) for q in L]
     for t in tessellate_polygon([flat(main), flat(holes[0]), flat(holes[1])]): p.face([v3[i] for i in t], 'painted.hlcase', (-1, 0.2, 0))
-    p.face(corner, 'painted.corner', (-0.7, 0.7, 0))
+    ci = [tuple(q) for q in K.inset(corner, 16.0)]          # the corner lamp: a clear rim round a soft amber blob (the indicator's reflector behind clear glass)
+    K.bands(p, [corner, ci], ['painted.corner'], lambda m: (-0.7, 0.7, 0)); p.face(ci, 'painted.amber', (-0.7, 0.7, 0))
     E = [back(q, 2.0) for q in K.inset(O, 3.0)]; fx = facex(O)
     lens_grid(p, E, din, 9.0, lambda y, z: fx(y))
     return p
@@ -503,8 +544,8 @@ def tail_lamp(name, outline, bands_, hinge=None):
     p = Part(name, mirror=False, hinge=hinge); O = [tp(y, z) for y, z in outline]; C = mid(O)
     def dn(q): t = min(max((q[1] - 600) / 150.0, 0), 1); return Vector((-1, -0.25 - 0.9 * t, 0)).normalized()
     bk = lambda L, d: [tuple(Vector(q) + dn(q) * d) for q in L]
-    M0 = bk(K.inset(O, 1.5), 1); M1 = bk(K.inset(O, 6.0), 3); R1 = bk(K.inset(O, 7.0), 28)
-    K.bands(p, [M0, M1], ['dark'], lambda m: tuple(-dn(Vector(m)))); K.bands(p, [M1, R1], ['dark'], lambda m: tuple(Vector(C) - Vector(m))); p.face(R1, 'dark', (1, 0.3, 0))
+    M0 = bk(K.inset(O, 1.5), 1); R1 = bk(K.inset(O, 7.0), 28)
+    K.bands(p, [M0, R1], ['dark'], lambda m: tuple(Vector(C) - Vector(m))); p.face(R1, 'dark', (1, 0.3, 0))          # the bezel and the tray's wall in one band
     plate = bk(K.inset(O, 6.0), 4)
     for z0, z1, sw in bands_:
         q = K.clip(plate, 2, z0 + 1.5 if z0 else None, z1 - 1.5 if z1 else None)
@@ -518,38 +559,169 @@ TL_LID_BANDS = [(None, 768, 'red'), (768, 807, 'clear'), (807, None, 'red')]
 def boot():
     """the boot lid: its own grid over the deck (rows 0..3 from the shut line back), its rear face down to z 659 with the
     plate recess and the lid lamps' openings (rear_face), its inner skin"""
-    p = Part('boot', hinge='boot'); G = Grid(['bl', 'dk', 'te'], [0, 3], step=150); G.fill(p, 0, 4, 'bl', 'te', 'paint')
+    p = Part('boot', hinge='boot'); G = Grid(['bl', 'dk', 'te'], [0, 3], step=190); G.fill(p, 0, 4, 'bl', 'te', 'paint')
     E = [TE[r] for r in range(9)]; T = tp; rear = (1, 0, 0.1)
     edge = pl([(659, 430), (695, 462), (830, 523), (860, 535), (968, 574)])
     p.face([T(0, 862), T(288, 862), E[1], E[0]], 'paint', rear); p.face([T(288, 862), T(351, 862), E[2], E[1]], 'paint', rear); p.face([T(351, 862), T(edge(862), 862), E[4], E[3], E[2]], 'paint', rear)
-    p.face([T(288, 830), T(351, 830), T(351, 862), T(288, 862)], 'paint', rear); p.face([T(351, 830), T(410, 825), T(518, 829), T(edge(862), 862), T(351, 862)], 'paint', rear)
-    p.face([T(288, 695), T(351, 712), T(351, 732), T(363, 764), T(385, 808), T(398, 821), T(410, 825), T(351, 830), T(288, 830)], 'paint', rear)
-    p.face([T(0, 659), T(430, 659), T(462, 699), T(368, 701), T(351, 712), T(288, 695), T(0, 695)], 'paint', rear)
+    p.face([T(288, 830), T(351, 830), T(351, 862), T(288, 862)], 'paint', rear); p.face([T(351, 830), Ld(1), Ld(0), T(edge(862), 862), T(351, 862)], 'paint', rear)
+    p.face([T(288, 695), Ld(6), Ld(5), Ld(4), Ld(3), Ld(2), Ld(1), T(351, 830), T(288, 830)], 'paint', rear)
+    p.face([T(0, 659), T(430, 659), Ld(8), Ld(7), Ld(6), T(288, 695), T(0, 695)], 'paint', rear)
     p.pocket([[T(0, 695), T(0, 862)], [T(288, 695), T(288, 862)]], 0, 1, 0, 1, [(14, 0.03, 'paint')], (-1, 0, 0), 'paint', rear)          # the plate recess (half width 288, z 690..850)
     tl = G.line(0) + [colpt('te', r) for r in (1, 2, 3, 4)] + G.line(4)[-2::-1] + [colpt('bl', r) for r in (3, 2, 1)]
     inner(p, tl, (0, 0, -34), (0, 0, -14))
     return p
 
+def fillet(poly, radii, step=60.0, arc=(3, 5)):
+    """a closed (y, z) polygon with each corner k rounded by radii[k] (0: kept sharp): straight runs split every `step` mm,
+    each arc by its own count (arc[0] under 30 mm radius, else arc[1]) -> points in order"""
+    n = len(poly); out = []; P = [Vector((q[0], q[1])) for q in poly]
+    T = []
+    for k in range(n):
+        a, b, c = P[k - 1], P[k], P[(k + 1) % n]; r = radii[k]
+        if r <= 0: T.append((b, b, None)); continue
+        u, v = (a - b).normalized(), (c - b).normalized(); half = u.angle(v) / 2; t = r / math.tan(half); ctr = b + (u + v).normalized() * (r / math.sin(half))
+        T.append((b + u * t, b + v * t, ctr))
+    for k in range(n):
+        s0, s1, ctr = T[k]
+        if ctr is None: out.append(s0)
+        else:
+            a0 = math.atan2(*(s0 - ctr).yx); a1 = math.atan2(*(s1 - ctr).yx); da = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi; m = arc[0] if radii[k] < 30 else arc[1]
+            out += [ctr + Vector((math.cos(a0 + da * i / m), math.sin(a0 + da * i / m))) * radii[k] for i in range(m + 1)]
+        e0 = T[k][1]; e1 = T[(k + 1) % n][0]; L = (e1 - e0).length; m = max(1, round(L / step))
+        out += [e0 + (e1 - e0) * i / m for i in range(1, m)]
+    q = []
+    for v in out:
+        if not q or (v - q[-1]).length > 2.0: q.append(v)
+    if (q[0] - q[-1]).length <= 2.0: q.pop()
+    return [(v.x, v.y) for v in q]
+
+def round_hole(p, G, i0, i1, j0, j1, outline, xs, steps, floor, d, extras):
+    """147 §5 common: a hole with a ROUND outline in a grid. The block of cells [i0, i1) x [j0, j1) is left out; its border
+    loop and the round outline (inside it by >= 6 mm) are paired square to the outline: each loop gets a point
+    where the other has one (border points on the grid's straight edges, outline points on the surface xs(y, z)), and the band
+    between them is quads. The cells outside the block take the border's new points on their shared edges (extras: an n-gon,
+    no T-junction). Then the walls (steps: depth, inset fraction, material) along d and the floor. A block on the centre line
+    is a half hole (its loops run into their mirror image)."""
+    ring_ = [(i, j0) for i in range(i0, i1)] + [(i1, j) for j in range(j0, j1)] + [(i, j1) for i in range(i1, i0, -1)] + [(i0, j) for j in range(j1, j0, -1)]
+    Bp = [Vector(G[i][j]) for i, j in ring_]; half = i0 == 0 and abs(G[0][j0][1]) < 0.01
+    O = [Vector((xs(y, z), y, z)) for y, z in outline]; cy = sum(v.y for v in O) / len(O); cz = sum(v.z for v in O) / len(O)
+    # pairing (147 §5 common, no slivers): each outline point looks straight out of the outline (its normal in y, z) to the
+    # border, which takes a point there; each border corner takes the outline's nearest point. Pairs in order round the
+    # border; on the centre line of a half hole the pairs go by height
+    n = len(O); Y = lambda v: Vector((v.y, v.z)); nb = len(Bp)
+    def hit(o, dv):
+        best = None
+        for k in range(nb):
+            a_, b_ = Y(Bp[k]), Y(Bp[(k + 1) % nb]); e = b_ - a_; den = dv.x * (-e.y) - dv.y * (-e.x)
+            if abs(den) < 1e-9: continue
+            w = a_ - o; t = (w.x * (-e.y) - w.y * (-e.x)) / den; u = (dv.x * w.y - dv.y * w.x) / den
+            if t > 0 and -1e-6 <= u <= 1 + 1e-6 and (best is None or t < best[0]): best = (t, k, min(max(u, 0.0), 1.0))
+        return best
+    pairs = []
+    for i in range(n):
+        o = O[i]
+        if half and abs(o.y) < 0.01:
+            zs = [(abs(Bp[k].z - o.z), k) for k in range(nb) if abs(Bp[k].y) < 0.01]; k = min(zs)[1]
+            if abs(Bp[k].z - o.z) < 1.0: pairs.append((k + 0.0, Bp[k].copy(), o.copy(), None)); continue
+            # between two centre border points: a point on the centre line at the outline point's height
+            for k2 in range(nb):
+                a_, b_ = Bp[k2], Bp[(k2 + 1) % nb]
+                if abs(a_.y) < 0.01 and abs(b_.y) < 0.01 and min(a_.z, b_.z) < o.z < max(a_.z, b_.z):
+                    u = (o.z - a_.z) / (b_.z - a_.z); pairs.append((k2 + u, a_.lerp(b_, u), o.copy(), (k2, u))); break
+            continue
+        tg = Y(O[(i + 1) % n]) - Y(O[i - 1]); nv = Vector((tg.y, -tg.x)).normalized()
+        if nv.dot(Y(o) - Vector((cy, cz))) < 0: nv = -nv
+        h = hit(Y(o), nv)
+        if h is None: continue
+        t, k, u = h; L_ = (Bp[(k + 1) % nb] - Bp[k]).length
+        if u * L_ < 14.0: u = 0.0          # within 14 mm of a border corner: the corner itself (no sliver beside it)
+        elif (1 - u) * L_ < 14.0: u = 1.0
+        pairs.append((k + u, Bp[k].lerp(Bp[(k + 1) % nb], u), o.copy(), (k, u)))
+    have = [pp[0] % nb for pp in pairs]
+    for k in range(nb):
+        if any(abs(k - h_) < 1e-4 or abs(k - h_ + nb) < 1e-4 for h_ in have): continue
+        b_ = Bp[k]; j = min(range(n), key=lambda i: (Y(O[i]) - Y(b_)).length)
+        if half and abs(b_.y) < 0.01: j = min([i for i in range(n) if abs(O[i].y) < 0.01] or [j], key=lambda i: abs(O[i].z - b_.z))
+        pairs.append((float(k), b_.copy(), O[j].copy(), None))
+    pairs.sort(key=lambda pp: pp[0])
+    BB, OO = [], []
+    for key, b_, o_, ins in pairs:
+        if ins is not None and ins[1] > 1e-4 and ins[1] < 1 - 1e-4: extras.setdefault((ring_[ins[0]], ring_[(ins[0] + 1) % nb]), []).append((ins[1], tuple(b_)))
+        elif ins is not None:          # landed on a corner: use the corner itself
+            kk = ins[0] if ins[1] <= 1e-4 else (ins[0] + 1) % nb; b_ = Bp[kk].copy()
+        if half and abs(b_.y) < 0.01: o_.y = 0.0
+        if BB and (b_ - BB[-1]).length < 0.5 and (o_ - OO[-1]).length < 0.5: continue
+        BB.append(b_); OO.append(o_)
+    hint = lambda q: tuple(-x for x in d)
+    def band(L0, L1, mat, h):
+        for k in range(len(L0)):
+            q = [L0[k], L0[(k + 1) % len(L0)], L1[(k + 1) % len(L0)], L1[k]]
+            if half and abs(q[0].y) < 0.01 and abs(q[1].y) < 0.01: continue
+            p.face([tuple(v) for v in q], mat, h(q))
+    band(BB, OO, 'paint', lambda q: tuple(-x for x in d))
+    c = Vector((sum(v.x for v in OO) / len(OO), cy, cz)); H = OO
+    for depth, inset, wall in steps:
+        N = [Vector((v.x + d[0] * depth + (c.x - v.x) * inset, 0.0 if half and abs(v.y) < 0.01 else v.y + d[1] * depth + (cy - v.y) * inset, v.z + (cz - v.z) * inset)) for v in H]
+        band(H, N, wall, lambda q: tuple(c - (q[0] + q[1]) / 2)); H = N
+    p.face([tuple(v) for v in H], floor, hint(None))
+
+FB_Z0 = [540, 512, 405, 350, 298, 250, 215, 182]; FB_SET0 = [0, 0, 0, 4, 10, 30, 46, 82]
+_SET = pl(list(zip(FB_Z0[::-1], FB_SET0[::-1])))          # the bumper's face set back with height (the 1:1 model's rows): its profile
+def fb_x(y, z): return XF(y) + _SET(z) * (1 - (y / 843.0) ** 3)
+# the openings (front_bumper_openings.centre_intake, side_opening_L; photo_front_base_yellow): the centre intake a trapezoid,
+# flat top z 401 to y 349, its sides falling in to y 276 at the bottom z 249, the top corners rounded 18 mm, the bottom 55;
+# the side opening's top z 401..393 from y 468 to 687, its inner end leaning in to y 425 at z 300, its outer end round about
+# the fog lamp (rounded 40 / 28 mm)
+INTAKE = fillet([(0.0, 401.0), (349.0, 401.0), (276.0, 249.0), (0.0, 249.0)], [0, 18, 55, 0], step=120.0, arc=(2, 4))
+SIDE_OP = fillet([(470.0, 396.0), (650.0, 401.0), (690.0, 362.0), (680.0, 300.0), (425.0, 300.0)], [16, 30, 26, 22, 18], step=120.0, arc=(2, 3))
+
 def front_bumper():
     """the stock M3 front bumper (front_face: top line, centre trapezoid intake, side openings with the fog lamp and the duct
-    insert, the lip): its own grid (stations y, rows z), the end column on the arch's front"""
-    p = Part('bumperF'); FB_Z = [540, 512, 405, 350, 298, 250, 215, 182]; FB_SET = [0, 0, 0, 4, 10, 30, 46, 82]
-    FB_Y = [[0] * 8, [150] * 8, [262, 262, 262, 262, 252, 215, 215, 215], [338, 338, 340, 330, 300, 247, 247, 247], [470, 470, 468, 444, 425, 400, 400, 400], [575, 575, 575, 575, 575, 560, 560, 560],
-            [690, 690, 688, 690, 662, 650, 650, 650], [740] * 8, [790] * 8, [815] * 8]
+    insert, the lip): its own grid (stations y, rows z), the end column on the arch's front; the openings are round outlines
+    banded into the grid (round_hole), not grid rectangles"""
+    p = Part('bumperF'); FB_Z = [540, 512, 418, 350, 284, 232, 210, 182]
+    FB_Y = [[0] * 8, [262, 262, 262, 262, 252, 215, 215, 215], [338, 338, 362, 338, 312, 292, 247, 247], [470, 470, 452, 428, 410, 400, 400, 400], [575, 575, 575, 575, 575, 560, 560, 560],
+            [690, 690, 702, 704, 700, 650, 650, 650], [740] * 8, [790] * 8, [815] * 8]
     G = []
     for ys in FB_Y:
         col = []
         for m, z in enumerate(FB_Z):
-            y = ys[m]; fade = 1 - (y / 843.0) ** 3; x = XT(y) if m == 0 else XF(y) + FB_SET[m] * fade; col.append((x, y, 541.0 if m == 0 and y < 300 else float(z)))
+            y = ys[m]; x = XT(y) if m == 0 else fb_x(y, z); col.append((x, y, 541.0 if m == 0 and y < 300 else float(z)))
         G.append(col)
     end = []
     for m, z in enumerate(FB_Z): q = ring_at_z(RING_F, z, False); end.append((q[0], q[1] - (0 if m < 6 else (10, 40)[m - 6]), q[2]))
     G.append(end); _RAW['bumperF'] = G
-    holes = [(0, 3, 2, 5, [(70, 0.05, 'dark')], 'painted.mesh', (1, 0, 0)),
-             (4, 6, 2, 4, [(8, 0.04, 'paint'), (55, 0.06, 'dark')], 'painted.duct', (1, -0.3, 0))]
-    inhole = lambda i, j: any(a <= i < b and c <= j < d for a, b, c, d, _, _, _ in holes)
-    p.grid(G, 'paint', lambda i, j: tuple(x - q for x, q in zip(G[i][j], (700, G[i][j][1] * 0.45, 400))), skip=inhole)
-    for a, b, c, d, steps, floor, dv in holes: p.pocket(G, a, b, c, d, steps, dv, floor)
+    blocks = [(0, 2, 2, 5), (3, 5, 2, 4)]
+    inb = lambda i, j: any(a <= i < b and c <= j < d for a, b, c, d in blocks)
+    extras = {}
+    round_hole(p, G, 0, 2, 2, 5, INTAKE, fb_x, [(60, 0.06, 'dark')], 'painted.mesh', (1, 0, 0), extras)
+    dS = Vector((1, -0.3, 0)).normalized()
+    round_hole(p, G, 3, 5, 2, 4, SIDE_OP, fb_x, [(55, 0.07, 'dark')], 'painted.duct', tuple(dS), extras)
+    # the cells round the openings take the border's new points (n-gons); the rest is the plain grid
+    cell_e = {}
+    for (a, b), pts in extras.items():
+        (ia, ja), (ib, jb) = a, b
+        if ja == jb:          # a row edge: the cell above (top border) or below (bottom border) of the block
+            i = min(ia, ib); cells = [(i, ja - 1), (i, ja)]
+        else:
+            j = min(ja, jb); cells = [(ia - 1, j), (ia, j)]
+        for c in cells:
+            if 0 <= c[0] < len(G) - 1 and 0 <= c[1] < len(G[0]) - 1 and not inb(*c): cell_e.setdefault(c, {})[(a, b)] = pts
+    hint = lambda i, j: tuple(x - q for x, q in zip(G[i][j], (700, G[i][j][1] * 0.45, 400)))
+    p.grid(G, 'paint', hint, skip=lambda i, j: inb(i, j) or (i, j) in cell_e)
+    for (i, j), E in cell_e.items():          # a fan from the cell's middle (on the bumper's face): no sliver from points in a line
+        cor = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]; loop = []
+        for k in range(4):
+            a, b = cor[k], cor[(k + 1) % 4]; loop.append(G[a[0]][a[1]])
+            if (a, b) in E: loop += [q for t, q in sorted(E[(a, b)])]
+            elif (b, a) in E: loop += [q for t, q in sorted(E[(b, a)], reverse=True)]
+        if len(E) == 1:          # one edge with new points: fanned from the cell's far corners (split_cell)
+            (a, b), = E.keys(); k0 = cor.index(a) if a in cor else 0; ka = cor.index(a); kb = cor.index(b)
+            k = ka if (kb - ka) % 4 == 1 else kb; c4 = [G[q[0]][q[1]] for q in cor[k:] + cor[:k]]; e_ = sorted(E[(a, b)]) if k == ka else sorted(E[(a, b)], reverse=True)
+            for q in split_cell([c4[0]] + [q for t, q in e_] + [c4[1]], [c4[2], c4[3]]): p.face(q, 'paint', hint(i, j))
+            continue
+        cy_ = sum(q[1] for q in loop) / len(loop); cz_ = sum(q[2] for q in loop) / len(loop); m_ = (fb_x(cy_, cz_), cy_, cz_)
+        for k in range(len(loop)): p.face([loop[k], loop[(k + 1) % len(loop)], m_], 'paint', hint(i, j))
     # the fog lamp (fog_lens: centre y 625 z 347, 102 x 82, front x 161): a dark rim, a bright bowl, a crowned lens
     n = ROUND['fog']; d = Vector((1, -0.6, 0)).normalized(); c = Vector((170, 628, 349)); u = Vector((-d.y, d.x, 0)); w = Vector((0, 0, 1))
     R = lambda ry, rz, off: [tuple(c + u * (ry * math.cos(a)) + w * (rz * math.sin(a)) + d * off) for a in [-2 * math.pi * k / n for k in range(n)]]
@@ -576,9 +748,16 @@ def rear_bumper():
         z = G[-1][m][2]; q = ring_at_z(RING_R, max(z, 300.0), True, True) if m < 7 else (3877.0, 838.0, z)
         end.append((q[0], min(q[1], G[-1][m][1] + 8) - (0, 0, 0, 0, 0, 0, 6, 40)[m], z))
     G.append(end); _RAW['bumperR'] = G
-    cut = lambda i, j: 1 <= i < 4 and j >= 6
+    # the exhaust (rear_face.rear_bumper_outline: the bumper's lower edge notched up round each pair of tips, y 205..380 to
+    # z ~320; exhaust_cutout: a black panel behind it, y 39..540, z 211..313, ~150 mm in): one cell (y 200..390, z 318 down)
+    # left out, its three sides turned in as dark walls to the panel; the panel one flat dark face
+    cut = lambda i, j: i == 2 and j == 6
     p.grid(G, 'paint', lambda i, j: (G[i][j][0] - 4000, G[i][j][1] * 0.5, G[i][j][2] - 420), skip=cut)
-    p.pocket(G, 1, 4, 6, 7, [(118, 0.03, 'dark')], (-1, 0, 0), 'dark')          # the exhaust's black panel (exhaust_cutout)
+    XP = 4250.0; a0, a1, b1, b0 = G[2][7], G[2][6], G[3][6], G[3][7]
+    back = lambda q: (XP + 6, q[1], q[2])
+    for u, v in ((a0, a1), (a1, b1), (b1, b0)):
+        m_ = mid([u, v]); p.face([u, v, back(v), back(u)], 'dark', (0, 300 - m_[1], 260 - m_[2]))
+    p.face([(XP, 39.0, 224.0), (XP, 540.0, 224.0), (XP, 540.0, 313.0), (XP, 39.0, 313.0)], 'dark', (1, 0, 0))          # its foot kept over the bumper's lower edge (z 215)
     return p
 
 def exhaust():
@@ -726,7 +905,7 @@ def consistent(part):
 
 # ================================================================================================ the whole car
 def build(close=False):
-    ROUND.update({'lamp': 18, 'pipe': 12, 'fog': 12, 'mirror': 10} if close else {'lamp': 12, 'pipe': 8, 'fog': 8, 'mirror': 8})
+    ROUND.update({'lamp': 18, 'pipe': 12, 'fog': 12, 'mirror': 10, 'lens': (1.0, 0.72, 0.42, 0.16)} if close else {'lamp': 12, 'pipe': 8, 'fog': 8, 'mirror': 8, 'lens': (1.0, 0.6, 0.24)})
     body, struct = chassis()
     P = {'body': body, 'bonnet': bonnet(), 'grille': grille(), 'boot': boot(), 'bumperF': front_bumper(), 'bumperR': rear_bumper(), 'wing': lip_spoiler()}
     for n, f in (('fender', fender), ('door', door), ('skirt', skirt), ('headlamp', head_lamp), ('mirror', mirror_part), ('exhaust', exhaust)): P[n + '_L'] = f()
@@ -771,6 +950,27 @@ def crease(e):
 CAR['crease'] = crease
 SKIN = ('body', 'bonnet', 'boot', 'fender_L', 'fender_R', 'door_L', 'door_R', 'skirt_L', 'skirt_R', 'bumperF', 'bumperR')
 CAR['cage_parts'] = SKIN; CAR['smooth_ref'] = SKIN; CAR['ref_mats'] = True          # every exterior panel: normals from the one smooth reference (angle-averaged)
+# 147 §5-2 / §8-2: a lamp's inside (case, bezel, bowls, colour plates, the fog lamp's bowl) reads by its colours, not by the
+# light: every one of its painted and dark faces shades with the lamp's own forward normal (turning with the corner), so
+# the band shading paints it as one flat picture (no dark half-moons on the bowls' upper walls, no stray tones on the
+# case's plate). The lens keeps its smooth crowned normals
+def _lamp_out(n, y):
+    s = 1.0 if y > 0 else -1.0; a = abs(y)
+    if n.startswith('headlamp'): t = min(max((a - 560) / 200.0, 0), 1); return Vector((-1.0, s * (0.22 + 0.55 * t), 0.0)).normalized()
+    if n.startswith('taillamp'): t = min(max((a - 600) / 150.0, 0), 1); return Vector((1.0, s * (0.25 + 0.9 * t), 0.0)).normalized()
+    return Vector((-1.0, s * 0.6, 0.0)).normalized()          # the fog lamp
+FOG_C = (170.0, 628.0, 349.0)
+def normal_fix(n, me):
+    if not (n.startswith('headlamp') or n.startswith('taillamp') or n == 'bumperF'): return
+    mats = [m.name.split('.')[0] for m in me.materials]; cn = me.corner_normals; out = [c.vector.copy() for c in cn]; hit = False
+    for pg in me.polygons:
+        if mats[pg.material_index] not in ('painted', 'dark'): continue
+        c = pg.center; yc = -c.y
+        if n == 'bumperF' and math.dist((c.x, abs(yc), c.z), FOG_C) > 62: continue
+        d = _lamp_out(n, yc); d_bl = Vector((d.x, -d.y, d.z)); hit = True
+        for l in pg.loop_indices: out[l] = d_bl
+    if hit: me.normals_split_custom_set([tuple(v) for v in out])
+CAR['normal_fix'] = normal_fix
 def objects(parts, lod='race', pose=None): return K.objects(parts, CAR, lod, pose)
 def export(out_dir, style=STYLE):
     AT.paint(os.path.join(out_dir, 'atlas.png')); IC.paste(os.path.join(out_dir, 'atlas.png'))

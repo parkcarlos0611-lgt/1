@@ -100,6 +100,17 @@ for k, names, mat, proj in (('hl', ['headlamp_L'], 'lens', fp), ('kid', ['grille
         if len(s): out.append(s[np.argmax(np.linalg.norm(s - c, axis=1))])
     dd = poly_dist(B, out) if len(out) > 2 else np.array([0.0])          # each measured outline point to the model's outline (its sector extremes in angle order)
     feat[k] = {'mean': round(float(dd.mean()), 1), 'p95': round(float(np.percentile(dd, 95)), 1)}
+# the lamps against the photographs themselves (e46v3_photo.py: the lamp's pixels on the plate vs the model's outline through the
+# same camera, both ways); the measured.json outlines the same way for reference. The sector-extreme numbers above for the
+# lamps are kept only for comparison with the block report: they counted the head lamp's main/corner split line and the
+# lens's inner points as outline (an error of the measure, not of the lamp)
+import e46v3_photo as PH
+R['face_lamps_vs_photo_mm'] = {'headlamp': PH.compare('hl', [M.HL_OUT]), 'taillamps': PH.compare('tl', [[M.tp(y, z) for y, z in M.TL_BODY], [M.tp(y, z) for y, z in M.TL_LID]]),
+    'measured_json_headlamp': PH.compare('hl', [FF['headlamp_main_lens_L'], FF['corner_indicator_lens_L']]), 'measured_json_taillamps': PH.compare('tl', [RF['tail_lamp_body_part_L'], RF['tail_lamp_lid_part_L']]),
+    'rear_plate_height_offset_mm': round(PH.DZ_REAR, 1),
+    'note': 'G2 lamps: mean / p95 mm on the plate; both = photo outline to model and model to photo together. The rear plate is registered on the boot lid lower shut gap (a body line): its camera height is weakly determined (plates.json) and it reads the whole tail this much low'}
+OUTD = os.environ.get('G2_SHEETS')
+if OUTD: PH.sheet('hl', [M.HL_OUT], os.path.join(OUTD, 'g2_hl.png')); PH.sheet('tl', [[M.tp(y, z) for y, z in M.TL_BODY], [M.tp(y, z) for y, z in M.TL_LID]], os.path.join(OUTD, 'g2_tl.png'))
 R['face_features_mm'] = dict(feat, note='model lens / kidney surround outer outline vs measured.json outlines (photo-crosschecked ~10 mm), both through the photo camera onto the plate plane; hl = head lamp, kid = kidney, tlb / tll = tail lamp on the quarter / on the lid')
 
 # ---- G4: band-tone islands (the game's three-tone band shading: tone steps at k = max(n.z, 0.4 n.sun) 0.3 and 0.62,
@@ -180,7 +191,12 @@ for n, ob in objs.items():
             fwd_a = (j - i) % len(va) == 1; vb = [v for v in b.verts]; i2 = vb.index(e.verts[0]); j2 = vb.index(e.verts[1]); fwd_b = (j2 - i2) % len(vb) == 1
             if fwd_a == fwd_b: bad += 1
     bm.free()
-    if zero or bad: hyg[n] = {'zero_area': zero, 'winding_mismatch_edges': bad}
+    me.calc_loop_triangles(); thin = 0; mats_ = [m.name for m in me.materials]
+    for t in me.loop_triangles:
+        if mats_[t.material_index] != 'paint': continue
+        P3 = [me.vertices[i].co for i in t.vertices]
+        if min(math.degrees((P3[(k + 1) % 3] - P3[k]).angle(P3[(k + 2) % 3] - P3[k], 0)) for k in range(3)) < 5: thin += 1
+    if zero or bad or thin: hyg[n] = {'zero_area': zero, 'winding_mismatch_edges': bad, 'paint_slivers_under_5deg': thin}
 R['hygiene'] = hyg or 'clean'
 
 # ---- triangles
@@ -204,8 +220,9 @@ S = Image.new('RGB', (W, H), (245, 245, 245)); d = ImageDraw.Draw(S)
 pl_, sd_, ff = R['plan_halfwidth_mm'], R['side_top_mm'], R['face_features_mm']
 d.text((8, 8), 'SIDE  model lines over side.png, real proportions (blue: creases/panel edges, red: outline, orange: lamp/grille/glass edges). Roof top silhouette x2200..3300: mean %.1f mm, worst %.1f mm at x %d' % (sd_['mean'], sd_['worst'], sd_['worst_at_x']), fill=(20, 20, 20))
 S.paste(r1[0], (0, lab)); y = lab + r1[0].height + pad; x = 0
-for im, s in zip(r2, ('FRONT  photo camera onto x 150. lamp %.1f/%.1f, kidney %.1f/%.1f mm (mean/p95)' % (ff['hl']['mean'], ff['hl']['p95'], ff['kid']['mean'], ff['kid']['p95']),
-                      'REAR  onto x 4380. tail %.1f/%.1f, lid %.1f/%.1f' % (ff['tlb']['mean'], ff['tlb']['p95'], ff['tll']['mean'], ff['tll']['p95']),
+fl = R['face_lamps_vs_photo_mm']
+for im, s in zip(r2, ('FRONT  photo camera onto x 150. head lamp vs photo %.1f/%.1f, kidney %.1f/%.1f mm (mean/p95)' % (fl['headlamp']['both']['mean'], fl['headlamp']['both']['p95'], ff['kid']['mean'], ff['kid']['p95']),
+                      'REAR  onto x 4380. tail lamps vs photo %.1f/%.1f (plate +%.0f mm)' % (fl['taillamps']['both']['mean'], fl['taillamps']['both']['p95'], fl['rear_plate_height_offset_mm']),
                       'PLAN  half width: mean %.1f mm, worst %.1f mm at x %d' % (pl_['mean'], pl_['worst'], pl_['worst_at_x']))):
     d.text((x + 8, y + 8), s, fill=(20, 20, 20)); S.paste(im, (x, y + lab)); x += im.width + pad
 tr = R['tris_race']; d.text((8, H - 50), 'race triangles: shell %d (chassis skin ~%d, chassis structure ~%d, bolt-on parts %d), wheels and interior counted apart.  close: %d' % (

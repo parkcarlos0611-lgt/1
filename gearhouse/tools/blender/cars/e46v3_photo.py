@@ -25,7 +25,19 @@ def offplate(kind, y, z, x):
     C, X = CAM[kind]; t = (x - C[0]) / (X - C[0]); return (x, C[1] + (y - C[1]) * t, C[2] + (z - C[2]) * t)
 ST = ndimage.generate_binary_structure(2, 1)
 def _px_front(r, c): return (-1100.0 + c * 2.0, 1500.0 - r * 2.0)
-def _px_rear(r, c): return (1100.0 - c * 4.0, 1500.0 - r * 4.0)
+def rear_dz():
+    """the rear plate's height offset at the tail: its camera's height is weakly determined (plates.json: it trades against
+    the pitch), and the plate reads the whole tail ~10 mm low against the measured body. Read from a BODY line, not a lamp:
+    the boot lid's lower shut gap (lid edge z 659, the gap's middle ~657) is the dark row near plate z 650 across the
+    centre (y -100..+200, under the plate frame); its darkness-weighted row against 657"""
+    im = np.asarray(Image.open(os.path.join(PD, 'rear.png')).convert('L')).astype(float); w = 0.0; s_ = 0.0
+    for c in range(250, 326):
+        for r in range(206, 218):
+            v = im[r, c]
+            if v < 120: k = (120 - v) ** 2; w += k; s_ += k * r
+    return 657.0 - (1500.0 - 4.0 * s_ / w)
+DZ_REAR = rear_dz()
+def _px_rear(r, c): return (1100.0 - c * 4.0, 1500.0 - r * 4.0 + DZ_REAR)
 def photo_mask(kind):
     """-> (boolean mask over a box of the plate, box (r0, r1, c0, c1), mm per px, px -> (y, z))"""
     if kind == 'hl':
@@ -84,7 +96,7 @@ def sheet(kind, loops, out, extra=()):
     """the plate's lamp with the photo outline (green) and the model's (red) at 6x"""
     m, box, mm, px = photo_mask(kind); im = Image.open(os.path.join(PD, 'front.png' if kind == 'hl' else 'rear.png')).convert('RGB')
     S = 6 if kind == 'hl' else 10; cr = im.crop((box[2], box[0], box[3], box[1])).resize(((box[3] - box[2]) * S, (box[1] - box[0]) * S), Image.BICUBIC); d = ImageDraw.Draw(cr)
-    inv = (lambda y, z: (((y + 1100) / 2.0 - box[2]) * S, ((1500 - z) / 2.0 - box[0]) * S)) if kind == 'hl' else (lambda y, z: (((1100 - y) / 4.0 - box[2]) * S, ((1500 - z) / 4.0 - box[0]) * S))
+    inv = (lambda y, z: (((y + 1100) / 2.0 - box[2]) * S, ((1500 - z) / 2.0 - box[0]) * S)) if kind == 'hl' else (lambda y, z: (((1100 - y) / 4.0 - box[2]) * S, ((1500 - z + DZ_REAR) / 4.0 - box[0]) * S))
     for y, z in boundary_points(kind)[::2]: q = inv(y, z); d.rectangle([q[0] - 1, q[1] - 1, q[0] + 1, q[1] + 1], fill=(0, 255, 0))
     for L, col in [(L, (255, 0, 0)) for L in loops] + list(extra):
         Q = [inv(*onplate(kind, q)) for q in L]; d.line(Q + [Q[0]], fill=col, width=2)

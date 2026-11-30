@@ -2,7 +2,7 @@
 // drive page's drawer (its graphics, its sound, the controls) with the screen's (the theme, motion) and kept in this
 // browser. Pure: the storage is passed in, and one that throws or holds rubbish reads as the defaults. Also the save as
 // a whole: every key of the game's carried out as one file, read back, or cleared.
-import { CAM_DEFAULT, CABIN_FOV, isCamView, type CamView } from '../drivecam';
+import { CAM_DEFAULT, CABIN_FOV, isCamView, type CamView, type ShakeLevel } from '../drivecam';
 import type { HeadMove } from '../../render/car/interior/rig';
 import type { SmokeSetting } from '../../render/live/volume/caps';
 import type { SpeedFx } from '../../render/live/trails';
@@ -22,10 +22,14 @@ export type GlassRefl = 'off' | 'weak' | 'mid';
 /** the toon glass's reflection as the renderer takes it (its `glassRefl`) */
 export const GLASS_REFL: Record<GlassRefl, number> = { off: 0, weak: 0.5, mid: 1 };
 export type LineWeight = 'thin' | 'normal' | 'bold';
+/** 모션 블러 (docs/systems/142 item 8): off, 약하게 (a half-open 1/60 s shutter, the default), 보통 (the whole 1/60 s) */
+export type MotionBlur = 'off' | 'weak' | 'mid';
+/** the renderer's strength for each (ui/drive.ts DriveApi.motionBlur) */
+export const MOTION_BLUR: Record<MotionBlur, number> = { off: 0, weak: 0.5, mid: 1 };
 /** the scale each line weight puts on the style's line widths */
 export const LINE_WEIGHT: Record<LineWeight, number> = { thin: 0.75, normal: 1, bold: 1.5 };
 export interface Settings {
-  graphics: { /** the live renderer (WebGL2) where the browser has it */ live: boolean; look: Look; photoGround: boolean; hdri: boolean; blur: boolean; /** 풍경 밀도: how many trees the woods have (review 181) */ scenery: 'low' | 'mid' | 'high';
+  graphics: { /** the live renderer (WebGL2) where the browser has it */ live: boolean; look: Look; photoGround: boolean; hdri: boolean; /** 모션 블러 (a stored true or false reads as 약하게 or off) */ blur: MotionBlur; /** 풍경 밀도: how many trees the woods have (review 181) */ scenery: 'low' | 'mid' | 'high';
     /** 유리 반사: the toon look's glass mirroring its drawn sky (docs/systems/104 A) */ glassRefl: GlassRefl;
     /** 연기 품질 (docs/systems/104 B, V0): none, the parcels (덩어리), the volume (보통, 높음); the volume falls back to the parcels where the device has no float render targets */ smoke: SmokeSetting;
     /** 연기 크기 (docs/systems/103): the puffs at their full cartoon size (크게) or about half (보통) */ smokeSize: 'normal' | 'big';
@@ -39,7 +43,8 @@ export interface Settings {
   controls: { /** the drive's screen buttons: by the screen's kind (a touch screen shows them), always, never */ touch: 'auto' | 'on' | 'off'; auto: boolean; tcs: boolean; assist: boolean; /** docs/systems/131: steering against the front axle's travel */ pathSteer: boolean; progressive: boolean;
     /** the ignition (docs/systems/110 G1): 직접 시동 (held start control, the default) or 자동 시동 (running at once, as before); stalling a manual box (off: it never stalls) */ ignition: 'direct' | 'auto'; stall: boolean;
     /** the driving HUD (docs/systems/110 G3): the touch controls' size (0.7..1.4) and opacity (0.35..1), the left-handed layout, the manual box's lever or +/- buttons */ hudSize: number; hudAlpha: number; leftHand: boolean; shifter: 'lever' | 'buttons';
-    /** 주행 가이드라인 (docs/systems/133 §5): by the race difficulty (쉬움 the whole line, 보통 near the corners, 어려움 the brake boards), off, the boards only, the whole line */ guide: GuideSetting };
+    /** 주행 가이드라인 (docs/systems/133 §5): by the race difficulty (쉬움 the whole line, 보통 near the corners, 어려움 the brake boards), off, the boards only, the whole line */ guide: GuideSetting;
+    /** 진동 (docs/systems/142 item 5): the phone shakes at a crash, on a kerb, at a gear change (where the browser can) */ vibrate: boolean };
   screen: { theme: 'auto' | 'light' | 'dark'; /** fewer moving things (the fades, the turntable) */ calm: boolean;
     /** the interface's palette (docs/systems/110 G2, ui/kit/tokens.ts): 공방 녹색 (the default), 공구함 빨강, 콘크리트 회색 */ palette: PaletteId };
   /** the sandbox's rules (alpha 0.12): the technologies held to their years (docs/systems/101 1-2 ⑦; off, and in 0.12
@@ -50,16 +55,19 @@ export interface Settings {
   /** the drive's camera (alpha 0.12, ui/drivecam.ts): the view last chosen, by the C key, its button or the pause menu */
   camera: { view: CamView;
     /** the cockpit's view (docs/systems/118 D1): 운전석 시야 (vertical degrees, 50..75), 머리 움직임 (the head's sway: 끔, 아주 약하게, 약하게, 보통), the HUD's steering wheel drawn in that view as well (off: hidden, the real wheel is in sight) */
-    fov: number; head: HeadMove; hudWheel: boolean };
+    fov: number; head: HeadMove; hudWheel: boolean;
+    /** 카메라 흔들림 (docs/systems/142 item 2): off, 약하게, 보통 */ shake: ShakeLevel;
+    /** the defaults' round the view was stored in: 2 since the near chase became the default (docs/systems/142 item 1), so a
+     *  far chase stored only as the old default moves to it once; a choice made after that stays */ rev: number };
 }
 export const SETTINGS_KEY = 'gearhouse.settings.v1';
 export const DEFAULTS: Settings = {
-  graphics: { live: true, look: 'drift', photoGround: true, hdri: true, blur: true, scenery: 'mid', glassRefl: 'mid', smoke: 'mid', smokeSize: 'big', speedFx: 'mid', lineWeight: 'normal', paintShade: 'band', innerLines: 'tone', dashGlow: true, fxaa: true },
+  graphics: { live: true, look: 'drift', photoGround: true, hdri: true, blur: 'weak', scenery: 'mid', glassRefl: 'mid', smoke: 'mid', smokeSize: 'big', speedFx: 'mid', lineWeight: 'normal', paintShade: 'band', innerLines: 'tone', dashGlow: true, fxaa: true },
   sound: { on: false, volume: 0.7, fx: 0.8, ui: false },
-  controls: { touch: 'auto', auto: true, tcs: true, assist: false, pathSteer: true, progressive: false, ignition: 'direct', stall: true, hudSize: 1, hudAlpha: 0.92, leftHand: false, shifter: 'lever', guide: 'auto' },
+  controls: { touch: 'auto', auto: true, tcs: true, assist: false, pathSteer: true, progressive: false, ignition: 'direct', stall: true, hudSize: 1, hudAlpha: 0.92, leftHand: false, shifter: 'lever', guide: 'auto', vibrate: true },
   screen: { theme: 'auto', calm: false, palette: DEFAULT_PALETTE },
   sandbox: { eraLimit: false, eraOpen: false, physics: 'kinematic' },
-  camera: { view: CAM_DEFAULT, fov: CABIN_FOV.def, head: 'subtle', hudWheel: false },
+  camera: { view: CAM_DEFAULT, fov: CABIN_FOV.def, head: 'subtle', hudWheel: false, shake: 'mid', rev: 2 },
 };
 
 const obj = (v: unknown): Record<string, unknown> => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {};
@@ -70,13 +78,13 @@ const within = (v: unknown, lo: number, hi: number, d: number) => typeof v === '
 /** any value made into settings: the fields it has right, the rest the defaults */
 export function asSettings(v: unknown): Settings { const o = obj(v), g = obj(o.graphics), s = obj(o.sound), c = obj(o.controls), sc = obj(o.screen), sb = obj(o.sandbox), cm = obj(o.camera), D = DEFAULTS;
   return {
-    graphics: { live: bool(g.live, D.graphics.live), look: one(g.look, LOOKS_ON, D.graphics.look), photoGround: bool(g.photoGround, D.graphics.photoGround), hdri: bool(g.hdri, D.graphics.hdri), blur: bool(g.blur, D.graphics.blur), scenery: one(g.scenery, ['low', 'mid', 'high'] as const, D.graphics.scenery), glassRefl: one(g.glassRefl, ['off', 'weak', 'mid'] as const, D.graphics.glassRefl), smoke: one(g.smoke, ['off', 'parcels', 'mid', 'high'] as const, D.graphics.smoke), smokeSize: one(g.smokeSize, ['normal', 'big'] as const, D.graphics.smokeSize), speedFx: one(g.speedFx, ['off', 'weak', 'mid'] as const, D.graphics.speedFx), lineWeight: one(g.lineWeight === 'heavy' ? 'bold' : g.lineWeight, ['thin', 'normal', 'bold'] as const, D.graphics.lineWeight), paintShade: one(g.paintShade, ['band', 'soft', 'toon'] as const, D.graphics.paintShade), innerLines: one(g.innerLines, ['tone', 'ink'] as const, D.graphics.innerLines), dashGlow: bool(g.dashGlow, D.graphics.dashGlow), fxaa: bool(g.fxaa, D.graphics.fxaa) },
+    graphics: { live: bool(g.live, D.graphics.live), look: one(g.look, LOOKS_ON, D.graphics.look), photoGround: bool(g.photoGround, D.graphics.photoGround), hdri: bool(g.hdri, D.graphics.hdri), blur: g.blur === true ? 'weak' : g.blur === false ? 'off' : one(g.blur, ['off', 'weak', 'mid'] as const, D.graphics.blur), scenery: one(g.scenery, ['low', 'mid', 'high'] as const, D.graphics.scenery), glassRefl: one(g.glassRefl, ['off', 'weak', 'mid'] as const, D.graphics.glassRefl), smoke: one(g.smoke, ['off', 'parcels', 'mid', 'high'] as const, D.graphics.smoke), smokeSize: one(g.smokeSize, ['normal', 'big'] as const, D.graphics.smokeSize), speedFx: one(g.speedFx, ['off', 'weak', 'mid'] as const, D.graphics.speedFx), lineWeight: one(g.lineWeight === 'heavy' ? 'bold' : g.lineWeight, ['thin', 'normal', 'bold'] as const, D.graphics.lineWeight), paintShade: one(g.paintShade, ['band', 'soft', 'toon'] as const, D.graphics.paintShade), innerLines: one(g.innerLines, ['tone', 'ink'] as const, D.graphics.innerLines), dashGlow: bool(g.dashGlow, D.graphics.dashGlow), fxaa: bool(g.fxaa, D.graphics.fxaa) },
     sound: { on: bool(s.on, D.sound.on), volume: unit(s.volume, D.sound.volume), fx: unit(s.fx, D.sound.fx), ui: bool(s.ui, D.sound.ui) },
     controls: { touch: one(c.touch, ['auto', 'on', 'off'] as const, D.controls.touch), auto: bool(c.auto, D.controls.auto), tcs: bool(c.tcs, D.controls.tcs), assist: bool(c.assist, D.controls.assist), pathSteer: bool(c.pathSteer, D.controls.pathSteer), progressive: bool(c.progressive, D.controls.progressive),
       ignition: one(c.ignition, ['direct', 'auto'] as const, D.controls.ignition), stall: bool(c.stall, D.controls.stall),
-      hudSize: within(c.hudSize, 0.7, 1.4, D.controls.hudSize), hudAlpha: within(c.hudAlpha, 0.35, 1, D.controls.hudAlpha), leftHand: bool(c.leftHand, D.controls.leftHand), shifter: one(c.shifter, ['lever', 'buttons'] as const, D.controls.shifter), guide: one(c.guide, GUIDE_SETTINGS, D.controls.guide) },
+      hudSize: within(c.hudSize, 0.7, 1.4, D.controls.hudSize), hudAlpha: within(c.hudAlpha, 0.35, 1, D.controls.hudAlpha), leftHand: bool(c.leftHand, D.controls.leftHand), shifter: one(c.shifter, ['lever', 'buttons'] as const, D.controls.shifter), guide: one(c.guide, GUIDE_SETTINGS, D.controls.guide), vibrate: bool(c.vibrate, D.controls.vibrate) },
     screen: { theme: one(sc.theme, ['auto', 'light', 'dark'] as const, D.screen.theme), calm: bool(sc.calm, D.screen.calm), palette: paletteOf(sc.palette) },
-    sandbox: { eraLimit: bool(sb.eraLimit, D.sandbox.eraLimit), eraOpen: bool(sb.eraOpen, D.sandbox.eraOpen), physics: one(sb.physics, ['kinematic', 'old'] as const, D.sandbox.physics) }, camera: { view: isCamView(cm.view) ? cm.view : D.camera.view, fov: Math.round(within(cm.fov, CABIN_FOV.min, CABIN_FOV.max, D.camera.fov)), head: one(cm.head, ['off', 'subtle', 'weak', 'normal'] as const, D.camera.head), hudWheel: bool(cm.hudWheel, D.camera.hudWheel) } }; }
+    sandbox: { eraLimit: bool(sb.eraLimit, D.sandbox.eraLimit), eraOpen: bool(sb.eraOpen, D.sandbox.eraOpen), physics: one(sb.physics, ['kinematic', 'old'] as const, D.sandbox.physics) }, camera: { view: isCamView(cm.view) && !(cm.view === 'far' && cm.rev !== 2) ? cm.view : D.camera.view, fov: Math.round(within(cm.fov, CABIN_FOV.min, CABIN_FOV.max, D.camera.fov)), head: one(cm.head, ['off', 'subtle', 'weak', 'normal'] as const, D.camera.head), hudWheel: bool(cm.hudWheel, D.camera.hudWheel), shake: one(cm.shake, ['off', 'weak', 'mid'] as const, D.camera.shake), rev: 2 } }; }
 export function loadSettings(st: KeyStore | null): Settings { try { const t = st?.getItem(SETTINGS_KEY); return asSettings(t ? JSON.parse(t) : null); } catch { return asSettings(null); } }
 /** kept; false when the storage keeps nothing */
 export function saveSettings(st: KeyStore | null, s: Settings): boolean { try { if (!st) return false; st.setItem(SETTINGS_KEY, JSON.stringify(s)); return true; } catch { return false; } }

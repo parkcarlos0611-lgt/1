@@ -175,13 +175,13 @@ def clean_normals(me, ref, reach=12.0, turn=24.0):
             w = poly_3d_calc([V[k] for k in T[i]], loc); n = (CN[i][0] * w[0] + CN[i][1] * w[1] + CN[i][2] * w[2]).normalized()
             if n.dot(pg.normal) > lim: out[l] = n
     me.normals_split_custom_set([tuple(n) for n in out])
-def bevel(bm):
+def bevel(bm, skip=None):
     """the close-up model's only addition to the race cage: a visible crease between two painted faces becomes a narrow bevel
     (one face wide), shaded smooth into both: a rounded edge by its normals. Nothing is subdivided"""
     E = []
     for e in bm.edges:
         fl = e.link_faces
-        if len(fl) != 2 or e.smooth or fl[0].material_index != 0 or fl[1].material_index != 0 or e.calc_length() < 30: continue
+        if len(fl) != 2 or e.smooth or fl[0].material_index != 0 or fl[1].material_index != 0 or e.calc_length() < 30 or (skip and skip(e)): continue
         if SHARP < math.degrees(fl[0].normal.angle(fl[1].normal, 0)) <= 110: E.append(e)
     if not E: return
     r = bmesh.ops.bevel(bm, geom=E, offset=BEVEL, offset_type='OFFSET', segments=1, profile=0.5, affect='EDGES', clamp_overlap=True)
@@ -206,7 +206,7 @@ def objects(parts, C, lod='race', pose=None):
         for f in bm.faces:
             m = (f[L].decode() or 'paint').split('.'); f.material_index = SLOTS.index(m[0]); f.smooth = True; f[sw] = SW.index(m[1]) + 1 if len(m) > 1 else 0
         for e in bm.edges: e.smooth = not _hard(e, crease if n in C['cage_parts'] else None)
-        if lod == 'close': bevel(bm); bm.normal_update()
+        if lod == 'close': bevel(bm, (lambda e, n=n: C['no_bevel'](n, e)) if C.get('no_bevel') else None); bm.normal_update()          # C['no_bevel'](part, edge): creases left sharp (short faces a bevel would fold)
         me = bpy.data.meshes.new(n); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new(n, me); bpy.context.scene.collection.objects.link(ob)
         for m in SLOTS: me.materials.append(material(m))
         if p.mirror: md = ob.modifiers.new('mirror', 'MIRROR'); md.use_axis = (False, True, False); md.use_clip = True; md.merge_threshold = 0.05

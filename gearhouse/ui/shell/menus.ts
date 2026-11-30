@@ -143,8 +143,8 @@ export function settingsScreen(ctx: ShellCtx): Screen<never> {
         chips('유리 반사 (툰)', [['off', '끔'], ['weak', '약함'], ['mid', '보통']], S().graphics.glassRefl, v => set(s => { s.graphics.glassRefl = v; }))),
       group('연기와 효과', 'turbo', chips('연기 품질', [['off', '끔'], ['parcels', '덩어리'], ['mid', '부피 보통'], ['high', '부피 높음']], S().graphics.smoke, v => set(s => { s.graphics.smoke = v; })),
         chips('연기 크기', [['normal', '보통'], ['big', '크게']], S().graphics.smokeSize, v => set(s => { s.graphics.smokeSize = v; })),
-        chips('속도 효과 (공기 줄기·미등 빛줄기)', [['off', '끔'], ['weak', '약하게'], ['mid', '보통']], S().graphics.speedFx, v => set(s => { s.graphics.speedFx = v; })),
-        toggle('모션 블러', S().graphics.blur, v => set(s => { s.graphics.blur = v; })),
+        chips('속도 효과 (공기 줄기·미등 빛줄기·화면 가장자리 속도선)', [['off', '끔'], ['weak', '약하게'], ['mid', '보통']], S().graphics.speedFx, v => set(s => { s.graphics.speedFx = v; })),
+        chips('모션 블러', [['off', '끔'], ['weak', '약하게 (기본)'], ['mid', '보통']], S().graphics.blur, v => set(s => { s.graphics.blur = v; })),
         toggle('계기판 야간 조명', S().graphics.dashGlow, v => set(s => { s.graphics.dashGlow = v; }), '밤에 계기와 대시보드 표시등이 차마다 정한 색으로 빛납니다'),
         toggle('가장자리 부드럽게', S().graphics.fxaa, v => set(s => { s.graphics.fxaa = v; }), '그림의 계단진 가장자리를 한 번 더 부드럽게 다듬습니다 (FXAA)')),
       group('배경과 풍경', 'flag', toggle('사진 콘크리트 (Poly Haven 텍스처)', S().graphics.photoGround, v => set(s => { s.graphics.photoGround = v; })),
@@ -165,11 +165,13 @@ export function settingsScreen(ctx: ShellCtx): Screen<never> {
         chips('주행 가이드라인', [['auto', '난이도에 따라'], ['off', '끔'], ['markers', '제동점만'], ['full', '전체 라인']], S().controls.guide, v => set(s => { s.controls.guide = v; }))),
       group('시동과 카메라', 'engine', chips('시동', [['direct', '직접 시동 (I/Enter 길게)'], ['auto', '자동 시동']], S().controls.ignition, v => set(s => { s.controls.ignition = v; })), toggle('시동 꺼짐 (수동 변속, 직접 시동)', S().controls.stall, v => set(s => { s.controls.stall = v; })),
         chips('주행 카메라 (주행 중 C로 바꿈)', CAM_VIEWS.map(c => [c.id, c.name] as [CamView, string]), S().camera.view, v => set(s => { s.camera.view = v; })),
+        chips('카메라 흔들림', [['off', '끔'], ['weak', '약하게'], ['mid', '보통']], S().camera.shake, v => set(s => { s.camera.shake = v; })),
+        toggle('진동 (충돌, 연석, 변속)', S().controls.vibrate, v => set(s => { s.controls.vibrate = v; }), '휴대폰이 진동을 지원할 때만 (안드로이드 브라우저). 아이폰에서는 울리지 않습니다'),
         // docs/systems/118 D1: the cockpit's view
         slider('운전석 시야 (세로 각도)', [CABIN_FOV.min, CABIN_FOV.max, 1], S().camera.fov, v => set(s => { s.camera.fov = v; }), v => `${Math.round(v)}°`),
         chips('머리 움직임 (운전석 시점)', [['off', '끔'], ['subtle', '아주 약하게'], ['weak', '약하게'], ['normal', '보통']], S().camera.head, v => set(s => { s.camera.head = v; })),
         toggle('운전석 시점에서도 화면 핸들 그림 보이기', S().camera.hudWheel, v => set(s => { s.camera.hudWheel = v; }), '끄면 실제 핸들이 보이므로 핸들 그림을 숨깁니다 (터치 핸들은 그대로)')),
-      group('키와 패드', 'info', el('p', 'gh-note', '주행: ↑/W 가속 · ↓/S 브레이크 · ←→/A D 조향 · Space 핸드브레이크 · Q/E 기어 · M 자동/수동 · R 복귀 · C 시네마틱 · Esc 일시정지. 메뉴: 화살표, Enter, Esc (게임패드의 십자키, A, B도 됩니다).')));
+      group('키와 패드', 'info', el('p', 'gh-note', '주행: ↑/W 가속 · ↓/S 브레이크 · ←→/A D 조향 · Space 핸드브레이크 · Q/E 기어 · M 자동/수동 · R 복귀 · C 카메라 바꾸기 · Esc 일시정지. 메뉴: 화살표, Enter, Esc (게임패드의 십자키, A, B도 됩니다).')));
     const scr = pane(
       group('색과 밝기', 'spray', chips('화면 색 (팔레트)', PALETTE_IDS.map(id => [id, PALETTES[id].name] as [typeof id, string]), S().screen.palette, v => set(s => { s.screen.palette = v; })),
         chips('화면 밝기 (빌더·주행 화면)', [['auto', '기기 설정대로'], ['light', '밝게'], ['dark', '어둡게']], S().screen.theme, v => set(s => { s.screen.theme = v; }))),

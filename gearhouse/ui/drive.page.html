@@ -96,7 +96,25 @@
   body.hud-left.hud-portrait .hcl { left: auto; right: 10px; }
   body.hud-pc .hcl { --t: clamp(150px, 24vh, 230px); left: auto; right: 16px; bottom: 14px; transform: none; }
   body.hud-pc .hwheel { display: flex; }
-  body.cine .hcl, body.cine .hwheel { display: none; }
+  /* docs/systems/142 item 4: a phone on its side, the controls and the gauges a size smaller so they leave more of the road
+     in sight (about 30 % of the height instead of 40), still a thumb's size */
+  body.hud-landscape .pad { --u: calc(clamp(34px, 12vmin, 64px) * var(--hud-k, 1)); }
+  body.hud-landscape .hcl { --t: calc(clamp(86px, 25vmin, 132px) * var(--hud-k, 1)); }
+  /* docs/systems/142 item 5: the gear's badge pops at a change */
+  .hgear.pop { animation: gearpop 0.16s ease-out; } @keyframes gearpop { 0% { transform: skewX(-9deg) scale(1.45); } 100% { transform: skewX(-9deg) scale(1); } }
+  /* docs/systems/142 item 4: the race's cards, top middle over the sky (the road ahead left clear), the design system's look */
+  .rcard { position: absolute; left: 50%; top: 11%; transform: translateX(-50%); z-index: 4; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1; font-family: var(--display); font-style: italic; color: #fff; }
+  .rcard[hidden] { display: none; }
+  .rcard.in { animation: cardin 0.18s ease-out; } @keyframes cardin { 0% { transform: translateX(-50%) scale(1.35); opacity: 0; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
+  .rcard b { font-weight: 800; font-size: clamp(26px, 9vmin, 64px); -webkit-text-stroke: 0.09em var(--gk-ink, #111); paint-order: stroke fill; text-shadow: 0 4px 0 rgba(0,0,0,0.35); letter-spacing: 0.02em; }
+  .rcard small { font: italic 700 clamp(11px, 3vmin, 18px) var(--display); -webkit-text-stroke: 0.1em var(--gk-ink, #111); paint-order: stroke fill; }
+  .rcard .rup { color: #5cff86; } .rcard .rdown { color: #ff6650; } .rcard .rgo { color: #5cff86; } .rcard .rfinal { color: var(--gk-y0, #ffd21f); }
+  .rlights { display: flex; gap: clamp(4px, 1.4vmin, 10px); padding: clamp(5px, 1.4vmin, 9px); border: 3px solid var(--gk-ink, #111); border-radius: 12px; background: linear-gradient(#2e3238 0 70%, #1d2024 70%); box-shadow: 0 4px 0 rgba(0,0,0,0.35); }
+  .rlights i { width: clamp(16px, 5.5vmin, 38px); height: clamp(16px, 5.5vmin, 38px); border-radius: 50%; border: 3px solid var(--gk-ink, #111); background: #3a1410; }
+  .rlights i.on { background: radial-gradient(circle at 40% 35%, #ff9a86, #ff2a12 55%, #b0120a); box-shadow: 0 0 14px rgba(255,60,30,0.85); }
+  .rlights.go i { background: #12301a; }
+  .rflag { width: clamp(60px, 18vmin, 130px); height: clamp(36px, 10vmin, 76px); border: 3px solid var(--gk-ink, #111); border-radius: 6px; transform: skewX(-9deg); background: repeating-conic-gradient(#111 0 25%, #fff 0 50%) 0 0 / clamp(12px, 3.4vmin, 26px) clamp(12px, 3.4vmin, 26px); box-shadow: 0 4px 0 rgba(0,0,0,0.35); }
+  @media (prefers-reduced-motion: reduce) { .rcard.in, .hgear.pop { animation: none; } }
   body.cab-nowheel .hwheel { display: none; }   /* docs/systems/118 D1: the cockpit shows the real wheel */
   .btn { font: inherit; padding: 8px 14px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); cursor: pointer; }
   .btn:first-child { border-color: var(--accent); color: var(--accent); font-weight: 600; }
@@ -110,7 +128,6 @@
   body.progressive .pedals { display: flex; }
   .heat { display: inline-flex; gap: 10px; } .heat .hot { color: #ffcf5a; font-weight: 600; } .heat .boil { color: #ff6b5a; font-weight: 700; animation: blink 0.6s steps(2) infinite; }
   @keyframes blink { 50% { opacity: 0.3; } } @media (prefers-reduced-motion: reduce) { .heat .boil { animation: none; } }
-  body.cine .hud, body.cine .mini, body.cine .pedals { display: none; }
   .note { font-size: 0.8rem; color: var(--soft); line-height: 1.5; margin: 0; }
   @media (pointer: coarse) and (orientation: landscape) { .hud { font-size: 0.7rem; } .hud b { font-size: 1.1rem; } }
   .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #111; line-height: 0; overflow: hidden; }
@@ -120,7 +137,7 @@
   @media (max-width: 600px) { .hud .bar { display: none; } .lcol { top: 82px; } }   /* held upright: the readout in more lines, the notes under it */
   .lcol { position: absolute; left: 8px; top: 52px; max-width: min(60ch, 62vw); display: grid; gap: 6px; justify-items: start; pointer-events: none; z-index: 2; }
   .notes { line-height: 1.4; display: grid; gap: 4px; }
-  /* the race on the picture: the standings, my times, a best lap's notice (hidden with the HUD in the cinematic view) */
+  /* the race on the picture: the standings, my times, a best lap's notice */
   .raceovl { display: grid; gap: 4px; color: #f4f1ea; font-variant-numeric: tabular-nums; font-size: 0.74rem; line-height: 1.25; }
   .raceovl[hidden] { display: none; }
   .stand { font-size: inherit; border-collapse: collapse; background: rgba(20,18,15,0.62); border-radius: 4px; }
@@ -130,7 +147,6 @@
   .mytime span { color: #cfc6b4; } .mytime b { font-weight: 600; text-align: right; } .mytime b.pb { color: #b8f08a; }
   .pbnote { font-family: var(--display); font-size: 1.1rem; letter-spacing: 0.05em; color: #b8f08a; text-shadow: 0 1px 3px #000; min-height: 0; }
   @media (max-width: 600px), (max-height: 480px) { .raceovl { font-size: 0.66rem; } .stand td { padding: 0 4px; } .lcol { top: 46px; } }
-  body.cine .raceovl, body.cine .pbnote { display: none; }
   .resmodal { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10,9,8,0.55); z-index: 12; line-height: 1.4; padding: 16px; box-sizing: border-box; }
   .resmodal[hidden] { display: none; }
   .resbox { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; max-width: min(760px, 100%); max-height: 100%; overflow: auto; padding: 10px 14px 14px; box-sizing: border-box; }
@@ -184,6 +200,7 @@
     <button type="button" class="pedal brake" role="slider" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0" aria-label="브레이크 (위로 갈수록 세게, 멈춘 채 길게: 후진)"></button><button type="button" class="pedal gas" role="slider" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0" aria-label="가속 (위로 갈수록 많이)"></button>
   </div>
   <div class="lcol"><div id="raceovl" class="raceovl" hidden><table class="stand" aria-label="순위"><tbody id="stand"></tbody></table><div id="mytime" class="mytime"></div></div><div id="pbnote" class="pbnote" aria-live="polite"></div><div class="notes"><div id="msg"></div><div id="bake" class="note"></div></div></div>
+  <div id="rcard" class="rcard" aria-live="polite" hidden></div>
   <div id="resmodal" class="resmodal" role="dialog" aria-label="레이스 결과" hidden><div class="resbox"><header><h2 id="restitle">레이스 결과</h2><button type="button" class="close" id="resclose" aria-label="결과 닫기">✕</button></header><div id="restable"></div></div></div></div>
 <aside class="drawer" id="drawer" aria-label="설정">
   <header><h1 id="title">Millbrook 시험 주행</h1><button type="button" class="close" id="setclose" aria-label="설정 닫기">✕</button></header>
@@ -245,7 +262,7 @@
     <div class="row"><label for="pitch">카메라 높이 <span class="val" id="pitchv">30°</span></label><input type="range" id="pitch" min="15" max="85" step="1" value="30"></div>
     <label class="check"><input type="checkbox" id="chase"> 차를 따라 도는 카메라</label>
     <label class="check"><input type="checkbox" id="free"> 자유 카메라 — 화면을 끌어 돌리기(좌우)·높이(위아래), 휠/두 손가락으로 확대·축소, 두 번 눌러 되돌리기</label>
-    <label class="check"><input type="checkbox" id="cine"> 시네마틱 뷰 — 트랙 옆 카메라, 추격, 높은 시점을 오가며 중계 화면처럼</label>
+    <label class="check"><input type="checkbox" id="cine"> 시네마틱 뷰 — 트랙 옆 TV 중계 카메라가 차를 따라 돌고, 지나가면 다음 카메라로</label>
     <p class="note" id="camv"></p>
   </section>
   <section data-tab="gfx">

@@ -159,6 +159,13 @@ def _near(v, line, tol=3.0):
             t = min(max((x - a[0]) / max(b[0] - a[0], 1e-6), 0), 1)
             if abs(a[1] + (b[1] - a[1]) * t - y) < tol + 1.5 and abs(a[2] + (b[2] - a[2]) * t - z) < tol: return True
     return False
+def _onpoly(v, line, tol):
+    """v within tol mm of the polyline (either side: |y|)"""
+    q = Vector((v.co.x, abs(v.co.y), v.co.z))
+    for a, b in zip(line, line[1:]):
+        a, b = Vector(a), Vector(b); d = b - a; t = min(max((q - a).dot(d) / max(d.length_squared, 1e-9), 0), 1)
+        if (a + d * t - q).length < tol: return True
+    return False
 def crease(e): return any(_near(e.verts[0], L) and _near(e.verts[1], L) for L in CREASES)
 
 # ------------------------------------------------------------------------------------------------ the bonnet
@@ -246,7 +253,8 @@ def rear_bumper():
 # ------------------------------------------------------------------------------------------------ lamps (docs/systems/141 "등화류 만드는 법")
 ROUND = {'lamp': 12, 'pipe': 8, 'fog': 8, 'mirror': 8}; ROUND_CLOSE = {'lamp': 18, 'pipe': 12, 'fog': 12, 'mirror': 10}
 # the head lamp's visible outline (front_face: headlamp_main_lens + corner_indicator_lens), from its inner low tip up and round
-HL_OUT, HL_BOWLS, HL_SPLIT = AT.HL_OUT, AT.HL_BOWLS, AT.HL_SPLIT          # the visible outline (front_face), the bowls (photo_crosscheck), where the corner lamp's lens begins
+HL_OUT, HL_BOWLS, HL_SPLIT = AT.HL_OUT, AT.HL_BOWLS, AT.HL_SPLIT
+HL_TOP = HL_OUT[:11]          # the outline from its inner foot over the top to the outer end: the bonnet's and the wing's edge          # the visible outline (front_face), the bowls (photo_crosscheck), where the corner lamp's lens begins
 def head_lamp():
     """one dark case behind the lamp's own outline: a wall straight back to a back plate 30 mm in, in the plate a round
     shallow bowl a beam (a cone to a flat bright floor), the plate between and round them the dark ridge, the corner lamp's
@@ -362,7 +370,8 @@ def build(close=False):
     # ---- the bonnet: its own grid, the wedge between kidney and lamp, the kidneys (they open with it)
     bon = parts['bonnet']; BG = bonnet_grid(); bon.grid(BG, 'paint', (0, 0, 1)); ref.grid(BG, 'paint', (0, 0, 1))
     gr = parts['grille']; gr.hinge = 'bonnet'; KO = kidney(gr)
-    bon.face([BG[0][1], BG[0][2], HL_OUT[2], HL_OUT[1], KO[12], KO[13], KO[0]], 'paint', (-1, 0.2, 0.2)); bon.face([KO[12], HL_OUT[1], HL_OUT[0], (XT(HL_OUT[0][1]), HL_OUT[0][1], 541.0), (90, 262, 548), KO[10], KO[11]], 'paint', (-1, 0.2, 0))
+    bon.face([BG[0][2], HL_OUT[2], HL_OUT[1], KO[12]], 'paint', (-1, 0.3, 0.1)); bon.face([BG[0][1], BG[0][2], KO[12], KO[13], KO[0]], 'paint', (-1, 0.2, 0.2))          # the nose beside the kidney: two near-flat faces (one 7-gon was 14 mm out of plane: a fold and dotted lines)
+    bon.face([KO[12], HL_OUT[1], HL_OUT[0], (XT(HL_OUT[0][1]), HL_OUT[0][1], 541.0), (90, 262, 548), KO[10], KO[11]], 'paint', (-1, 0.2, 0))
     bon.face([BG[0][0], BG[0][1], KO[0], KO[1], (92, 0, 708)], 'paint', (-1, 0, 0.3)); bon.face([BG[0][2], BG[0][3], HL_OUT[3], HL_OUT[2]], 'paint', (-1, 0, 0.5)); bon.face([BG[0][3], BG[0][4], HL_OUT[5], HL_OUT[4], HL_OUT[3]], 'paint', (-1, 0, 0.5))
     nose_panel(bon, KO)
     parts['headlamp'] = head_lamp()
@@ -388,13 +397,14 @@ def build(close=False):
     # ---- panel gaps: every edge two panels share pulled back, then a return flange; the body's door opening gets a jamb
     panels = ['body', 'bonnet', 'boot', 'door', 'fender', 'skirt']; bk = {n: parts[n].bkeys() for n in panels + ['ws', 'rs', 'qg']}
     onring = lambda v: abs(v.co.y) > 600 and v.co.z < 760 and any(abs(math.hypot(v.co.x - A[0], v.co.z - A[1]) - A[2]) < 2.5 for A in (RING_F, RING_R))
+    onlamp = lambda v: _onpoly(v, HL_TOP, 1.5)          # the bonnet's edge over a head lamp: no return flange (it hung behind the lens over the bowls' tops)
     for n in panels:
         others = set().union(*[set(bk[m]) for m in panels if m != n]) | (set(bk['rs']) if n == 'boot' else set())
         doorside = set(bk['door']) if n == 'body' else set()
         cut = {e for k, e in bk[n].items() if k in others}; jamb = {e for k, e in bk[n].items() if k in doorside}; bm = parts[n].bm
         CB.shrink(bm, list(bm.faces), GAP, lambda e: e in cut)
         if jamb: K.set_mat(_flange(bm, 55.0, lambda e: e in jamb), parts[n].L, 'paint')
-        free = (lambda e: e in cut and e not in jamb) if n == 'body' else (lambda e: e not in jamb and not (abs(e.verts[0].co.y) < 0.05 and abs(e.verts[1].co.y) < 0.05) and not (onring(e.verts[0]) and onring(e.verts[1])) and e.link_faces[0][parts[n].L] == b'paint')
+        free = (lambda e: e in cut and e not in jamb) if n == 'body' else (lambda e: e not in jamb and not (abs(e.verts[0].co.y) < 0.05 and abs(e.verts[1].co.y) < 0.05) and not (onring(e.verts[0]) and onring(e.verts[1])) and e.link_faces[0][parts[n].L] == b'paint' and not (onlamp(e.verts[0]) and onlamp(e.verts[1])))
         K.set_mat(_flange(bm, 14.0, free), parts[n].L, 'paint')
     # ---- glass: each opening's faces become a pane sunk in a seal (the door's glass is frameless: a thin dark seal)
     OFFC = lambda e: not (abs(e.verts[0].co.y) < 0.05 and abs(e.verts[1].co.y) < 0.05)
@@ -544,6 +554,7 @@ CAR = {'car': 'e46', 'order': ORDER, 'sockets': SOCKETS, 'hinges': HINGES, 'cage
        'swatches': AT.SWATCHES, 'swatch_rgb': AT.RGB, 'len': 4470.0, 'wb': 2731.0, 'roof': 1379.0, 'belt': 930.0, 'arch_f': RING_F, 'arch_r': RING_R, 'hubs': HUBS,
        'suspension': {'preset': 'f355', 'front': {'type': 'macpherson'}, 'rear': {'type': 'multilink'},          # docs/systems/139 §2-3c: the rig lays its points about the wheels
                       'look': {'arms': '#2a2c30', 'armGloss': 0.35, 'armKind': 'tube', 'upright': '#a2a5a9', 'spring': '#3a64a8', 'damper': '#2a2c30', 'caliper': '#3a3d42'}},
+       'no_bevel': lambda n, e: n == 'bonnet' and all(v.co.x < 130 for v in e.verts),          # the nose's narrow faces round the kidneys: a bevel turned some over
        'smooth_ref': ('fender_L', 'fender_R'),          # the wing's crest takes its normals from a smooth reference (no tone patches), creases still split
        'slots': {'plateF': {'at': [0, 0, 465], 'n': [-1, 0, 0], 'w': 520, 'h': 110}, 'plateR': {'at': [4370, 0, 772], 'n': [1, 0, 0], 'w': 520, 'h': 110}}}
 def objects(parts, lod='race', pose=None): return K.objects(parts, CAR, lod, pose)

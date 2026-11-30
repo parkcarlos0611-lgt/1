@@ -63,7 +63,9 @@ import { VolumeSmoke, type VolCar } from '../render/live/volume/volume';
 import { Hud } from './hud/hud';
 import { LAMP_KEYS, lampState, lampSwitch, lampsLit, stepLamps } from '../render/car/lamps';
 import { hudGaugeCar, wheelStyleOf } from './hud/logic';
-import { DriveCam, carEyes, nextView, perspective, pedalValue, pedalStep, isCamView, CAM_VIEWS, CAM_DEFAULT, type CamView, type CarEyes, type CamShot } from './drivecam';
+import { DriveCam, carEyes, nextView, perspective, pedalValue, pedalStep, isCamView, CAM_VIEWS, CAM_DEFAULT, TrackShot, trackCams, camShake, shaken, SHAKE_K, type CamView, type CarEyes, type CamShot, type ShakeLevel } from './drivecam';
+import { speedLines } from './speedlines';
+import { raceCards, cardStart, CARD_TIME, type Card } from './racecards';
 
 /** what a page holding the drive gives it (the game's one page, ui/shell): the root its markup is in (found there even
  *  while it is taken off the page), the one renderer shared by the screens (its sky and car textures loaded by the
@@ -79,7 +81,8 @@ export interface DriveApi { /** the world held still (its picture kept) and on a
   /** the track's materials and props loaded (or failed) */ readonly ready: Promise<void>; readonly drawerOpen: boolean; drawer(open: boolean): void;
   /** the camera (drivecam.ts): the view now, and the views this car can have */ camera: CamView; readonly cameras: CamView[];
   /** 속도 효과's strength (render/live/trails.ts SPEED_FX: 0 off .. 1 보통) */ speedFx: number;
-  /** the cockpit's view (docs/systems/118 D1): its vertical field of view (degrees), the head's sway, the HUD's wheel drawn in it */ cabinFov: number; headMove: HeadMove; cabinHudWheel: boolean }
+  /** the cockpit's view (docs/systems/118 D1): its vertical field of view (degrees), the head's sway, the HUD's wheel drawn in it */ cabinFov: number; headMove: HeadMove; cabinHudWheel: boolean;
+  /** docs/systems/142: 모션 블러 (0 off, 0.5 약하게, 1 보통), 카메라 흔들림 (ui/drivecam.ts ShakeLevel), 진동 (the phone's) */ motionBlur: number; shake: ShakeLevel; vibrate: boolean }
 // The drive below is one function's body, mounted once on its markup; it is not indented, so its lines read as before.
 export function mountDrive(H: DriveHost = {}): DriveApi {
 const R = H.root ?? document;
@@ -97,23 +100,18 @@ const lampSt = lampState(); let lampsOn = false, photoOn = true, hdriOn = true, 
 let SP = Math.sin(30 * Math.PI / 180), CP = Math.cos(30 * Math.PI / 180), pitchDeg = 30; const DT = 1 / 200; let START = startOf(T);
 let VW = 768, VH = 432, mm = 50;                                               // the picture's own pixels, millimetres a pixel
 const st = { auto: true, assist: false, /** docs/systems/131 item 1: steering against the front axle's travel */ pathSteer: true, tcs: true, pilot: false, chase: false, progressive: false, cine: false, free: false, /** docs/systems/110 G1 */ ignition: 'direct' as 'direct' | 'auto', stall: true };
-const turning = () => st.chase || st.cine || st.free;
-// ---- the cameras (alpha 0.12): the perspective chase (far, the default; near), the bonnet, the driver's seat, beside the
-// orthographic views (the cinematic shots; from above, turning with the car). C or the camera button goes round them ----
+const turning = () => st.chase || st.free;
+// ---- the cameras (alpha 0.12): the perspective chase (near, the default; far), the bonnet, the driver's seat, the
+// trackside cameras, beside the orthographic view from above (turning with the car). C or the camera button goes round them ----
 const CAM_KEY = 'gearhouse.drive.camera', dcam = new DriveCam(), eyesOf = new WeakMap<Mesh, CarEyes>();
 let camView: CamView = H.camera ?? (() => { try { const v = localStorage.getItem(CAM_KEY); return isCamView(v) ? v : CAM_DEFAULT; } catch { return CAM_DEFAULT; } })(), camShot: CamShot | null = null;
-// ---- the cinematic view: shots cut between trackside cameras (the world turned to look from the camera at the car), a
-//      low chase and a high fixed view; pixels twice the size, the gauges hidden, bars top and bottom with a caption ----
-function cameras(): { s: number; x: number; y: number }[] { const W2c = T.spec.width / 2, CAMS: { s: number; x: number; y: number }[] = Array.from({ length: Math.floor(T.length / 380) }, (_, i) => { const s = i * 380 + 60, side = i % 2 ? 1 : -1, p = T.point(s, side * (W2c + 16)); return { s, x: p.x, y: p.y }; });
-/* review 129: where the newsreel men stood: on the outside of each bend, a little before its apex (the cars come at them
-   and swing past), and at the banking's top; added to the straights' cameras */
-{ const L = Math.round(T.length); let last = -1e9; for (let s = 0; s < L; s += 5) { const k = T.at(s).k; if (Math.abs(k) < 1 / 900 || s - last < 280) continue; let peak = s; for (let q = s; q < s + 200 && q < L; q += 5) if (Math.abs(T.at(q).k) > Math.abs(T.at(peak).k)) peak = q;
-    const at = peak - 40, out = T.at(at).k >= 0 ? -1 : 1, p = T.point(at, out * (W2c + (T.bankAt(at).b ? 9 : 14))); CAMS.push({ s: at, x: p.x, y: p.y }); last = peak; } }
-  return CAMS; }
-let CAMS = cameras();
-/** the camera operator (review 129): a pan head's spring (the man lags the car, swings past and settles); its state */
-const op = { va: 0, vx: 0, vy: 0, pitch0: 0 }, setView = (p: number, m: number) => want(p, m);
-let cut = false; let shot: { kind: 'side' | 'chase' | 'top'; cam?: { s: number; x: number; y: number }; until: number } = { kind: 'chase', until: 0 }, shotN = 0;
+// ---- the cinematic view (docs/systems/142 item 6): the television's trackside cameras, each on its stand off the edge,
+//      panning and zooming with the car, cutting to the next as it goes by (ui/drivecam.ts TrackShot) ----
+let TCAMS = trackCams(T); const tshot = new TrackShot(); let camCut = false;
+/** the camera's shake (docs/systems/142 item 2): the setting's strength, a crash's blow ringing out */ let shakeK = SHAKE_K.mid, crashK = 0;
+/** 모션 블러 (docs/systems/142 item 8): 0 off, 0.5 약하게, 1 보통 */ let mbLevel = 0.5;
+/** the phone's vibration (docs/systems/142 item 5): crashes, kerbs, gear changes */ let vibOn = true, vibKerb = 0, vibGear = 1, vibAt = 0;
+const vibrate = (ms: number) => { if (!vibOn || st.pilot || clock - vibAt < 0.06) return; vibAt = clock; try { navigator.vibrate?.(ms); } catch { /* not allowed: silent */ } };
 let snd: Sound | null = null, lastS = 0, lastGear = 1, lastV = 0, wasAir = false; const steam: { x: number; y: number; z: number; r: number; a: number }[] = []; let pilot = new Driver(T), camAng = Math.PI / 2, wheelTurn = 0;   // camAng: the world heading that shows as up the screen let pilot = new Driver(T);
 let lookAt: [number, number, number] | null = null;   // a fixed point the camera looks at (page tests: tools set it through __drive.look)
 let car!: Vehicle, sprites!: CarSprites, carId = 'chevAB28', camX = 0, camY = 0, camZ = 0;
@@ -279,20 +277,23 @@ function drawLive(el: number) { const L = live!; cabinAtlas(L);
   const sp8 = new Float32Array(smoke.parcels.length * 8); smoke.parcels.forEach((q, k) => sp8.set([q.x, q.y, q.z, q.r, q.rho, q.T, SK[q.kind], q.seed], k * 8));
   if (smokeNow() !== 'off' && live?.vol?.sim) { const z0 = T.height(car.s, car.off);   /* the volumetric smoke's step */ live.vol.size = smoke.size;
     live.vol.poll(); live.vol.step(Math.min(0.1, el), [car.x, car.y, z0], vc, (x, y) => { const q = T.locate(x, y, car.s), g = T.ground(q.s, q.off); return Math.abs(Math.abs(q.off) - FENCE) < 0.2 && fenceOk(Math.sign(q.off), Math.floor(q.s)) ? g + 1.0 : g; }); }
-  const S = camShot, view = S ? { x: S.at[0], y: S.at[1], z: S.at[2], ang: S.ang, pitch: S.pitch, W: VW, H: VH, cy: 0.5, eye: S.eye, fov: S.fov, near: S.near, inkNear: camView === 'cabin' && eyes().seat ? 2.2 : 0,
+  const S = camShot, view = S ? { x: S.at[0], y: S.at[1], z: S.at[2], ang: S.ang, pitch: S.pitch, W: VW, H: VH, cy: 0.5, eye: S.eye, fov: S.fov, near: S.near, cut: camCut, inkNear: camView === 'cabin' && eyes().seat ? 2.2 : 0,
       /* the scale at the car (the outlines' and the ground's specks' size by it) */ mm: Math.max(4, Math.min(130, Math.round(Math.max(4, Math.hypot(S.eye[0] - car.x, S.eye[1] - car.y)) * 2 * Math.tan(S.fov * Math.PI / 360) / VH * 1000))) }
-    : { x: camX, y: camY, z: camZ, ang: turning() ? camAng : Math.PI / 2, pitch: pitchDeg, mm, W: VW, H: VH, cy: st.chase && !st.cine ? 0.66 : 0.55 };
+    : { x: camX, y: camY, z: camZ, ang: turning() ? camAng : Math.PI / 2, pitch: pitchDeg, mm, W: VW, H: VH, cy: st.chase ? 0.66 : 0.55 };
   ctx = main; main.clearRect(0, 0, VW, VH);
   if (look === 'split') {   // the three looks side by side, the same moment: each a third of the picture, its name over it
     const w3 = Math.floor(VW / 3), names = ['기존 (단계 조명)', 'PBR 단계화', 'PBR 연속'];
-    for (let k = 0; k < 3; k++) { L.render(view, cars, props, skids, { glass: 0.8, look: k, art: artOn, rays: raysOn, texK, lightK, aoK, reflK, bloomK, deep, day, photoGround: photoOn, hdri: hdriOn, dof, mb: blurOn ? mbK : 0, outW, outK, inner: innerOn === 'auto' ? undefined : innerOn === 'on', inK, smoke: smokeNow() === 'off' ? undefined : { p: sp8, n: smoke.parcels.length, time: smoke.time } }); main.drawImage(glCanvas, k * w3, 0, w3, VH, k * w3, 0, w3, VH); }
+    for (let k = 0; k < 3; k++) { L.render(view, cars, props, skids, { glass: 0.8, look: k, art: artOn, rays: raysOn, texK, lightK, aoK, reflK, bloomK, deep, day, photoGround: photoOn, hdri: hdriOn, dof, mb: blurOn ? mbLevel * mbK / 1.6 : 0, mbDt: el, outW, outK, inner: innerOn === 'auto' ? undefined : innerOn === 'on', inK, smoke: smokeNow() === 'off' ? undefined : { p: sp8, n: smoke.parcels.length, time: smoke.time } }); main.drawImage(glCanvas, k * w3, 0, w3, VH, k * w3, 0, w3, VH); }
     main.fillStyle = 'rgba(0,0,0,0.55)'; main.fillRect(0, VH - 20, VW, 20); main.fillStyle = '#f2ead6'; main.font = '11px sans-serif'; main.textAlign = 'center';
     for (let k = 0; k < 3; k++) main.fillText(names[k]!, k * w3 + w3 / 2, VH - 6); main.fillStyle = '#000'; for (let k = 1; k < 3; k++) main.fillRect(k * w3 - 1, 0, 2, VH); main.textAlign = 'left'; }
   else if (fxMode === 1 && filmRate && clock - heldAt < 1 / 18 && held.width === VW && heldAt <= clock) { /* the hand-cranked camera: 18 frames a second, the picture held between */ }
-  else { L.render(view, cars, props, skids, { glass: 0.8, look: look === 'stepped' ? 1 : look === 'pbr' ? 2 : look === 'toon' ? 3 : look === 'drift' ? 4 : 0, toonBands: toonB, toonShade: toonS, glassRefl, art: artOn, rays: raysOn, texK, lightK, aoK, reflK, bloomK, deep, day, photoGround: photoOn, hdri: hdriOn, dof, mb: blurOn ? mbK * (S ? 0.5 : 1) : 0, outW, outK, inner: innerOn === 'auto' ? undefined : innerOn === 'on', inK, smoke: smokeNow() === 'off' ? undefined : { p: sp8, n: smoke.parcels.length, time: smoke.time }, fx: fxMode, fxK, fxPx: Math.max(1, Math.round(VH / 480)), trails, guide: guideNow() }); held.width = VW; held.height = VH; held.getContext('2d')!.drawImage(glCanvas, 0, 0); heldAt = clock; }
+  else { L.render(view, cars, props, skids, { glass: 0.8, look: look === 'stepped' ? 1 : look === 'pbr' ? 2 : look === 'toon' ? 3 : look === 'drift' ? 4 : 0, toonBands: toonB, toonShade: toonS, glassRefl, art: artOn, rays: raysOn, texK, lightK, aoK, reflK, bloomK, deep, day, photoGround: photoOn, hdri: hdriOn, dof, mb: blurOn ? mbLevel * mbK / 1.6 : 0, mbDt: el, outW, outK, inner: innerOn === 'auto' ? undefined : innerOn === 'on', inK, smoke: smokeNow() === 'off' ? undefined : { p: sp8, n: smoke.parcels.length, time: smoke.time }, fx: fxMode, fxK, fxPx: Math.max(1, Math.round(VH / 480)), trails, guide: guideNow() }); held.width = VW; held.height = VH; held.getContext('2d')!.drawImage(glCanvas, 0, 0); heldAt = clock; }
   if (look !== 'split') main.drawImage(held, 0, 0);
   drawDebris(el);
-  if (car.speed > 30) { const v = Math.min(1, (car.speed - 30) / 30) * 0.35, g = main.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VW * 0.62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${v})`); main.fillStyle = g; main.fillRect(0, 0, VW, VH); } }
+  if (car.speed > 30) { const v = Math.min(1, (car.speed - 30) / 30) * 0.35, g = main.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VW * 0.62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${v})`); main.fillStyle = g; main.fillRect(0, 0, VW, VH); }
+  // the speed lines at the picture's edge (docs/systems/142 item 3), toward where the chase looks (not on the trackside cameras)
+  if (speedFxK > 0 && S && camView !== 'cine') { const ls = speedLines(car.speed * 3.6, VW, VH, VW / 2, VH * 0.45, clock, speedFxK); if (ls.length) { main.strokeStyle = '#fff'; main.lineCap = 'round';
+    for (const l of ls) { main.globalAlpha = Math.min(1, l.a); main.lineWidth = l.w; main.beginPath(); main.moveTo(l.x0, l.y0); main.lineTo(l.x1, l.y1); main.stroke(); } main.globalAlpha = 1; } } }
 
 function choose(id: string) { carId = id; dcam.reset(); propSprites.clear(); broken.clear(); debris.length = 0; debris3.pieces.length = 0; fenceGpu.clear(); const spec = raceSpec(id), m = MESH_CARS.find(c => c.id === id)!;
   car = COL.equip(new Vehicle(spec, T)); car.auto = st.auto; car.place(START + 30, 0, 0); manualGear = 1; ignite(false);
@@ -306,7 +307,7 @@ function say(t: string) { msg = t; msgT = 3; }
 // ---- the world to the picture ----
 // world to picture: the camera turned so that the heading camAng points up the screen (fixed camera: north up)
 let cA = 0, sA = 1; const turnCam = () => { const a = (turning() ? camAng : Math.PI / 2) - Math.PI / 2; cA = Math.cos(a); sA = Math.sin(a); };
-const P = (x: number, y: number, z: number): [number, number] => { const dx = x - camX, dy = y - camY, rx = dx * cA + dy * sA, ry = -dx * sA + dy * cA; return [rx * 1000 / mm + VW / 2, (-ry * SP - (z - camZ) * CP) * 1000 / mm + VH * (st.chase && !st.cine ? 0.66 : 0.55)]; };
+const P = (x: number, y: number, z: number): [number, number] => { const dx = x - camX, dy = y - camY, rx = dx * cA + dy * sA, ry = -dx * sA + dy * cA; return [rx * 1000 / mm + VW / 2, (-ry * SP - (z - camZ) * CP) * 1000 / mm + VH * (st.chase ? 0.66 : 0.55)]; };
 const sx = (x: number, y = camY) => P(x, y, 0)[0], sy = (y: number, z: number, x = camX) => P(x, y, z)[1]; void sx; void sy;
 function drawTrack() {
   // grass, with a little texture fixed to the ground
@@ -364,10 +365,6 @@ function dials() { const E = car.engine, d = DESIGN && carId === DESIGN.id ? DES
   HUD.setCar({ gauges: hudGaugeCar(car.spec), wheel: wheelStyleOf(d?.kit.interior), gearbox: car.gearboxType });
   HUD.frame({ rpm: car.rpm, kmh: car.speed * 3.6, boost: car.boost * (car.spec.tech?.turbo?.boost ?? 0), gear: car.gear, reverse: car.reverse, auto: st.auto, phase: E.phase, on: E.ignition, sweep: E.gaugeSweep, lamps: E.lamps, tell: (() => { const l = lampsLit(lampSt); return { high: E.ignition && !!l.high && lampSt.low, left: E.ignition && l.left, right: E.ignition && l.right }; })(),
     gas: Math.max(0, pedal.gas), brake: Math.max(0, pedal.brake), hand: input.hand, wheelRad: car.sw }); }
-function letterbox() { const b = Math.round(VH * 0.1); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VW, b); ctx.fillRect(0, VH - b, VW, b);
-  ctx.fillStyle = '#e9e4d8'; ctx.font = `${Math.max(7, Math.round(b * 0.42))}px Oswald, sans-serif`; ctx.textBaseline = 'middle';
-  const me = race?.player, lap = me ? `${Math.min(race!.laps, me.lapAt.length)}/${race!.laps}바퀴 · ${race!.order().indexOf(me) + 1}위` : T.pieceAt(car.s);
-  ctx.fillText(`${car.spec.name}  ·  ${(car.speed * 3.6).toFixed(0)} km/h  ·  ${lap}`, Math.round(b * 0.5), VH - b / 2); ctx.fillText(TD.title, Math.round(b * 0.5), b / 2); }
 function drawSteam(el: number) { const h = car.health; if ((h.water >= WARN.boil || h.failed === 'gasket') && Math.random() < 0.5) { const f = car.spec.wheelbase * (1 - car.spec.frontShare) + 0.4; steam.push({ x: car.x + Math.cos(car.yaw) * f, y: car.y + Math.sin(car.yaw) * f, z: T.height(car.s, car.off) + 1.2, r: 0.3, a: 0.5 }); smoke.emit('steam', car.x + Math.cos(car.yaw) * f, car.y + Math.sin(car.yaw) * f, T.height(car.s, car.off) + 1.1, car.vx * Math.cos(car.yaw) * 0.5, car.vx * Math.sin(car.yaw) * 0.5, 0.8, 1, T.height(car.s, car.off)); }
   for (const p of steam) { p.z += 1.2 * el; p.r += 0.8 * el; p.a -= 0.35 * el; } for (let i = steam.length - 1; i >= 0; i--) if (steam[i]!.a <= 0) steam.splice(i, 1);
   if (!live) for (const p of steam) { ctx.fillStyle = `rgba(245,245,245,${p.a})`; ctx.beginPath(); ctx.arc(...P(p.x, p.y, p.z), p.r * 1000 / mm, 0, Math.PI * 2); ctx.fill(); } }
@@ -484,9 +481,9 @@ function fence(c: Vehicle) { const side = Math.sign(c.off), reach = Math.abs(c.o
   while (debris.length > 160) debris.shift();
   c.vx *= 0.86; c.vy *= 0.9; c.r += (Math.random() - 0.5) * 0.4;   // the blow costs speed and turns the car a little
   { const h = T.at(c.s).h, into: [number, number, number] = [Math.sin(h) * side, -Math.cos(h) * side, 0], at = c.toWorld([0.3, side * c.box.hw * Math.sign(Math.cos(c.yaw - h) || 1), 0.1]); c.blow(at, into, Math.min(25000, 0.5 * c.spec.mass * sp * sp * 0.03), 0.6); }   /* the rails and posts dent its flank (review 121) */
-  if (c === car) { snd?.crash(Math.min(1.3, sp / 20)); shake = 4; } else { const d = Math.hypot(c.x - car.x, c.y - car.y); if (d < 120) snd?.crash(Math.min(1, sp / 20) / (1 + (d / 25) ** 2)); } }
+  if (c === car) { snd?.crash(Math.min(1.3, sp / 20)); shake = 4; crashK = Math.max(crashK, 4 * Math.min(1.3, sp / 20)); vibrate(Math.round(30 + 25 * Math.min(1.3, sp / 20))); } else { const d = Math.hypot(c.x - car.x, c.y - car.y); if (d < 120) snd?.crash(Math.min(1, sp / 20) / (1 + (d / 25) ** 2)); } }
 /** a blow against a barrier or a tree (race/collide.ts): the crash heard, the picture shaken */
-function hits() { COL.onHit = (c, h) => { const k = Math.min(1.3, Math.sqrt(h.E / 4e4)) * (h.mat === 'tyres' ? 0.6 : 1); if (c === car) { snd?.crash(k); shake = 4 * k; } else { const d = Math.hypot(c.x - car.x, c.y - car.y); if (d < 120) snd?.crash(k / (1 + (d / 25) ** 2)); } }; }
+function hits() { COL.onHit = (c, h) => { const k = Math.min(1.3, Math.sqrt(h.E / 4e4)) * (h.mat === 'tyres' ? 0.6 : 1); if (c === car) { snd?.crash(k); shake = 4 * k; crashK = Math.max(crashK, 4 * k); vibrate(Math.round(30 + 25 * k)); } else { const d = Math.hypot(c.x - car.x, c.y - car.y); if (d < 120) snd?.crash(k / (1 + (d / 25) ** 2)); } }; }
 hits();
 function stepDebris3(el: number) { const cs = (race ? race.cars.map(e => e.car) : [car]).map(c => ({ x: c.x, y: c.y, vx: c.vx * Math.cos(c.yaw) - c.vy * Math.sin(c.yaw), vy: c.vx * Math.sin(c.yaw) + c.vy * Math.cos(c.yaw), r: c.spec.wheelbase * 0.7 }));
   debris3.step(Math.min(0.05, el), (x, y) => { const q = T.locate(x, y, car.s); return Math.abs(q.off) < T.spec.width / 2 ? T.height(q.s, q.off) : 0; }, cs); }
@@ -543,6 +540,7 @@ function hud() { for (const ev of car.engine.take()) { if (ev === 'catch') snd?.
     $('last').innerHTML = `<i>POS</i><b>${pos}/${race.cars.length}</b>`; $('last').classList.add('pos'); { const b = bestOf(lapTimes(me)); $('best').innerHTML = b ? `<i>BEST</i><b>${fmt(b)}</b>` : ''; }
     if (++boardTick % 6 === 0) { $('board').innerHTML = ord.map((e, k) => `<li${e === me ? ' class="me"' : ''}>${k + 1}. ${e.name}${e === me ? ' (나)' : ''} <span>${e.finish ? fmt(e.finish - e.start) : race!.clock < e.start ? `출발 ${Math.ceil(e.start - race!.clock)}초 뒤` : `${(e.dist / 1000).toFixed(2)} km`}</span></li>`).join(''); raceOverlay(); }
     myLaps(); }
+  raceCardsNow();
   $('pbnote').textContent = clock < pbT ? pbMsg : ''; }
 // ---- the race on the picture (review 162): the standings, my times; a best lap's notice; the results ----
 /** the cars' names cut short for the standings */
@@ -550,6 +548,18 @@ const SHORT: Record<string, string> = { fordT23: 'Ford T', chevAB28: 'Chevrolet 
 const shortName = (id: string) => SHORT[id] ?? raceSpec(id).name.replace(/^\d{4}\s+/, '').replace(/\s*\(.*\)$/, '').slice(0, 16);
 const fmtGap = (g: { s: number; laps: number }) => g.laps ? `+${g.laps}랩` : `+${g.s.toFixed(1)}`;
 let boardTick = 0, seenLaps = 0, pbMsg = '', pbT = 0;
+// ---- the race's cards (docs/systems/142 item 4): the start lights, a place won or lost, the last lap, the finish ----
+let cards = cardStart(), cardUntil = 0, finishAt = -1;
+const LIGHTS = (n: number, go = false) => `<span class="rlights${go ? ' go' : ''}">${[1, 2, 3, 4, 5].map(k => `<i class="${!go && k <= n ? 'on' : ''}"></i>`).join('')}</span>`;
+function showCard(c: Card) { const el = $('rcard'), html = c.kind === 'light' ? LIGHTS(c.n) : c.kind === 'go' ? `${LIGHTS(0, true)}<b class="rgo">GO!</b>`
+    : c.kind === 'up' ? `<b class="rup">▲ ${c.pos}위</b>` : c.kind === 'down' ? `<b class="rdown">▼ ${c.pos}위</b>` : c.kind === 'final' ? '<b class="rfinal">FINAL LAP</b><small>마지막 바퀴</small>'
+    : `<span class="rflag"></span><b class="rfin">${c.pos}위${c.pos === 1 ? '!' : ''}</b><small>FINISH</small>`;
+  el.className = `rcard k-${c.kind}`; el.innerHTML = html; el.hidden = false; void el.offsetWidth; el.classList.add('in'); cardUntil = clock + CARD_TIME[c.kind];
+  if (c.kind === 'finish') finishAt = clock;
+  snd?.cue(c.kind === 'light' ? 'beep' : c.kind === 'go' ? 'go' : c.kind === 'final' ? 'bell' : c.kind); }
+function raceCardsNow() { const r = race; if (!r) { if (cardUntil) { $('rcard').hidden = true; cardUntil = 0; } return; } const me = r.player!;
+  for (const c of raceCards(cards, { wait: me.start - r.clock, pos: r.order().indexOf(me) + 1, lap: me.lapAt.length, laps: r.laps, finished: me.finish > 0 })) showCard(c);
+  if (cardUntil && clock > cardUntil && !(cards.lights > 0 && !cards.go)) { $('rcard').hidden = true; cardUntil = 0; } }
 /** my laps in a race, each taken once as it is done (its notice, the record) */
 function myLaps() { const me = race?.player; if (!me) return; const laps = lapTimes(me); if (laps.length > seenLaps) { seenLaps = laps.length; designRun(laps[laps.length - 1]!); if (!st.pilot) onLap(laps[laps.length - 1]!, bestOf(laps.slice(0, -1))); } }
 function raceOverlay() { const r = race; $('raceovl').hidden = !r; if (!r) return; const me = r.player!, rows = r.standings();
@@ -601,7 +611,7 @@ function oneMake(n: number): { ids: string[]; note: string; drivers: Record<stri
 function startRace() { const laps = +$<HTMLSelectElement>('laps').value; raceSeed = (raceSeed * 48271) % 2147483647;
   const { ids: pick, note, drivers } = opponents(raceSeed), skill = $<HTMLSelectElement>('skill').value as Skill;
   const mode = handicapOK() && !drivers ? $<HTMLSelectElement>('mode').value as 'handicap' | 'scratch' : 'scratch'; race = new Race(T, [carId, ...pick], laps, carId, raceSeed, mode, skill, drivers);   /* a one-make field: one car, so one start (the book has no times between them) */ for (const e of race.cars) COL.equip(e.car); const me = race.player!; car = me.car; car.auto = st.auto; ignite(true); manualGear = 1; pilot = new Driver(T);
-  seenLaps = 0; boardTick = 0; $('resmodal').hidden = true; $('results').innerHTML = ''; raceOverlay();
+  seenLaps = 0; boardTick = 0; cards = cardStart(); finishAt = -1; cardUntil = 0; $('rcard').hidden = true; $('resmodal').hidden = true; $('results').innerHTML = ''; raceOverlay();
   others.clear(); const small = matchMedia('(pointer: coarse)').matches;
   for (const e of race.cars) if (e.driver) { const sp = new CarSprites(meshOf(e.id, numOf(e)), mm, pitchDeg, e.car.spec.steerLock * Math.PI / 180, { outline: 3, glass: 0.8 }, small ? 400 : 900); sp.prepare([0]); others.set(e, sp); }
   sprites = new CarSprites(meshOf(carId, myNum), mm, pitchDeg, car.spec.steerLock * Math.PI / 180, { outline: 3, glass: 0.8 }, small ? 800 : 1800); sprites.prepare([0]); (live ? 0 : sprites.work(300));
@@ -675,7 +685,7 @@ let last = performance.now(), acc = 0, running = true, looping = true;   // runn
 function frame(now: number) { const el = Math.min(0.1, (now - last) / 1000); last = now; acc += el; clock += el; msgT -= el; readPad();
   const drawn = race ? race.cars.map(e => e.car) : [car];
   while (acc >= DT) { acc -= DT; for (const c of drawn) interp.keep(c); wheelTurnPrev = wheelTurn; if (st.pilot && !car.engine.fuelled) car.engine.startNow(); const u = burn ? { ...controls(DT), throttle: 0.35, brake: 0, steer: 0 } : st.pilot ? pilot.drive(car) : controls(DT);
-    if (race) { race.step(DT, u); wheelTurn = race.player!.wheelTurn; if (race.done && !$('results').dataset.shown) results(); } else { car.step(DT, u); wheelTurn += (car.w[0]! + car.w[1]!) / 2 * DT; }
+    if (race) { race.step(DT, u); wheelTurn = race.player!.wheelTurn; if (race.done && !$('results').dataset.shown && finishAt >= 0 && clock - finishAt > 2.4) results();   /* the finish's card first (docs/systems/142 item 4) */ } else { car.step(DT, u); wheelTurn += (car.w[0]! + car.w[1]!) / 2 * DT; }
     if (tele.on) tele.tele.record(car, clock, u, st.pilot ? u.steer : input.steer);
     if (burn) { car.p.splice(0, 3, ...burn.p); car.q.splice(0, 4, ...burn.q); car.v.fill(0); car.om.fill(0); car.w[2] = car.w[3] = 14; if ((burn.t -= DT) <= 0) burn = null; }   /* the rear tyres spinning on the spot */
     for (const c of race ? race.cars.map(e => e.car) : [car]) { marks(c); fence(c); }
@@ -689,33 +699,24 @@ function frame(now: number) { const el = Math.min(0.1, (now - last) / 1000); las
   for (const p of puffs) { p.x += p.vx * el; p.y += p.vy * el; p.z += 0.4 * el; p.r += 0.9 * el; p.a -= 0.4 * el; } while (puffs.length && puffs[0]!.a <= 0) puffs.shift(); for (let i = puffs.length - 1; i >= 0; i--) if (puffs[i]!.a <= 0) puffs.splice(i, 1);
   // the camera: on the car, a little ahead of where it is going
   const lead = Math.min(10, car.speed * 0.2), tx = car.x + Math.cos(car.yaw) * lead, ty = car.y + Math.sin(car.yaw) * lead, tz = T.height(car.s, car.off);
-  const opShot = st.cine && shot.kind === 'side' && !!shot.cam;   /* a trackside man's shot: his own pan and follow, below */
-  if (!opShot) { camX += (tx - camX) * Math.min(1, el * 5); camY += (ty - camY) * Math.min(1, el * 5); } camZ += (tz - camZ) * Math.min(1, el * 5);
+  camX += (tx - camX) * Math.min(1, el * 5); camY += (ty - camY) * Math.min(1, el * 5); camZ += (tz - camZ) * Math.min(1, el * 5);
   if (lookAt) { camX = lookAt[0]; camY = lookAt[1]; camZ = lookAt[2]; }   /* a page test's fixed view of some place (review 148) */
-  if (!st.free && !opShot) { const vh = car.speed > 2 ? Math.atan2(Math.sin(car.yaw) * car.vx + Math.cos(car.yaw) * car.vy, Math.cos(car.yaw) * car.vx - Math.sin(car.yaw) * car.vy) : car.yaw, d = Math.atan2(Math.sin(vh - camAng), Math.cos(vh - camAng)); camAng += d * Math.min(1, el * 2.5); }   // the turning camera follows where the car goes, gently
-  if (st.cine) { const kinds = ['side', 'chase', 'side', 'top'] as const, passed = shot.kind === 'side' && shot.cam && T.gap(shot.cam.s, car.s) > 160;
-    if (clock > shot.until || passed) { const kind = kinds[shotN++ % kinds.length]!; let cam = undefined as typeof shot.cam;
-      if (kind === 'side') { let best = Infinity; for (const c of CAMS) { const g = T.gap(car.s, c.s); if (g > 40 && g < best && g < 600) { best = g; cam = c; } } }
-      shot = { kind: kind === 'side' && !cam ? 'chase' : kind, cam, until: clock + (kind === 'side' ? 14 : kind === 'chase' ? 6 : 5) }; cut = true; }
-    const want = shot.kind === 'side' && shot.cam ? Math.atan2(car.y - shot.cam.y, car.x - shot.cam.x) : shot.kind === 'top' ? Math.PI / 2 : car.yaw;
-    const d = Math.atan2(Math.sin(want - camAng), Math.cos(want - camAng));
-    if (shot.kind === 'side' && shot.cam && !cut) { // the operator: second order, a little under-damped; a newsreel man on a tripod also trembles
-      const w = fxMode === 1 ? 3.2 : 4.2, z = fxMode === 1 ? 0.5 : 0.62, h = Math.min(el, 0.05); op.va += (w * w * d - 2 * z * w * op.va) * h; camAng += op.va * h;
-      const ex = car.x - camX, ey = car.y - camY, wp = 4.5; op.vx += (wp * wp * ex - 2 * 0.65 * wp * op.vx) * h; op.vy += (wp * wp * ey - 2 * 0.65 * wp * op.vy) * h; camX += op.vx * h; camY += op.vy * h;
-      if (fxMode === 1) camAng += (Math.sin(clock * 7.3) * 0.6 + Math.sin(clock * 13.1) * 0.4) * 0.0025; }
-    else { camAng = cut ? want : camAng + d * Math.min(1, el * 3); op.va = 0; op.vx = 0; op.vy = 0; }
-    if (cut) { camX = car.x; camY = car.y; if (live) { if (shot.kind === 'side') { if (!op.pitch0) op.pitch0 = pitchDeg; setView(Math.max(PMIN, fxMode ? 18 : 22), mm); } else if (op.pitch0) { setView(op.pitch0, mm); op.pitch0 = 0; } } }   /* a man on the ground: a low view */
-    cut = false; }
+  if (!st.free) { const vh = car.speed > 2 ? Math.atan2(Math.sin(car.yaw) * car.vx + Math.cos(car.yaw) * car.vy, Math.cos(car.yaw) * car.vx - Math.sin(car.yaw) * car.vy) : car.yaw, d = Math.atan2(Math.sin(vh - camAng), Math.cos(vh - camAng)); camAng += d * Math.min(1, el * 2.5); }   // the turning camera follows where the car goes, gently
   turnCam();
   camShot = null;
-  if (live && perspective(camView) && !lookAt && !st.free && !st.cine) { const b = car.base, E = eyes(), W2 = T.spec.width / 2;
+  crashK *= Math.exp(-el * 6); camCut = false;
+  if (live && camView === 'cine' && !lookAt && !st.free) { const b = car.base, q = tshot.step(TCAMS, { x: b[0], y: b[1], z: b[2] - (car.rings[0]!.rest + car.rings[2]!.rest) / 2, yaw: car.yaw, vx: car.v[0], vy: car.v[1], speed: car.speed, r: car.r, pitch: car.pitchW, roll: car.rollW }, car.s, (a, c) => T.gap(a, c), VW / VH, el);
+    if (q) { camShot = q.shot; camCut = q.cut; } }
+  else if (live && perspective(camView) && !lookAt && !st.free) { const b = car.base, E = eyes(), W2 = T.spec.width / 2;
     const ground = (x: number, y: number) => { const q = T.locate(x, y, car.s); return T.height(q.s, Math.max(-W2, Math.min(W2, q.off))); };
     camShot = dcam.step(camView === 'cabin' && !E.seat ? 'hood' : camView, { x: b[0], y: b[1], z: b[2] - (car.rings[0]!.rest + car.rings[2]!.rest) / 2, yaw: car.yaw, vx: car.v[0], vy: car.v[1], speed: car.speed, r: car.r, pitch: car.pitchW, roll: car.rollW + car.roll * 0.5 }, E, ground, VW / VH, el, carAim(), camView === 'cabin' ? headOf() : undefined); }
+  if (camShot && shakeK > 0) camShot = shaken(camShot, camShake({ t: clock, kmh: car.speed * 3.6, kerb: [0, 1, 2, 3].filter(i => roadOf(car, i) === 'kerb').length, heave: car.vzb, crash: crashK }, shakeK, camView === 'cabin' && !eyes().seat ? 'hood' : camView));
+  { const kb = [0, 1, 2, 3].filter(i => roadOf(car, i) === 'kerb').length; if (kb > vibKerb && car.speed > 8) vibrate(8); vibKerb = kb; if (car.gear !== vibGear) { if (car.speed > 1) vibrate(10); vibGear = car.gear; } }
   document.body.classList.toggle('cab-nowheel', camView === 'cabin' && !!camShot && !cabinHudWheel);   /* docs/systems/118 D1: the real wheel is in sight */
   { const R = SCN.railway; let len = 0; for (let k = 0; k + 1 < R.length; k++) len += Math.hypot(R[k + 1]![0] - R[k]![0], R[k + 1]![1] - R[k]![1]);   // the train: now and then along the line
     if (train.d < 0) { train.wait -= el; if (train.wait <= 0) train.d = 0; } else { train.d += 24 * el; if (train.d > len + 80) { train.d = -1; train.wait = 70 + Math.random() * 120; } }
     if (snd) { const q = trainCars()[0]; snd.train = q ? Math.max(0, 1 - Math.hypot(q.x - car.x, q.y - car.y) / 400) : 0; } }
-  stepLamps(lampSt, el, car.sw ?? 0); drawWorld(el); drawPuffs(); drawSteam(el); if (st.cine) letterbox(); else dials(); hud(); mini(); sounds(); tele.draw(car, input.steer); if (pad && !st.pilot) rumble.feel(pad, rumbleOf({ cues: [0, 1, 2, 3].map(i => skidOf(car, i)), kerb: [0, 1, 2, 3].map(i => roadOf(car, i) === 'kerb'), speed: car.speed, abs: car.absOn, t: clock }), clock); else rumble.feel(pad, { strong: 0, weak: 0 }, clock); (live ? 0 : sprites.work(5)); if (!live) for (const sp of others.values()) sp.work(2); interp.restore(); wheelTurn = wheelTurnNow; if (running) requestAnimationFrame(frame); else looping = false; }
+  stepLamps(lampSt, el, car.sw ?? 0); drawWorld(el); drawPuffs(); drawSteam(el); dials(); hud(); mini(); sounds(); tele.draw(car, input.steer); if (pad && !st.pilot) rumble.feel(pad, rumbleOf({ cues: [0, 1, 2, 3].map(i => skidOf(car, i)), kerb: [0, 1, 2, 3].map(i => roadOf(car, i) === 'kerb'), speed: car.speed, abs: car.absOn, t: clock }), clock); else rumble.feel(pad, { strong: 0, weak: 0 }, clock); (live ? 0 : sprites.work(5)); if (!live) for (const sp of others.values()) sp.work(2); interp.restore(); wheelTurn = wheelTurnNow; if (running) requestAnimationFrame(frame); else looping = false; }
 // ---- page ----
 const pick = $<HTMLSelectElement>('car'); if (!H.oneMake) { for (const id of RACE_CARS) pick.add(new Option(raceSpec(id).name, id));   // the game's page: the design alone (docs/systems/113 V0)
 { const g = document.createElement('optgroup'); g.label = '새 3D 차 (레퍼런스 시트로 제작)'; for (const id of NEW_CARS) g.append(new Option(raceSpec(id).name, id)); pick.append(g); }
@@ -749,9 +750,9 @@ function useView(v: CamView, announce = false) { if (perspective(v) && !live) v 
 let aimY: number | undefined, aimAt = -1;
 function carAim(): number | undefined { if (aimAt === fitN) return aimY; aimAt = fitN; aimY = undefined; const W = innerWidth, Hh = innerHeight, x0 = W * 0.32, x1 = W * 0.68; let top = 0;
   const pad = document.getElementById('pad'); if (pad && getComputedStyle(pad).display !== 'none') for (const e of Array.from(pad.querySelectorAll<HTMLElement>('button, .wheel, .lever'))) { const r = e.getBoundingClientRect(); if (r.width && r.right > x0 && r.left < x1) top = Math.max(top, (Hh - r.top) / Hh); }
-  if (!st.cine) { const g = document.getElementById('hcl')?.getBoundingClientRect(); if (g && g.width && g.right > x0 && g.left < x1) top = Math.max(top, (Hh - g.top) / Hh); }   /* the gauges (docs/systems/110 G3) */
+  { const g = document.getElementById('hcl')?.getBoundingClientRect(); if (g && g.width && g.right > x0 && g.left < x1) top = Math.max(top, (Hh - g.top) / Hh); }   /* the gauges (docs/systems/110 G3) */
   if (top > 0) aimY = Math.min(0.66, Math.max(0.52, 1 - top - 0.12)); return aimY; }
-const setCine = (on: boolean) => { st.cine = on; ($('cine') as HTMLInputElement).checked = on; document.body.classList.toggle('cine', on); shot.until = 0; fit(); };
+const setCine = (on: boolean) => { st.cine = on; ($('cine') as HTMLInputElement).checked = on; tshot.cam = -1; };
 $<HTMLInputElement>('cine').addEventListener('change', e => useView((e.target as HTMLInputElement).checked ? 'cine' : CAM_DEFAULT));
 $<HTMLInputElement>('blur').addEventListener('change', e => { blurOn = (e.target as HTMLInputElement).checked; });
 $<HTMLInputElement>('lamps').addEventListener('change', e => { lampsOn = (e.target as HTMLInputElement).checked; lampSt.low = lampsOn; if (!lampsOn) lampSt.high = false; });   /* the head lamps (review 117) */
@@ -785,8 +786,8 @@ const TRACK_NOTE: Record<string, string> = { millbrook: '1907년 콘크리트 �
 function showTrack() { const name = TD.label.replace(/\s*\(.*$/, ''); $('title').textContent = `${name} 시험 주행`; document.title = `${name} 시험 주행`; $('tracknote').textContent = TRACK_NOTE[TD.id] ?? '';
   $('surfaceBox').hidden = !T.spec.bumps.length; const ok = handicapOK(), mode = $<HTMLSelectElement>('mode'); (mode.options[0] as HTMLOptionElement).disabled = !ok; if (!ok) mode.value = 'scratch'; }
 function useTrack(id: string) { if (race) { race = null; others.clear(); $('board').innerHTML = ''; $('raceovl').hidden = true; $('resmodal').hidden = true; $('race').textContent = '레이스 시작'; }
-  TD = trackDef(id); T = TD.make(); T.bumpK = $<HTMLSelectElement>('surface').value === 'smooth' ? 0 : 1; START = startOf(T); SCN = TD.scenery(T); COL = Collider.of(T, SCN); hits(); if (car) COL.equip(car); CAMS = cameras(); FENCE = T.spec.width / 2 + 1.5; miniBox();
-  broken.clear(); dirtyChunks.clear(); fenceGpu.clear(); debris.length = 0; debris3.pieces.length = 0; skids.length = 0; puffs.length = 0; train.d = -1; train.wait = 40; shot.until = 0;
+  TD = trackDef(id); T = TD.make(); T.bumpK = $<HTMLSelectElement>('surface').value === 'smooth' ? 0 : 1; START = startOf(T); SCN = TD.scenery(T); COL = Collider.of(T, SCN); hits(); if (car) COL.equip(car); TCAMS = trackCams(T); FENCE = T.spec.width / 2 + 1.5; miniBox();
+  broken.clear(); dirtyChunks.clear(); fenceGpu.clear(); debris.length = 0; debris3.pieces.length = 0; skids.length = 0; puffs.length = 0; train.d = -1; train.wait = 40; tshot.cam = -1;
   if (liveR) { const t0 = performance.now(), g = groundData(T, SCN, START, TD.groundStep); liveR.setGround(g); liveR.setTrack(T.length, T.spec.width, T.spec.joints, START, rubberLine(T)); if (propBase) placeProps(liveR, T, propPlaces(), propBase); console.info(`track ${TD.id}: ${T.length} m, ground ${g.n} vertices, ${Math.round(performance.now() - t0)} ms`); }
   try { localStorage.setItem(TRACK_KEY, TD.id); } catch { /* not kept */ }
   showTrack(); choose(carId); camX = car.x; camY = car.y; camZ = 0; camAng = car.yaw; }
@@ -828,7 +829,7 @@ const setFree = (on: boolean) => { st.free = on; ($('free') as HTMLInputElement)
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a!.x - b!.x, a!.y - b!.y); } });
   cv.addEventListener('pointermove', e => { const p = ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
     if (ptrs.size === 1 && camShot) { dcam.drag(dx, dy); return; }   /* the perspective views: turned round the car while held */
-    if (ptrs.size === 1) { if (st.cine) useView('top'); if (!st.free) setFree(true); camAng -= dx * 0.008; dy0 += dy; const np = Math.max(PMIN, Math.min(PMAX, pitch0 + dy0 * 0.25)); if (Math.round(np / (live ? 1 : 5)) * (live ? 1 : 5) !== pitchDeg) want(np, mm); camShow(); }
+    if (ptrs.size === 1) { if (!st.free) setFree(true); camAng -= dx * 0.008; dy0 += dy; const np = Math.max(PMIN, Math.min(PMAX, pitch0 + dy0 * 0.25)); if (Math.round(np / (live ? 1 : 5)) * (live ? 1 : 5) !== pitchDeg) want(np, mm); camShow(); }
     else if (ptrs.size === 2 && pinch0 > 0) { const [a, b] = [...ptrs.values()], d = Math.hypot(a!.x - b!.x, a!.y - b!.y); if (d / pinch0 > 1.3) { zoom(-1); pinch0 = d; } else if (pinch0 / d > 1.3) { zoom(1); pinch0 = d; } } });
   const up = (e: PointerEvent) => { ptrs.delete(e.pointerId); pinch0 = 0; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
@@ -870,13 +871,13 @@ $<HTMLSelectElement>('scale').addEventListener('change', e => { want(pitchDeg, +
 let fitN = 0;
 function fit() {   // the picture fills the window (review 145), in big pixels: one picture pixel to k screen pixels
   fitN++;
-  const k = Math.max(1, Math.round(innerWidth / 900)) * (st.cine ? 2 : 1); VW = Math.ceil(innerWidth / k / 2) * 2; VH = Math.ceil(innerHeight / k);
+  const k = Math.max(1, Math.round(innerWidth / 900)); VW = Math.ceil(innerWidth / k / 2) * 2; VH = Math.ceil(innerHeight / k);
   cv.width = VW; cv.height = VH; cv.style.width = `${VW * k}px`; cv.style.height = `${VH * k}px`; ctx.imageSmoothingEnabled = false; }
 addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200)); fit(); showTrack(); choose(carId); camX = car.x; camY = car.y; camZ = 0;
 { const sel = $<HTMLSelectElement>('camview'); for (const c of CAM_VIEWS) sel.add(new Option(c.name, c.id)); sel.addEventListener('change', () => { useView(sel.value as CamView); sel.blur(); }); }
 $('cambtn').addEventListener('click', e => { useView(nextView(camView, viewOk), true); (e.currentTarget as HTMLElement).blur(); });
 useView(camView); camShow(); requestAnimationFrame(frame);
-(globalThis as { __drive?: unknown }).__drive = { /** the drive's sound (null while off): the page tests read its context and gains */ get sound() { return snd; }, set look(v: [number, number, number] | null) { lookAt = v; }, get car() { return car; }, get tele() { return tele; }, get L() { return live; }, get damage() { const e = dmg.get(car); return e ? { worst: e.D.worst, taken: e.D.taken } : null; }, get race() { return race; }, /** run the world on by t seconds at once, the test driver at the wheel (page tests on slow software GL) */ advance(t: number) { for (let k = 0; k < t / DT; k++) { const u = pilot.drive(car); if (race) race.step(DT, u); else car.step(DT, u); } }, get SCN() { return SCN; }, get T() { return T; }, /** the controls as the car gets them, the touch pedals' own amounts, the camera's last shot (alpha 0.12) */ get input() { return input; }, /** the smoke's tier now; the device's capabilities as the smoke sees them (a test sets them to try the fallback) */ get smokeTier() { return smokeNow(); }, /** spin the rear wheels at a standstill for t seconds (the burnout's smoke) */ burnout(t: number) { burn = { t, p: [...car.p], q: [...car.q] }; }, /** the free orthographic view looking along `ang` (rad, world), tilted `pitch` degrees, `m` mm a pixel (the smoke's pictures) */ orbit(ang: number, pitch: number, m: number) { useView('top'); setFree(true); camAng = ang; want(pitch, m); }, set smokeCaps(c: GpuCaps | null) { smokeCaps = c; }, get pedal() { return pedal; }, get shot() { return camShot; }, /** the chase camera (its orbit and tilt set by the smoke's pictures) */ get cam() { return dcam; }, /** a puff of smoke put out (the smoke's pictures): to the volume inside its grid, else a parcel */ puff(k: SmokeKind, x: number, y: number, z: number, vx: number, vy: number, vz: number, a = 1) { smoke.emit(k, x, y, z, vx, vy, vz, a, z - 0.15); } };   // for the page tests (tools): place the car, read the scenery
+(globalThis as { __drive?: unknown }).__drive = { /** the drive's sound (null while off): the page tests read its context and gains */ get sound() { return snd; }, set look(v: [number, number, number] | null) { lookAt = v; }, get car() { return car; }, get tele() { return tele; }, get L() { return live; }, get damage() { const e = dmg.get(car); return e ? { worst: e.D.worst, taken: e.D.taken } : null; }, get race() { return race; }, /** run the world on by t seconds at once, the test driver at the wheel (page tests on slow software GL) */ advance(t: number) { for (let k = 0; k < t / DT; k++) { const u = pilot.drive(car); if (race) race.step(DT, u); else car.step(DT, u); } }, get SCN() { return SCN; }, get T() { return T; }, /** the controls as the car gets them, the touch pedals' own amounts, the camera's last shot (alpha 0.12) */ get input() { return input; }, /** the smoke's tier now; the device's capabilities as the smoke sees them (a test sets them to try the fallback) */ get smokeTier() { return smokeNow(); }, /** spin the rear wheels at a standstill for t seconds (the burnout's smoke) */ burnout(t: number) { burn = { t, p: [...car.p], q: [...car.q] }; }, /** the free orthographic view looking along `ang` (rad, world), tilted `pitch` degrees, `m` mm a pixel (the smoke's pictures) */ orbit(ang: number, pitch: number, m: number) { useView('top'); setFree(true); camAng = ang; want(pitch, m); }, set smokeCaps(c: GpuCaps | null) { smokeCaps = c; }, get pedal() { return pedal; }, get shot() { return camShot; }, /** the trackside cameras (docs/systems/142 item 6) and the one on air */ get trackCams() { return TCAMS; }, get trackCam() { return tshot.cam; }, /** the chase camera (its orbit and tilt set by the smoke's pictures) */ get cam() { return dcam; }, /** a puff of smoke put out (the smoke's pictures): to the volume inside its grid, else a parcel */ puff(k: SmokeKind, x: number, y: number, z: number, vx: number, vy: number, vz: number, a = 1) { smoke.emit(k, x, y, z, vx, vy, vz, a, z - 0.15); } };   // for the page tests (tools): place the car, read the scenery
 const ready = Promise.all(loads).then(() => undefined);
 return {
   pause() { if (!running) return; running = false; keys.clear(); input.throttle = 0; input.brake = 0; input.hand = 0; void snd?.ctx.suspend().catch(() => {}); },
@@ -891,6 +892,8 @@ return {
     $('pickbox').hidden = $<HTMLSelectElement>('lineup').value !== 'pick'; startRace(); $('race').textContent = '다시 시작'; },
   get camera() { return camView; }, set camera(v: CamView) { if (v !== camView) useView(v); }, get cameras() { return CAM_VIEWS.map(c => c.id).filter(viewOk); },
   get speedFx() { return speedFxK; }, set speedFx(k: number) { speedFxK = Math.max(0, Math.min(1, k)); },
+  get motionBlur() { return mbLevel; }, set motionBlur(k: number) { mbLevel = Math.max(0, Math.min(1, k)); }, get shake() { return (Object.keys(SHAKE_K) as ShakeLevel[]).find(l => SHAKE_K[l] === shakeK) ?? 'mid'; }, set shake(l: ShakeLevel) { shakeK = SHAKE_K[l] ?? SHAKE_K.mid; },
+  get vibrate() { return vibOn; }, set vibrate(v: boolean) { vibOn = !!v; },
   get cabinFov() { return dcam.cabinFov; }, set cabinFov(v: number) { dcam.cabinFov = v; }, get headMove() { return headMove; }, set headMove(v: HeadMove) { headMove = v; }, get cabinHudWheel() { return cabinHudWheel; }, set cabinHudWheel(v: boolean) { cabinHudWheel = v; },
   get raceNow() { return race; }, get engine() { return car.engine.label; }, ready, get drawerOpen() { return document.body.classList.contains('drawer-open'); }, drawer(open: boolean) { drawer(open); } };
 }

@@ -71,6 +71,17 @@ export class Sound {
   hit(kind: 'knock' | 'shift' | 'bang' | 'thud' | 'joint' | 'catch', strength = 1): void { const c = this.ctx, t = c.currentTime, s = c.createBufferSource(); s.buffer = this.noise; s.playbackRate.value = kind === 'bang' ? 0.5 : 1;
     const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = kind === 'shift' ? 1800 : kind === 'bang' ? 900 : kind === 'joint' ? 260 : kind === 'catch' ? 320 : 400; const g = c.createGain(); const dur = kind === 'bang' ? 0.9 : kind === 'shift' ? 0.06 : kind === 'joint' ? 0.05 : kind === 'catch' ? 0.3 : 0.18;   /* catch: the engine's first firing (docs/systems/110 G1), a soft low cough */
     g.gain.setValueAtTime(Math.min(1, (kind === 'bang' ? 0.9 : kind === 'shift' ? 0.25 : kind === 'joint' ? 0.12 : kind === 'catch' ? 0.45 : 0.6) * strength), t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f).connect(g).connect(kind === 'joint' || kind === 'thud' ? this.fx : this.master); s.start(t); s.stop(t + dur + 0.05); }
+  /** the race's cues (docs/systems/142 item 4): a start light's beep, the go's high one, a place won (two rising notes) or
+   *  lost (one falling), the last lap's bell, the finish's three-note fanfare. Plain tones, through the master gain */
+  cue(kind: 'beep' | 'go' | 'up' | 'down' | 'bell' | 'finish'): void { const c = this.ctx, t = c.currentTime;
+    const tone = (at: number, f: number, dur: number, vol: number, type: OscillatorType = 'square', f1 = f) => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t + at); if (f1 !== f) o.frequency.exponentialRampToValueAtTime(f1, t + at + dur);
+      g.gain.setValueAtTime(0, t + at); g.gain.linearRampToValueAtTime(vol, t + at + 0.008); g.gain.setValueAtTime(vol, t + at + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.001, t + at + dur); o.connect(g).connect(this.master); o.start(t + at); o.stop(t + at + dur + 0.05); };
+    if (kind === 'beep') tone(0, 660, 0.22, 0.12);
+    else if (kind === 'go') tone(0, 1320, 0.55, 0.14);
+    else if (kind === 'up') { tone(0, 880, 0.08, 0.08, 'triangle'); tone(0.08, 1175, 0.12, 0.08, 'triangle'); }
+    else if (kind === 'down') tone(0, 520, 0.18, 0.07, 'triangle', 390);
+    else if (kind === 'bell') for (const [f, v] of [[1046, 0.12], [2093, 0.05], [3140, 0.03]] as const) { tone(0, f, 1.6, v, 'sine'); tone(0.45, f, 1.4, v * 0.8, 'sine'); }
+    else { tone(0, 784, 0.16, 0.1, 'triangle'); tone(0.17, 988, 0.16, 0.1, 'triangle'); tone(0.34, 1175, 0.6, 0.12, 'triangle'); } }
   /** timber breaking: a thump, then a run of cracks and splinters, the bits landing */
   crash(strength = 1): void { const c = this.ctx, t = c.currentTime, burst = (at: number, f: number, q: number, dur: number, vol: number, type: BiquadFilterType = 'bandpass') => { const s = c.createBufferSource(); s.buffer = this.noise; s.playbackRate.value = 0.7 + Math.random() * 0.6;
       const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.setValueAtTime(0, t + at); g.gain.linearRampToValueAtTime(vol, t + at + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + at + dur); s.connect(fl).connect(g).connect(this.master); s.start(t + at); s.stop(t + at + dur + 0.05); };

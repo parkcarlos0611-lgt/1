@@ -1,6 +1,6 @@
 // The drive's cameras and touch pedals (alpha 0.12, ui/drivecam.ts) and the camera kept in the game's settings.
 import { describe, it, expect } from 'vitest';
-import { pedalValue, pedalStep, dialPlace, type PedalState, type PedalIn, spring, angSpring, fovTan, aimPitch, nextView, carEyes, DriveCam, CAM_DEFAULT, type CamCar } from '../ui/drivecam';
+import { pedalValue, pedalStep, dialPlace, type PedalState, type PedalIn, spring, angSpring, fovTan, aimPitch, nextView, carEyes, DriveCam, CAM_DEFAULT, RIGS, camShake, shaken, trackCams, pickTrackCam, TrackShot, type CamCar, type CamShot, type CamTrack } from '../ui/drivecam';
 import { loadSettings, saveSettings, asSettings, DEFAULTS, SETTINGS_KEY, type KeyStore } from '../ui/shell/settings';
 import { Build } from '../render/car/mesh';
 import { groundData } from '../render/live/ground';
@@ -95,7 +95,7 @@ describe('framing', () => {
 describe('the views', () => {
   it('goes round the views, skipping those the car cannot have', () => {
     expect(nextView('far')).toBe('near'); expect(nextView('top')).toBe('far');
-    expect(nextView('hood', v => v !== 'cabin')).toBe('cine'); expect(CAM_DEFAULT).toBe('far');
+    expect(nextView('hood', v => v !== 'cabin')).toBe('cine'); expect(CAM_DEFAULT).toBe('near');
   });
   it('finds the bonnet\'s eye and a seat\'s', () => {
     const b = new Build(); b.name('body').mat('#888888').box(0, 4000, -800, 800, 200, 1000); const plain = carEyes(b.mesh(4000));
@@ -103,13 +103,13 @@ describe('the views', () => {
     b.name('seat').mat('#553322').box(2200, 2700, 100, 600, 300, 900); const e = carEyes(b.mesh(4000));
     expect(e.seat).not.toBeNull(); const [sx, sy, sz] = e.seat!; expect(sx).toBeGreaterThan(2200); expect(sx).toBeLessThan(2700); expect(sy).toBeCloseTo(350); expect(sz).toBeGreaterThan(900);
   });
-  it('chases from behind and above, further and wider at speed, never into the ground', () => {
+  it('chases from behind and above, closer, lower and wider at speed, never into the ground', () => {
     const b = new Build(); b.name('body').mat('#888888').box(0, 4000, -400, 400, 200, 1300); const E = carEyes(b.mesh(4000));
     const car = (speed: number): CamCar => ({ x: 0, y: 0, z: 0, yaw: 0, vx: speed, vy: 0, speed, r: 0, pitch: 0, roll: 0 });
     const cam = new DriveCam(), still = cam.step('far', car(0), E, () => 0, 16 / 9, 1 / 60);
     expect(still.eye[0]).toBeLessThan(-2 - 4); expect(still.eye[2]).toBeGreaterThan(1.8); expect(still.pitch).toBeGreaterThan(0); expect(still.pitch).toBeLessThan(20);
     let fast = still; for (let k = 0; k < 600; k++) fast = cam.step('far', car(60), E, () => 0, 16 / 9, 1 / 60);
-    expect(fast.eye[0]).toBeLessThan(still.eye[0]); expect(fast.fov).toBeGreaterThan(still.fov);
+    expect(fast.eye[0]).toBeGreaterThan(still.eye[0]); expect(fast.eye[2]).toBeLessThan(still.eye[2]); expect(fast.fov).toBeGreaterThan(still.fov);
     const low = new DriveCam().step('near', car(0), E, () => 3, 16 / 9, 1 / 60); expect(low.eye[2]).toBeGreaterThanOrEqual(3.7 - 1e-9);   // a rise behind the car
     const hood = new DriveCam().step('hood', car(0), E, () => 0, 16 / 9, 1 / 60); expect(hood.eye[0]).toBeGreaterThan(0); expect(hood.eye[2]).toBeGreaterThan(1.3); expect(hood.near).toBeLessThan(0.1);
   });
@@ -117,15 +117,19 @@ describe('the views', () => {
 
 describe('the camera kept in the settings', () => {
   const mem = (): KeyStore & { m: Map<string, string> } => { const m = new Map<string, string>(); return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); }, removeItem: k => { m.delete(k); } }; };
-  it('defaults to the far chase, keeps a choice, and reads rubbish as the default', () => {
-    expect(DEFAULTS.camera.view).toBe('far'); const st = mem(), s = loadSettings(st); expect(s.camera.view).toBe('far');
+  it('defaults to the near chase, keeps a choice, and reads rubbish as the default', () => {
+    expect(DEFAULTS.camera.view).toBe('near'); const st = mem(), s = loadSettings(st); expect(s.camera.view).toBe('near');
     s.camera.view = 'hood'; expect(saveSettings(st, s)).toBe(true); expect(loadSettings(st).camera.view).toBe('hood');
-    expect(asSettings({ camera: { view: 'sideways' } }).camera.view).toBe('far'); expect(asSettings({ graphics: { look: 'toon' } }).camera.view).toBe('far');
-    st.m.set(SETTINGS_KEY, '{not json'); expect(loadSettings(st).camera.view).toBe('far');
+    expect(asSettings({ camera: { view: 'sideways' } }).camera.view).toBe('near'); expect(asSettings({ graphics: { look: 'toon' } }).camera.view).toBe('near');
+    st.m.set(SETTINGS_KEY, '{not json'); expect(loadSettings(st).camera.view).toBe('near');
+  });
+  it('moves a far chase stored as the old default to the near one once, then keeps a far chase chosen', () => {
+    expect(asSettings({ camera: { view: 'far' } }).camera.view).toBe('near');
+    const st = mem(), s = loadSettings(st); s.camera.view = 'far'; saveSettings(st, s); expect(loadSettings(st).camera.view).toBe('far');
   });
   it('survives a storage that throws', () => {
     const bad: KeyStore = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('full'); }, removeItem: () => {} };
-    expect(loadSettings(bad).camera.view).toBe('far'); expect(saveSettings(bad, loadSettings(null))).toBe(false);
+    expect(loadSettings(bad).camera.view).toBe('near'); expect(saveSettings(bad, loadSettings(null))).toBe(false);
   });
 });
 
@@ -141,5 +145,78 @@ describe('the ground under the perspective camera', () => {
       const mx = (a[0] + b[0] + c[0]) / 3, my = (a[1] + b[1] + c[1]) / 3, inner = mx > x0 - 200 && mx < x1 + 200 && my > y0 - 200 && my < y1 + 200;
       expect(Math.max(w, h)).toBeLessThanOrEqual(inner ? 50.01 : 250.01); area += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2; cells++; }
     expect(cells).toBeGreaterThan(100); expect(area).toBeCloseTo((x1 - x0 + 3000) * (y1 - y0 + 3000), -2);
+  });
+});
+
+// docs/systems/142 items 1, 2, 6
+describe('the chase at speed (docs/systems/142 item 1)', () => {
+  const b = new Build(); b.name('body').mat('#888888').box(0, 4400, -870, 870, 150, 1300); const E = carEyes(b.mesh(4400));
+  const car = (speed: number): CamCar => ({ x: 0, y: 0, z: 0, yaw: 0, vx: speed, vy: 0, speed, r: 0, pitch: 0, roll: 0 });
+  const settle = (view: 'far' | 'near', v: number, A = 844 / 390) => { const cam = new DriveCam(); let S = cam.step(view, car(v), E, () => 0, A, 1 / 60); for (let k = 0; k < 900; k++) S = cam.step(view, car(v), E, () => 0, A, 1 / 60); return S; };
+  // a point on the picture (x across, y down, both -1..1) as the renderer's perspective camera puts it (ang the heading, pitch down)
+  const proj = (S: CamShot, A: number, p: [number, number, number]): [number, number] => { const a = S.ang, P = S.pitch * Math.PI / 180, f = [Math.cos(a) * Math.cos(P), Math.sin(a) * Math.cos(P), -Math.sin(P)], r = [Math.sin(a), -Math.cos(a), 0], u = [Math.cos(a) * Math.sin(P), Math.sin(a) * Math.sin(P), Math.cos(P)];
+    const d = [p[0] - S.eye[0], p[1] - S.eye[1], p[2] - S.eye[2]], dot = (q: number[]) => q[0]! * d[0]! + q[1]! * d[1]! + q[2]! * d[2]!, ty = Math.tan(S.fov * Math.PI / 360), z = dot(f); return [dot(r) / z / (ty * A), -dot(u) / z / ty]; };
+  // the car's width on the picture: its tail's corners
+  const size = (S: CamShot, A = 844 / 390) => { const a = proj(S, A, [-2.2, 0.87, 0.6]), c = proj(S, A, [-2.2, -0.87, 0.6]); return Math.abs(a[0] - c[0]); };
+  // the road's flow where speed is felt most (docs/systems/142 §1: the picture's lower corners, beside the car): the ground
+  // seen at (±0.8, 0.8), the car (and the camera with it) a step on, how far that ground moved across the picture (in
+  // half-heights a second)
+  const flow = (S: CamShot, v: number, A = 844 / 390) => { const a = S.ang, P = S.pitch * Math.PI / 180, ty = Math.tan(S.fov * Math.PI / 360), f = [Math.cos(a) * Math.cos(P), Math.sin(a) * Math.cos(P), -Math.sin(P)], r = [Math.sin(a), -Math.cos(a), 0], u = [Math.cos(a) * Math.sin(P), Math.sin(a) * Math.sin(P), Math.cos(P)];
+    let sum = 0; for (const sx of [-0.8, 0.8]) { const d = [0, 1, 2].map(i => f[i]! + r[i]! * sx * ty * A - u[i]! * 0.8 * ty), t = S.eye[2] / -d[2]!, g: [number, number, number] = [S.eye[0] + d[0]! * t, S.eye[1] + d[1]! * t, 0];
+      const p0 = proj(S, A, g), dt = 0.005, p1 = proj(S, A, [g[0] - Math.cos(a) * v * dt, g[1] - Math.sin(a) * v * dt, 0]); sum += Math.hypot((p1[0] - p0[0]) * A, p1[1] - p0[1]) / dt; } return sum / 2; };
+  // the old rig (before 142): 1.6 m further, 0.35 m higher, 7° wider at about 200 km/h
+  const old = (v: number): CamShot => { const R = RIGS.far, fw = Math.min(1, v / 55), A = 844 / 390, dist = 2.2 + R.back + 1.6 * fw, z = R.up + 0.35 * fw, tv = fovTan(A, R.fov + 7 * fw);
+    return { eye: [-dist, 0, z], ang: 0, pitch: aimPitch(z - 0.55, dist, tv, R.carY), fov: Math.atan(tv) * 360 / Math.PI, near: 0.6, at: [0, 0, 0] }; };
+  it('keeps the car the same size at 0, 100 and 200 km/h, in both rigs', () => {
+    for (const view of ['far', 'near'] as const) { const s0 = size(settle(view, 0)); for (const kmh of [100, 200]) { const k = size(settle(view, kmh / 3.6)) / s0; expect(k).toBeGreaterThanOrEqual(0.97); expect(k).toBeLessThanOrEqual(1.1); } }
+  });
+  it('streams the road by at least half again as fast as the old far chase did', () => {
+    const v = 170 / 3.6, was = flow(old(v), v); expect(flow(settle('far', v), v) / was).toBeGreaterThanOrEqual(1.5); expect(flow(settle('near', v), v) / was).toBeGreaterThanOrEqual(1.5);
+  });
+});
+
+describe('the camera shake (docs/systems/142 item 2)', () => {
+  const calm = { t: 3.3, kmh: 0, kerb: 0, heave: 0, crash: 0 };
+  it('is nothing standing on a smooth road, or with the setting off', () => {
+    expect(camShake(calm, 1, 'near')).toEqual({ x: 0, z: 0, yaw: 0, pitch: 0 }); expect(camShake({ ...calm, kmh: 100 }, 1, 'near').z).toBe(0);
+    const hard = { t: 3.3, kmh: 250, kerb: 4, heave: 2, crash: 4 }; expect(camShake(hard, 0, 'near')).toEqual({ x: 0, z: 0, yaw: 0, pitch: 0 });
+  });
+  it('trembles finely past 120 km/h, more on kerbs and at a crash, more on the bonnet than in the far chase, always small', () => {
+    const amp = (i: typeof calm, k: number, v: 'far' | 'near' | 'hood') => { let m = 0; for (let t = 0; t < 2; t += 0.013) { const d = camShake({ ...i, t }, k, v); m = Math.max(m, Math.abs(d.z), Math.abs(d.pitch) / 10); } return m; };
+    const fast = amp({ ...calm, kmh: 220 }, 1, 'near'); expect(fast).toBeGreaterThan(0.004); expect(fast).toBeLessThan(0.05);
+    expect(amp({ ...calm, kmh: 220, kerb: 2 }, 1, 'near')).toBeGreaterThan(fast); expect(amp({ ...calm, crash: 4 }, 1, 'near')).toBeGreaterThan(0.05);
+    expect(amp({ ...calm, kmh: 220 }, 1, 'hood')).toBeGreaterThan(amp({ ...calm, kmh: 220 }, 1, 'far')); expect(amp({ ...calm, kmh: 220 }, 0.5, 'near')).toBeCloseTo(fast / 2, 6);
+    expect(amp({ t: 0, kmh: 250, kerb: 4, heave: 3, crash: 9 }, 1, 'hood')).toBeLessThan(0.4);
+  });
+  it('moves the eye across the view and turns it', () => { const S: CamShot = { eye: [0, 0, 2], ang: 0, pitch: 5, fov: 60, near: 0.5, at: [0, 0, 0] };
+    const q = shaken(S, { x: 0.1, z: 0.05, yaw: 0.01, pitch: 0.5 }); expect(q.eye[1]).toBeCloseTo(-0.1, 9); expect(q.eye[0]).toBeCloseTo(0, 9); expect(q.eye[2]).toBeCloseTo(2.05, 9); expect(q.pitch).toBeCloseTo(5.5, 9); expect(shaken(S, { x: 0, z: 0, yaw: 0, pitch: 0 })).toBe(S); });
+});
+
+describe('the television\'s trackside cameras (docs/systems/142 item 6)', () => {
+  // a 2 km lap: a 500 m straight, a half circle of 159 m radius, another straight, another half circle (k = 1/159 on the bends)
+  const R = 1000 / (2 * Math.PI) * 1, Ls = 500, Lb = Math.PI * 159, L = 2 * Ls + 2 * Lb;
+  const node = (s0: number) => { const s = ((s0 % L) + L) % L; if (s < Ls) return { x: s, y: 0, h: 0, k: 0 }; if (s < Ls + Lb) { const a = (s - Ls) / 159; return { x: Ls + Math.sin(a) * 159, y: 159 - Math.cos(a) * 159, h: a, k: 1 / 159 }; }
+    if (s < 2 * Ls + Lb) { const d = s - Ls - Lb; return { x: Ls - d, y: 318, h: Math.PI, k: 0 }; } const a = (s - 2 * Ls - Lb) / 159; return { x: -Math.sin(a) * 159, y: 159 + Math.cos(a) * 159, h: Math.PI + a, k: 1 / 159 }; };
+  const T: CamTrack = { length: L, spec: { width: 12 }, at: s => node(s), point: (s, off) => { const n = node(s); return { x: n.x - Math.sin(n.h) * off, y: n.y + Math.cos(n.h) * off }; }, height: () => 0 };
+  const gap = (a: number, b: number) => { let d = ((b - a) % L + L) % L; if (d > L / 2) d -= L; return d; };
+  void R;
+  it('stands cameras on the outside of each bend and along the straights, a few metres off the edge, at heights in turn', () => {
+    const C = trackCams(T); expect(C.length).toBeGreaterThanOrEqual(8); expect(C.length).toBeLessThan(20);
+    for (let i = 0; i < C.length; i++) { const a = C[i]!, b = C[(i + 1) % C.length]!; expect(gap(a.s, b.s) > 0 || C.length === 1).toBe(true); expect(((b.s - a.s) % L + L) % L || L).toBeLessThanOrEqual(300); }
+    for (const c of C) { const n = node(c.s), off = (c.x - n.x) * -Math.sin(n.h) + (c.y - n.y) * Math.cos(n.h); expect(Math.abs(off)).toBeGreaterThan(8); expect(Math.abs(off)).toBeLessThan(15); expect(c.z).toBeGreaterThan(1.5); expect(c.z).toBeLessThan(9); }
+    const bend = C.filter(c => node(c.s).k > 0); expect(bend.length).toBeGreaterThanOrEqual(2); for (const c of bend) expect(c.side).toBe(-1);   // left-hand bends: the outside is the right
+    expect(new Set(C.map(c => c.z)).size).toBeGreaterThan(2);
+  });
+  it('holds a camera until the car has gone past it, then cuts to the next one ahead', () => {
+    const C = trackCams(T); let cur = pickTrackCam(C, 10, -1, gap, 40); expect(gap(10, C[cur]!.s)).toBeGreaterThan(12);
+    const first = cur, seen = [cur]; for (let s = 10; s < L + 10; s += 2) { const n = pickTrackCam(C, s, cur, gap, 40); if (n !== cur) { expect(gap(C[cur]!.s, s)).toBeGreaterThan(20); seen.push(n); cur = n; } }
+    expect(seen.length).toBeGreaterThanOrEqual(C.length); expect(new Set(seen).size).toBe(C.length); void first;
+    expect(pickTrackCam([], 0, -1, gap, 10)).toBe(-1);
+  });
+  it('pans and zooms with the car and says when it cuts', () => {
+    const C = trackCams(T), op = new TrackShot(); const car = (s: number): CamCar => { const n = node(s); return { x: n.x, y: n.y, z: 0, yaw: n.h, vx: Math.cos(n.h) * 40, vy: Math.sin(n.h) * 40, speed: 40, r: 0, pitch: 0, roll: 0 }; };
+    let cuts = 0, last: CamShot | null = null; for (let s = 20; s < 900; s += 40 / 60) { const q = op.step(C, car(s), s, gap, 844 / 390, 1 / 60)!; if (q.cut) cuts++; last = q.shot;
+      const c = car(s), a = Math.atan2(c.y - q.shot.eye[1], c.x - q.shot.eye[0]); if (!q.cut) expect(Math.abs(Math.atan2(Math.sin(a - q.shot.ang), Math.cos(a - q.shot.ang)))).toBeLessThan(Math.atan(Math.tan(q.shot.fov * Math.PI / 360) * 844 / 390)); }   // the car stays in the picture
+    expect(cuts).toBeGreaterThanOrEqual(3); expect(last!.fov).toBeGreaterThan(4); expect(last!.fov).toBeLessThanOrEqual(56);
   });
 });

@@ -1,6 +1,6 @@
 // The drive's cameras (alpha 0.12, the players' "the camera feels cramped"): a perspective chase from behind the car,
-// near or far, the bonnet's view and the driver's seat, beside the older orthographic views (from above, turning with
-// the car, and the cinematic trackside shots). Pure: the drive gives each frame the car's state and a ground height,
+// near (the default) or far, the bonnet's view, the driver's seat and the television's trackside cameras (docs/systems/142
+// item 6), beside the older orthographic view from above. The cameras' shake (docs/systems/142 item 2). Pure: the drive gives each frame the car's state and a ground height,
 // and gets back an eye, a heading, a tilt and a field of view for the live renderer (render/live/renderer.ts LiveView).
 // Also the touch pedals' mapping (a finger's height on the pedal to its opening) and the cycle of the views.
 import type { Mesh } from '../render/car/mesh';
@@ -9,11 +9,12 @@ export type CamView = 'far' | 'near' | 'hood' | 'cabin' | 'cine' | 'top';
 /** the views in the order the C key and the camera button go through them (the cabin only for a car with a seat) */
 export const CAM_VIEWS: readonly { id: CamView; name: string }[] = [
   { id: 'far', name: '추격 (멀리)' }, { id: 'near', name: '추격 (가까이)' }, { id: 'hood', name: '보닛' }, { id: 'cabin', name: '운전석' },
-  { id: 'cine', name: '시네마틱' }, { id: 'top', name: '위에서 (기존)' }];
-export const CAM_DEFAULT: CamView = 'far';
+  { id: 'cine', name: '시네마틱 (TV 중계)' }, { id: 'top', name: '위에서 (기존)' }];
+/** the near chase (docs/systems/142 item 1, the user's choice) */
+export const CAM_DEFAULT: CamView = 'near';
 export const isCamView = (v: unknown): v is CamView => CAM_VIEWS.some(c => c.id === v);
-/** the perspective views (the rest are the orthographic renderer's own) */
-export const perspective = (v: CamView) => v === 'far' || v === 'near' || v === 'hood' || v === 'cabin';
+/** the perspective views (the one from above is the orthographic renderer's own) */
+export const perspective = (v: CamView) => v !== 'top';
 /** the next view after v, skipping those the car cannot have */
 export function nextView(v: CamView, ok: (v: CamView) => boolean = () => true): CamView {
   const i = CAM_VIEWS.findIndex(c => c.id === v); for (let k = 1; k <= CAM_VIEWS.length; k++) { const c = CAM_VIEWS[(i + k) % CAM_VIEWS.length]!.id; if (ok(c)) return c; } return v; }
@@ -116,7 +117,10 @@ export function meshToWorld(c: CamCar, len: number, p: readonly [number, number,
   const d0 = p[0] - len / 2, cp = Math.cos(c.pitch), sp = Math.sin(c.pitch), cr = Math.cos(c.roll), sr = Math.sin(c.roll);
   const x1 = cp * d0 + sp * p[2], z1 = -sp * d0 + cp * p[2], y2 = cr * p[1] - sr * z1, z2 = sr * p[1] + cr * z1, mx = x1 + len / 2, ch = Math.cos(c.yaw), sh = Math.sin(c.yaw);
   return [c.x + (ch * len / 2 - ch * mx - sh * y2) / 1000, c.y + (sh * len / 2 - sh * mx + ch * y2) / 1000, c.z + z2 / 1000]; }
-export const RIGS = { far: { back: 6.2, up: 2.45, fov: 62, wYaw: 3.0, wZ: 3.6, carY: 0.64 }, near: { back: 3.4, up: 1.6, fov: 66, wYaw: 4.2, wZ: 4.8, carY: 0.68 } } as const;
+/** docs/systems/142 item 1: at speed the chase comes closer, lower and wider (dUp metres, dFov degrees at about 200 km/h);
+ *  the distance follows the field of view so the car keeps its size on the picture while the road beside it widens and
+ *  streams faster under the lower eye */
+export const RIGS = { far: { back: 6.2, up: 2.45, fov: 62, wYaw: 3.0, wZ: 3.6, carY: 0.64, dUp: -0.55, dFov: 18 }, near: { back: 3.4, up: 1.6, fov: 66, wYaw: 4.2, wZ: 4.8, carY: 0.68, dUp: -0.3, dFov: 12 } } as const;
 export class DriveCam {
   yaw = 0; yawV = 0; z = 0; zV = 0; dist = 0; distV = 0; fov = 62; fovV = 0; /** a drag's turn round the car (rad), and its tilt (deg) */ orbit = 0; tilt = 0; private held = 0;
   private fresh = true;
@@ -138,11 +142,12 @@ export class DriveCam {
     const R = view === 'near' ? RIGS.near : RIGS.far;
     // the heading: where the car goes, a little ahead into a turn (by the yaw rate), followed on a spring
     const lead = Math.max(-0.32, Math.min(0.32, c.r * 0.22)), want = heading + lead;
-    const dist = L / 2 + R.back + 1.6 * fw, zWant = c.z + R.up + 0.35 * fw, fov = R.fov + 7 * fw;
-    if (this.fresh) { this.yaw = want; this.yawV = 0; this.z = zWant; this.zV = 0; this.dist = dist; this.distV = 0; this.fov = fov; this.fovV = 0; this.fresh = false; }
+    const zWant = c.z + R.up + R.dUp * fw, fov = R.fov + R.dFov * fw;
+    if (this.fresh) { this.yaw = want; this.yawV = 0; this.z = zWant; this.zV = 0; this.fov = fov; this.fovV = 0; this.fresh = false; }
     [this.yaw, this.yawV] = angSpring(this.yaw, this.yawV, want, R.wYaw, dt);
-    [this.dist, this.distV] = spring(this.dist, this.distV, dist, 2.2, dt);
-    [this.fov, this.fovV] = spring(this.fov, this.fovV, fov, 1.8, dt);
+    [this.fov, this.fovV] = spring(this.fov, this.fovV, fov, 2.6, dt);
+    // the distance by the field of view now: a wider lens, a nearer eye, the car (its tail) the same size, on the spring's way too
+    this.dist = L / 2 + R.back * fovTan(aspect, R.fov) / fovTan(aspect, this.fov); this.distV = 0;   /* the gap behind the tail scaled: the tail the same size */
     const a = this.yaw + this.orbit, ex = c.x - Math.cos(a) * this.dist, ey = c.y - Math.sin(a) * this.dist;
     // the height on its own spring over the car's, never nearer the ground there than 70 cm (a banking's slope behind the car)
     [this.z, this.zV] = spring(this.z, this.zV, zWant, R.wZ, dt); const gz = ground(ex, ey) + 0.7; if (this.z < gz) { this.z = gz; this.zV = Math.max(0, this.zV); }
@@ -155,4 +160,81 @@ export class DriveCam {
     const p = head?.eye ?? E.seat!, eye = meshToWorld(c, E.len, p), ang = c.yaw + this.orbit + (head?.yaw ?? 0), tv = fovTan(aspect, Math.max(CABIN_FOV.min, Math.min(CABIN_FOV.max, this.cabinFov)));
     const pitch = CABIN_TILT - c.pitch * 180 / Math.PI * 0.85 + (head?.pitch ?? 0) * 180 / Math.PI + this.tilt;   /* the head keeps a little of the horizon against the body's pitch */
     return { eye, ang, pitch, fov: Math.atan(tv) * 360 / Math.PI, near: CABIN_NEAR, at: [c.x + Math.cos(c.yaw) * 25, c.y + Math.sin(c.yaw) * 25, c.z] }; }
+}
+
+// ---- the camera's shake (docs/systems/142 item 2) ----
+export type ShakeLevel = 'off' | 'weak' | 'mid';
+/** the setting 카메라 흔들림's strength */
+export const SHAKE_K: Record<ShakeLevel, number> = { off: 0, weak: 0.5, mid: 1 };
+/** what shakes the camera this frame: the time (s), the speed (km/h), how many wheels run on a kerb (0..4), the body's
+ *  vertical speed (m/s: a bump, a load change), a crash's blow still ringing (0 none .. about 4, the drive lets it die) */
+export interface ShakeIn { t: number; kmh: number; kerb: number; heave: number; crash: number }
+/** the shake's share by view: the chase small, on the car (the bonnet, the seat) larger, the trackside tripod little */
+const SHAKE_VIEW: Record<CamView, number> = { far: 0.7, near: 1, hood: 1.6, cabin: 1.3, cine: 0.3, top: 0 };
+/** the camera's shake: the eye moved x metres to the picture's right and z up, the view turned yaw (rad, left +) and
+ *  tilted pitch (deg, down +). A fine fast tremble from about 120 km/h, a rattle on the kerbs, a jolt with the body's
+ *  bumps and a heavy shudder at a crash, each of a few unrelated sines so it never repeats in a way the eye notices.
+ *  Nothing at a standstill on a smooth road, nothing with the setting off */
+export function camShake(i: ShakeIn, k: number, view: CamView): { x: number; z: number; yaw: number; pitch: number } {
+  const K = k * SHAKE_VIEW[view]; if (!(K > 0)) return { x: 0, z: 0, yaw: 0, pitch: 0 };
+  const t = i.t, n = (a: number, b: number, c: number) => (Math.sin(t * a) + Math.sin(t * b + 1.7) * 0.7 + Math.sin(t * c + 4.1) * 0.5) / 2.2;   // about -1..1
+  const sp = Math.max(0, Math.min(1, (i.kmh - 120) / 100)) ** 1.5, kb = Math.max(0, Math.min(4, i.kerb)) / 4 * Math.min(1, i.kmh / 40), hv = Math.min(1, Math.abs(i.heave) / 1.5), cr = Math.min(1, Math.max(0, i.crash) / 4);
+  const x = (sp * 0.012 * n(151, 197, 233) + kb * 0.01 * n(97, 131, 173) + cr * 0.09 * n(53, 71, 89)) * K;
+  const z = (sp * 0.015 * n(167, 211, 257) + kb * 0.016 * n(113, 149, 191) + hv * 0.02 * n(61, 83, 109) + cr * 0.11 * n(47, 67, 97)) * K;
+  const yaw = (sp * 0.0016 * n(139, 181, 229) + kb * 0.0016 * n(103, 157, 199) + cr * 0.02 * n(41, 59, 79)) * K;
+  const pitch = (sp * 0.15 * n(173, 223, 271) + kb * 0.3 * n(119, 163, 211) + hv * 0.25 * n(67, 89, 113) + cr * 1.2 * n(43, 61, 83)) * K;
+  return { x, z, yaw, pitch }; }
+/** a shot with the shake laid on (the eye moved across the view and up, the view turned and tilted) */
+export function shaken(S: CamShot, d: { x: number; z: number; yaw: number; pitch: number }): CamShot {
+  if (!d.x && !d.z && !d.yaw && !d.pitch) return S; const rx = Math.sin(S.ang), ry = -Math.cos(S.ang);
+  return { ...S, eye: [S.eye[0] + rx * d.x, S.eye[1] + ry * d.x, S.eye[2] + d.z], ang: S.ang + d.yaw, pitch: S.pitch + d.pitch }; }
+
+// ---- the television's trackside cameras (docs/systems/142 item 6) ----
+/** what the trackside cameras need of a track (race/track.ts Track has these) */
+export interface CamTrack { length: number; spec: { width: number }; at(s: number): { k: number }; point(s: number, off: number): { x: number; y: number }; height(s: number, off: number): number; bankAt?(s: number): { b: unknown } }
+/** a camera on its stand: where along the track it looks from (s), its place (m) and its lens's height */
+export interface TrackCam { s: number; x: number; y: number; z: number; side: -1 | 1 }
+/** the stands' heights in turn: a low one at the fence, a scaffold, a tower */
+const CAM_HEIGHTS = [1.9, 4.5, 2.7, 7.5] as const;
+/** the trackside cameras of a track: one on the outside of each bend a little before its apex (on a banking's inside,
+ *  where the infield is flat), then the straights filled so none is more than about 240 m from the next, on alternate
+ *  sides; each a few metres off the edge (behind the fence), at heights in turn. Sorted along the track */
+export function trackCams(T: CamTrack): TrackCam[] {
+  const L = Math.round(T.length), W2 = T.spec.width / 2, out: { s: number; side: -1 | 1 }[] = []; let last = -1e9;
+  for (let s = 0; s < L; s += 5) { const k = T.at(s).k; if (Math.abs(k) < 1 / 900 || s - last < 200) continue; let peak = s;
+    for (let q = s; q < s + 200 && q < L; q += 5) if (Math.abs(T.at(q).k) > Math.abs(T.at(peak).k)) peak = q;
+    const at = ((peak - 30) % L + L) % L, outside: -1 | 1 = T.at(at).k >= 0 ? -1 : 1, banked = !!T.bankAt?.(at).b; out.push({ s: at, side: banked ? (-outside as -1 | 1) : outside }); last = peak; }
+  out.sort((a, b) => a.s - b.s);
+  // the straights: a camera wherever the gap to the next is long
+  const fill: typeof out = []; const all = out.length ? out : [{ s: 0, side: 1 as const }];
+  for (let i = 0; i < all.length; i++) { const a = all[i]!, b = all[(i + 1) % all.length]!, gap = ((b.s - a.s) % L + L) % L || L, n = Math.floor(gap / 240);
+    for (let j = 1; j <= n; j++) fill.push({ s: (a.s + gap * j / (n + 1)) % L, side: ((fill.length % 2) ? 1 : -1) as -1 | 1 }); }
+  const cams = [...(out.length ? out : []), ...fill].sort((a, b) => a.s - b.s);
+  return cams.map((c, i) => { const off = c.side * (W2 + 5.5), p = T.point(c.s, off), h = CAM_HEIGHTS[i % CAM_HEIGHTS.length]!;
+    return { s: c.s, x: p.x, y: p.y, z: T.height(c.s, Math.max(-W2, Math.min(W2, off))) + h, side: c.side }; }); }
+/** which camera has the car (an index into cams, -1 none): the one it holds until the car has gone past it by a second or
+ *  so (30 m and more with speed) or is still too far off, then the next one ahead of the car. gap(a, b) is the way along
+ *  the track from a to b (race/track.ts Track.gap: signed, the short way round), speed m/s */
+export function pickTrackCam(cams: readonly TrackCam[], carS: number, cur: number, gap: (a: number, b: number) => number, speed: number): number {
+  if (!cams.length) return -1; const past = (i: number) => gap(cams[i]!.s, carS);   // > 0: the car has gone by
+  if (cur >= 0 && cur < cams.length) { const d = past(cur); if (d < 30 + 0.9 * speed && d > -420) return cur; }
+  let best = -1, bd = Infinity; for (let i = 0; i < cams.length; i++) { const a = -past(i); if (a > 12 && a < bd) { bd = a; best = i; } }   // the nearest ahead
+  if (best >= 0 && bd < 700) return best;
+  let near = 0; for (let i = 1; i < cams.length; i++) if (Math.abs(past(i)) < Math.abs(past(near))) near = i; return near; }
+/** the trackside camera's operator: he pans with the car (a little behind it, on a spring) and zooms so the car keeps
+ *  about a third of the picture's width; a new camera cuts at once */
+export class TrackShot {
+  cam = -1; private aim = 0; private rate = 0; private yaw = 0; private yawV = 0; private tilt = 0; private tiltV = 0; private fov = 30; private fovV = 0;
+  /** the shot for this frame and whether it is a cut (the renderer then leaves the last frame's motion out) */
+  step(cams: readonly TrackCam[], c: CamCar, carS: number, gap: (a: number, b: number) => number, aspect: number, dt: number): { shot: CamShot; cut: boolean } | null {
+    const i = pickTrackCam(cams, carS, this.cam, gap, c.speed); if (i < 0) return null; const cut = i !== this.cam; this.cam = i; const K = cams[i]!;
+    const tx = c.x + c.vx * 0.12, ty = c.y + c.vy * 0.12, tz = c.z + 0.6, dx = tx - K.x, dy = ty - K.y, dh = Math.max(1, Math.hypot(dx, dy)), d = Math.hypot(dh, K.z - tz);
+    const yaw = Math.atan2(dy, dx), tilt = Math.atan2(K.z - tz, dh) * 180 / Math.PI;
+    const tanH = 4.6 / (0.68 * d), fov = Math.max(5, Math.min(55, Math.atan(tanH / Math.max(0.3, aspect)) * 360 / Math.PI));   // the car's length about a third of the width
+    // the pan leads its target by the target's own turning (2/w of it): a critically damped head on a steady pan then has no lag
+    const rate = cut || !(dt > 0) ? 0 : Math.atan2(Math.sin(yaw - this.aim), Math.cos(yaw - this.aim)) / dt; this.aim = yaw;
+    this.rate += (Math.max(-6, Math.min(6, rate)) - this.rate) * Math.min(1, dt * 12);
+    if (cut) { this.yaw = yaw; this.yawV = 0; this.tilt = tilt; this.tiltV = 0; this.fov = fov; this.fovV = 0; this.rate = 0; }
+    else { [this.yaw, this.yawV] = angSpring(this.yaw, this.yawV, yaw + this.rate * 2 / 8, 8, dt); [this.tilt, this.tiltV] = spring(this.tilt, this.tiltV, tilt, 7, dt); [this.fov, this.fovV] = spring(this.fov, this.fovV, fov, 3.2, dt); }
+    return { cut, shot: { eye: [K.x, K.y, K.z], ang: this.yaw, pitch: this.tilt, fov: Math.atan(fovTan(aspect, this.fov, 0)) * 360 / Math.PI, near: 0.5, at: [c.x, c.y, c.z] } }; }
 }

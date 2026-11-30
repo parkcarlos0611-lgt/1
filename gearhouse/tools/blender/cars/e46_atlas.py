@@ -23,8 +23,10 @@ RGB = {'mesh': (34, 35, 38), 'duct': (44, 45, 48), 'bowlwall': (190, 194, 200), 
 CELL = 26; PITCH = 34
 def cell_px(name): k = SWATCHES.index(name); return (895 + PITCH * (k % 3), 1200 + PITCH * (k // 3))          # in the free column beside REAR
 
-# ---- the lamps' numbers (e46_block.py builds the shapes from these too)
-HL_OUT = [(114, 311, 592), (133, 355, 672), (148, 386, 695), (169, 432, 701), (230, 572, 703), (286, 686, 701), (320, 726, 689), (337, 745, 666), (356, 769, 602), (357, 771, 584), (344, 764, 573),
+# ---- the lamps' numbers (e46_block.py builds the shapes from these too). The inner end (the first two points) is read off
+# photo_front_m3_straight (scaled by the kidneys' outer edge, y 281): its foot at y 335 and its middle at y 366, z 672 hug the
+# inner bowl (measured.json's 311 / 355 left a dark wedge twice the photo's between the bowl and the nose)
+HL_OUT = [(120, 335, 594), (138, 366, 672), (148, 386, 695), (169, 432, 701), (230, 572, 703), (286, 686, 701), (320, 726, 689), (337, 745, 666), (356, 769, 602), (357, 771, 584), (344, 764, 573),
           (226, 625, 574), (199, 564, 571), (189, 540, 579), (183, 526, 591), (166, 476, 591), (159, 458, 577), (148, 424, 571), (139, 400, 577), (132, 378, 591)]
 HL_BOWLS = [(431, 638, 62.0, 78.0), (580, 637, 62.0, 92.0)]          # photo_crosscheck: centres y 431 / 580, z 638, diameter ~133; the floors' depth behind the glass (inner: reflector, outer: projector)
 HL_SPLIT = 640.0          # the corner lamp's lens begins here

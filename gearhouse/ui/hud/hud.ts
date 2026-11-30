@@ -67,12 +67,14 @@ export class Hud {
   private put(key: string, v: string | number, f: () => void): void { if (this.last[key] === v) return; this.last[key] = v; f(); }
   /** one frame: the needles, the digits, the gear, the lamps, the pedals' plates, the start button's colour */
   frame(f: HudFrame): void { if (this.n++ % 20 === 0) this.relayout();
-    for (const t of this.tach) { const v = t.s.id === 'boost' ? f.boost : f.rpm, a = Math.round(needleDeg(t.s, v, f.sweep, f.on) * 2) / 2;
+    // docs/systems/142 item 5: on the rev limiter the tach's needle trembles a degree or two, as a real one bouncing off the cut
+    const limit = f.on && revLight(f.rpm, this.redline) === 2 ? (Math.random() - 0.5) * 3 : 0;
+    for (const t of this.tach) { const v = t.s.id === 'boost' ? f.boost : f.rpm, a = Math.round((needleDeg(t.s, v, f.sweep, f.on) + (t.s.id === 'boost' ? 0 : limit)) * 2) / 2;
       if (a !== t.last) { t.last = a; const tr = t.el.getAttribute('transform') ?? ''; t.el.setAttribute('transform', tr.replace(/rotate\([^)]*\)/, `rotate(${a})`)); } }
     const cl = this.q('#hcl');
     this.put('spd', speedDigits(f.kmh, f.sweep, f.on, this.top), () => { const e = this.q('#hspd'); if (e) e.textContent = speedDigits(f.kmh, f.sweep, f.on, this.top); });
     const AT = this.gearbox === 'auto', g = AT ? gearLabelAuto(f.gear, f.reverse, f.auto) : gearLabel(f.gear, f.reverse);   /* the automatic: D and its gear */
-    this.put('gear', g + (f.auto ? 'A' : 'M'), () => { const e = this.q('#hgear'); if (e) { e.textContent = g; e.dataset.mode = f.auto ? 'A' : 'M'; } const k = this.q('#hlever .kg'); if (k) k.textContent = AT ? (f.reverse ? 'R' : f.auto ? 'D' : 'M') : f.auto ? 'A' : g; });
+    this.put('gear', g + (f.auto ? 'A' : 'M'), () => { const e = this.q('#hgear'); if (e) { const was = e.textContent; e.textContent = g; e.dataset.mode = f.auto ? 'A' : 'M'; if (was && was !== g) { e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }   /* docs/systems/142 item 5: the badge pops at a change */ const k = this.q('#hlever .kg'); if (k) k.textContent = AT ? (f.reverse ? 'R' : f.auto ? 'D' : 'M') : f.auto ? 'A' : g; });
     this.put('on', `${f.on}|${f.lamps}|${revLight(f.rpm, this.redline)}`, () => { cl?.classList.toggle('off', !f.on); const lp = cl?.querySelectorAll<SVGCircleElement>('.lp circle'); lp?.[0]?.setAttribute('fill', f.lamps ? ROLE.red[0] : '#3a1410'); lp?.[1]?.setAttribute('fill', f.lamps ? '#ffb020' : '#3a2a0c');
       const sl = cl?.querySelector('.sl'), r = revLight(f.rpm, this.redline); sl?.setAttribute('fill', !f.on ? '#2a2b2e' : r === 2 ? ROLE.red[0] : r === 1 ? ROLE.yellow[0] : '#2a2b2e'); sl?.classList.toggle('blink', f.on && r === 2); });
     { const t = f.tell; this.put('tell', t ? `${t.high}|${t.left}|${t.right}` : '', () => { const g = cl?.querySelectorAll<SVGElement>('.tt > *');   /* the tell-tales: dark until lit */

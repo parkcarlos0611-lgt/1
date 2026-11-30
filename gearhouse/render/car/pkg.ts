@@ -19,6 +19,7 @@ import { solve } from './suspension/kinematics';
 import { InteriorBuild } from './interior/build';
 import { layDials, type BlDial } from './interior/blender';
 import { gaugeSet, DASH_GLOW, type DialBone, type GaugeCar } from './interior/gauges';
+import { TRIAL_CARS, trialFor } from '../live/carstyle';
 
 export interface PkgPart { name: string; file: string; mat: string; hinge?: string; /** the socket this part sits in (a tuning kit's part may take its place); none: the base chassis */ socket?: string;
   /** the wheel library's (docs/systems/139 §2-2b): the corner it is at, and whether it turns on the axle (the wheel; a brake does not) */ wheel?: Corner; spin?: boolean;
@@ -33,7 +34,7 @@ export interface PkgSusp { preset?: string; scale?: number; front?: { type?: Sus
 export interface PkgSocket { object: string; parts: string[] }
 export interface PkgHinge { name: string; a: V; b: V; open: number; kind?: PanelKind; shut?: number }
 export interface PkgLod { parts: PkgPart[]; hinges?: PkgHinge[] }
-export interface CarPkg extends PkgLod { car?: string; close?: PkgLod; /** each wheel's centre (the export's anchor: docs/systems/139 §2-2b) */ hubs?: Partial<Record<Corner, V>>; suspension?: PkgSusp; /** the car's picture beside car.json (its parts' uvs on it) */ texture?: string; length?: number; sockets?: Record<string, PkgSocket>;
+export interface CarPkg extends PkgLod { car?: string; close?: PkgLod; /** each wheel's centre (the export's anchor: docs/systems/139 §2-2b) */ hubs?: Partial<Record<Corner, V>>; suspension?: PkgSusp; /** the car's picture beside car.json (its parts' uvs on it) */ texture?: string; /** the same picture painted for the look trial (render/live/carstyle.ts; same charts, docs/systems/143 §8) */ texture_frl?: string; length?: number; sockets?: Record<string, PkgSocket>;
   /** the interior kit's (docs/systems/139 §2-2c): the stock choice, the anchors in the package's numbers (after stylize), its picture's place */ interior?: { choice?: Record<string, string | null>; anchors?: { eye?: V; wheel?: V; wheel_tilt?: number; /** the live cluster's dial places (carlib/interior.py dial_places) */ dials?: BlDial[]; [k: string]: unknown }; rect?: number[];
     /** whose dials the cluster shows (gauges.ts GaugeCar: the set, the red line, the speedometer's scale) */ gauges?: GaugeCar; /** the steering wheel's stock lock-to-lock range (deg) */ wheel_lock?: number };
   /** the stylized proportions already put on the package's numbers (factors of the real car; drop: mm lower on its wheels) */ stylize?: { length: number; wheelbase: number; height: number; width: number; drop?: number } | null }
@@ -187,7 +188,8 @@ export function pkgMesh(pkg: CarPkg, files: Record<string, PkgFile>, o: { paint?
     const order = (M.hinges ?? C.hinges ?? []).map(h => h.id);
     if (C.hinges) C.hinges.sort((a, b) => (order.indexOf(a.id) + 1 || 99) - (order.indexOf(b.id) + 1 || 99)); if (!M.hinges && C.hinges) M.hinges = C.hinges.map(h => ({ ...h, parts: [] }));
     M.close = C; }
-  if (pkg.texture) { const s = { url: (o.base ?? '') + pkg.texture }; M.skin = s; if (M.close) M.close.skin = s; }
+  if (pkg.texture) { const s = { url: (o.base ?? '') + (trialFor(pkg.car) && pkg.texture_frl ? pkg.texture_frl : pkg.texture) }; M.skin = s; if (M.close) M.close.skin = s; }   /* the look trial's picture when it is on (read at load) */
+  if (pkg.car && TRIAL_CARS.has(pkg.car)) { M.trial = true; if (M.close) M.close.trial = true; }
   const eye = pkg.interior?.anchors?.eye; if (eye) { M.eye = eye; if (M.close) M.close.eye = eye; }   /* the viewer's 운전석 view */
   M.flushHull = true; if (M.close) M.close.flushHull = true;   /* its bolt-on panels' edges are seams, not silhouettes (docs/systems/139 §2-3a) */
   return M; }

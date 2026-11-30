@@ -21,7 +21,7 @@ const srv = createServer((q, r) => { const p = join(dir, decodeURIComponent(q.ur
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ ...(process.env.WIDE ? { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 } : process.env.LAND ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 } : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }) });
 page.on('pageerror', e => console.error('page error', String(e))); page.on('console', m => { if (m.type() !== 'log' && !/GL Driver/.test(m.text())) console.log('console', m.text()); });
-await page.goto('http://127.0.0.1:8731/game.html?pkg=' + ID, { waitUntil: 'domcontentloaded' });
+await page.goto('http://127.0.0.1:8731/game.html?pkg=' + ID + (process.env.Q ? '&' + process.env.Q : ''), { waitUntil: 'domcontentloaded' });   // Q=style=frl: more of the address (the car look trial)
 await page.waitForFunction(() => globalThis.__shell?.router, null, { timeout: 240000 });
 await page.waitForTimeout(20000); await page.evaluate(() => { const r = globalThis.__shell.router, f = r.onChange; r.onChange = x => { console.warn('screen ' + x.id); f?.(x); }; r.go('viewer'); });
 // the router names the screen before it has entered: wait for the showcase's own controls (ui/shell/viewer.ts) to be built

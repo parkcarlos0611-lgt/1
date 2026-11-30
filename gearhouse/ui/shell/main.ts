@@ -28,6 +28,7 @@ import { recentEnabled } from '../../core/bodies';
 import { legacyOn } from './dev';
 import { PHYSICS } from '../../race/kin';
 import { setQuality as setTier } from '../../render/live/quality';
+import { setCarStyle } from '../../render/live/carstyle';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 installKit();   // the old cartoon kit (docs/systems/110 G2): only for the screens not moved yet (the builder, the engine workshop, the driving HUD)
@@ -64,7 +65,7 @@ function applySettings() { const t = settings.screen.theme; if (t === 'auto') de
   setPalette(settings.screen.palette); document.documentElement.toggleAttribute('data-calm', settings.screen.calm);   // the design system's palette and its motion (docs/systems/110 G2)
   PHYSICS.kinematic = settings.sandbox.physics !== 'old';   // the developers' physics switch (race/kin.ts), for the next car made
   setLineWeight(LINE_WEIGHT[settings.graphics.lineWeight]); setDashGlow(settings.graphics.dashGlow); setBodyShade(new URLSearchParams(location.search).get('shade') ?? settings.graphics.paintShade); setPostAA(new URLSearchParams(location.search).get('aa') === '0' ? false : settings.graphics.fxaa); setInnerLines(new URLSearchParams(location.search).get('lines') ?? settings.graphics.innerLines);   /* ?lines=ink: the old panel lines, for pictures */   /* the body's shading (docs/systems/130); ?shade=soft for screenshots */   // the instruments' night glow (docs/systems/127 §5)   // the toon look's line widths (render/live/style.ts)
-  setTier(settings.graphics.tier); setPartStyle(styleForLook(settings.graphics.look === 'drift' ? 4 : 2));   // look 4: the engines and the suspensions built in their drift look (docs/systems/109 section 10)
+  setTier(settings.graphics.tier); setCarStyle(settings.graphics.carStyle);   /* the car look trial (?style=frl overrides; docs/systems/143 §8) */ setPartStyle(styleForLook(settings.graphics.look === 'drift' ? 4 : 2));   // look 4: the engines and the suspensions built in their drift look (docs/systems/109 section 10)
   uiSounds(settings.sound.ui); setSceneryDensity(settings.graphics.scenery); backdrop.calm = settings.screen.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
   backdrop.look = LOOK_NUM[settings.graphics.look] ?? 4; backdrop.glassRefl = GLASS_REFL[settings.graphics.glassRefl]; backdrop.redraw(); screens.drive?.apply?.(); }   // the title's car in the game's look (drift by default), not PBR (docs/systems/110 G4)
 

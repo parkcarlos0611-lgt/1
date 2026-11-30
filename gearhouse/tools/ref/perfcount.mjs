@@ -4,7 +4,7 @@
 // the test driver at the wheel on Millbrook's straight; one line per camera.
 //   node tools/ref/buildsite.mjs ui/drive.ts ui/drive.page.html <dir> index.html --copy=render/car/e46/pkg2:pkg/e46
 //   node tools/ref/perfcount.mjs <dir> [car=e46] [shots=near,cabin] [w=390] [h=844] [dpr=3] [frames=40] [q=] [port=8733]
-//     [race=1: seven package cars on the grid] [detail=1: each pass's draws and triangles, the top allocating functions] [shot=<prefix>: a picture per camera]
+//     [style=frl: the car look trial] [race=1: seven package cars on the grid] [detail=1: each pass's draws and triangles, the top allocating functions] [shot=<prefix>: a picture per camera]
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
@@ -30,7 +30,7 @@ await page.addInitScript(() => { try { localStorage.setItem('gearhouse.drive.tra
   for (const n of Object.getOwnPropertyNames(P)) if (/^uniform/.test(n) && n !== 'uniformBlockBinding') wrap(n, () => { C.uni++; });
   for (const n of ['bufferData', 'bufferSubData', 'texImage2D', 'texSubImage2D', 'texImage3D']) wrap(n, a => { C.up++; const d = a.find(x => ArrayBuffer.isView(x)); if (d) C.upB += d.byteLength; });
   const raf = requestAnimationFrame.bind(globalThis); let js = 0; globalThis.__js = () => js; globalThis.requestAnimationFrame = cb => raf(t => { const t0 = performance.now(); try { cb(t); } finally { js += performance.now() - t0; } }); });
-await page.goto(`http://127.0.0.1:${PORT}/index.html?pkg=${ID}${q.q ? '&' + q.q : ''}`, { waitUntil: 'domcontentloaded', timeout: 300000 });
+await page.goto(`http://127.0.0.1:${PORT}/index.html?pkg=${ID}${q.q ? '&' + q.q : ''}${q.style ? '&style=' + q.style : ''}`, { waitUntil: 'domcontentloaded', timeout: 300000 });
 await page.waitForFunction(() => globalThis.__drive?.T && globalThis.__guide, null, { timeout: 240000 });
 await page.evaluate(() => globalThis.__drive.ready);
 await page.waitForFunction(() => (globalThis.__drive.car?.spec.id ?? '').startsWith('design:'), null, { timeout: 60000 }).catch(async () => console.log('car', await page.evaluate(() => globalThis.__drive.car?.spec.id)));

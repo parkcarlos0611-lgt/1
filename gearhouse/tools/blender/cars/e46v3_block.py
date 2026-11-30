@@ -1037,7 +1037,11 @@ def export(out_dir, style=STYLE):
     AT.paint(os.path.join(out_dir, 'atlas.png'), sys.modules[__name__]); IC.paste(os.path.join(out_dir, 'atlas.png'))
     wheels = lambda d, hubs: WH.car_parts(d, hubs, WSPEC, AT.WHEEL_RECT, AT.N, anchor='mount')
     IC.CAB['trim'] = cabin_trim(); interior = lambda d, xf: IC.parts(d, xf, AT.N)
-    return K.export(out_dir, CAR, build, AT.uv, 'atlas.png', style, wheels, interior)
+    d = K.export(out_dir, CAR, build, AT.uv, 'atlas.png', style, wheels, interior)
+    # the look trial's picture (render/live/carstyle.ts, docs/systems/143 §8): the same charts painted flat and crisp, named in car.json
+    AT.paint_frl(os.path.join(out_dir, 'atlas.png'), os.path.join(out_dir, 'atlas_frl.png'), sys.modules[__name__])
+    cj = os.path.join(out_dir, 'car.json'); doc = json.load(open(cj)); doc['texture_frl'] = 'atlas_frl.png'; json.dump(doc, open(cj, 'w'), indent=1)
+    return d
 
 if __name__ == '__main__':
     parts = build(); objs = objects(parts); c = K.tri_counts(objs); print('race', json.dumps(c), 'total', sum(c.values()))

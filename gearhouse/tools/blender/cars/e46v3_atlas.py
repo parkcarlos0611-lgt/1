@@ -69,8 +69,10 @@ NOSE_ROUNDEL = (190.0, 41.0)             # the bonnet's roundel: x of its middle
 BOOT_ROUNDEL = (935.0, 36.0)             # the boot lid's: z of its middle, radius
 
 # ------------------------------------------------------------------------------------------------ the painting
-def paint(out, M=None):
-    """the picture for the block module M's shapes (e46v3_block; imported here when not given)"""
+def paint(out, M=None, frl=False):
+    """the picture for the block module M's shapes (e46v3_block; imported here when not given). frl: the look trial's
+    picture (docs/systems/143 §8): the lamps' masses crisp flat shapes (no blur), the side's shut lines a darker line wide
+    enough to hold one pixel at phone size (the trial car draws no panel ribbons; its picture carries the lines)"""
     if M is None:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import e46v3_block as M
     from PIL import Image, ImageDraw, ImageFilter
@@ -88,12 +90,14 @@ def paint(out, M=None):
         m = Image.new('L', (W, W), 0); ImageDraw.Draw(m).polygon([P(ch, a, b) for a, b in pts], fill=255); return m
     def soft(ch, pts, base, masses, blur):
         """one section: its crisp outline filled with base, soft masses ((a, b, rx, ry, colour)) inside it, blurred, kept inside the outline"""
+        blur = 0 if frl else blur          # the trial: flat painted shapes, edges as crisp as the supersampling makes them
         mk = mask_of(ch, pts); box = mk.getbbox(); pad = int(S(ch, blur) * 3) + 4
         box = (max(box[0] - pad, 0), max(box[1] - pad, 0), min(box[2] + pad, W), min(box[3] + pad, W))
         lay = Image.new('RGB', (box[2] - box[0], box[3] - box[1]), base); d = ImageDraw.Draw(lay)
         for a, b, rx, ry, col in masses:
             q = P(ch, a, b); d.ellipse([q[0] - box[0] - S(ch, rx), q[1] - box[1] - S(ch, ry), q[0] - box[0] + S(ch, rx), q[1] - box[1] + S(ch, ry)], fill=col)
-        lay = lay.filter(ImageFilter.GaussianBlur(S(ch, blur))); im.paste(lay, box[:2], mk.crop(box))
+        if blur > 0: lay = lay.filter(ImageFilter.GaussianBlur(S(ch, blur)))
+        im.paste(lay, box[:2], mk.crop(box))
     def mesh(ch, pts, base, wire, pitch, w):
         """a diamond mesh inside an outline (lines at +-45 degrees on the chart): wires ~5 mm at ~24 mm, light enough to read as mesh at phone size (147 §8-1)"""
         mk = mask_of(ch, pts); box = mk.getbbox(); lay = Image.new('RGB', (box[2] - box[0], box[3] - box[1]), base); d = ImageDraw.Draw(lay)
@@ -106,7 +110,7 @@ def paint(out, M=None):
         mk = mask_of(ch, pts); box = mk.getbbox(); g = Image.new('L', (box[2] - box[0], box[3] - box[1]), 0); d = ImageDraw.Draw(g); h = max(1, int(S(ch, top)))
         for r in range(h): d.line([(0, r), (g.width, r)], fill=int(255 * dark * (1 - r / h) ** 1.6))
         blackl = Image.new('RGB', g.size, (0, 0, 0)); region = im.crop(box); region = Image.composite(blackl, region, g); im.paste(region, box[:2], mk.crop(box))
-    TONE = (150, 153, 160)          # a shut line or a groove the geometry's gap does not carry at phone size: a quiet darker tone on the paint (times the car's colour)
+    TONE, TW = ((88, 90, 96), 5.5) if frl else ((150, 153, 160), 3.2)          # the trial: a dark line ~one phone pixel wide (5.5 mm; it mips to a steady grey, not a shimmer). a shut line or a groove the geometry's gap does not carry at phone size: a quiet darker tone on the paint (times the car's colour)
     SEAL = (38, 39, 42)             # rubber
 
     # ---- the kidneys (FRONT): the opening's floor black, eleven vertical slats painted silver-grey with a lit and a shaded side,
@@ -176,9 +180,9 @@ def paint(out, M=None):
     poly(SIDE, [Sd(x, z) for x, z in STRIP], (196, 200, 206)); line(SIDE, [Sd(x, z) for x, z in STRIP + STRIP[:1]], (70, 72, 76), 1.4)
     line(SIDE, [Sd(x, M.pt(6, x)[2] - 3.5) for x in range(1515, 2830, 20)], SEAL, 7)                 # the belt's seal under the door glass
     line(SIDE, [Sd(x, M.pt(6, x)[2] - 3.5) for x in range(2850, 3390, 20)], SEAL, 7)
-    for c in ('sb', 'dg'): line(SIDE, [Sd(*M.colpt(c, r)[::2]) for r in range(6, 14)], TONE, 3.2)   # the door's shut lines
-    line(SIDE, [Sd(q[0], q[2]) for q in M.G_line(13, 'sb', 'dg')], TONE, 3.2)
-    line(SIDE, [Sd(x, M.pt(8, x)[2]) for x in range(3718, 4290, 20)], TONE, 3.2)                       # the rear bumper's side seam
+    for c in ('sb', 'dg'): line(SIDE, [Sd(*M.colpt(c, r)[::2]) for r in range(6, 14)], TONE, TW)   # the door's shut lines
+    line(SIDE, [Sd(q[0], q[2]) for q in M.G_line(13, 'sb', 'dg')], TONE, TW)
+    line(SIDE, [Sd(x, M.pt(8, x)[2]) for x in range(3718, 4290, 20)], TONE, TW)                       # the rear bumper's side seam
     im = im.resize((N, N), Image.LANCZOS).convert('RGBA')          # RGBA: the wheel windows' alpha 0, the rest 255
     dd = ImageDraw.Draw(im)
     for k in SWATCHES: x, y = cell_px(k); dd.rectangle([x - CELL // 2, y - CELL // 2, x + CELL // 2, y + CELL // 2], fill=RGB[k] + (255,))
@@ -186,5 +190,26 @@ def paint(out, M=None):
     l, t, s = WHEEL_RECT; w = WH.paint(); im.paste(w if w.size == (s, s) else w.resize((s, s), Image.LANCZOS), (l, t))
     os.makedirs(os.path.dirname(out) or '.', exist_ok=True); im.save(out, optimize=True); return out
 
+# the interior kit's flat swatches in the trial picture (its RECT, e46_interior.RECT): the near-black trim lifted to a
+# charcoal so the cabin's tones read (the steering wheel's rim, spokes and pad, the dash top against its face), the
+# second tone a step lighter (the cockpit review, docs/systems/143 §8)
+KIT_RECT = (8, 1576, 464)
+KIT_LIFT = [((22, 22, 24), (44, 45, 49)), ((46, 47, 50), (70, 72, 77)), ((86, 88, 92), (104, 106, 111))]
+def paint_frl(src, out, M=None):
+    """the trial's picture from the finished one at `src` (its interior kit already pasted): the body's charts painted
+    again with frl=True, the kit's region kept from `src` with its swatches lifted"""
+    from PIL import Image
+    tmp = out + '.tmp.png'; paint(tmp, M, frl=True)
+    im = Image.open(tmp).convert('RGBA'); os.remove(tmp); base = Image.open(src).convert('RGBA')
+    l, t, s = KIT_RECT; kit = base.crop((l, t, l + s, t + s)); px = kit.load()
+    for y in range(s):
+        for x in range(s):
+            r, g, b, a = px[x, y]
+            for (fr, to) in KIT_LIFT:
+                if abs(r - fr[0]) <= 3 and abs(g - fr[1]) <= 3 and abs(b - fr[2]) <= 3: px[x, y] = to + (a,); break
+    im.paste(kit, (l, t))
+    os.makedirs(os.path.dirname(out) or '.', exist_ok=True); im.save(out, optimize=True); return out
+
 if __name__ == '__main__':
-    print(paint(sys.argv[1] if len(sys.argv) > 1 else 'atlas.png'))
+    if len(sys.argv) > 2 and sys.argv[1] == '--frl': print(paint_frl(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else 'atlas_frl.png'))   # --frl <atlas.png> [out]
+    else: print(paint(sys.argv[1] if len(sys.argv) > 1 else 'atlas.png'))

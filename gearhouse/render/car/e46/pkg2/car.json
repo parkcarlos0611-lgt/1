@@ -2198,5 +2198,6 @@
   },
   "wheel_lock": 540
  },
- "texture": "atlas.png"
+ "texture": "atlas.png",
+ "texture_frl": "atlas_frl.png"
 }

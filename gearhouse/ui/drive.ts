@@ -68,7 +68,8 @@ import { hudGaugeCar, wheelStyleOf } from './hud/logic';
 import { DriveCam, carEyes, nextView, perspective, pedalValue, pedalStep, isCamView, CAM_VIEWS, CAM_DEFAULT, TrackShot, trackCams, camShake, shaken, SHAKE_K, type CamView, type CarEyes, type CamShot, type ShakeLevel } from './drivecam';
 import { speedLines } from './speedlines';
 import { quality, setQuality as setTier } from '../render/live/quality';
-import { DynRes } from './dynres';
+import { DynRes, DYNRES_DEFAULT } from './dynres';
+import { carStyle, dynResMin, FRL } from '../render/live/carstyle';
 import { isDev } from './shell/dev';
 import { raceCards, cardStart, CARD_TIME, type Card } from './racecards';
 
@@ -198,7 +199,7 @@ function guideNow(): { v: Float32Array; n: number } | undefined { const who = [T
   guideOut.length = 0; const n = guideVerts(G, T, car.s, car.speed, mode, guideSt, guideOut); if (guideV.length < guideOut.length) guideV = new Float32Array(guideOut.length * 2); guideV.set(guideOut); return { v: guideV, n: n }; }
 /** for the pictures (tools/ref/guideshot.mjs): the car put down at track distance s, offset off, speed v; the guideline's data */
 (globalThis as { __guide?: unknown }).__guide = { place(s: number, off: number, v: number) { car.place(s, off, v); }, get G() { return guideG; } };
-let speedFxK = 1, fxClock = 0; const trailsOf = new WeakMap<Vehicle, { m: Mesh; t: CarTrails; smoke: number }>(); let trailV = new Float32Array(0); const trailOut: number[] = [];
+let speedFxK = 1, fxClock = 0; /** the speed effects' strength as drawn: the look trial's lighter share (render/live/carstyle.ts) */ const fxK3 = () => speedFxK * (carStyle.mode === 'frl' ? FRL.speedFx : 1); const trailsOf = new WeakMap<Vehicle, { m: Mesh; t: CarTrails; smoke: number }>(); let trailV = new Float32Array(0); const trailOut: number[] = [];
 let toonB = 3, toonS = 0.55, glassRefl = 1;   /* the toon look (review 92): its bands, how far its shade's hue moves; its glass's reflection (doc 104 A) */
 function artFor(L: LiveRenderer, g: ReturnType<LiveRenderer['car']>, id: string, M: import('../render/car/mesh').Mesh) { if (artAsked.has(g) || !ART[id] || !M.names?.some(Boolean)) return; artAsked.add(g);   // only a mesh with its parts named can take it
   const meta = artMeta as unknown as { mm: number; groups: string[]; cars: Record<string, { C: number; views: Record<string, number[]> }> }, groups = M.names!.map(n => n ? meta.groups.indexOf(canonical(n)) + 1 : 0);
@@ -313,7 +314,7 @@ function drawLive(el: number) { const L = live!; cabinAtlas(L);
   fxClock += el; trailOut.length = 0;
   if (speedFxK > 0) list.forEach(({ c, sp }, k) => { const q = cars[k]!; let r = trailsOf.get(c); if (!r || r.m !== sp.mesh) { r = { m: sp.mesh, t: new CarTrails(anchorsOf(sp.mesh, q.g.lamps.filter(l => l.flag === 2).map(l => l.c))), smoke: 0 }; trailsOf.set(c, r); }
     const sk = Math.max(skidOf(c, 2).amount, skidOf(c, 3).amount); r.smoke += (sk - r.smoke) * Math.min(1, el * 3);   /* a sliding tail is a smoking one: its streaks thin */
-    r.t.step(fxClock, { len: q.g.len, x: q.x, y: q.y, z: q.z, yaw: q.yaw, roll: q.roll, pitch: q.pitch, kmh: c.speed * 3.6, brake: c === car ? input.brake : Math.max(0, Math.min(1, (-c.ax - 2) / 6)), smoke: r.smoke }, speedFxK, day, trailOut); });
+    r.t.step(fxClock, { len: q.g.len, x: q.x, y: q.y, z: q.z, yaw: q.yaw, roll: q.roll, pitch: q.pitch, kmh: c.speed * 3.6, brake: c === car ? input.brake : Math.max(0, Math.min(1, (-c.ax - 2) / 6)), smoke: r.smoke }, fxK3(), day, trailOut); });
   if (trailV.length < trailOut.length) trailV = new Float32Array(trailOut.length * 2); trailV.set(trailOut); const trails = { v: trailV, n: trailOut.length / RIBBON_FLOATS };
   const smokeDraw = smoke.pack(camShot?.fov ? camShot.eye : null, el);   /* the puffs as drawn: cut back near the eye, the veil sprung */
   const S = camShot, view = S ? { x: S.at[0], y: S.at[1], z: S.at[2], ang: S.ang, pitch: S.pitch, W: VW, H: VH, cy: 0.5, eye: S.eye, fov: S.fov, near: S.near, cut: camCut, inkNear: camView === 'cabin' && eyes().seat ? 2.2 : 0,
@@ -326,7 +327,7 @@ function drawLive(el: number) { const L = live!; cabinAtlas(L);
     main.fillStyle = 'rgba(0,0,0,0.55)'; main.fillRect(0, VH - 20, VW, 20); main.fillStyle = '#f2ead6'; main.font = '11px sans-serif'; main.textAlign = 'center';
     for (let k = 0; k < 3; k++) main.fillText(names[k]!, k * w3 + w3 / 2, VH - 6); main.fillStyle = '#000'; for (let k = 1; k < 3; k++) main.fillRect(k * w3 - 1, 0, 2, VH); main.textAlign = 'left'; }
   else if (fxMode === 1 && filmRate && clock - heldAt < 1 / 18 && held.width === VW && heldAt <= clock) { /* the hand-cranked camera: 18 frames a second, the picture held between */ }
-  else { L.render(view, cars, props, skids, { glass: 0.8, look: look === 'stepped' ? 1 : look === 'pbr' ? 2 : look === 'toon' ? 3 : look === 'drift' ? 4 : 0, toonBands: toonB, toonShade: toonS, glassRefl, art: artOn, rays: raysOn, texK, lightK, aoK, reflK, bloomK, deep, day, photoGround: photoOn, hdri: hdriOn, dof, mb: blurOn && quality.tier !== 'low' ? mbLevel * mbK / 1.6 : 0, mbDt: el, outW, outK, inner: innerOn === 'auto' ? undefined : innerOn === 'on', inK, smoke: smokeNow() === 'off' ? undefined : smokeDraw, fx: fxMode, fxK, fxPx: Math.max(1, Math.round(VH / 480)), trails, guide: guideNow() }); heldAt = clock; drewGl = true;
+  else { L.render(view, cars, props, skids, { glass: 0.8, look: look === 'stepped' ? 1 : look === 'pbr' ? 2 : look === 'toon' ? 3 : look === 'drift' ? 4 : 0, toonBands: toonB, toonShade: toonS, glassRefl, art: artOn, rays: raysOn, texK, lightK, aoK, reflK, bloomK, deep, day, photoGround: photoOn, hdri: hdriOn, dof, mb: blurOn && quality.tier !== 'low' && carStyle.mode !== 'frl' ? mbLevel * mbK / 1.6 : 0, mbDt: el, outW, outK, inner: innerOn === 'auto' ? undefined : innerOn === 'on', inK, smoke: smokeNow() === 'off' ? undefined : smokeDraw, fx: fxMode, fxK, fxPx: Math.max(1, Math.round(VH / 480)), trails, guide: guideNow() }); heldAt = clock; drewGl = true;
     if (fxMode === 1 && filmRate) { if (held.width !== VW || held.height !== VH) { held.width = VW; held.height = VH; } held.getContext('2d')!.drawImage(glCanvas, 0, 0); } }   /* the picture kept aside only for the hand-cranked camera's held frames (docs/systems/151: one full-screen copy less) */
   if (look !== 'split') main.drawImage(drewGl ? glCanvas : held, 0, 0);
   if (smoke.veil > 0 && smokeNow() !== 'off') { main.fillStyle = `rgba(248,248,248,${smoke.veil})`; main.fillRect(0, 0, VW, VH); }   /* the eye inside a leader's smoke: a thin white veil (docs/systems/143 §4.6) */
@@ -334,7 +335,7 @@ function drawLive(el: number) { const L = live!; cabinAtlas(L);
   if (car.speed > 30) { main.globalAlpha = Math.min(1, (car.speed - 30) / 30) * 0.35; main.fillStyle = vignette(); main.fillRect(0, 0, VW, VH); main.globalAlpha = 1; }   /* the gradient made once a picture size */
   // the speed lines at the picture's edge (docs/systems/142 item 3), toward where the chase looks (not on the trackside
   // cameras, nor from the driver's seat: the cabin's own frame and the window's flow carry it there)
-  if (speedFxK > 0 && S && camView !== 'cine' && !(camView === 'cabin' && eyes().seat)) { const ls = speedLines(car.speed * 3.6, VW, VH, VW / 2, VH * 0.45, clock, speedFxK); if (ls.length) { main.strokeStyle = '#fff'; main.lineCap = 'round';
+  if (speedFxK > 0 && S && camView !== 'cine' && !(camView === 'cabin' && eyes().seat)) { const ls = speedLines(car.speed * 3.6, VW, VH, VW / 2, VH * 0.45, clock, fxK3()); if (ls.length) { main.strokeStyle = '#fff'; main.lineCap = 'round';
     for (const pass of [0, 1]) { main.strokeStyle = pass ? '#fff' : 'rgba(20,22,26,0.55)'; for (const l of ls) { main.globalAlpha = Math.min(1, l.a); main.lineWidth = pass ? l.w : l.w + 2; main.beginPath(); main.moveTo(l.x0, l.y0); main.lineTo(l.x1, l.y1); main.stroke(); } }   /* white on a thin dark edge: seen on the pale concrete and on the sky alike */
     main.globalAlpha = 1; } } }
 
@@ -933,7 +934,7 @@ function fit() {   // the picture fills the window (review 145), in big pixels: 
   cv.width = VW; cv.height = VH; cv.style.width = `${W0 * k}px`; cv.style.height = `${H0 * k}px`; ctx.imageSmoothingEnabled = false; }
 // ---- the frame's pace (docs/systems/151): the resolution following the frame time on the low tier; under ?dev=1 a
 // small readout of the frames a second, the frame time (mean and worst), the script's time a frame and the picture ----
-const dyn = new DynRes(); let paceT0 = 0, paceN = 0, paceMs = 0, paceWorst = 0, paceJs = 0, paceAt = 0;
+const dyn = new DynRes({ ...DYNRES_DEFAULT, get min() { return dynResMin(DYNRES_DEFAULT.min); } });   /* the look trial keeps the picture sharper: its floor 0.8 (render/live/carstyle.ts) */ let paceT0 = 0, paceN = 0, paceMs = 0, paceWorst = 0, paceJs = 0, paceAt = 0;
 const paceBox = isDev((() => { try { return localStorage; } catch { return null; } })()) ? (() => { const d = document.createElement('div'); d.id = 'gh-fps';
   d.style.cssText = 'position:fixed;left:4px;top:4px;z-index:99;font:11px/1.25 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.6);padding:3px 5px;pointer-events:none;white-space:pre'; document.body.append(d); return d; })() : null;
 function pace(ms: number) { paceT0 = performance.now(); if (!(ms > 0) || ms > 250) return; paceN++; paceMs += ms; paceWorst = Math.max(paceWorst, ms);

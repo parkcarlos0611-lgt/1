@@ -170,8 +170,8 @@ describe('the chase at speed (docs/systems/142 item 1)', () => {
   it('keeps the car the same size at 0, 100 and 200 km/h, in both rigs', () => {
     for (const view of ['far', 'near'] as const) { const s0 = size(settle(view, 0)); for (const kmh of [100, 200]) { const k = size(settle(view, kmh / 3.6)) / s0; expect(k).toBeGreaterThanOrEqual(0.97); expect(k).toBeLessThanOrEqual(1.1); } }
   });
-  it('streams the road by at least half again as fast as the old far chase did', () => {
-    const v = 170 / 3.6, was = flow(old(v), v); expect(flow(settle('far', v), v) / was).toBeGreaterThanOrEqual(1.5); expect(flow(settle('near', v), v) / was).toBeGreaterThanOrEqual(1.5);
+  it('streams the road faster than the old far chase did (near half again, far a third)', () => {
+    const v = 170 / 3.6, was = flow(old(v), v); expect(flow(settle('far', v), v) / was).toBeGreaterThanOrEqual(1.3);   /* the far chase widens less at speed (user: a wide view makes the middle look slower) */ expect(flow(settle('near', v), v) / was).toBeGreaterThanOrEqual(1.5);
   });
 });
 

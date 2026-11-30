@@ -120,7 +120,7 @@ export function meshToWorld(c: CamCar, len: number, p: readonly [number, number,
 /** docs/systems/142 item 1: at speed the chase comes closer, lower and wider (dUp metres, dFov degrees at about 200 km/h);
  *  the distance follows the field of view so the car keeps its size on the picture while the road beside it widens and
  *  streams faster under the lower eye */
-export const RIGS = { far: { back: 6.2, up: 2.45, fov: 62, wYaw: 3.0, wZ: 3.6, carY: 0.64, dUp: -0.55, dFov: 18 }, near: { back: 3.4, up: 1.6, fov: 66, wYaw: 4.2, wZ: 4.8, carY: 0.68, dUp: -0.3, dFov: 12 } } as const;
+export const RIGS = { far: { back: 6.2, up: 2.45, fov: 62, wYaw: 3.0, wZ: 3.6, carY: 0.64, dUp: -0.55, dFov: 9 }, near: { back: 3.4, up: 1.6, fov: 66, wYaw: 4.2, wZ: 4.8, carY: 0.68, dUp: -0.3, dFov: 6 } } as const;
 export class DriveCam {
   yaw = 0; yawV = 0; z = 0; zV = 0; dist = 0; distV = 0; fov = 62; fovV = 0; /** a drag's turn round the car (rad), and its tilt (deg) */ orbit = 0; tilt = 0; private held = 0;
   private fresh = true;

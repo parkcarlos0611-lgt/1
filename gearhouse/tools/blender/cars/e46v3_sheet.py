@@ -38,7 +38,7 @@ for la, ph, pc, sh, gc in ROWS:
     r.append(('GAME after (shared shading reference, lamps refit, round openings)', cell(G(A, sh), gc))); rows.append(r)
 sheet(rows, 'E46 v3 block, finish pass: in-game viewer pictures (CLEAN, phone landscape) beside the photographs, before and after. Flat colours only: detail painting waits for the user check.', os.path.join(OUT, 'block_sheet.jpg'))
 C = lambda n, c=(0.1, 0.05, 0.9, 0.95): cell(G(RM, n), c, 760, 352)
-sheet([[('GAME: bumperF + bonnet (with its kidneys) off, 3/4', C('hf_f34')), ('GAME: bumperF + bonnet off, front', C('hf_front', (0.22, 0.05, 0.78, 0.95)))],
-       [('GAME: bumperR + boot (with its lamps and lip) off, 3/4 rear', C('hr_r34')), ('GAME: bumperR + boot off, rear', C('hr_rear', (0.22, 0.05, 0.78, 0.95)))],
+sheet([[('GAME: bumperF + bonnet + kidneys (grille) off, 3/4', C('hf_f34')), ('GAME: bumperF + bonnet off, front', C('hf_front', (0.22, 0.05, 0.78, 0.95)))],
+       [('GAME: bumperR + boot + its lid lamps and lip off, 3/4 rear', C('hr_r34')), ('GAME: bumperR + boot off, rear', C('hr_rear', (0.22, 0.05, 0.78, 0.95)))],
        [('GAME: every socket off: the base chassis alone, 3/4 front', C('ha_f34')), ('GAME: the base chassis alone, 3/4 rear', C('ha_r34'))]],
       'E46 v3 block: part-removal gate (147 G6), viewershot HIDE=... in the game\'s own renderer (after the finish pass)', os.path.join(OUT, 'removal_sheet.jpg'))

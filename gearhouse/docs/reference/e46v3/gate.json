@@ -579,8 +579,8 @@
   "skirt_R": 138,
   "bumperF": 1116,
   "bumperR": 682,
-  "headlamp_L": 360,
-  "headlamp_R": 360,
+  "headlamp_L": 359,
+  "headlamp_R": 359,
   "taillamp_L": 106,
   "taillamp_R": 106,
   "taillampLid_L": 96,
@@ -589,6 +589,6 @@
   "mirror_R": 182,
   "exhaust_L": 164,
   "exhaust_R": 164,
-  "total": 10338
+  "total": 10336
  }
 }

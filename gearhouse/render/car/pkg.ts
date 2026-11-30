@@ -71,7 +71,8 @@ export function pkgMesh(pkg: CarPkg, files: Record<string, PkgFile>, o: { paint?
   return M; }
 
 /** where a package may be beside the page: the published preview's copy first, then the source tree (dev server) */
-export const PKG_BASES: Record<string, string[]> = { n33: ['pkg/n33/', 'render/car/n33/pkg2/', '../render/car/n33/pkg2/', '/render/car/n33/pkg2/'] };
+const bases = (id: string) => [`pkg/${id}/`, `render/car/${id}/pkg2/`, `../render/car/${id}/pkg2/`, `/render/car/${id}/pkg2/`];
+export const PKG_BASES: Record<string, string[]> = { n33: bases('n33'), e46: bases('e46') };
 
 type Fetch = (url: string) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
 const found = new Map<string, Promise<{ base: string; pkg: CarPkg } | null>>();

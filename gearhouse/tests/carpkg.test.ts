@@ -1,10 +1,12 @@
 // A Blender car package (render/car/pkg.ts, docs/systems/139 §2) on a tiny made-up package: two parts, one hinge.
 import { describe, it, expect } from 'vitest';
-import { pkgMesh, loadPkg, hingeKind, type CarPkg, type PkgFile } from '../render/car/pkg';
+import { pkgMesh, loadPkg, hingeKind, PKG_BASES, type CarPkg, type PkgFile } from '../render/car/pkg';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { KINDS } from '../render/car/mesh';
 import { skinCorners } from '../render/live/gpu';
 import { panelBones, hingeRig, poseHinges } from '../render/car/hinge';
-import { viewerCars } from '../ui/shell/viewercars';
+import { viewerCars, pkgFlag } from '../ui/shell/viewercars';
 
 const quad = (x0: number, x1: number, y: number, z0: number, z1: number): PkgFile => ({ positions: [x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1], normals: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], uvs: [0, 0, 1, 0, 1, 1, 0, 1], indices: [0, 1, 2, 0, 2, 3] });
 const PKG: CarPkg = { parts: [{ name: 'body', file: 'body.json', mat: 'paint' }, { name: 'doorL', file: 'door.json', mat: 'glass', hinge: 'doorL' }],
@@ -44,5 +46,16 @@ describe('a car package', () => {
   it('shows in the viewer only behind its flag', () => {
     expect(viewerCars(null).some(c => c.pkg)).toBe(false);
     const c = viewerCars(null, { pkg: 'n33' }).find(c => c.pkg); expect(c?.name).toContain('(블렌더 시험)'); expect(c?.design().body.base).toBe('bnr33');
+  });
+  it('lists the N33 and E46 packages by default, ?pkg=off hides them', () => {
+    expect(pkgFlag('')).toEqual(['n33', 'e46']); expect(pkgFlag('?pkg=off')).toBeNull(); expect(pkgFlag('?pkg=e46')).toEqual(['e46']);
+    const cs = viewerCars(null, { pkg: pkgFlag('') }).filter(c => c.pkg); expect(cs.map(c => c.pkg)).toEqual(['n33', 'e46']);
+    expect(cs[1]!.name).toContain('E46'); expect(cs[1]!.name).toContain('(블렌더 시험)'); expect(PKG_BASES.e46).toContain('pkg/e46/');
+  });
+  it('reads the E46 package from the source tree (its hinges, sockets and stylized proportions)', () => {
+    const dir = join(__dirname, '..', 'render', 'car', 'e46', 'pkg2'), pkg = JSON.parse(readFileSync(join(dir, 'car.json'), 'utf8')) as CarPkg & { stylize?: unknown; sockets?: Record<string, unknown> };
+    const files: Record<string, PkgFile> = {}; for (const p of [...pkg.parts, ...(pkg.close?.parts ?? [])]) files[p.file] = JSON.parse(readFileSync(join(dir, p.file), 'utf8')) as PkgFile;
+    const M = pkgMesh(pkg, files); expect(M.n).toBeGreaterThan(4000); expect(M.hinges?.map(h => h.id).sort()).toEqual(['bonnet', 'boot', 'doorL', 'doorR']);
+    expect(pkg.stylize).toBeTruthy(); expect(Object.keys(pkg.sockets ?? {})).toContain('bumperF'); expect(M.close?.n).toBeGreaterThan(M.n);
   });
 });

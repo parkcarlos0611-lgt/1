@@ -180,7 +180,7 @@ def bonnet_grid():
 # duct insert), plate_area, nose_centre_profile, bumper_bottom_lip
 FB_Z = [540, 512, 405, 350, 298, 250, 215, 182]
 FB_SET = [0, 0, 0, 4, 10, 30, 46, 82]           # set back from the face's line at each height (the lip tucks under)
-FB_Y = [[0] * 8, [262, 262, 262, 262, 252, 215, 215, 215], [338, 338, 338, 318, 285, 247, 247, 247], [470, 470, 468, 444, 425, 400, 400, 400], [575, 575, 575, 575, 575, 560, 560, 560],
+FB_Y = [[0] * 8, [262, 262, 262, 262, 252, 215, 215, 215], [338, 338, 340, 330, 300, 247, 247, 247], [470, 470, 468, 444, 425, 400, 400, 400], [575, 575, 575, 575, 575, 560, 560, 560],
         [690, 690, 688, 690, 662, 650, 650, 650], [772] * 8]
 XF = pl([(0, 12), (194, 13), (262, 16), (300, 26), (369, 40), (468, 93), (560, 128), (620, 151), (687, 200), (740, 255), (800, 345), (843, 418)])          # the face in plan (the plate band stands 10 mm proud of it)
 XT = pl([(0, 77), (120, 83), (240, 91), (300, 111), (360, 127), (480, 166), (600, 213), (660, 238), (720, 289), (780, 371), (843, 423)])        # the top line in plan
@@ -199,12 +199,12 @@ def front_bumper():
     # (stations, rows, steps (depth, inset, wall), floor, direction)
     holes = [(0, 1, 1, 2, [(-10, 0.0, 'paint'), (0, 0.03, 'paint')], 'paint', (1, 0, 0)),                    # the plate band: a pad standing proud
              (0, 2, 2, 5, [(70, 0.05, 'dark')], 'painted.mesh', (1, 0, 0)),                                   # the centre intake: a trapezoid, its mesh painted on the floor
-             (3, 5, 2, 4, [(8, 0.04, 'paint'), (55, 0.06, 'dark')], 'painted.duct', (1, 0.2, 0))]             # the side opening: the duct insert's dark floor, the fog lamp standing in its outer end
+             (3, 5, 2, 4, [(8, 0.04, 'paint'), (55, 0.06, 'dark')], 'painted.duct', (1, -0.3, 0))]             # the side opening: the duct insert's dark floor, the fog lamp standing in its outer end
     inhole = lambda i, j: any(a <= i < b and c <= j < d for a, b, c, d, _, _, _ in holes)
     p.grid(G, 'paint', lambda i, j: tuple(x - q for x, q in zip(G[i][j], (700, G[i][j][1] * 0.45, 400))), skip=inhole)
     for a, b, c, d, steps, floor, dv in holes: p.pocket(G, a, b, c, d, steps, dv, floor)
     # the fog lamp (fog_lens: centre y 625 z 347, 102 x 82, its front at x 161): a short bright bowl and a crowned lens
-    n = ROUND['fog']; d = Vector((1, 0.35, 0)).normalized(); c = Vector((166, 628, 349)); u = Vector((-d.y, d.x, 0)); w = Vector((0, 0, 1))
+    n = ROUND['fog']; d = Vector((1, -0.6, 0)).normalized(); c = Vector((170, 628, 349)); u = Vector((-d.y, d.x, 0)); w = Vector((0, 0, 1))          # d: into the car, square to the bumper's face in plan there
     R = lambda ry, rz, off: [tuple(c + u * (ry * math.cos(a)) + w * (rz * math.sin(a)) + d * off) for a in [-2 * math.pi * k / n for k in range(n)]]
     r0, r1, r2, r3 = R(52, 42, 0), R(48, 38, 4), R(30, 24, 26), R(47, 37, 2)
     K.bands(p, [r0, r1], ['dark'], lambda m: tuple(-d)); K.bands(p, [r1, r2], ['painted.bowlwall'], lambda m: tuple(c - Vector(m) - d * 30)); p.face(r2, 'painted.bowl', tuple(-d))
@@ -224,7 +224,7 @@ def rear_bumper():
         a = RB_OUT[max(k - 1, 0)]; b = RB_OUT[min(k + 1, n - 1)]; t = Vector((b[1] - a[1], b[0] - a[0])).normalized(); nx, ny = (-1.0, 0.0) if k <= 1 else (-abs(t.y), -abs(t.x))
         col = []
         for m, (z, d) in enumerate(RB_ROWS):
-            side = pl([(4340, 1.0), (4270, 0.7), (4100, 0.35), (3840, 0.3)])(x) if k >= 6 else 1.0; d = d * side
+            side = pl([(3840, 0.3), (4100, 0.35), (4270, 0.7), (4340, 1.0)])(x) if k >= 6 else 1.0; d = d * side
             if k >= 8: z = (pl([(3840, 616), (4100, 622)])(x), 596, 580, 548, 470, 392, 318, 215 - (4100 - x) * 0.06)[m]          # the side: its top the seam, its foot rising a little to the arch
             col.append((x + nx * d, y + ny * d, float(z)))
         G.append(col)
@@ -416,7 +416,7 @@ def build(close=False):
         body.face([(x0, 0, zf), (x1, 0, zf), (x1, y, zf), (x0, y, zf)], 'dark', (0, 0, 1)); body.face([(x0, y, zf), (x1, y, zf), (x1, y, top1), (x0, y, top0)], 'dark', (0, -1, 0))
         if front: body.face([(x0, 0, zf), (x0, y, zf), (x0, y, top0), (x0, 0, top0)], 'dark', (1, 0, 0))
         if back: body.face([(x0, 0, zf), (x0, y, zf), (x0, y, top0), (x0, 0, top0)][:0] or [(x1, 0, zf), (x1, y, zf), (x1, y, top1), (x1, 0, top1)], 'dark', (-1, 0, 0))
-    tub(330, 1240, 640, 400, 690, 900); tub(3990, 4320, 560, 480, 1000, 940)
+    tub(330, 1240, 640, 400, 690, 900); tub(3990, 4290, 430, 480, 1000, 940)
     body.face([(1440, 0, 250), (3300, 0, 250), (3300, 780, 250), (1440, 780, 250)], 'dark', (0, 0, 1)); body.face([(1440, 0, 250), (1440, 780, 250), (1440, 720, 900), (1440, 0, 950)], 'dark', (1, 0, 0))
     body.face([(3300, 0, 250), (3300, 780, 250), (3300, 700, 950), (3300, 0, 950)], 'dark', (-1, 0, 0)); body.face([(3300, 0, 950), (3300, 700, 950), (3900, 540, 1030), (3950, 0, 1040)], 'dark', (0, 0, 1))
     body.face([(2740, 780, 250), (3300, 780, 250), (3300, 700, 950), (2740, 740, 930)], 'dark', (0, -1, 0))

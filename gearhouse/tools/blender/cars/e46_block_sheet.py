@@ -79,7 +79,7 @@ def sheet(M, parts):
     if TMP:
         for n, im in (('side', side), ('front', front), ('rear', rear), ('plan', plan)): im.save(os.path.join(TMP, 's_%s.png' % n))
     v = os.environ.get('E46_VIEW')
-    if v and TMP: quick(objs, v, os.path.join(TMP, 'v_%s.png' % v))
+    if v and TMP: M.K.show_swatches(objs, M.CAR); quick(objs, v, os.path.join(TMP, 'v_%s.png' % v))
     return S
 
 def quick(objs, which, out, W=1200, H=760):
@@ -92,7 +92,7 @@ def quick(objs, which, out, W=1200, H=760):
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, 100
     w = sc.world or bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.85, 0.86, 0.88, 1); bg.inputs[1].default_value = 0.9
     eyes = {'f34': ((-3300, -3000, 1500), (2000, 0, 600)), 'r34': ((7800, -3000, 1600), (2600, 0, 600)), 'side': ((2235, -9000, 700), (2235, 0, 650)), 'front': ((-7000, 0, 800), (0, 0, 650)), 'rear': ((11000, 0, 800), (4400, 0, 650)),
-            'f34h': ((-2200, -2400, 2300), (1000, 0, 500)), 'tail': ((5600, -1500, 1300), (4300, -300, 750))}
+            'f34h': ((-2200, -2400, 2300), (1000, 0, 500)), 'tail': ((5600, -1500, 1300), (4300, -300, 750)), 'nose': ((-2500, -900, 900), (200, -150, 600))}
     eye, at = eyes[which]; cd = bpy.data.cameras.new('cam'); co = bpy.data.objects.new('cam', cd); sc.collection.objects.link(co); sc.camera = co; cd.lens = 50 if which in ('f34', 'r34', 'f34h') else 90; cd.clip_start = 100; cd.clip_end = 90000
     f = (Vector(at) - Vector(eye)).normalized(); co.matrix_world = f.to_track_quat('-Z', 'Y').to_matrix().to_4x4(); co.location = eye
     ld = bpy.data.lights.new('sun', 'SUN'); ld.energy = 2.6; ld.angle = math.radians(30); lo = bpy.data.objects.new('sun', ld); sc.collection.objects.link(lo); lo.rotation_euler = Vector((-0.4, -0.6, 0.8)).normalized().to_track_quat('Z', 'Y').to_euler()

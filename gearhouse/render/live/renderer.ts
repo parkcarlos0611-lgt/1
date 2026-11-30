@@ -383,7 +383,7 @@ vec3 charLit(vec3 c, float tone, vec3 n, vec3 p) { vec3 sunT = mix(vec3(1., 0.62
 vec3 facetLight(vec3 c, vec3 eye, vec3 l, float sh, vec3 p) { vec3 n = normalize(cross(dFdx(p), dFdy(p))); if (dot(n, eye) < 0.) n = -n;
   float step5 = clamp(floor(charK(n, l, sh) * 5.), 0., 4.); return charLit(c, 0.78 + 0.055 * step5, n, p); }
 vec3 skinLight(vec3 c, vec3 n, vec3 l, float sh, vec3 p) { float k = charK(n, l, sh), w = max(fwidth(k), 1e-4);
-  return charLit(c, 0.86 + 0.14 * smoothstep(0.42 - w, 0.42 + w, k), n, p); }
+  return charLit(c, 0.86 + 0.14 * smoothstep(0.15 - w, 0.15 + w, k), n, p); }
 /** the band shading's one highlight: a narrow white line where the sun mirrors on a rounded edge (the normal turning fast
  *  across the pixel), none on a flat panel; no sky band, no shoulder band, no long streak */
 float bandGloss(vec3 n, vec3 v, vec3 l, float sh) { float nh = dot(n, normalize(l + v)), cv = smoothstep(0.01, 0.04, length(fwidth(n))), w = clamp(fwidth(nh), 0.001, 0.02);

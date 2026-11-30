@@ -20,17 +20,17 @@ export interface CharPkg extends CharLod { char: string; /** the model's extent 
 
 /** a character material's look: colour, gloss, the renderer's kind */
 export const CHAR_MATS: Record<string, [string, number, Kind]> = {
-  face: ['#ffffff', 0.1, 'skin'], skin: ['#efbd95', 0.1, 'facet'], hair: ['#2c2f3a', 0.15, 'facet'],
+  face: ['#ffffff', 0.1, 'skin'], skin: ['#efbd95', 0.1, 'facet'], hair: ['#363a47', 0.15, 'facet'],
   shirt: ['#f3eee4', 0.1, 'facet'], jeans: ['#3f5f9c', 0.1, 'facet'], shoe: ['#f1f1ee', 0.1, 'facet'], sole: ['#d8d6d0', 0.1, 'facet'] };
 
 /** where the part's cell lies: the cell for its region under this expression (blink and talk over it) */
 export function cellOf(pkg: CharPkg, region: 'eyes' | 'mouth', o: { expr?: string; blink?: boolean; talk?: boolean } = {}): number {
   const e = pkg.expressions[o.expr ?? 'neutral'] ?? pkg.expressions.neutral ?? [0, 0];
   return region === 'eyes' ? (o.blink ? pkg.blink : e[0]) : (o.talk ? pkg.talk : e[1]); }
-/** a cell's uv (0..1 inside it) on the whole atlas */
+/** a cell's uv (0..1 inside it, v down the picture) on the whole atlas, as Mesh.skinUV takes it (v up the picture) */
 export function atlasUV(pkg: CharPkg, cell: number, u: number, v: number): [number, number] {
   const { cols, rows } = pkg.cells, c = cell % cols, r = Math.floor(cell / cols);
-  return [(c + Math.min(1, Math.max(0, u))) / cols, (r + Math.min(1, Math.max(0, v))) / rows]; }
+  return [(c + Math.min(1, Math.max(0, u))) / cols, 1 - (r + Math.min(1, Math.max(0, v))) / rows]; }
 
 /** a character package as a mesh: the race (world) model, or the close one; the face in the expression asked */
 export function charMesh(pkg: CharPkg, files: Record<string, PkgGeom>, o: { expr?: string; blink?: boolean; talk?: boolean; close?: boolean; base?: string; /** the atlas's address in place of base + texture (a page with it inline) */ texture?: string } = {}): Mesh {

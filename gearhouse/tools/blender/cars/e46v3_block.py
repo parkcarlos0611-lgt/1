@@ -224,11 +224,14 @@ HL_OUT = [(114, 320, 594), (133, 358, 667), (148, 386, 693), (169, 432, 701), (2
 # refit 2026-11-30 to the straight front photo (plates/front.png, e46v3_photo.py: the lamp's pixels against the paint): the
 # inner tip back to measured.json's lens tip (114, 311 / 133, 355: the smoked case's dark corner is lamp, the earlier
 # read stopped at the reflector), every point snapped to the photo outline (mean 1.2 mm, p95 3.0 on the plate)
-HL_BOWLS = [(431, 638, 62.0, 44.0), (580, 637, 62.0, 50.0)]          # photo: centres y 431 / 580, z 638, diameter ~133; the floors' depth behind the opening
-# the depth: 147 §5-2 reads 60-99 mm off the 1:1 model's reflectors, but in the game the sun's cast shadow fills a bowl that
-# deep under the case's top edge (bowl centre ~63 mm below it): at 78/92 mm the bowls showed as black discs with a lit
-# crescent (in-game pictures, 2026-11-30). At 44/50 mm (the floor 14/20 mm behind the case plate, 35+ mm behind the glass)
-# the floor stays in the light: 147 §8-2 "no black holes at phone size" wins over the reflector's real depth
+HL_BOWLS = [(431, 636, 60.0, 19.0), (580, 635, 60.0, 19.0)]          # photo: centres y 431 / 580, z 638, diameter ~133 (radius 60, 2 mm low: the ring stays inside the case plate's top edge); the floors' depth behind the opening
+HL_PLATE = 12.0          # the case's back plate behind the opening
+# the depth (a deviation from 147 §5-2's 60-99 mm reflectors and 25-35 mm case, kept to the rule "glass to bowl floor
+# >= 25 mm": the lens crowns 9 mm out, so its middle is ~28 mm from the floors): the game's picture-space contact shadow
+# darkens every pixel with a blocker more than 2 cm nearer toward the sun, and its occlusion one more than 5 cm nearer
+# (render/live/renderer.ts AO_FS). A lamp inside deeper than 2 cm showed as black discs with lit crescents (in-game
+# pictures 2026-11-30, and the block before it: its plate was also laid 30 mm behind the case's back by mistake, ~60 mm
+# deep). Inside 2 cm the bowls keep their colours (147 §8-2: no black holes at phone size)
 HL_SPLIT = 640.0          # the corner lamp's section begins here
 def hl_din(y):
     """into the car, square to the head lamp's face in plan: it turns with the corner"""
@@ -520,20 +523,20 @@ def grille():
 
 def head_lamp():
     """the head lamp assembly (147 §5-2, left): the case's mouth 1.5 mm inside the outline, a dark bezel 6 mm, the case wall
-    30 mm back to a back plate, two shallow bowls (a cone to a flat floor: the beams; centres y 431 / 580), the corner lamp's
+    HL_PLATE back to a back plate, two shallow bowls (a cone to a flat floor: the beams; centres y 431 / 580), the corner lamp's
     section a pale flat back; one separate smooth lens over all of it, crowned 9 mm, its edge on the face"""
     from mathutils.geometry import tessellate_polygon
     p = Part('headlamp_L', mirror=False); n = ROUND['lamp']; O = HL_OUT; din = lambda q: hl_din(q[1]); C = mid(O)
     back = lambda q, d: tuple(Vector(q) + din(q) * d)
-    M0 = [back(q, 1.0) for q in K.inset(O, 1.5)]; R1 = [back(q, 30.0) for q in K.inset(O, 9.0)]
+    M0 = [back(q, 1.0) for q in K.inset(O, 1.5)]; R1 = [back(q, HL_PLATE) for q in K.inset(O, 9.0)]
     K.bands(p, [M0, R1], ['painted.bezel'], lambda m: tuple(Vector(C) - Vector(m)))          # the bezel and the case wall in one band: from the front it reads as the photo's black rim (~7 mm)
-    plane_x = pl([(q[1], q[0] + 30) for q in sorted([R1[k] for k in (0, 2, 3, 4, 5, 6, 9)], key=lambda q: q[1])])
+    plane_x = pl([(q[1], q[0]) for q in sorted([R1[k] for k in (0, 2, 3, 4, 5, 6, 9)], key=lambda q: q[1])])
     holes = []
     for bi, (yc, zc, r, deep) in enumerate(HL_BOWLS):          # inner: the high beam's reflector (a bright floor); outer: the projector (147 §8-2: a darker lens blob, still a step over black)
         c = (plane_x(yc), yc, zc); d = din(c); u = Vector((-d.y, d.x, 0)).normalized()
         h = [tuple(Vector(c) + u * (-r * math.cos(a)) + Vector((0, 0, r * math.sin(a)))) for a in [2 * math.pi * (k + 0.5) / n for k in range(n)]]
-        fl = [tuple(Vector(c) + u * (-r * 0.66 * math.cos(a)) + Vector((0, 0, r * 0.66 * math.sin(a))) + d * (deep - 30)) for a in [2 * math.pi * (k + 0.5) / n for k in range(n)]]
-        holes.append(h); K.bands(p, [h, fl], ['painted.bowlwall'], lambda m, c=c, d=d: tuple(Vector(c) - Vector(m) - d * 40)); p.face(fl, 'painted.' + ('bowl', 'proj')[bi], tuple(-d))
+        fl = [tuple(Vector(c) + u * (-r * 0.66 * math.cos(a)) + Vector((0, 0, r * 0.66 * math.sin(a))) + d * (deep - HL_PLATE)) for a in [2 * math.pi * (k + 0.5) / n for k in range(n)]]
+        holes.append(h); K.bands(p, [h, fl], ['painted.bowlwall'], lambda m, c=c, d=d: tuple(Vector(c) - Vector(m) - d * 15)); p.face(fl, 'painted.' + ('bowl', 'proj')[bi], tuple(-d))
     main = K.clip(R1, 1, None, HL_SPLIT); corner = K.clip(R1, 1, HL_SPLIT, None); v3 = main + holes[0] + holes[1]; flat = lambda L: [Vector((q[1], q[2], 0)) for q in L]
     for t in tessellate_polygon([flat(main), flat(holes[0]), flat(holes[1])]): p.face([v3[i] for i in t], 'painted.hlcase', (-1, 0.2, 0))
     ci = [tuple(q) for q in K.inset(corner, 16.0)]          # the corner lamp: a clear rim round a soft amber blob (the indicator's reflector behind clear glass)

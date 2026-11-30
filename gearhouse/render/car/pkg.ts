@@ -3,17 +3,20 @@
 // panels on the hinge system's bones (render/car/hinge.ts), its close-up model as Mesh.close. Nothing generic is added
 // (no closure, no found hinges, no panel extras): what the package brings is what is drawn.
 //
-// car.json: { parts: [{ name, file, mat, hinge? }], hinges: [{ name, a, b, open }], close?: { parts, hinges }, texture? }
+// car.json: { parts: [{ name, file, mat, hinge?, socket? }], hinges: [{ name, a, b, open }], close?: { parts, hinges }, texture?, sockets?, stylize? }
 // each part file: { positions, normals?, uvs?, indices? } (mm, the car's axes: x back from the nose, y left, z up), or
 // the triangle format of render/car/external.ts ({ texture, tris }).
 import { Build, type Kind, type Mesh, type V } from './mesh';
 import type { PanelHinge, PanelKind } from './hinge';
 import type { ExtPart } from './external';
 
-export interface PkgPart { name: string; file: string; mat: string; hinge?: string }
+export interface PkgPart { name: string; file: string; mat: string; hinge?: string; /** the socket this part sits in (a tuning kit's part may take its place); none: the base chassis */ socket?: string }
+/** a socket: the Blender object that fills it as built, and that object's parts (one a material) */
+export interface PkgSocket { object: string; parts: string[] }
 export interface PkgHinge { name: string; a: V; b: V; open: number; kind?: PanelKind; shut?: number }
 export interface PkgLod { parts: PkgPart[]; hinges?: PkgHinge[] }
-export interface CarPkg extends PkgLod { close?: PkgLod; /** the car's picture beside car.json (its parts' uvs on it) */ texture?: string; length?: number }
+export interface CarPkg extends PkgLod { close?: PkgLod; /** the car's picture beside car.json (its parts' uvs on it) */ texture?: string; length?: number; sockets?: Record<string, PkgSocket>;
+  /** the stylized proportions already put on the package's numbers (factors of the real car; drop: mm lower on its wheels) */ stylize?: { length: number; wheelbase: number; height: number; width: number; drop?: number } | null }
 export interface PkgGeom { positions: number[]; normals?: number[]; uvs?: number[]; indices?: number[] }
 export type PkgFile = PkgGeom | ExtPart;
 
@@ -23,7 +26,8 @@ export const PKG_MATS: Record<string, [string, number, Kind]> = {
   chrome: ['#d6d9dd', 0.95, 'chrome'], metal: ['#9da1a6', 0.6, 'metal'], lamp: ['#d9dde1', 0.8, 'lens'], lamp_red: ['#a8221d', 0.7, 'lens'],
   lamp_amber: ['#d8891c', 0.7, 'lens'], dark: ['#26272a', 0.25, 'plain'], trim_black: ['#1e1f21', 0.3, 'plain'], grille: ['#1f2023', 0.3, 'grille'],
   interior: ['#38383b', 0.15, 'plain'], leather: ['#3a3532', 0.2, 'leather'],
-  /* white under the car's picture, which gives its colour (lamp interiors, meshes: nothing drawn by rule on them) */ painted: ['#ffffff', 0.45, 'plain'] };
+  /* white under the car's picture, which gives its colour (lamp interiors, meshes: nothing drawn by rule on them) */ painted: ['#ffffff', 0.45, 'plain'],
+  /* a lamp's clear cover over its modelled inside: glass at a gloss under 0.5, which the renderer draws as a clearer pane */ lens: ['#dfe6ea', 0.12, 'glass'] };
 
 /** a panel's kind from its hinge's name (doorL, bonnet, boot, hatch; hood and trunk read as bonnet and boot) */
 export function hingeKind(h: PkgHinge): PanelKind {

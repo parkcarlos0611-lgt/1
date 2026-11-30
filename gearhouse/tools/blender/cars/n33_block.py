@@ -257,9 +257,11 @@ def zipper(p, A, Bq, mat, hint):
         else: p.face([A[i % na], Bq[(j + 1) % nb], Bq[j % nb]], mat, hint); j += 1
 
 def head_lamp(L):
-    """the head lamp as game models make one: a dark case set back behind the opening (a bezel, walls, a back wall), on the back
-    wall low reflector bowls for the two beams with a bright cap each, a dark rib between them, the corner lamp's flat end, all
-    under the car's soft picture; and over it a separate clear lens with a little crown. The opening: the bonnet's and the wing's
+    """the head lamp by the recipe of docs/systems/141 (등화류 만드는 법): one dark case set back behind the opening (a lip, a
+    bevelled rim down to 45 mm), in its back a shallow bowl a beam with a flat floor (70 and 82 mm deep), the back between
+    them the ridge that parts them, the corner lamp's flat end; the bowls' walls under the car's soft picture, their floors
+    bright; no bulbs, no patterns: the depth behind the glass does the work. Over it two separate clear lenses (the beams',
+    the corner lamp's), their edges 3 mm inside the body's surface, crowned 9 mm. The opening: the bonnet's and the wing's
     leading edge above, the bumper's shelf below (front plate + 48); the sections' widths are the picture's (n33_atlas.py)"""
     p = Part('headlamp'); T = [L[1], L[2], L[3], L[4], L[5]]; Bt = [(100, 307, 646), (156, 520, 646), (238, 658, 646), (292, 775, 644), (382, 815, 640)]
     def at(C, y):
@@ -273,37 +275,33 @@ def head_lamp(L):
     def step(o, w, depth):
         q, m, d, k = o; v = Vector(m) - Vector(q); v = v.normalized() * w if v.length > 1e-6 else v
         return (q[0] + v.x + d[0] * depth, q[1] + v.y + d[1] * depth + (w * 0.8 if k == 0 else 0), q[2] + v.z + d[2] * depth)
-    R0 = [o[0] for o in O]; R1 = [step(o, 7, 6) for o in O]; R2 = [step(o, 15, 28 if o[3] == n else 46) for o in O]; N = len(O); C = [sum(q[i] for q in R0) / N for i in range(3)]
+    R0 = [o[0] for o in O]; R1 = [step(o, 6, 4) for o in O]; R2 = [step(o, 20, 28 if o[3] == n else 45) for o in O]; N = len(O); C = [sum(q[i] for q in R0) / N for i in range(3)]
     for ra, rb in ((R0, R1), (R1, R2)):
         for i in range(N):
             q = [ra[i], ra[(i + 1) % N], rb[(i + 1) % N], rb[i]]; m = [sum(v[k] for v in q) / 4 for k in range(3)]; p.face(q, 'dark', tuple(C[k] - m[k] for k in range(3)))
     tt = lambda k: R2[k]; tb = lambda k: R2[N - 1 - k]; F = (-1, 0.5, 0)
-    def bowl(loop, d):
+    def bowl(loop, d, deep):
         c = Vector([sum(q[i] for q in loop) / len(loop) for i in range(3)]); u = Vector((-d[1], d[0], 0)).normalized(); dv = Vector(d); hint = tuple(-dv)
         hw = max(abs((Vector(q) - c).dot(u)) for q in loop); hh = max(abs(q[2] - c[2]) for q in loop)
-        rg = lambda s, back: [tuple(c + u * (hw * s * math.cos(a)) + Vector((0, 0, hh * s * math.sin(a))) + dv * back) for a in [-2 * math.pi * (k + 0.5) / 8 for k in range(8)]]
-        r1, r2 = rg(0.80, 9), rg(0.36, 30); zipper(p, loop, r1, 'painted', hint)
-        for k in range(8): p.face([r1[k], r1[(k + 1) % 8], r2[(k + 1) % 8], r2[k]], 'painted', hint)
-        p.face(r2, 'chrome', hint)
+        fl = [tuple(c + u * (hw * 0.55 * math.cos(a)) + Vector((0, 0, hh * 0.55 * math.sin(a))) + dv * deep) for a in [-2 * math.pi * (k + 0.5) / 8 for k in range(8)]]
+        zipper(p, loop, fl, 'painted', hint); p.face(fl, 'chrome', hint)
     avg = lambda a, b: tuple((Vector(din(a)) + Vector(din(b))).normalized())
     p.face([tt(0), tt(1), tb(1), tb(0)], 'painted', F)                                              # the smoked inner end
-    bowl([tt(1), tt(2), tb(2), tb(1)], avg(1, 2))                                                   # the inner beam
-    p.pocket([[tb(2), tt(2)], [tb(3), tt(3)]], 0, 1, 0, 1, [(-26, 0.14, 'dark')], avg(2, 3), 'dark')     # the wall between the beams
-    bowl([tt(3), tt(4), tt(5), tb(5), tb(4), tb(3)], avg(3, 5))                                     # the outer beam
+    bowl([tt(1), tt(2), tb(2), tb(1)], avg(1, 2), 25)                                               # the inner beam: its floor 70 mm behind the glass
+    p.face([tt(2), tt(3), tb(3), tb(2)], 'dark', F)                                                 # the ridge between the beams
+    bowl([tt(3), tt(4), tt(5), tb(5), tb(4), tb(3)], avg(3, 5), 37)                                 # the outer beam: 82 mm
     for k in (5, 6): p.face([tt(k), tt(k + 1), tb(k + 1), tb(k)], 'painted', (-0.6, 1, 0))          # the corner lamp
     p.face([tt(n - 1), R2[n], R2[n + 2], tb(n - 1)], 'painted', (-0.3, 1, 0)); p.face([R2[n], R2[n + 1], R2[n + 2]], 'painted', (-0.3, 1, 0))
-    NB = 4; Lz = []
-    for k in range(n):
-        d = din(k); prof = 0.55 + 0.45 * math.sin(math.pi * k / (n - 1)); col = []
-        for m in range(NB + 1): t = m / NB; q = lerp(top[k], bot[k], t); b = 8.0 * prof * 4 * t * (1 - t); col.append((q[0] - d[0] * b, q[1] - d[1] * b, q[2]))
-        Lz.append(col)
-    p.grid(Lz, 'lens', (-1, 0.4, 0)); p.face(Lz[-1] + [L[8], L[7], L[6]], 'lens', (-0.3, 1, 0.1))
+    E_ = [step(o, 2, 3) for o in O]; et = lambda k: E_[k]; eb = lambda k: E_[N - 1 - k]; Lz = []
+    for k in range(n): d = din(k); b = 9.0 * (0.6 + 0.4 * math.sin(math.pi * k / (n - 1))); q = lerp(et(k), eb(k), 0.5); Lz.append([et(k), (q[0] - d[0] * b, q[1] - d[1] * b, q[2]), eb(k)])
+    p.grid(Lz[:6], 'lens', (-1, 0.4, 0)); p.grid(Lz[5:], 'lens', (-0.6, 1, 0)); p.face(Lz[-1] + [E_[n + 2], E_[n + 1], E_[n]], 'lens', (-0.3, 1, 0.1))
     return p
 
 def tail_lamp(tp, E):
-    """the tail lamp the same way: the body-colour housing a step proud of the tail panel with a round hole a lamp, in each hole a
-    bright bezel and a bowl under the car's picture, a clear domed lens over each; the strip under them (turn, reverse) flat
-    under a flat lens. Diameter 140 (dims), centres off the rear plate + 15"""
+    """the tail lamp by the same recipe: the body-colour housing a step proud of the tail panel with a round hole a lamp (this
+    car's lamps are round: diameter 140, dims; centres off the rear plate + 15), each hole a tray 28 mm deep under the car's
+    soft picture, a nearly flat clear lens over it (its edge 2 mm inside, crowned 5 mm); the strip under them (turn,
+    reverse) a flat painted band 3 mm behind a flat lens"""
     from mathutils.geometry import tessellate_polygon
     p = Part('taillamp'); A = Vector((1, 0, 0.255)).normalized(); PR = 5.0; n = ROUND['lamp']; rear = (1, 0, 0.2); e8 = E[8]; s1 = (e8[0], e8[1], 757.0)
     S = lambda y, z, o=PR: tuple(Vector(tp(y, z)) + A * o); off = lambda q: (q[0] + 0.8 * PR, q[1] + 0.6 * PR, q[2])
@@ -316,13 +314,14 @@ def tail_lamp(tp, E):
     nf, _ = CB.extrude_boundary(p.bm, [e for e in p.bm.edges if len(e.link_faces) == 1 and key(e.verts[0]) in rim and key(e.verts[1]) in rim], lambda v: -A * PR); CB.set_mat(p.bm, nf, 'paint')
     for h, yc in zip(h3, (436, 598)):
         c = Vector(S(yc, 835)); sc = lambda q, s, o: tuple(c + (Vector(q) - c) * s + A * o)
-        h1 = [sc(q, 0.9, -5) for q in h]; hb = [sc(q, 0.42, -30) for q in h]; l0 = [sc(q, 0.9, -1.5) for q in h]; l1 = [sc(q, 0.5, 7) for q in h]
-        for ra, rb, m in ((h, h1, 'chrome'), (h1, hb, 'painted'), (l0, l1, 'lens')):
-            for k in range(n):
-                q = [ra[k], ra[(k + 1) % n], rb[(k + 1) % n], rb[k]]; mm = Vector([sum(v[i] for v in q) / 4 for i in range(3)]); p.face(q, m, tuple(mm - c) if m == 'lens' else tuple(c - mm + A * 20))
-        p.face(hb, 'painted', rear); p.face(l1, 'lens', rear)
+        hb = [sc(q, 0.62, -28) for q in h]; l0 = [sc(q, 0.97, -2) for q in h]; ap = tuple(c + A * 3)
+        for k in range(n):
+            q = [h[k], h[(k + 1) % n], hb[(k + 1) % n], hb[k]]; mm = Vector([sum(v[i] for v in q) / 4 for i in range(3)]); p.face(q, 'painted', tuple(c - mm + A * 20))
+            p.face([l0[k], l0[(k + 1) % n], ap], 'lens', rear)
+        p.face(hb, 'painted', rear)
     for a, b in ((300, 517), (517, 640)):
-        p.face([tp(a, 710), tp(b, 710), tp(b, 757), tp(a, 757)], 'painted', rear); p.face([S(a + 3, 713, 3), S(b - 3, 713, 3), S(b - 3, 754, 3), S(a + 3, 754, 3)], 'lens', rear)
+        p.face([tp(a, 710), tp(b, 710), tp(b, 757), tp(a, 757)], 'painted', rear)
+    p.face([S(303, 713, 3), S(637, 713, 3), S(637, 754, 3), S(303, 754, 3)], 'lens', rear)
     p.face([tp(640, 710), e8, s1, tp(640, 757)], 'painted', (1, 0.5, 0))
     return p
 def ring(c, ax, r, n, turn=0.0):

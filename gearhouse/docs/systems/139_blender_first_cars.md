@@ -98,21 +98,26 @@ atlas.png           2048² (race는 게임이 밉으로)
 car.json
   version: 2, car, units: 'mm', axes (x 코끝에서 뒤로, y 차의 왼쪽, z 위), length
   materials: ['paint','glass','rubber','chrome','lamp','dark']        // 재질 슬롯은 이 여섯 개뿐
-  parts:  [{ name, file, mat, hinge?, tris, placeholder? }]           // 주행 모델. 객체 하나가 재질마다 한 줄:
+  parts:  [{ name, file, mat, hinge?, socket?, tris, placeholder? }]  // 주행 모델. 객체 하나가 재질마다 한 줄:
                                                                        // paint는 객체 이름 그대로(`door_L`), 나머지는 `door_L_glass`처럼 붙임
-  close:  { parts: [...] }                                             // 근접 모델: 같은 케이지를 세분 1단. 힌지는 주행 모델 것을 같이 씀
+  close:  { parts: [...] }                                             // 근접 모델: 같은 케이지 + 보이는 꺾임에만 베벨(세분 없음, 주행의 약 1.4배). 힌지는 주행 모델 것을 같이 씀
   hinges: [{ name: 'doorL'|'doorR'|'bonnet'|'boot', kind, a:[x,y,z], b:[x,y,z], open }]
                                                                        // 축 위 두 점 a→b, 다 열린 각(도, 차 좌표 숫자 그대로 오른손 법칙: hinge.ts)
   hubs:   { FL, FR, RL, RR: [x,y,z] }                                  // 휠 중심(휠은 바꿔 끼우는 부품)
   slots:  { plateF, plateR: { at, n, w, h } }                          // 번호판 자리
+  sockets: { 소켓 이름: { object, parts: [부품 이름…] } }               // 바꿔 끼우는 자리(아래 "소켓"). parts[].socket 과 같은 이름
+  stylize: { length, wheelbase, height, width, drop } | null           // 꾸러미 숫자에 이미 적용된 비율 과장(실차 대비 배수, drop은 mm). null = 실측 비율
   budget: { race: {부품: 삼각형, total}, close: {...} }                // total은 임시 휠(`wheels`, placeholder) 제외
 <lod>_<name>.json   부품 파일(색인): { positions:[x,y,z…], normals:[…], uvs:[u,v…], indices:[…] }
 ```
-- 객체: `body`, `bonnet`, `boot`, `door_L`, `door_R`(외판 + 창틀 + 유리 + 안쪽 판), `bumperF`, `bumperR`, `wing`(트렁크와 같이 열림), `mirror_L/R`(문과 같이 열림), `wheels`(자리 표시용, `placeholder: true`).
+- 객체(2026-11-30 "기본 차대 + 볼트온 패널"로 다시 나눔): 기본 차대 `body`(지붕·필러·문틀·뒤 쿼터·테일 패널·엔진룸과 트렁크 벽·문턱 안쪽·힌지 기둥) + 바꿔 끼우는 패널 `bonnet`, `boot`, `door_L/R`(외판 + 창틀 + 유리 + 안쪽 판, 조립체 그대로), `fender_L/R`(보닛 닫힘선·문 앞선·범퍼 이음선을 따라 자름), `skirt_L/R`, `bumperF`, `bumperR`, `grille`, `headlamp_L/R`, `taillamp_L/R`, `wing`(트렁크와 같이 열림), `mirror_L/R`(문과 같이 열림), `wheels`(자리 표시용, `placeholder: true`).
+- **소켓**: `car.json`의 `sockets`가 소켓 이름 → 그 자리를 채운 객체와 그 부품 목록(재질마다 하나)을 준다. 이름: `bonnet`, `boot`, `doorL/R`, `fenderL/R`, `skirtL/R`, `bumperF`, `bumperR`, `grille`, `headlampL/R`, `taillampL/R`, `wing`, `mirrorL/R`, `wheels`. 소켓이 없는 부품(`body`, `trim`)이 기본 차대다. 튜닝 키트(문서 136)는 소켓의 부품들을 통째로 빼고 자기 부품을 넣는다(힌지는 부품의 `hinge` 그대로). 로더(`render/car/pkg.ts`)는 지금 형식만 읽는다(`PkgPart.socket`, `CarPkg.sockets`). 교체 기능은 아직 없다. 앞 펜더의 아치 립·안쪽 덮개는 지금 펜더에 붙어 있다.
+- **비율 과장(stylize)**: FR Legends처럼 조금 짧고 낮게(문서 141). 모델은 실측 비율로 만들고(기준판 대조도 실측), 내보낼 때 한 번의 변환을 건다: 길이는 구간별 직선 변환(아치 구간은 그대로, 축간은 0.96배가 되게, 나머지는 앞뒤 오버행에서), 높이는 벨트라인(z 930) 위만 줄이고 차체 전체를 `drop`만큼 낮춘다. 휠·아치 크기와 둥근 램프는 그대로다. 힌지·허브·번호판 자리도 같이 옮긴다. 그림(UV)은 실측 좌표로 깐 뒤 변환하므로 아틀라스는 그대로 쓴다. 값은 `n33_block.py`의 `STYLE` 한 곳.
 - 삼각형 감김: 좌표 숫자로 계산한 외적이 노멀과 같은 쪽(`external.ts`의 기존 부품 파일과 같음). 블렌더 안에서는 Y = −y라서 내보낼 때 y와 감김을 뒤집는다.
-- 노멀: 가중 노멀 + 30° 넘는 모서리와 재질 경계는 날.
+- 노멀: 가중 노멀 + 38° 넘는 모서리와 재질 경계는 날(패널 안은 한 매끈 그룹). 케이지 패널(차대·보닛·트렁크·문·펜더·스커트)의 칠·유리 면은 **매끈한 기준 면**(틈·플랜지·포켓 없는 케이지 한 장을 꺾임만 지키고 두 번 나눈 것)에서 노멀을 옮겨 받는다(30 mm·30° 안일 때만): 패널 틈을 건너도 음영이 이어지고 큰 판은 평평하다. 근접 모델은 칠 면 사이의 보이는 꺾임(38~110°)을 4.5 mm 베벨 한 면으로 바꾸고 양쪽과 매끈하게 잇는다.
 - 그림(2026-11-30 칠하기 단계): `car.json`의 `texture: 'atlas.png'`(2048², 주행·근접 공용)와 부품 파일의 `uvs`. 재질 슬롯 `painted`가 더해졌다(바탕 흰색, 색은 그림이 준다: 램프 속, 그릴·흡기구 메시, 안개등, 테일램프). `paint` 면은 그림 × 차 색(흰 곳은 차 색 그대로, 패널선·손잡이 틈만 어둡게). 그리는 것과 면 배치는 `tools/blender/cars/n33_atlas.py` 한 곳: 면이 보는 방향별 조각(옆·위·앞·뒤) + 헤드램프(평면에서 펼친 길이)·주유구(오른쪽 뒤 펜더)·문 손잡이 칸은 따로 크게, 그릴 것이 없는 면은 흰 자리 하나. 사진 픽셀은 쓰지 않는다(직각 사진의 치수만 따라 새로 칠함).
 - 객체 `trim`(와이퍼, 안테나 받침: 한쪽에만 있는 작은 것)이 더해졌다.
+- 재질 슬롯 `lens`(2026-11-30): 램프의 따로 된 투명 유리. 로더가 광택 0.12의 `glass`로 읽어 렌더러가 더 맑은 유리로 그린다. 램프는 문서 141 "등화류 만드는 법"대로: 어두운 케이스(경사진 테) + 얕은 사발(바닥 평평) + 칸막이 + 따로 된 볼록 유리, 무늬 없음.
 
 ### 2-3. 게임 쪽 로더 일 (정확히 무엇이 바뀌나)
 | 파일 | 바뀌는 것 | 남는 것 |

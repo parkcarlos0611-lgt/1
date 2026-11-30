@@ -1,0 +1,34 @@
+/* Mock-up only (docs/systems/145): the "kanban" design language. Fonts are Google Fonts (SIL OFL); the render script
+   puts subset woff2 files in ./fonts beside this file (not committed). */
+@font-face { font-family: 'Dela Gothic One'; src: url(fonts/dela.woff2) format('woff2'); }
+@font-face { font-family: 'Oswald'; font-weight: 600; src: url(fonts/oswald.woff2) format('woff2'); }
+@font-face { font-family: 'Black Han Sans'; src: url(fonts/bhs.woff2) format('woff2'); }
+@font-face { font-family: 'Shippori Mincho B1'; font-weight: 800; src: url(fonts/mincho.woff2) format('woff2'); }
+:root {
+  --sumi: #121212; --sumi2: #1d1d1b; --washi: #f3eee4; --shu: #e0401c; --kiiro: #f7b500; --ai: #22406a; --midori: #0a7b53; --hai: #7d7a73;
+  --veil: rgba(18,18,18,0.72); --veil2: rgba(18,18,18,0.45);
+  --num: 'Oswald', sans-serif; --kan: 'Dela Gothic One', sans-serif; --ko: 'Black Han Sans', sans-serif; --stamp: 'Shippori Mincho B1', serif;
+  --s1: 20px; --s2: 28px; --s3: 40px; --s4: 64px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 844px; height: 390px; overflow: hidden; background: var(--sumi); color: var(--washi); font-family: var(--ko); }
+.stage { position: relative; width: 844px; height: 390px; overflow: hidden; background-size: cover; background-position: center; }
+svg.ic { width: var(--s2); height: var(--s2); fill: currentColor; display: block; }
+/* a square icon button: no border, no gradient; a flat sumi tile, the icon in washi */
+.ib { width: 52px; height: 52px; display: grid; place-items: center; background: var(--veil); color: var(--washi); }
+.ib.on { color: var(--sumi); background: var(--washi); }
+/* the main action: a vermilion slab, slanted 12 degrees on one side only */
+.go { position: absolute; display: flex; align-items: center; gap: 12px; padding: 0 34px 0 26px; height: 64px; background: var(--shu); color: var(--washi);
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
+.go .k { font: 40px/1 var(--kan); }
+.go svg.ic { width: 30px; height: 30px; }
+/* a hanko: a vermilion square, a white kanji, a little rotated */
+.hanko { display: inline-grid; place-items: center; width: 34px; height: 34px; background: var(--shu); color: var(--washi); font: 20px/1 var(--stamp); transform: rotate(-4deg); border-radius: 3px; }
+/* the vertical kanji strip beside a label: decoration, half strength */
+.tate { writing-mode: vertical-rl; font: 13px/1 var(--kan); letter-spacing: 0.2em; opacity: 0.55; }
+/* stat bars: icon, a segmented bar (ten cells), no numbers unless held */
+.stat { display: grid; grid-template-columns: 22px 104px; align-items: center; gap: 8px; }
+.stat svg.ic { width: 20px; height: 20px; }
+.cells { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; height: 10px; }
+.cells i { background: rgba(243,238,228,0.18); } .cells i.f { background: var(--washi); } .cells i.k { background: var(--kiiro); }
+.num { font-family: var(--num); font-weight: 600; font-variant-numeric: tabular-nums; }

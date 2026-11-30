@@ -1,0 +1,47 @@
+<!doctype html><meta charset="utf-8"><title>HUD mock</title>
+<link rel="stylesheet" href="kanban.css">
+<style>
+  .stage { background-image: url(bg/bg_drive.jpg); }
+  .sh { filter: drop-shadow(0 1px 2px rgba(0,0,0,0.55)); }
+  /* position and lap: one sumi slab, a vermilion edge */
+  .pos { position: absolute; left: 14px; top: 12px; display: grid; grid-template-columns: auto auto; align-items: end; column-gap: 6px; padding: 6px 14px 8px 12px; background: var(--veil); border-left: 5px solid var(--shu); }
+  .pos .p { font: 600 54px/0.85 var(--num); } .pos .of { font: 600 20px/1 var(--num); opacity: 0.7; padding-bottom: 4px; }
+  .pos .lap { grid-column: 1 / 3; display: flex; align-items: center; gap: 6px; margin-top: 6px; font: 600 18px/1 var(--num); }
+  .pos .lap svg.ic { width: 16px; height: 16px; }
+  /* a toast: appears for two seconds at a lap's end, no words */
+  .toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 8px; background: var(--sumi); }
+  .toast .t { font: 600 24px/1 var(--num); color: var(--kiiro); } .toast .d { font: 600 16px/1 var(--num); color: #63d28f; }
+  .map { position: absolute; right: 74px; top: 12px; width: 96px; height: 96px; border-radius: 50%; background: var(--veil); }
+  .pz { position: absolute; right: 12px; top: 12px; width: 52px; height: 52px; }
+  /* the tachometer: an arc of cells, the gear inside, the speed under */
+  .tach { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); width: 200px; height: 118px; }
+  .gear { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); font: 600 58px/1 var(--num); }
+  .spd { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font: 600 26px/1 var(--num); white-space: nowrap; }
+  .spd small { font-size: 11px; letter-spacing: 0.15em; opacity: 0.7; margin-left: 3px; }
+  .ctl { position: absolute; fill: var(--washi); }
+</style>
+<div class="stage">
+  <div class="pos sh"><span class="p">2</span><span class="of">/6</span><div class="lap"><i data-i="lap"></i>2/3</div></div>
+  <div class="toast"><span class="hanko" style="width:28px;height:28px;font-size:16px">速</span><span class="t">1:02.10</span><span class="d">−0.42</span></div>
+  <svg class="map" viewBox="0 0 96 96"><path d="M30 70C14 64 14 40 28 30C40 22 50 34 62 26C76 18 86 34 78 48C72 58 60 56 56 66C52 76 42 74 30 70Z" fill="none" stroke="#f3eee4" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="62" cy="26" r="5" fill="#e0401c"/><circle cx="34" cy="31" r="3.5" fill="#f3eee4"/><circle cx="76" cy="40" r="3.5" fill="#f3eee4"/></svg>
+  <div class="ib pz"><i data-i="pause"></i></div>
+  <svg class="tach sh" id="tach" viewBox="0 0 200 118"></svg>
+  <div class="gear sh">3</div><div class="spd sh num">128<small>KM/H</small></div>
+  <!-- the touch controls: plain silhouettes at half strength; the one being pressed at full -->
+  <svg class="ctl" style="left:18px;bottom:16px;width:132px;height:132px;opacity:0.55" viewBox="0 0 24 24" fill-rule="evenodd">
+    <path d="M12 1a11 11 0 1 0 0 22a11 11 0 1 0 0-22Z M12 3.4a8.6 8.6 0 1 1 0 17.2a8.6 8.6 0 1 1 0-17.2Z"/>
+    <path d="M3.6 11.2H9.2A3 3 0 0 1 14.8 11.2H20.4V13.4H15A3 3 0 0 1 13.2 15.2V20.4H10.8V15.2A3 3 0 0 1 9 13.4H3.6Z"/><path d="M11 1.2H13V3.6H11Z" fill="#e0401c"/></svg>
+  <svg class="ctl" style="right:178px;bottom:20px;width:34px;height:110px;opacity:0.55" viewBox="0 0 10 32"><rect x="3.5" y="10" width="3" height="22" rx="1"/><rect x="0.5" y="1" width="9" height="11" rx="2"/></svg>
+  <svg class="ctl" style="right:94px;bottom:14px;width:70px;height:96px;opacity:0.55" viewBox="0 0 14 19" fill-rule="evenodd"><path d="M1 0H13V19H1Z M3 3H11V4.4H3Z M3 6.4H11V7.8H3Z M3 9.8H11V11.2H3Z M3 13.2H11V14.6H3Z"/></svg>
+  <svg class="ctl" style="right:16px;bottom:14px;width:62px;height:124px;opacity:0.9" viewBox="0 0 12 24" fill-rule="evenodd"><path d="M1 0H11V24H1Z M3 3H9V4.4H3Z M3 6.4H9V7.8H3Z M3 9.8H9V11.2H3Z M3 13.2H9V14.6H3Z M3 16.6H9V18H3Z"/></svg>
+</div>
+<script src="icons.js"></script>
+<script>
+  // the arc: 30 cells from 7 o'clock to 5 o'clock; filled to the rev count, the last five vermilion
+  const t = document.getElementById('tach'), N = 30, on = 21, cx = 100, cy = 100, r0 = 78, r1 = 94; let s = '';
+  for (let i = 0; i < N; i++) { const a0 = Math.PI * (1.0 + i / N), a1 = Math.PI * (1.0 + (i + 0.72) / N), p = (r, a) => `${(cx + Math.cos(a) * r).toFixed(1)} ${(cy + Math.sin(a) * r).toFixed(1)}`;
+    const red = i >= N - 5, col = i < on ? (red ? '#e0401c' : '#f3eee4') : (red ? 'rgba(224,64,28,0.35)' : 'rgba(243,238,228,0.22)');
+    s += `<path d="M${p(r0, a0)}L${p(r1, a0)}L${p(r1, a1)}L${p(r0, a1)}Z" fill="${col}"/>`; }
+  t.innerHTML = s;
+</script>

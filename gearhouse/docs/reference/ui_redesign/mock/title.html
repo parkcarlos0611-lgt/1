@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><title>Title mock</title>
+<link rel="stylesheet" href="kanban.css">
+<style>
+  .stage { background-image: linear-gradient(90deg, rgba(18,18,18,0.78) 0%, rgba(18,18,18,0.35) 34%, rgba(18,18,18,0) 52%), url(bg/bg_title.jpg); }
+  /* the sign board: a sumi plank hung at the top left, kanji down it, the Latin name across */
+  .sign { position: absolute; left: 24px; top: 0; display: flex; align-items: flex-start; gap: 14px; }
+  .board { width: 62px; padding: 14px 0 16px; background: var(--sumi); display: grid; justify-items: center; gap: 4px; border-bottom: 6px solid var(--shu); }
+  .board b { font: 38px/1 var(--kan); color: var(--washi); }
+  .latin { padding-top: 22px; display: grid; gap: 8px; }
+  .latin .name { font: 600 46px/0.9 var(--num); letter-spacing: 0.08em; color: var(--washi); }
+  .latin .row { display: flex; align-items: center; gap: 10px; }
+  .latin .ver { font: 600 13px/1 var(--num); letter-spacing: 0.2em; color: var(--kiiro); }
+  /* the menu: three plain bars at the bottom left, icon then one word */
+  .menu { position: absolute; left: 24px; bottom: 22px; display: grid; gap: 6px; }
+  .mi { display: grid; grid-template-columns: 52px 1fr 26px; align-items: center; width: 250px; height: 50px; background: var(--veil); color: var(--washi); }
+  .mi svg.ic { justify-self: center; width: 26px; height: 26px; }
+  .mi span { font: 22px/1 var(--ko); letter-spacing: 0.04em; }
+  .mi span.tate { writing-mode: horizontal-tb; font: 14px/1.05 var(--kan); text-align: center; letter-spacing: 0; align-self: center; justify-self: center; opacity: 0.6; }
+  .mi.main { background: var(--shu); width: 286px; height: 58px; clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%); }
+  .mi.main span { font-size: 26px; } .mi.main span.tate { font-size: 16px; padding-right: 6px; }
+  .corner { position: absolute; top: 14px; right: 14px; display: flex; gap: 6px; }
+  .press { position: absolute; right: 22px; bottom: 18px; font: 600 12px/1 var(--num); letter-spacing: 0.3em; color: rgba(243,238,228,0.7); }
+</style>
+<div class="stage">
+  <div class="sign">
+    <div class="board"><b>歯</b><b>車</b><b>屋</b></div>
+    <div class="latin"><div class="name">GEARHOUSE</div><div class="row"><span class="hanko">峠</span><span class="ver">ALPHA 0.2</span></div></div>
+  </div>
+  <nav class="menu">
+    <div class="mi main"><i data-i="play"></i><span>레이스</span><span class="tate">競</span></div>
+    <div class="mi"><i data-i="garage"></i><span>차고</span><span class="tate">車<br>庫</span></div>
+    <div class="mi"><i data-i="eye"></i><span>전시</span><span class="tate">見</span></div>
+  </nav>
+  <div class="corner"><div class="ib"><i data-i="info"></i></div><div class="ib"><i data-i="settings"></i></div></div>
+</div>
+<script src="icons.js"></script>

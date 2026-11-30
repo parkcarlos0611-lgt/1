@@ -21,6 +21,7 @@ export const BONE_SLOTS = Math.max(RIG_BONES, ENGINE_BONES, DIAL_BONES);
 const m4of = (R: number[][]): M4 => { const m = new Float32Array(16); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) m[c * 4 + r] = R[r]![c]!; m[15] = 1; return m; };
 import type { GroundData } from './ground';
 import { Woods } from './woods';
+import { Backdrop } from './backdrop';
 import { staticChunks } from './scenerylayer';
 import type { Scenery } from '../../race/scenery';
 import type { Mesh } from '../car/mesh';
@@ -779,8 +780,8 @@ float seamAt(ivec2 p, ivec2 sz, vec4 id, float dp, inout vec3 c) { float me = ob
   return 0.; }
 void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uCol, 0); vec4 c = texelFetch(uCol, p, 0), id = texelFetch(uId, p, 0); float me = obj(id);
   float d0 = texelFetch(uDepth, p, 0).r; vec4 G = texelFetch(uN, p, 0); vec3 ray = vec3(0.);
-  if (uSky > 0) { vec2 q = (vec2(p) + 0.5) / vec2(sz) * 2. - 1.; ray = normalize(uVd + uRx * q.x * uTan.x + uUpV * q.y * uTan.y); if (d0 > 0.9999) { o = vec4(skyAt(ray), 1.); return; } } 
-  if (uRays == 1 && d0 < 0.9999) { vec3 n = normalize(G.xyz * 2. - 1.); float M = 0.5 / uRange;   // M: a metre in the depth layer
+  if (uSky > 0) { vec2 q = (vec2(p) + 0.5) / vec2(sz) * 2. - 1.; ray = normalize(uVd + uRx * q.x * uTan.x + uUpV * q.y * uTan.y); if (d0 > 0.9999999) { o = vec4(skyAt(ray), 1.); return; } }   /* only where nothing was drawn (the depth cleared): 0.9999 was all beyond ~1.2 km with the near plane at 0.2 m, so the far woods and the backdrop (docs/systems/142 section 8) fell under the sky */ 
+  if (uRays == 1 && d0 < 0.9999999) { vec3 n = normalize(G.xyz * 2. - 1.); float M = 0.5 / uRange;   // M: a metre in the depth layer
     // occlusion and contact shadow, from their own layer, smoothed over 4 x 4 where the depth agrees (no pattern, no halo)
     vec2 aoS = vec2(0.); float aw = 0.; for (int i = -2; i <= 1; i++) for (int j = -2; j <= 1; j++) { ivec2 q = clamp(p + ivec2(i, j), ivec2(0), sz - 1); float w = exp(-abs(texelFetch(uDepth, q, 0).r - d0) / (0.15 * M)); aoS += texelFetch(uAO, q, 0).rg * w; aw += w; }
     aoS /= max(aw, 1e-4); c.rgb *= mix(1., aoS.r, uAOK) * mix(1., aoS.g, min(1., uRayK));
@@ -804,7 +805,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uCol, 0); vec4 
     if (uFR == 1 && pkgPx(id)) { float sl = seamAt(p, sz, id, dp, c.rgb); if (sl > 0.) { k = 1.; if (!nearInk) c.rgb = mix(c.rgb, uInk, sl); } }   /* a package's flush panel seam: one thin, unbroken line (docs/systems/139 §2-3a) */
     if (uFR == 1) { if (nearInk && k > ko + 0.001) k = 1.; c.rgb = mix(c.rgb, uInk, clamp((1. - k) / 0.8, 0., 1.) * 0.9); }
     else if (uToon == 1) c.rgb = mix(c.rgb, toonInk(c.rgb), clamp((1. - k) / 0.8, 0., 1.)); else c.rgb *= k; }
-  if (uSky > 0) c.rgb = mix(c.rgb, skyAt(vec3(ray.xy, max(ray.z, 0.))), smoothstep(90., 2600., dm(d0)) * 0.7);   /* the air between: the far ground toward the horizon's colour */
+  if (uSky > 0) c.rgb = mix(c.rgb, skyAt(vec3(ray.xy, max(ray.z, 0.))), me == 0. && id.b > 0. ? id.b : smoothstep(90., 2600., dm(d0)) * 0.7);   /* the backdrop (docs/systems/142 section 8) writes its own haze in the id layer's third channel */   /* the air between: the far ground toward the horizon's colour */
   o = vec4(c.rgb, 1.); }`;
 
 // ---- the occlusion layer (review 111): twelve short rays over each surface against the depth layer; and a short ray to
@@ -813,7 +814,7 @@ const AO_FS = `#version 300 es
 precision highp float;
 uniform sampler2D uDepth, uN; uniform mat4 uVP; uniform vec3 uSunD; uniform float uRange; out vec4 o;
 vec3 toScreen(vec3 d) { vec4 c = uVP * vec4(d, 0.); vec2 sz = vec2(textureSize(uDepth, 0)); return vec3(c.x * sz.x * 0.5, c.y * sz.y * 0.5, c.z * 0.5); }
-void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uDepth, 0); float d0 = texelFetch(uDepth, p, 0).r; if (d0 > 0.9999) { o = vec4(1.); return; }
+void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uDepth, 0); float d0 = texelFetch(uDepth, p, 0).r; if (d0 > 0.9999999) { o = vec4(1.); return; }
   vec3 n = normalize(texelFetch(uN, p, 0).xyz * 2. - 1.); float M = 0.5 / uRange, occ = 0.; int bx = (p.x & 3) + (p.y & 3) * 4; float rot = float((bx * 7) % 16) / 16. * 6.2831;
   vec3 t1 = normalize(abs(n.z) < 0.9 ? cross(n, vec3(0., 0., 1.)) : cross(n, vec3(1., 0., 0.))), t2 = cross(n, t1);
   for (int k = 0; k < 12; k++) { float a = rot + float(k) * 2.399, r = 0.06 + 0.5 * fract(float(k) * 0.618 + float(bx) * 0.0625), up = 0.3 + 0.65 * fract(float(k) * 0.381);
@@ -1047,11 +1048,14 @@ export class LiveRenderer {
     this.hiTex = { alb: arr(v => v.alb), nor: arr(v => v.nor), idx }; }
   setGround(d: GroundData) { this.groundVao = this.vaoOf(d); this.groundN = d.n; this.setLayer(d.layer?.S ?? null); }
   /** the scenery's woods and still small things (review 181): built when another scenery comes (the old one freed), kept for the same one */
-  private layer: { S: Scenery; woods: Woods | null; statics: LiveProp[] } | null = null;
-  private setLayer(S: Scenery | null) { if (this.layer?.S === S) return; if (this.layer) { this.layer.woods?.free(); for (const p of this.layer.statics) freeGpu(this.gl, p.g); } this.layer = null; if (!S) return;
+  private layer: { S: Scenery; woods: Woods | null; statics: LiveProp[]; backdrop: Backdrop | null } | null = null;
+  private setLayer(S: Scenery | null) { if (this.layer?.S === S) return; if (this.layer) { this.layer.woods?.free(); this.layer.backdrop?.free(); for (const p of this.layer.statics) freeGpu(this.gl, p.g); } this.layer = null; if (!S) return;
     const statics = staticChunks(S.detail ?? []).map(c => ({ g: gpuMesh(this.gl, c.mesh, false), x: c.origin[0], y: c.origin[1], z: 0, h: 0, m: mul(translate(...c.origin), scale(1 / 1000)), outline: 1 }));
     let woods: Woods | null = null; try { woods = S.trees?.length ? new Woods(this.gl, LIGHT, S.trees) : null; } catch (e) { console.warn('woods', e); }   /* the drive goes on without them */
-    this.layer = { S, woods, statics }; }
+    let backdrop: Backdrop | null = null; try { backdrop = S.backdrop ? new Backdrop(this.gl, S.backdrop) : null; } catch (e) { console.warn('backdrop', e); }   /* the far tree lines, hills and mountains (docs/systems/142 section 8) */
+    this.layer = { S, woods, statics, backdrop }; }
+  /** the far backdrop's triangles and draws (docs/systems/142 section 8), for the page tests */
+  get backdropStats() { return this.layer?.backdrop?.stats ?? null; }
   /** the woods drawn now (trees in 3D, as cards, triangles), for the page tests */
   get woodsStats() { return this.layer?.woods?.stats ?? null; }
   setFence(d: GroundData) { this.fenceVao = this.vaoOf(d); this.fenceN = d.n; }
@@ -1226,6 +1230,7 @@ export class LiveRenderer {
     if (W) { W.draw((P, ow) => { gl.useProgram(P); lampsTo(P); gl.uniform1f(this.loc(P, 'uDay'), o.day ?? 1); gl.uniformMatrix4fv(this.loc(P, 'uVP'), false, VP); gl.uniform1i(this.loc(P, 'uHDRo'), hdrOn); gl.uniformMatrix4fv(this.loc(P, 'uPrevVP'), false, PVP); gl.uniform2f(this.loc(P, 'uSize'), v.W, v.H);   /* the woods (review 181) */
         gl.uniform1i(this.loc(P, 'uLook'), Math.max(1, look)); gl.uniform1f(this.loc(P, 'uLightK'), o.lightK ?? 1); gl.uniform1f(this.loc(P, 'uSpecK'), o.reflK ?? 1); eyeTo(P); gl.uniform3fv(this.loc(P, 'uSun'), SUN); shadowTo(P); toonTo(P);
         gl.uniform1f(this.loc(P, 'uOutline'), ow); gl.uniform2f(this.loc(P, 'uObj'), (id & 255) / 255, ((id >> 8) & 255) / 255); id++; }, pv ? pv.e : [v.x, v.y, v.z]); gl.useProgram(this.obj); }
+    if (pv && this.layer?.backdrop) { this.layer.backdrop.draw({ VP, PVP, eye: pv.e, W: v.W, H: v.H, day: o.day ?? 1, sun: SUN, hdr: !!hdrOn, look }); gl.useProgram(this.obj); }   /* the far backdrop, after the scene so the near things hide most of it first */
     // the cars a thing hides: their light outline first, tested against what stands before them (each pixel once), then the cars over it
     gl.uniform1i(this.loc(this.obj, 'uMode'), 1); gl.depthFunc(gl.GREATER); gl.depthMask(false); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE, gl.NONE]); gl.uniform1f(this.loc(this.obj, 'uBias'), 0.25 / R);

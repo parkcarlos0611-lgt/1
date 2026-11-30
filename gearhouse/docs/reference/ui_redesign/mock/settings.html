@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><title>Settings mock</title>
+<link rel="stylesheet" href="kanban.css">
+<style>
+  /* the settings over the live scene: the right half shows what a change does, so the rows need no words */
+  .stage { background-image: url(bg/bg_title.jpg); }
+  .rail { position: absolute; left: 0; top: 0; bottom: 0; width: 64px; background: var(--sumi); display: grid; align-content: start; gap: 2px; padding-top: 6px; }
+  .rail .ib { width: 64px; height: 56px; background: transparent; color: var(--hai); }
+  .rail .ib.on { color: var(--washi); box-shadow: inset 4px 0 0 var(--shu); background: var(--sumi2); }
+  .rail .back { color: var(--washi); border-bottom: 2px solid var(--sumi2); margin-bottom: 6px; }
+  .panel { position: absolute; left: 64px; top: 0; bottom: 0; width: 400px; background: rgba(18,18,18,0.86); padding: 14px 20px; display: grid; align-content: start; gap: 10px; }
+  .head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; } .head b { font: 22px/1 var(--ko); } .head .tate { writing-mode: horizontal-tb; font-size: 12px; letter-spacing: 0.3em; }
+  .row { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 12px; height: 48px; border-bottom: 1px solid rgba(243,238,228,0.08); }
+  .row > svg.ic { width: 26px; height: 26px; justify-self: center; }
+  /* three steps: rising bars, the chosen one and those under it lit */
+  .steps { display: flex; gap: 6px; } .steps i { width: 54px; height: 34px; display: flex; align-items: flex-end; justify-content: center; gap: 3px; padding-bottom: 7px; background: var(--sumi2); }
+  .steps i b { width: 6px; background: var(--hai); } .steps i.on { background: var(--washi); } .steps i.on b { background: var(--sumi); }
+  /* a slider: ten cells, tap one */
+  .cells10 { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; height: 22px; width: 230px; } .cells10 i { background: var(--sumi2); } .cells10 i.f { background: var(--washi); }
+  .val { font: 600 18px/1 var(--num); margin-left: 12px; color: var(--kiiro); }
+  .sl { display: flex; align-items: center; }
+  /* a toggle: the Japanese maru (on) and batsu (off) marks, no words */
+  .tg { width: 40px; height: 40px; display: grid; place-items: center; font: 20px/1 var(--kan); }
+  .tg.on { background: var(--shu); color: var(--washi); } .tg.off { box-shadow: inset 0 0 0 2px var(--hai); color: var(--hai); }
+  .hold { position: absolute; left: 352px; top: 128px; padding: 6px 12px; background: var(--washi); color: var(--sumi); font: 15px/1 var(--ko); }
+  .hold::after { content: ''; position: absolute; right: 100%; top: 7px; border: 7px solid transparent; border-right-color: var(--washi); }
+</style>
+<div class="stage">
+  <nav class="rail"><div class="ib back"><i data-i="back"></i></div><div class="ib on"><i data-i="monitor"></i></div><div class="ib"><i data-i="speaker"></i></div><div class="ib"><i data-i="hand"></i></div><div class="ib"><i data-i="camera"></i></div><div class="ib"><i data-i="disk"></i></div></nav>
+  <section class="panel">
+    <div class="head"><b>설정</b><span class="tate">設定</span></div>
+    <div class="row"><i data-i="sun"></i><div class="steps"><i class="on"><b style="height:6px"></b></i><i class="on"><b style="height:6px"></b><b style="height:11px"></b></i><i><b style="height:6px"></b><b style="height:11px"></b><b style="height:16px"></b></i></div></div>
+    <div class="row"><i data-i="cloud"></i><div class="steps"><i class="on"><b style="height:6px"></b></i><i class="on"><b style="height:6px"></b><b style="height:11px"></b></i><i class="on"><b style="height:6px"></b><b style="height:11px"></b><b style="height:16px"></b></i></div></div>
+    <div class="row"><i data-i="pen"></i><div class="sl"><div class="cells10"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i><i></i></div><span class="val">6</span></div></div>
+    <div class="row"><i data-i="wind"></i><div class="tg on"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="8" fill="none" stroke="#f3eee4" stroke-width="3.6"/></svg></div></div>
+    <div class="row"><i data-i="eye"></i><div class="tg off"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 5L19 19M19 5L5 19" stroke="#7d7a73" stroke-width="3.6"/></svg></div></div>
+  </section>
+  <div class="hold">연기 크기</div>
+</div>
+<script src="icons.js"></script>

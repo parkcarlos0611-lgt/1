@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>Icon sheet mock</title>
+<link rel="stylesheet" href="kanban.css">
+<style>
+  body { width: 844px; height: 390px; padding: 14px; } .g { display: grid; grid-template-columns: repeat(9, 1fr); gap: 8px 6px; }
+  .c { display: grid; justify-items: center; gap: 4px; padding: 8px 0 6px; background: var(--sumi2); }
+  .c svg.ic { width: 40px; height: 40px; } .c small { font: 600 10px/1 var(--num); letter-spacing: 0.08em; color: var(--hai); text-transform: uppercase; }
+  .c.on { background: var(--shu); } .c.on small { color: var(--washi); }
+</style>
+<div class="g" id="g"></div>
+<script src="icons.js"></script>
+<script>
+  const names = ['play','garage','car','eye','settings','info','back','left','right','pause','engine','wrench','spray','wheel','power','weight','speed','lap','trophy','coin','monitor','speaker','hand','camera','disk','cloud','wind','note','pen','sun'];
+  document.getElementById('g').innerHTML = names.map((n, i) => `<div class="c${i === 0 ? ' on' : ''}"><i data-i="${n}"></i><small>${n}</small></div>`).join('');
+  for (const el of document.querySelectorAll('i[data-i]')) { const d = ICONS[el.dataset.i]; el.outerHTML = `<svg class="ic" viewBox="0 0 24 24" fill-rule="evenodd"><path d="${d}"/></svg>`; }
+</script>

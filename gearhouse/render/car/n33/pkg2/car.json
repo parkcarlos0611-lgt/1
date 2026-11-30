@@ -101,16 +101,16 @@
    "tris": 96
   },
   {
-   "name": "body_lamp",
-   "file": "race_body_lamp.json",
-   "mat": "lamp",
-   "tris": 74
-  },
-  {
    "name": "body_dark",
    "file": "race_body_dark.json",
    "mat": "dark",
-   "tris": 264
+   "tris": 260
+  },
+  {
+   "name": "body_painted",
+   "file": "race_body_painted.json",
+   "mat": "painted",
+   "tris": 78
   },
   {
    "name": "bonnet",
@@ -197,7 +197,7 @@
   {
    "name": "bumperF_painted",
    "file": "race_bumperF_painted.json",
-   "mat": "dark",
+   "mat": "painted",
    "tris": 36
   },
   {
@@ -322,16 +322,16 @@
     "tris": 384
    },
    {
-    "name": "body_lamp",
-    "file": "close_body_lamp.json",
-    "mat": "lamp",
-    "tris": 228
-   },
-   {
     "name": "body_dark",
     "file": "close_body_dark.json",
     "mat": "dark",
-    "tris": 1056
+    "tris": 1040
+   },
+   {
+    "name": "body_painted",
+    "file": "close_body_painted.json",
+    "mat": "painted",
+    "tris": 244
    },
    {
     "name": "bonnet",
@@ -418,7 +418,7 @@
    {
     "name": "bumperF_painted",
     "file": "close_bumperF_painted.json",
-    "mat": "dark",
+    "mat": "painted",
     "tris": 144
    },
    {
@@ -600,5 +600,6 @@
    "wheels": 656,
    "total": 18456
   }
- }
+ },
+ "texture": "atlas.png"
 }

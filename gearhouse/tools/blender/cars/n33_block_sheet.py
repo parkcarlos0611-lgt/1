@@ -41,7 +41,9 @@ def sheet(M, parts):
     blank = Image.new('RGB', (64, 64), (200, 200, 200)); want = lambda n: not ONLY or n in ONLY
     ROOT = M.ROOT; PD = os.path.join(ROOT, 'docs', 'reference', 'bnr33', 'plates'); OUT = os.path.join(ROOT, 'docs', 'reference', 'n33_block'); os.makedirs(OUT, exist_ok=True)
     TMP = os.environ.get('N33_TMP', '/tmp'); t = lambda n: os.path.join(TMP, n)
-    M.objects(parts, 'race'); bpy.data.objects['wheels'].hide_render = False
+    PIC = os.path.join(ROOT, 'render', 'car', 'n33', 'pkg2', 'atlas.png'); SK = os.path.exists(PIC) and not os.environ.get('N33_FLAT')
+    OB = lambda lod='race', pose=None: M.skinned(M.objects(parts, lod, pose), PIC) if SK else M.objects(parts, lod, pose)
+    OB(); bpy.data.objects['wheels'].hide_render = False
     side = blank if not want('side') else over(Image.open(os.path.join(PD, 'side.png')), ortho(t('o_side.png'), 2856, 970, (2350, 0, 751.25), (0, 1, 0), 5000))
     plan = blank if not want('plan') else over(Image.open(os.path.join(PD, 'plan.png')), ortho(t('o_plan.png'), 2000, 800, (2350, 0, 0), (0, 0, -1), 5000, up=(0, 1, 0)))
     # the photographed plates: the same camera (far, at lamp height), so the parts behind the face plane shrink as in the photograph
@@ -49,7 +51,7 @@ def sheet(M, parts):
     rz = 15; rear = blank if not want('rear') else over(Image.open(os.path.join(PD, 'rear.png')), persp(t('o_rear.png'), 1142, 856, (4480 + 6500, 0, 715), (-1, 0, 0), 2000 * 571 / 571.4, 6500, 700 + rz))
     def view(name, eye, at, pose=None, W=1400, H=860, f=52, lod='race'):
         if not want(name[2:-4]) and name != 'v_x.png': return blank
-        M.objects(parts, lod, pose); sc, cd, co = setup(W, H, False, 48); cd.lens = f; aim(co, eye, Vector(at) - Vector(eye))
+        OB(lod, pose); sc, cd, co = setup(W, H, False, 48); cd.lens = f; aim(co, eye, Vector(at) - Vector(eye))
         sun((-0.35, -0.5, 0.8), 2.6, 30)
         pm = bpy.data.meshes.new('floor'); pm.from_pydata([(-20000, -20000, 0), (20000, -20000, 0), (20000, 20000, 0), (-20000, 20000, 0)], [], [(0, 1, 2, 3)]); po = bpy.data.objects.new('floor', pm); bpy.context.scene.collection.objects.link(po)
         fm = bpy.data.materials.new('floor'); fm.use_nodes = True; fm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.55, 0.56, 0.57, 1); fm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.9; pm.materials.append(fm)

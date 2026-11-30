@@ -11,6 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.pat
 sys.path.insert(0, os.path.dirname(HERE))
 from scipy.interpolate import PchipInterpolator
 from carlib import body as CB
+import n33_atlas as AT
 
 SLOTS = ['paint', 'glass', 'rubber', 'chrome', 'lamp', 'dark', 'painted']          # painted: white under the car's picture, which gives its colour
 CB.MATERIALS += [m for m in SLOTS if m not in CB.MATERIALS]
@@ -364,7 +365,7 @@ def build():
     lamp.face([Bt[4], L[8], L[7], L[6], L[5]], 'lamp', (-0.3, 1, 0.1))
     g0, g1, gt0, gt1, ch0, ch1, ch2 = (84, 0, 655), (95, 265, 655), (118, 0, 738), (132, 297, 738), (72, 0, 632), (88, 265, 632), (96, 307, 632)
     body.face([gt0, gt1, L[1], L[0]], 'paint', (-1, 0, 0.5)); body.face([g1, Bt[0], L[1], gt1], 'paint', (-1, 0, 0)); body.face([ch0, ch1, g1, g0], 'paint', (-1, 0, 0)); body.face([ch1, ch2, Bt[0], g1], 'paint', (-1, 0, 0))
-    GG = [[g0, gt0], [g1, gt1]]; body.recess(GG, 0, 1, 0, 1, 45, (1, 0, 0), 'dark', 'dark', inset=0.05)
+    GG = [[g0, gt0], [g1, gt1]]; body.recess(GG, 0, 1, 0, 1, 45, (1, 0, 0), 'painted', 'dark', inset=0.05)
     # ---- the tail panel: boot lid's rear face between the lamp housings, housings, the strip under them (rear plate + 15, side plate)
     E = [P[CI['te']][r] for r in range(9)]
     def tp(y, z): xz = pl([(710, 4500), (757, 4498), (835, 4480), (914, 4458), (962, 4450)])(z); return (xz - 45 * (y / 744.0) ** 2.5, y, z)
@@ -377,11 +378,11 @@ def build():
     house = Part('house')
     house.face([tp(300, 757), tp(517, 757), tp(517, 914), tp(358, 914)], 'paint', rear); house.face([tp(517, 757), tp(640, 757), tp(640, 914), tp(517, 914)], 'paint', rear)
     house.face([tp(640, 757), s1, E[7], E[6], tp(640, 914)], 'paint', (1, 0.5, 0))
-    for a, b in ((300, 517), (517, 640)): body.face([tp(a, 710), tp(b, 710), tp(b, 757), tp(a, 757)], 'lamp', rear)
-    body.face([tp(640, 710), e8, s1, tp(640, 757)], 'lamp', (1, 0.5, 0))
+    for a, b in ((300, 517), (517, 640)): body.face([tp(a, 710), tp(b, 710), tp(b, 757), tp(a, 757)], 'painted', rear)
+    body.face([tp(640, 710), e8, s1, tp(640, 757)], 'painted', (1, 0.5, 0))
     for yc in (436, 598):          # the round lamps: diameter 140 (dims), centres off the rear plate
         c = tp(yc, 835); r = [(c[0] + 9 - (q[2] - 835) * 0.28, q[1], q[2]) for q in ring((c[0], yc, 835), 'x', 66, 12)]; r0 = [(c[0] + 5 - (q[2] - 835) * 0.28, q[1], q[2]) for q in ring((c[0], yc, 835), 'x', 71, 12)]
-        tube(body, [r0, r], ['chrome'], lambda q: (q[0], yc, 835)); body.face(r, 'lamp', rear)           # a lens standing out of the housing in a bright ring
+        tube(body, [r0, r], ['chrome'], lambda q: (q[0], yc, 835)); body.face(r, 'painted', rear)           # a lens standing out of the housing in a bright ring
     # ---- panel gaps: every edge two panels share pulled back, then a return flange; the body's door opening gets a jamb
     panels = ['body', 'bonnet', 'boot', 'door']; bk = {n: parts[n].bkeys() for n in panels + ['ws', 'rs', 'qg']}
     for n in panels:
@@ -399,7 +400,7 @@ def build():
         CB.join(dst.bm, g); CB.join(dst.bm, s); g.free(); s.free()
     glaze(parts['ws'], body, 16, 4, 'rubber'); glaze(parts['rs'], body, 16, 4, 'rubber'); glaze(parts['qg'], body, 28, 5, 'dark'); glaze(door, door, 26, 6, 'dark')
     for src, seal, rec, m in ((lamp, 7, 6, 'dark'), (house, 5, -5, 'paint')):          # the head lamp's lens set back in its rim; the tail lamp housing a step proud of the tail panel
-        g, s = CB.glass_and_seal(list(src.bm.faces), seal=seal, recess=rec, thick=0, glass='lamp' if src is lamp else 'paint', seal_mat=m); CB.join(body.bm, g); CB.join(body.bm, s)
+        g, s = CB.glass_and_seal(list(src.bm.faces), seal=seal, recess=rec, thick=0, glass='painted' if src is lamp else 'paint', seal_mat=m); CB.join(body.bm, g); CB.join(body.bm, s)
     # ---- inner skins (simple): the door's inner panel, the lids' undersides
     def inner(part, loop, off, rim0):
         a = [tuple(q[k] + rim0[k] for k in range(3)) for q in loop]; b = [tuple(q[k] + off[k] for k in range(3)) for q in loop]; c = [sum(q[k] for q in loop) / len(loop) for k in range(3)]
@@ -508,6 +509,23 @@ def objects(parts, lod='race', pose=None):
             if ob['hinge'] == h['name']: ob.matrix_world = S @ R @ S
     bpy.context.view_layer.update(); return out
 
+def skinned(objs, picture):
+    """the objects with their modifiers made real and the car's picture on them (each face laid by n33_atlas.place), for Blender's pictures"""
+    img = bpy.data.images.load(picture, check_existing=True); dg = bpy.context.evaluated_depsgraph_get(); mats = {}
+    def mat(n):
+        if n in mats: return mats[n]
+        m = bpy.data.materials.new(n + '_skin'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 0.6
+        t = nt.nodes.new('ShaderNodeTexImage'); t.image = img; mix = nt.nodes.new('ShaderNodeMixRGB'); mix.blend_type = 'MULTIPLY'; mix.inputs[0].default_value = 1.0
+        mix.inputs[1].default_value = (1, 1, 1, 1) if n == 'painted' else COLOUR[n] + (1,); nt.links.new(t.outputs['Color'], mix.inputs[2]); nt.links.new(mix.outputs['Color'], b.inputs['Base Color']); mats[n] = m; return m
+    for n, ob in objs.items():
+        me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg); old = ob.data; ob.modifiers.clear(); ob.data = me; bpy.data.meshes.remove(old)
+        for k, m in enumerate(SLOTS): me.materials[k] = mat(m)
+        uvl = me.uv_layers.new(name='skin') if not me.uv_layers else me.uv_layers[0]
+        for p in me.polygons:
+            c = (p.center.x, -p.center.y, p.center.z); nv = (p.normal.x, -p.normal.y, p.normal.z)
+            for l in p.loop_indices: v = me.vertices[me.loops[l].vertex_index].co; uvl.data[l].uv = AT.uv(n, SLOTS[p.material_index], nv, c, (v.x, -v.y, v.z))
+    bpy.context.view_layer.update(); return objs
+
 def evaluated(ob):
     dg = bpy.context.evaluated_depsgraph_get(); e = ob.evaluated_get(dg); me = e.to_mesh(); me.calc_loop_triangles(); return e, me
 def tri_counts(objs):
@@ -525,15 +543,15 @@ def export(parts, out_dir, texture=None):
     for lod in ('race', 'close'):
         objs = objects(parts, lod); budget = {}
         for n in ORDER:
-            ob = objs[n]; e, me = evaluated(ob); cn = me.corner_normals; uvx = lambda c: [round(c.x / 4700, 4), round(c.z / 1400, 4)]
+            ob = objs[n]; e, me = evaluated(ob); cn = me.corner_normals
             for mi, mat in enumerate(SLOTS):
                 idx = {}; pos = []; nor = []; uvs = []; ind = []
                 for t in me.loop_triangles:
                     if t.material_index != mi: continue
-                    tri = []
+                    tri = []; pg = me.polygons[t.polygon_index]; pc = (pg.center.x, -pg.center.y, pg.center.z); pn = (pg.normal.x, -pg.normal.y, pg.normal.z)
                     for l in t.loops:
-                        c = me.vertices[me.loops[l].vertex_index].co; nv = cn[l].vector; k = (me.loops[l].vertex_index, round(nv.x, 2), round(nv.y, 2), round(nv.z, 2)); i = idx.get(k)
-                        if i is None: i = idx[k] = len(pos) // 3; pos += [round(c.x, 1), round(-c.y, 1), round(c.z, 1)]; nor += [round(nv.x, 3), round(-nv.y, 3), round(nv.z, 3)]; uvs += uvx(c)
+                        c = me.vertices[me.loops[l].vertex_index].co; nv = cn[l].vector; w = AT.uv(n, mat, pn, pc, (c.x, -c.y, c.z)); w = [round(w[0], 5), round(w[1], 5)]; k = (me.loops[l].vertex_index, round(nv.x, 2), round(nv.y, 2), round(nv.z, 2), w[0], w[1]); i = idx.get(k)
+                        if i is None: i = idx[k] = len(pos) // 3; pos += [round(c.x, 1), round(-c.y, 1), round(c.z, 1)]; nor += [round(nv.x, 3), round(-nv.y, 3), round(nv.z, 3)]; uvs += w
                         tri.append(i)
                     ind += [tri[0], tri[2], tri[1]]           # Y is turned over: so is the winding
                 if not ind: continue
@@ -545,10 +563,12 @@ def export(parts, out_dir, texture=None):
                 (doc['parts'] if lod == 'race' else doc['close']['parts']).append(ent); budget[n] = budget.get(n, 0) + len(ind) // 3
             e.to_mesh_clear()
         doc['budget'][lod] = dict(budget, total=sum(v for k, v in budget.items() if k != 'wheels'))
+    if texture: doc['texture'] = texture
     json.dump(doc, open(os.path.join(out_dir, 'car.json'), 'w'), indent=1); return doc
 
 if __name__ == '__main__':
     parts = build(); objs = objects(parts); c = tri_counts(objs); print('race', c, 'total without wheels', sum(v for k, v in c.items() if k != 'wheels'))
-    if '--export' in sys.argv: d = export(parts, os.path.join(ROOT, 'render', 'car', 'n33', 'pkg2')); print(json.dumps(d['budget']))
+    PKG = os.path.join(ROOT, 'render', 'car', 'n33', 'pkg2')
+    if '--export' in sys.argv: AT.paint(os.path.join(PKG, 'atlas.png')); d = export(parts, PKG, 'atlas.png'); print(json.dumps(d['budget']))
     if '--sheet' in sys.argv:
         import n33_block_sheet; n33_block_sheet.sheet(sys.modules['__main__'], parts)

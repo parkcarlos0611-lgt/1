@@ -94,12 +94,12 @@ def proxy_n(p):
     c, r = PROXY; return Vector(((p.x - c[0]) / r[0] ** 2, (p.y - c[1]) / r[1] ** 2, (p.z - c[2]) / r[2] ** 2)).normalized()
 
 # the hair's line on the skull: below it skin, above it the hair's cap (by azimuth, degrees from the face)
-HAIRLINE = [(0, 0.146), (30, 0.145), (55, 0.140), (72, 0.124), (84, 0.096), (96, 0.092), (110, 0.095), (125, 0.075), (145, 0.045), (180, 0.035)]
+HAIRLINE = [(0, 0.154), (30, 0.151), (55, 0.143), (72, 0.124), (84, 0.096), (96, 0.092), (110, 0.095), (125, 0.075), (145, 0.045), (180, 0.035)]
 def hairline(th): return table([(math.radians(a), z) for a, z in HAIRLINE], abs(th))
 def inflate(p, th):
     """how far the hair's cap stands off the skull: more on the crown and the back (the picture's big hair)"""
     up = max(0.0, min(1.0, (p.z - 0.10) / 0.12)); back = max(0.0, min(1.0, (abs(th) - math.radians(60)) / math.radians(90)))
-    return 0.010 + 0.022 * up + 0.010 * back
+    return 0.010 + 0.012 * up + 0.010 * back
 
 # ---------------------------------------------------------------------------------------------------------------------
 class Part:
@@ -188,7 +188,7 @@ def ears(close, eyes, mouth):
 
 def neck(close, mouth):
     """a slim tube from under the jaw down to the collar, in the skin's shade (the chin's shadow, as the picture has it)"""
-    n = 10 if close else 6; ctr = Vector((-0.014, 0, 0)); rx, ry = 0.036, 0.033
+    n = 10 if close else 6; ctr = Vector((-0.014, 0, 0)); rx, ry = 0.040, 0.039
     ring = lambda z, s: [Vector((ctr.x + rx * s * math.cos(2 * math.pi * k / n), ry * s * math.sin(2 * math.pi * k / n), z)) for k in range(n)]
     A, B = ring(-0.045, 1.08), ring(0.040, 1.0)
     for k in range(n):
@@ -214,17 +214,18 @@ WHORL = Vector((-0.040, -0.012, 0.236))
 CLUMPS = [
     # the mid layer: the top's tall plates (the tallest a little to the head's left, as the picture has it), leaning
     # apart, not a crown: their heights and leans differ; broad seen from the front
-    ((0.000, -0.045, 0.338), 0.30, 0.058, 0.016, 0.014, 'f'), ((0.020, 0.075, 0.305), 0.30, 0.056, 0.016, 0.014, 'f'),
-    ((-0.110, 0.015, 0.318), 0.25, 0.056, 0.016, 0.012, 's'), ((0.060, 0.010, 0.272), 0.40, 0.050, 0.015, 0.010, 'r'),
+    ((0.000, -0.040, 0.288), 0.30, 0.058, 0.016, 0.014, 'f'), ((0.015, 0.075, 0.272), 0.30, 0.056, 0.016, 0.014, 'f'),
+    ((-0.110, 0.015, 0.278), 0.25, 0.056, 0.016, 0.012, 's'), ((0.055, 0.010, 0.258), 0.40, 0.050, 0.015, 0.010, 'r'),
     # the sides: an upper plate out and up, a middle one straight out (the face's width twice over); broad from the front
-    ((0.010, 0.182, 0.236), 0.35, 0.056, 0.016, 0.014, 'f'), ((-0.010, 0.190, 0.150), 0.40, 0.054, 0.016, 0.012, 'f'),
-    ((0.005, -0.180, 0.244), 0.35, 0.056, 0.016, 0.014, 'f'), ((-0.012, -0.188, 0.160), 0.40, 0.054, 0.016, 0.012, 'f'),
+    ((0.010, 0.170, 0.222), 0.35, 0.056, 0.016, 0.014, 'f'), ((-0.010, 0.176, 0.148), 0.40, 0.054, 0.016, 0.012, 'f'),
+    ((0.005, -0.168, 0.228), 0.35, 0.056, 0.016, 0.014, 'f'), ((-0.012, -0.174, 0.156), 0.40, 0.054, 0.016, 0.012, 'f'),
     # the back: back and a little up, back and down, the nape's point; broad from the side
-    ((-0.205, 0.065, 0.236), 0.30, 0.060, 0.017, 0.014, 's'), ((-0.200, -0.075, 0.176), 0.35, 0.060, 0.017, 0.012, 's'),
+    ((-0.195, 0.065, 0.222), 0.30, 0.060, 0.017, 0.014, 's'), ((-0.190, -0.075, 0.170), 0.35, 0.060, 0.017, 0.012, 's'),
     ((-0.150, 0.010, 0.060), 0.50, 0.058, 0.016, 0.010, 's'),
     # the front layer: the bangs, lying on the forehead (broad outward)
-    ((None, -0.012, 0.106), 0.30, 0.042, 0.012, 0.010, 'r'), ((None, 0.068, 0.124), 0.30, 0.040, 0.012, 0.010, 'r'),
-    ((None, -0.078, 0.130), 0.30, 0.038, 0.012, 0.010, 'r'),
+    ((None, -0.004, 0.100), 0.55, 0.044, 0.011, 0.020, 'r'), ((None, 0.042, 0.114), 0.55, 0.040, 0.011, 0.020, 'r'),
+    ((None, -0.048, 0.116), 0.55, 0.040, 0.011, 0.020, 'r'), ((None, 0.080, 0.128), 0.50, 0.036, 0.011, 0.016, 'r'),
+    ((None, -0.084, 0.130), 0.50, 0.036, 0.011, 0.016, 'r'),
     # the sideburn locks in front of the ears, and the low temple locks out and down behind them
     ((0.030, 0.088, 0.048), 0.65, 0.030, 0.010, 0.006, 'r'), ((0.030, -0.088, 0.048), 0.65, 0.030, 0.010, 0.006, 'r'),
     ((-0.045, 0.152, 0.075), 0.55, 0.040, 0.012, 0.008, 'f'), ((-0.045, -0.152, 0.075), 0.55, 0.040, 0.012, 0.008, 'f'),
@@ -241,7 +242,7 @@ def cap_at(d):
 def clump(part, tip, pull, w0, h0, bulge, way, close):
     """one plate: rooted on the cap between the whorl and the tip's way, swept out to the tip"""
     dt = (tip - C0).normalized(); dw = (WHORL - C0).normalized(); d0 = (dt * (1 - pull) + dw * pull).normalized()
-    root = cap_at(d0) - d0 * 0.012           # sunk a little into the cap
+    root = cap_at(d0) + d0 * (0.004 if way == 'r' else -0.012)   # the mid layer sunk a little into the cap, the front layer lying on it
     L = (tip - root).length; out0 = (root - C0).normalized()
     P0, P3 = root, tip; P1 = P0 + out0 * L * 0.30; mid = (P0 + P3) / 2; P2 = mid + (mid - C0).normalized() * bulge + (P3 - P1) * 0.12
     pts = geometry.interpolate_bezier(P0, P1, P2, P3, 33)

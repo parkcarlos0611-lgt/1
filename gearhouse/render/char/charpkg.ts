@@ -21,7 +21,7 @@ export interface CharPkg extends CharLod { char: string; /** the model's extent 
 /** a character material's look: colour, gloss, the renderer's kind */
 export const CHAR_MATS: Record<string, [string, number, Kind]> = {
   face: ['#ffffff', 0.1, 'skin'], skin: ['#f6b47a', 0.1, 'facet'], hair: ['#4a3f46', 0.15, 'hair'],
-  shirt: ['#f3eee4', 0.1, 'facet'], jeans: ['#3f5f9c', 0.1, 'facet'], seam: ['#2c4474', 0.1, 'facet'], shoe: ['#f1f1ee', 0.1, 'facet'], sole: ['#d8d6d0', 0.1, 'facet'], lace: ['#c9c8c3', 0.1, 'facet'] };
+  shirt: ['#f3eee4', 0.1, 'facet'], jeans: ['#3f5f9c', 0.1, 'facet'], seam: ['#2c4474', 0.1, 'facet'], shoe: ['#f1f1ee', 0.1, 'facet'], sole: ['#c4c0b8', 0.1, 'facet'], lace: ['#9e9c97', 0.1, 'facet'] };
 
 /** where the part's cell lies: the cell for its region under this expression (blink and talk over it) */
 export function cellOf(pkg: CharPkg, region: 'eyes' | 'mouth', o: { expr?: string; blink?: boolean; talk?: boolean } = {}): number {

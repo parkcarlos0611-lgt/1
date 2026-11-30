@@ -60,7 +60,7 @@ const opts = (sun: [number, number, number]) => ({ look: 4, closeUp: true, glass
 /** one thing in a tile, turned `turn` from facing the eye; zc the height (m) at the tile's middle, mm a pixel */
 function tile(g: LiveCar['g'], turn: number, x: number, y: number, w: number, h: number, zc: number, mm: number, z0 = 0) { gl.width = w; gl.height = h;
   L.render({ x: 0, y: 0, z: zc, ang: ANG, pitch: 3, mm, W: w, H: h, cy: 0.5 }, [at(g, 0, 0, z0, ANG + Math.PI + turn)], [], [], opts(KEY)); ctx.drawImage(gl, x, y); }
-const headTile = (g: LiveCar['g'], turn: number, col: number, y: number) => tile(g, turn, col * TW, y, TW, TH, 1.17, 1.6, 1.0);
+const headTile = (g: LiveCar['g'], turn: number, col: number, y: number) => tile(g, turn, col * TW, y, TW, TH, 1.185, 1.85, 1.0);
 const bodyTile = (g: LiveCar['g'], turn: number, col: number, mm = 4.1) => tile(g, turn, col * TW, Y1, TW, TB, 0.875, mm);
 function refs() { const img = new Image(); return new Promise<void>(res => { img.onload = () => {
   // the picture's figure (its T pose, 510 px tall) in the first tile; its heads (160 px squares) beside ours

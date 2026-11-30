@@ -132,25 +132,25 @@ def torso_w(p):
 TORSO = [(0.925, 0.138, 0.092, 0.086, 0.000, 1), (0.935, 0.153, 0.105, 0.098, 0.000, 1), (0.975, 0.150, 0.102, 0.095, 0.000, 0),
          (1.040, 0.143, 0.097, 0.090, 0.000, 1), (1.110, 0.148, 0.103, 0.092, 0.002, 0), (1.190, 0.158, 0.113, 0.097, 0.004, 1),
          (1.255, 0.166, 0.109, 0.100, 0.002, 0), (1.305, 0.168, 0.094, 0.094, 0.000, 1), (1.335, 0.148, 0.078, 0.084, -0.004, 0),
-         (1.355, 0.104, 0.066, 0.072, -0.006, 1), (1.372, 0.062, 0.057, 0.060, -0.008, 0), (1.384, 0.054, 0.050, 0.054, -0.008, 1),
-         (1.356, 0.042, 0.041, 0.045, -0.008, 1)]
+         (1.355, 0.104, 0.066, 0.072, -0.006, 1), (1.372, 0.066, 0.060, 0.063, -0.008, 0), (1.384, 0.058, 0.054, 0.058, -0.008, 1),
+         (1.356, 0.046, 0.045, 0.049, -0.008, 1)]
 def torso(part, close):
     rows = [r for r in TORSO if close or r[5]]; n = 16 if close else 8; R, C = [], []
     for z, w, f, b, fc, _ in rows:
-        c = Vector((fc, 0, z)); push = 0.0 if z > 1.36 or z < 0.93 else 0.0045
+        c = Vector((fc, 0, z)); push = 0.0 if z > 1.36 or z < 0.93 else 0.0065
         R.append(ring(c, UP, FWD, w, f, b, 2.6, n, push, wfn=torso_w)); C.append(c)
     loft(part, R, [c - Vector((0, 0, 0.0)) for c in C])
 
 def sleeve(part, s, close):
     """the short sleeve: from inside the torso over the shoulder's top to a loose hem with a turned edge"""
     S, d, B = shoulder_at(s), arm_dir(s), SIDE[s]
-    wfn = lambda p: blend(B['shoulder'], B['upper'], ((p - S).dot(d) + 0.06) / 0.08)
-    rows = [(-0.065, 0.060, 0.070, 0.066, 1), (-0.030, 0.068, 0.074, 0.070, 0), (0.010, 0.068, 0.072, 0.070, 1), (0.060, 0.065, 0.068, 0.066, 0),
+    wfn = lambda p: blend(B['shoulder'], B['upper'], ((p - S).dot(d) + 0.01) / 0.08)
+    rows = [(-0.065, 0.056, 0.066, 0.062, 1), (-0.030, 0.064, 0.070, 0.066, 0), (0.010, 0.068, 0.072, 0.070, 1), (0.060, 0.065, 0.068, 0.066, 0),
             (0.118, 0.063, 0.066, 0.064, 1), (0.142, 0.066, 0.068, 0.066, 1), (0.128, 0.050, 0.052, 0.050, 1)]
     n = 10 if close else 6; R, C = [], []
     for t, w, f, b, wl in rows:
         if not (close or wl): continue
-        c = S + d * t + Vector((0, 0, 0.006 if t < 0 else 0)); R.append(ring(c, d, FWD, w, f, b, 2.3, n, 0.004 if 0 <= t < 0.13 else 0.0, wfn=wfn)); C.append(c)
+        c = S + d * t; R.append(ring(c, d, FWD, w, f, b, 2.3, n, 0.004 if 0 <= t < 0.13 else 0.0, wfn=wfn)); C.append(c)
     loft(part, R, C, cap0=True)
 
 def arm(part, s, close):
@@ -233,7 +233,7 @@ def leg(part, s, close):
         if not (close or wl): continue
         c = leg_centre(s, z); cuff = z < 0.215
         wob = (lambda ph, a=fold: a * math.cos(3 * ph + 1.3 * z * 40)) if fold else None
-        R.append(ring(c, UP, FWD, w, f, b, 2.3, n, 0.0 if cuff else 0.0065, rot=0.0, wfn=leg_w(s), wobble=wob)); C.append(c)
+        R.append(ring(c, UP, FWD, w, f, b, 2.3, n, 0.0 if cuff else 0.0085, rot=0.0, wfn=leg_w(s), wobble=wob)); C.append(c)
     loft(part, R, C)
 def seams(part, s, close):
     """the jeans' darker stitching: down the outside and the inside of each leg to the cuff, and (once) the fly and the
@@ -307,6 +307,7 @@ def poses():
         d = arm_dir(s); up_t = Vector((0.06, s * 0.20, -0.978)); r_up = rot_to(d, up_t)
         fore_t = Vector((0.24, s * 0.12, -0.96)); r_lo = r_up.inverted() @ rot_to(r_up @ d, fore_t) @ r_up
         st['upperarm.' + tag] = r_up; st['lowerarm.' + tag] = r_lo
+        st['shoulder.' + tag] = Matrix.Identity(3)
         st['hand.' + tag] = Matrix.Rotation(-s * math.radians(8), 3, d)       # the hand turned a little toward the thigh
     st['head'] = Matrix.Rotation(math.radians(3), 3, Vector((0, 1, 0)))      # chin a touch down
     return P

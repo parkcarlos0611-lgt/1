@@ -8,6 +8,7 @@ import { setPartStyle, styleForLook } from '../../render/car/powertrain';
 import { LINE_WEIGHT } from './settings';
 import { LiveRenderer } from '../../render/live/renderer';
 import { loadSky } from '../../render/live/groundtex';
+import { preloadPkg } from '../../render/car/pkg';
 import texAlb from '../../assets/textures/pbr/albedo.jpg';
 import texNor from '../../assets/textures/pbr/normal.jpg';
 import texRgh from '../../assets/textures/pbr/rough.jpg';
@@ -24,7 +25,7 @@ import { builderScreen, driveScreen, resultsScreen } from './play';
 import { engineScreen } from './engine';
 import { viewerScreen } from './viewer';
 import { closeDialog, dialogBox, navKey, padKeys, uiSounds, blip } from './ui';
-import { recentEnabled } from '../../core/bodies';
+import { recentEnabled, PKG_STOCK } from '../../core/bodies';
 import { legacyOn } from './dev';
 import { PHYSICS } from '../../race/kin';
 import { setQuality as setTier } from '../../render/live/quality';
@@ -88,15 +89,17 @@ addEventListener('keydown', e => { if (e.defaultPrevented) return; if (e.key ===
 padKeys(k => { const a = document.activeElement; if (k.startsWith('Arrow')) { const box = menuBox(); if (box) { if (!box.contains(a)) (box.querySelector<HTMLElement>('button, [tabindex="0"]'))?.focus(); else navKey(box, new KeyboardEvent('keydown', { key: k })); } return; } key(k, a); });
 addEventListener('resize', () => backdrop.redraw());
 
-// ---- boot: the sky, the car textures, the fonts and the title's car, then the title ----
-async function boot() { loading(true, '불러오는 중', 0.02); applySettings(); let done = 0; const steps = 4, step = (t: string) => { done++; loading(true, t, done / steps); };
+// ---- boot: the sky, the material textures, the roster's car packages and pictures, the fonts and the title's car, then the title ----
+async function boot() { loading(true, '불러오는 중', 0.02); applySettings(); let done = 0; const steps = 5, step = (t: string) => { done++; loading(true, t, done / steps); };
   const t0 = performance.now();
   const jobs: Promise<unknown>[] = [
     (L ? loadSky(L).catch(e => console.warn('sky', e)) : Promise.resolve()).then(() => step('하늘을 불러왔습니다')),
     (async () => { if (!L) return; const im = [texAlb, texNor, texRgh].map(src => { const i = new Image(); i.src = src; return i; });
       await Promise.all(im.map(i => i.decode())); L.setTextures(im[0]!, im[1]!, im[2]!, (texMeta as { layers: { size_m: number; luma_mean: number; rough_mean: number }[] }).layers); })().catch(e => console.warn('textures', e)).then(() => step('재질 텍스처를 불러왔습니다')),
     (document.fonts?.ready ?? Promise.resolve()).catch(() => {}).then(() => step('글꼴 준비')),
-    (async () => { await wait(0); backdrop.setDesign(ctx.recent()); })().catch(e => console.warn('title car', e)).then(() => step('차를 턴테이블에 올렸습니다')) ];
+    // the roster's cars (their packages and pictures) before the cover lifts: no car is drawn white while its picture loads
+    Promise.all(PKG_STOCK.map(f => f().pkg).filter((k): k is string => !!k).map(k => preloadPkg(k))).catch(e => console.warn('car packages', e)).then(() => step('차를 불러왔습니다')),
+    (async () => { await wait(0); const d = ctx.recent(); backdrop.setDesign(d); if (d.pkg) await preloadPkg(d.pkg); })().catch(e => console.warn('title car', e)).then(() => step('차를 턴테이블에 올렸습니다')) ];
   await Promise.all(jobs); const left = 400 - (performance.now() - t0); if (left > 0) await wait(left);
   await router.reset('title'); loading(false); }
 void boot();

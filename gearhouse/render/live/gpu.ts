@@ -7,6 +7,7 @@ import { KINDS, SKIN_CUT, wheelsOf, type Mesh, type Decal, type V, type SkinTex,
 import { surfaceNormals, hullNormals, hardEdgeLines, seamLines } from '../car/edges';
 import { outlineShare, autoAtlasUV, CHAR_KINDS } from './style';
 import { lineFrames } from './grooves';
+import { skinPicture, skinHeld } from './skinpics';
 import { boneAt, type SuspRig } from '../car/suspension';
 import type { EngineRig } from '../car/powertrain/internals';
 import type { DialRig } from '../car/interior/gauges';
@@ -58,7 +59,7 @@ export function skinCorners(M: Mesh, tris: readonly number[]): Float32Array | nu
   const out = new Float32Array(tris.length * 9); tris.forEach((t, j) => { if (U[t * 6] !== U[t * 6]) return; const cut = U[t * 6]! >= SKIN_CUT - 1;
     for (let k = 0; k < 3; k++) out.set([U[t * 6 + k * 2]! - (cut ? SKIN_CUT : 0), 1 - U[t * 6 + k * 2 + 1]!, cut ? 2 : 1], (j * 3 + k) * 3); }); return out; }
 /** the car's own picture on the GPU: at once from pixels, or when its file has loaded (until then the part's own colour alone) */
-type SkinGpu = { tex: WebGLTexture; ready: boolean; /** a picture from a file: its address, and how many meshes hold it */ url?: string; n?: number };
+type SkinGpu = { tex: WebGLTexture; ready: boolean; /** a picture from a file: its address, and how many meshes hold it */ url?: string; n?: number; /** freed before its file came */ gone?: boolean };
 /** the pictures that came from files, one texture an address (a cabin's picture serves the race model, the close-up one and every car of the model) */
 const SKIN_URLS = new WeakMap<WebGL2RenderingContext, Map<string, SkinGpu>>();
 function skinTexture(gl: WebGL2RenderingContext, S: SkinTex): SkinGpu { let M = SKIN_URLS.get(gl); if (!M) SKIN_URLS.set(gl, M = new Map());
@@ -67,9 +68,12 @@ function skinTexture(gl: WebGL2RenderingContext, S: SkinTex): SkinGpu { let M = 
   const params = () => { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.generateMipmap(gl.TEXTURE_2D); };
   if ('rgba' in S) { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, S.w, S.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, S.rgba); params(); o.ready = true; return o; }
   o.url = S.url; o.n = 1; M.set(S.url, o);
-  if (typeof Image === 'undefined') return o; const img = new Image(); img.onload = () => { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img); params(); o.ready = true; skinReady.fn?.(); }; img.src = S.url; return o; }
+  // a picture decoded beforehand (render/live/skinpics.ts, the loading cover) goes up now: the car's first frame has it
+  const up = (img: HTMLImageElement) => { if (o.gone) return; gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img); params(); o.ready = true; };
+  const now = skinHeld(S.url); if (now) { up(now); return o; }
+  void skinPicture(S.url).then(img => { if (img) { up(img); if (o.ready) skinReady.fn?.(); } }); return o; }
 /** a mesh lets its picture go: a file's picture is freed with its last holder */
-function freeSkin(gl: WebGL2RenderingContext, o: SkinGpu): void { if (o.url !== undefined) { o.n = (o.n ?? 1) - 1; if (o.n > 0) return; SKIN_URLS.get(gl)?.delete(o.url); } gl.deleteTexture(o.tex); }
+function freeSkin(gl: WebGL2RenderingContext, o: SkinGpu): void { if (o.url !== undefined) { o.n = (o.n ?? 1) - 1; if (o.n > 0) return; SKIN_URLS.get(gl)?.delete(o.url); } o.gone = true; gl.deleteTexture(o.tex); }
 /** told when a car's picture has loaded (a page that draws only on demand redraws then; the game draws every frame) */
 export const skinReady: { fn?: () => void } = {};
 /** the faces of the lamps (review 117): the glass over a head lamp (glass in a part called a lens or lamp) or a lamp's

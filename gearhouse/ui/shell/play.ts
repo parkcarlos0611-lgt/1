@@ -18,7 +18,7 @@ import type { Design } from '../../core/design';
 import { savedDesigns, saveDesign } from '../../core/designstore';
 import { enabledDesign, stockP959, PKG_STOCK } from '../../core/bodies';
 import { withEngine } from '../../core/engines';
-import { pkgData, pkgReady } from '../../render/car/pkg';
+import { preloadPkg, pkgShown } from '../../render/car/pkg';
 import { lapTimes } from '../../race/race';
 import { trackDef } from '../../race/tracks';
 import { GLASS_REFL, MOTION_BLUR, type Settings } from './settings';
@@ -89,10 +89,10 @@ export function driveScreen(ctx: ShellCtx): Screen<DriveParams> & { readonly api
       // an old body is never driven (docs/systems/113 V0); without the old cars (ui/features.ts legacyCars) a package car only
       if (!params.design || !enabledDesign(params.design) || (!legacy && !params.design.pkg)) params = { ...params, design: stock() };
       // a Blender package car (docs/systems/139 §2-3e): its package fetched before the drive builds it (pkg/<id>/ beside the page)
-      const pk = params.design?.pkg; if (pk && !pkgReady(pk)) { ctx.loading(true, '차 꾸러미를 불러오는 중', 0.1); const D = await pkgData(pk); ctx.loading(false);
+      const pk = params.design?.pkg; if (pk && !pkgShown(pk)) { ctx.loading(true, '차 꾸러미를 불러오는 중', 0.1); const D = await preloadPkg(pk); ctx.loading(false);
         if (!D) { toast('차 꾸러미를 찾지 못해 순정 차로 달립니다'); params = { ...params, design: stockP959() }; } }
       // a race's field is the package cars (race/onemake.ts pkgField): both packages fetched before it starts
-      if (params.race && !legacy) { const want = PKG_STOCK.map(f => f().pkg!).filter(k => !pkgReady(k)); if (want.length) { ctx.loading(true, '상대 차를 불러오는 중', 0.15); await Promise.all(want.map(k => pkgData(k))); ctx.loading(false); } }
+      if (params.race && !legacy) { const want = PKG_STOCK.map(f => f().pkg!).filter(k => !pkgShown(k)); if (want.length) { ctx.loading(true, '상대 차를 불러오는 중', 0.15); await Promise.all(want.map(k => preloadPkg(k))); ctx.loading(false); } }
       document.title = `GEARHOUSE · 시험 주행${params.design ? ` · ${params.design.name}` : ''}`;
       if (!api) { ctx.loading(true, '트랙을 준비하는 중', 0.2); await nextFrame();
         api = mountDrive({ root: page.root, renderer: ctx.stage.L, design: params.design ?? null, oneMake: true, field: legacy ? 'p959' : 'pkg', panel: isDev(ctx.store), onDesign: toDesign, camera: ctx.settings.camera.view,

@@ -8,7 +8,7 @@ import type { Track } from '../race/track';
 import { raceSpec, RACE_CARS, EXP_CARS, NEW_CARS, EXP_ENGINE, steering, addRaceCar } from '../race/cars';
 import { designSpec } from '../race/design';
 import { designMesh } from '../render/car/design';
-import { pkgData, pkgReady, pkgMesh, pkgGauges } from '../render/car/pkg';
+import { preloadPkg, pkgReady, pkgMesh, pkgGauges } from '../render/car/pkg';
 import { pkgCarSpec } from '../race/pkgcars';
 import { isModelBase, type Design } from '../core/design';
 import { MODEL_BODIES } from '../render/car/bodies';
@@ -66,7 +66,6 @@ import { sil } from './kit/sil';
 import { LAMP_KEYS, lampState, lampSwitch, lampsLit, stepLamps } from '../render/car/lamps';
 import { hudGaugeCar, wheelStyleOf } from './hud/logic';
 import { DriveCam, carEyes, nextView, perspective, pedalValue, pedalStep, isCamView, CAM_VIEWS, CAM_DEFAULT, TrackShot, trackCams, camShake, shaken, SHAKE_K, type CamView, type CarEyes, type CamShot, type ShakeLevel } from './drivecam';
-import { speedLines } from './speedlines';
 import { quality, setQuality as setTier } from '../render/live/quality';
 import { DynRes, DYNRES_DEFAULT } from './dynres';
 import { carStyle, dynResMin, FRL } from '../render/live/carstyle';
@@ -222,7 +221,7 @@ function addDesign(d: Design): { d: Design; id: string } { const P = d.pkg ? pkg
   // a Blender package car (docs/systems/139 §2-3e): its package's mesh (the race model, its close-up one on it), built once; a
   // package not fetched yet (the shell fetches it before the drive) drives on the design's own body meanwhile
   let pm: Mesh | null = null;
-  if (d.pkg && !P) void pkgData(d.pkg).then(D => { if (!D || DESIGN?.d !== d) return; DESIGN = addDesign(d); if (!race) choose(carId); });   /* fetched: the package's own car put in its place */
+  if (d.pkg && !P) void preloadPkg(d.pkg).then(D => { if (!D || DESIGN?.d !== d) return; DESIGN = addDesign(d); if (!race) choose(carId); });   /* fetched: the package's own car put in its place */
   const mc = { id: spec.id, name: d.name, mesh: P ? () => (pm ??= pkgMesh(P.pkg, P.files, { paint: d.body.paint, base: P.base, gauges: pkgGauges(P.pkg, { redline: spec.redline }) })) : (spin?: number, lamps?: number) => designMesh(d, spin, lamps, 0, 1, { topKmh: spec.topKmh }) }   /* the powertrain at detail 1: the driving scene kept light (the builder draws 2) */; addRaceCar(spec);
   const i = MESH_CARS.findIndex(c => c.id === spec.id); if (i >= 0) MESH_CARS[i] = mc; else MESH_CARS.push(mc);
   EXP_ENGINE[spec.id] = { kind: 'ohv', layout: d.engine.layout }; if (!model) POPUP.add(spec.id); carId = spec.id;
@@ -333,11 +332,7 @@ function drawLive(el: number) { const L = live!; cabinAtlas(L);
   if (smoke.veil > 0 && smokeNow() !== 'off') { main.fillStyle = `rgba(248,248,248,${smoke.veil})`; main.fillRect(0, 0, VW, VH); }   /* the eye inside a leader's smoke: a thin white veil (docs/systems/143 §4.6) */
   drawDebris(el);
   if (car.speed > 30) { main.globalAlpha = Math.min(1, (car.speed - 30) / 30) * 0.35; main.fillStyle = vignette(); main.fillRect(0, 0, VW, VH); main.globalAlpha = 1; }   /* the gradient made once a picture size */
-  // the speed lines at the picture's edge (docs/systems/142 item 3), toward where the chase looks (not on the trackside
-  // cameras, nor from the driver's seat: the cabin's own frame and the window's flow carry it there)
-  if (speedFxK > 0 && S && camView !== 'cine' && !(camView === 'cabin' && eyes().seat)) { const ls = speedLines(car.speed * 3.6, VW, VH, VW / 2, VH * 0.45, clock, fxK3()); if (ls.length) { main.strokeStyle = '#fff'; main.lineCap = 'round';
-    for (const pass of [0, 1]) { main.strokeStyle = pass ? '#fff' : 'rgba(20,22,26,0.55)'; for (const l of ls) { main.globalAlpha = Math.min(1, l.a); main.lineWidth = pass ? l.w : l.w + 2; main.beginPath(); main.moveTo(l.x0, l.y0); main.lineTo(l.x1, l.y1); main.stroke(); } }   /* white on a thin dark edge: seen on the pale concrete and on the sky alike */
-    main.globalAlpha = 1; } } }
+}
 
 /** the speed's dark vignette, its strength set by the alpha it is drawn with (made once a picture size) */
 let vigG: CanvasGradient | null = null, vigAt = '';

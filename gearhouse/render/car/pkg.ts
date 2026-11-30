@@ -20,6 +20,7 @@ import { InteriorBuild } from './interior/build';
 import { layDials, type BlDial } from './interior/blender';
 import { gaugeSet, DASH_GLOW, type DialBone, type GaugeCar } from './interior/gauges';
 import { TRIAL_CARS, trialFor } from '../live/carstyle';
+import { skinPicture, skinHeld } from '../live/skinpics';
 
 export interface PkgPart { name: string; file: string; mat: string; hinge?: string; /** the socket this part sits in (a tuning kit's part may take its place); none: the base chassis */ socket?: string;
   /** the wheel library's (docs/systems/139 §2-2b): the corner it is at, and whether it turns on the axle (the wheel; a brake does not) */ wheel?: Corner; spin?: boolean;
@@ -178,6 +179,8 @@ function withCluster(M: Mesh, pkg: CarPkg, g: GaugeCar): Mesh {
   const bones = dials.reduce((m, d) => Math.max(m, d.bone), 0) + 1;
   return { ...M, n, pos, col, gloss, part, kind, tex, names, uv, dial, ...(skinUV ? { skinUV } : {}), ...(shade ? { shade } : {}), lines: [...(M.lines ?? []), ...(D.lines ?? [])], dials: { dials, bones, glow: g.glow ?? DASH_GLOW } }; }
 
+/** the address of the package's own picture as pkgMesh lays it (the look trial's when it is on), or null */
+const skinUrl = (pkg: CarPkg, base = ''): string | null => pkg.texture ? base + (trialFor(pkg.car) && pkg.texture_frl ? pkg.texture_frl : pkg.texture) : null;
 /** a package as the car's mesh: its race model, its close-up one on it (Mesh.close) when it has one */
 export function pkgMesh(pkg: CarPkg, files: Record<string, PkgFile>, o: { paint?: string; base?: string; /** false: no suspension (the body and wheels alone) */ suspension?: boolean; /** the cluster's dials (none: the package's own, pkgGauges) */ gauges?: GaugeCar | null } = {}): Mesh {
   const skin = !!pkg.texture, len = pkg.length ?? 4500, mid = midOf(pkg, len), susp = o.suspension === false ? null : pkgSuspension(pkg, files, len);
@@ -188,7 +191,7 @@ export function pkgMesh(pkg: CarPkg, files: Record<string, PkgFile>, o: { paint?
     const order = (M.hinges ?? C.hinges ?? []).map(h => h.id);
     if (C.hinges) C.hinges.sort((a, b) => (order.indexOf(a.id) + 1 || 99) - (order.indexOf(b.id) + 1 || 99)); if (!M.hinges && C.hinges) M.hinges = C.hinges.map(h => ({ ...h, parts: [] }));
     M.close = C; }
-  if (pkg.texture) { const s = { url: (o.base ?? '') + (trialFor(pkg.car) && pkg.texture_frl ? pkg.texture_frl : pkg.texture) }; M.skin = s; if (M.close) M.close.skin = s; }   /* the look trial's picture when it is on (read at load) */
+  const sk = skinUrl(pkg, o.base); if (sk) { const s = { url: sk }; M.skin = s; if (M.close) M.close.skin = s; }   /* the look trial's picture when it is on (read at load) */
   if (pkg.car && TRIAL_CARS.has(pkg.car)) { const cab = [...new Set([...pkg.parts, ...(pkg.close?.parts ?? [])].filter(p => p.interior).map(p => p.name))];
     M.trial = true; M.cabinNames = cab; if (M.close) { M.close.trial = true; M.close.cabinNames = cab; } }
   const eye = pkg.interior?.anchors?.eye; if (eye) { M.eye = eye; if (M.close) M.close.eye = eye; }   /* the viewer's 운전석 view */
@@ -223,7 +226,14 @@ export function pkgData(id: string, get: Fetch = u => fetch(u)): Promise<PkgData
 /** the package if it is fetched already (the drive's synchronous build), else null */
 export const pkgReady = (id: string): PkgData | null => held.get(id) ?? null;
 
+/** the package fetched and its picture decoded (render/live/skinpics.ts): a car built from here is drawn with its
+ *  picture from its first frame, never white while the file loads. The loading cover waits on this for the roster */
+export async function preloadPkg(id: string, get?: Fetch): Promise<PkgData | null> {
+  const D = await pkgData(id, get); if (!D) return null; const u = skinUrl(D.pkg, D.base); if (u) await skinPicture(u); return D; }
+/** the package fetched and its picture decoded already (else preloadPkg first) */
+export function pkgShown(id: string): boolean { const D = pkgReady(id); if (!D) return false; const u = skinUrl(D.pkg, D.base); return !u || typeof Image === 'undefined' || !!skinHeld(u); }
+
 /** the package's mesh, its part files fetched (null: the package is not there or a file is missing) */
 export async function loadPkg(id: string, o: { paint?: string; get?: Fetch } = {}): Promise<Mesh | null> {
-  const D = await pkgData(id, o.get); if (!D) return null;
+  const D = await preloadPkg(id, o.get); if (!D) return null;
   return pkgMesh(D.pkg, D.files, { ...(o.paint ? { paint: o.paint } : {}), base: D.base }); }

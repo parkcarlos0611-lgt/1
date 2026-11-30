@@ -279,8 +279,8 @@ def head_lamp():
         c = mid(loop); d = din(c); ap = tuple(Vector(c) - d * crown)
         for a, b in zip(loop, loop[1:] + loop[:1]): p.face([a, b, ap], 'lens', tuple(-d))
     # the strip under the lamp: from the lamp's lower outline down to the bumper's top line
-    low = [O[k] for k in (10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 0)]; top = [(XT(y), y, 541.0) for y in (780, 660, 540, 420, 300)]
-    K.zipper(p, low, top, 'paint', (-1, 0.3, 0.2), closed=False)
+    low = [O[k] for k in (10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 0)]; top = [(XT(q[1]), q[1], 541.0) for q in low]          # each point straight down to the bumper's top line: quads, no fans
+    for a, b, c, d in zip(low, low[1:], top[1:], top): p.face([a, b, c, d], 'paint', (-1, 0.3, 0.1))
     return p
 
 # the tail lamps (rear_face: tail_lamp_body_part, tail_lamp_lid_part), rear view outlines (y, z); x from the tail's surface

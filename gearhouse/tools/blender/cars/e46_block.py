@@ -367,6 +367,10 @@ def build(close=False):
             t = cell(i, j)
             if not t: continue
             q = [P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]]; parts[t[0]].face(q, t[1]); ref.face(q, 'paint')          # the whole skin in one piece too: where the shading normals come from
+    # ---- the headliner: the roof's skin again 14 mm under it, dark, looking down (from the 운전석 view the roof's inside was body colour)
+    body.bm.normal_update()
+    for f in list(body.bm.faces):
+        if f[body.L] == b'paint' and f.normal.z > 0.8 and all(v.co.z > 1250 for v in f.verts): body.face([(v.co.x, v.co.y, v.co.z - 14) for v in f.verts], 'dark', (0, 0, -1))
     # ---- the bonnet: its own grid, the wedge between kidney and lamp, the kidneys (they open with it)
     bon = parts['bonnet']; BG = bonnet_grid(); bon.grid(BG, 'paint', (0, 0, 1)); ref.grid(BG, 'paint', (0, 0, 1))
     gr = parts['grille']; gr.hinge = 'bonnet'; KO = kidney(gr)

@@ -119,7 +119,8 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
     for (const c of cars) { const b = el('button', 'gh-vcar', el('span', '', c.name, el('small', '', c.pkg ? '블렌더 시험' : c.kind === 'stock' ? '순정 모델' : '내 설계'))); b.type = 'button'; b.dataset.id = c.id; b.addEventListener('click', () => useCar(c)); listEl.append(b); }
     panelBtns = el('div', 'gh-vpanels'); trimBox = el('div', 'gh-vtrim');
     presetChips = chips<Preset>('시점', PRESET_NAME, preset, setPreset);
-    const tools = el('div', 'gh-vtools gk-panel', presetChips, toggle('자동 회전', spin, v => { spin = v; dirty = true; }), toggle('라이트', lamps, v => { lamps = v; dirty = true; }), toggle('서스펜션 움직임', motion, v => { motion = v; dirty = true; }), toggle('차체 끄기', bare, v => { bare = v; drop(); dirty = true; }),
+    const bareT = toggle('차체 끄기', bare, v => { bare = v; drop(); dirty = true; }); bareT.dataset.bare = '';
+    const tools = el('div', 'gh-vtools gk-panel', presetChips, toggle('자동 회전', spin, v => { spin = v; dirty = true; }), toggle('라이트', lamps, v => { lamps = v; dirty = true; }), toggle('서스펜션 움직임', motion, v => { motion = v; dirty = true; }), bareT,
       chips('시간', DAYS, day, v => { day = v; dirty = true; }), panelBtns);
     picEl = el('div', 'gh-vpic'); stageEl = el('div', 'gh-vstage', el('p', 'gh-vhint', '끌어서 돌리기 · 휠/두 손가락으로 확대 · 두 번 눌러 처음 시점'), picEl, tools); wire(stageEl);
     infoEl = el('div', 'gh-vinfobody'); const info = el('aside', 'gh-vinfo gk-panel', infoEl, trimBox);
@@ -152,7 +153,7 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
       [{ g, x: 0, y: 0, z: -0.015, yaw: 0, roll: 0, pitch: 0, ...(wp ? { travel: wp.travel, steerL: wp.steerL, steerR: wp.steerR, spin: wp.spin } : { steerL: 0.14, steerR: 0.12, spin: 0 }), player: true, lamps: lamps ? 1 : 0, ...(pan ? { panels: pan.v } : {}), ...(cabin ? { cabin } : {}) }], [], [],
       { ...base, closeUp: true, day, style: { ...('style' in base ? base.style : {}), dpr: k }, sun: [Math.cos(el_) * Math.cos(az), Math.cos(el_) * Math.sin(az), Math.sin(el_)] });
     frames++; }
-  const api: ViewerApi = { get car() { return car?.id ?? ''; }, get preset() { return preset; }, get zoom() { return cam.zoom; }, get frames() { return frames; }, get spin() { return spin; }, get bare() { return bare; }, set bare(v) { bare = v; drop(); dirty = true; },
+  const api: ViewerApi = { get car() { return car?.id ?? ''; }, get preset() { return preset; }, get zoom() { return cam.zoom; }, get frames() { return frames; }, get spin() { return spin; }, get bare() { return bare; }, set bare(v) { bare = v; const i = stageEl.querySelector<HTMLInputElement>('[data-bare] input'); if (i) i.checked = v; drop(); dirty = true; },
     select(id) { const c = cars.find(x => x.id === id); if (c) useCar(c); }, view: setPreset, panel(kind) { stageEl.querySelector<HTMLButtonElement>(`[data-panel="${kind}"]`)?.click(); }, pose(p) { held = p; dirty = true; } };
   return { root, api,
     enter() { ctx.backdrop.stop(); spin = !(ctx.settings.screen.calm || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)); build(); ctx.layer.append(root);

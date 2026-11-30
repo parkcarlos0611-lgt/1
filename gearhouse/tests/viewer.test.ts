@@ -55,7 +55,7 @@ describe('the viewer cars', () => {
 
 describe('the viewer\'s body off (차체 끄기)', () => {
   it('has the switch beside the suspension motion, and draws the bared mesh', () => { const v = readFileSync('ui/shell/viewer.ts', 'utf8');
-    expect(v).toMatch(/toggle\('차체 끄기', bare,/); expect(v).toMatch(/bare \? bareMesh\(M\) : M/); });
+    expect(v).toMatch(/const bareT = toggle\('차체 끄기', bare,/); expect(v).toMatch(/bare \? bareMesh\(M\) : M/); });
   it('leaves a package car its wheels, brakes and linkage, in both models, the per-triangle extras kept in step', () => {
     const dir = join(__dirname, '..', 'render', 'car', 'n33', 'pkg2'), pkg = JSON.parse(readFileSync(join(dir, 'car.json'), 'utf8')) as CarPkg, files: Record<string, PkgFile> = {};
     for (const p of [...pkg.parts, ...(pkg.close?.parts ?? [])]) files[p.file] = JSON.parse(readFileSync(join(dir, p.file), 'utf8')) as PkgFile;

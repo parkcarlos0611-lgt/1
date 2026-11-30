@@ -57,8 +57,9 @@ CAB = {
              'shelf': (3585.0, 3935.0, 995.0, 1030.0, 560.0)},
     'hinges': {'L': 'doorL', 'R': 'doorR'},
 }
-# stock M3: sport seats, the 3-spoke wheel, the short lever and the lever handbrake; no gauges, no cage
-CHOICE = {'seatL': 'sport', 'seatR': 'sport', 'wheel': 'sport3', 'shifter': 'stock', 'handbrake': 'stock', 'gauges': None, 'cage': None}
+# stock M3: sport seats, the 3-spoke wheel, the short lever and the lever handbrake; no gauges, no cage; the shared centre
+# stack without gauges (two vents high, the hazard button row, the radio, the climate panel: the photos' order)
+CHOICE = {'seatL': 'sport', 'seatR': 'sport', 'wheel': 'sport3', 'shifter': 'stock', 'handbrake': 'stock', 'gauges': None, 'cage': None, 'console': 'stack'}
 # the red leather of the reference photos (plain: one colour, no cloth pleats), a charcoal dash and black lower trim
 COL = {'seat': 'red', 'plain': True, 'trim': 'charcoal', 'trim2': 'black', 'carpet': 'carpet', 'knob': 'black', 'accent': 'charcoal'}
 RECT = (8, 1576, 464)          # left, top, size: the kit's picture on the car's (free bottom-left corner of the 2048 picture)

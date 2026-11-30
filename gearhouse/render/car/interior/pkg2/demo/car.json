@@ -19,7 +19,8 @@
   "shifter": "tall",
   "handbrake": "hydro",
   "gauges": "pillar3",
-  "cage": "full"
+  "cage": "full",
+  "console": "stack3"
  },
  "anchors": {
   "hipL": [
@@ -93,7 +94,7 @@
    "name": "dash",
    "file": "race_dash.json",
    "mat": "painted",
-   "tris": 250,
+   "tris": 232,
    "socket": "dash",
    "interior": true
   },
@@ -121,14 +122,6 @@
    "mat": "painted",
    "tris": 58,
    "socket": "floor",
-   "interior": true
-  },
-  {
-   "name": "console",
-   "file": "race_console.json",
-   "mat": "painted",
-   "tris": 24,
-   "socket": "console",
    "interior": true
   },
   {
@@ -250,6 +243,14 @@
    "tris": 372,
    "socket": "cage",
    "interior": true
+  },
+  {
+   "name": "console",
+   "file": "race_console.json",
+   "mat": "painted",
+   "tris": 404,
+   "socket": "console",
+   "interior": true
   }
  ],
  "close": {
@@ -258,7 +259,7 @@
     "name": "dash",
     "file": "close_dash.json",
     "mat": "painted",
-    "tris": 298,
+    "tris": 280,
     "socket": "dash",
     "interior": true
    },
@@ -286,14 +287,6 @@
     "mat": "painted",
     "tris": 58,
     "socket": "floor",
-    "interior": true
-   },
-   {
-    "name": "console",
-    "file": "close_console.json",
-    "mat": "painted",
-    "tris": 24,
-    "socket": "console",
     "interior": true
    },
    {
@@ -423,6 +416,14 @@
     "tris": 924,
     "socket": "cage",
     "interior": true
+   },
+   {
+    "name": "console",
+    "file": "close_console.json",
+    "mat": "painted",
+    "tris": 416,
+    "socket": "console",
+    "interior": true
    }
   ]
  },
@@ -449,12 +450,6 @@
    "object": "floor",
    "parts": [
     "floor"
-   ]
-  },
-  "console": {
-   "object": "console",
-   "parts": [
-    "console"
    ]
   },
   "rear": {
@@ -511,15 +506,20 @@
    "parts": [
     "cage"
    ]
+  },
+  "console": {
+   "object": "console",
+   "parts": [
+    "console"
+   ]
   }
  },
  "budget": {
   "race": {
-   "dash": 250,
+   "dash": 232,
    "doorTrimL": 82,
    "doorTrimR": 82,
    "floor": 58,
-   "console": 24,
    "rear": 116,
    "seatL": 332,
    "seatR": 332,
@@ -528,14 +528,14 @@
    "handbrake": 140,
    "gauges": 238,
    "cage": 372,
-   "total": 2456
+   "console": 404,
+   "total": 2818
   },
   "close": {
-   "dash": 298,
+   "dash": 280,
    "doorTrimL": 82,
    "doorTrimR": 82,
    "floor": 58,
-   "console": 24,
    "rear": 196,
    "seatL": 460,
    "seatR": 460,
@@ -544,7 +544,8 @@
    "handbrake": 224,
    "gauges": 430,
    "cage": 924,
-   "total": 4000
+   "console": 416,
+   "total": 4374
   }
  }
 }

@@ -164,6 +164,39 @@
     "race": 372,
     "close": 924
    }
+  },
+  {
+   "id": "console_stack",
+   "dir": "console_stack/",
+   "kind": "console",
+   "variant": "stack",
+   "label": "centre stack (vents, radio, climate) + console",
+   "budget": {
+    "race": 168,
+    "close": 180
+   }
+  },
+  {
+   "id": "console_stack3",
+   "dir": "console_stack3/",
+   "kind": "console",
+   "variant": "stack3",
+   "label": "centre stack with 3 round gauges + console",
+   "budget": {
+    "race": 404,
+    "close": 416
+   }
+  },
+  {
+   "id": "console_kit",
+   "dir": "console_kit/",
+   "kind": "console",
+   "variant": "kit",
+   "label": "simple stack slab + console (fallback)",
+   "budget": {
+    "race": 42,
+    "close": 42
+   }
   }
  ],
  "demo": {
@@ -175,11 +208,12 @@
    "shifter": "tall",
    "handbrake": "hydro",
    "gauges": "pillar3",
-   "cage": "full"
+   "cage": "full",
+   "console": "stack3"
   },
   "budget": {
-   "race": 2456,
-   "close": 4000
+   "race": 2818,
+   "close": 4374
   }
  }
 }

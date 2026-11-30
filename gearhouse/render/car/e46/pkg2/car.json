@@ -685,7 +685,7 @@
    "name": "dash",
    "file": "race_dash.json",
    "mat": "painted",
-   "tris": 394,
+   "tris": 376,
    "socket": "dash",
    "interior": true
   },
@@ -713,14 +713,6 @@
    "mat": "painted",
    "tris": 74,
    "socket": "floor",
-   "interior": true
-  },
-  {
-   "name": "console",
-   "file": "race_console.json",
-   "mat": "painted",
-   "tris": 24,
-   "socket": "console",
    "interior": true
   },
   {
@@ -817,6 +809,14 @@
    "mat": "rubber",
    "tris": 12,
    "socket": "handbrake",
+   "interior": true
+  },
+  {
+   "name": "console",
+   "file": "race_console.json",
+   "mat": "painted",
+   "tris": 168,
+   "socket": "console",
    "interior": true
   }
  ],
@@ -1429,7 +1429,7 @@
     "name": "dash",
     "file": "close_dash.json",
     "mat": "painted",
-    "tris": 466,
+    "tris": 448,
     "socket": "dash",
     "interior": true
    },
@@ -1457,14 +1457,6 @@
     "mat": "painted",
     "tris": 74,
     "socket": "floor",
-    "interior": true
-   },
-   {
-    "name": "console",
-    "file": "close_console.json",
-    "mat": "painted",
-    "tris": 24,
-    "socket": "console",
     "interior": true
    },
    {
@@ -1561,6 +1553,14 @@
     "mat": "rubber",
     "tris": 16,
     "socket": "handbrake",
+    "interior": true
+   },
+   {
+    "name": "console",
+    "file": "close_console.json",
+    "mat": "painted",
+    "tris": 180,
+    "socket": "console",
     "interior": true
    }
   ]
@@ -1821,12 +1821,6 @@
     "floor"
    ]
   },
-  "console": {
-   "object": "console",
-   "parts": [
-    "console"
-   ]
-  },
   "rear": {
    "object": "rear",
    "parts": [
@@ -1867,6 +1861,12 @@
    "parts": [
     "handbrake",
     "handbrake_rubber"
+   ]
+  },
+  "console": {
+   "object": "console",
+   "parts": [
+    "console"
    ]
   }
  },
@@ -1920,7 +1920,7 @@
    "mirror_R": 100,
    "total": 4998,
    "wheels": 2032,
-   "interior": 2054
+   "interior": 2180
   },
   "close": {
    "body": 1316,
@@ -1946,7 +1946,7 @@
    "mirror_R": 182,
    "total": 6610,
    "wheels": 4144,
-   "interior": 2902
+   "interior": 3040
   }
  },
  "interior": {
@@ -1957,7 +1957,8 @@
    "shifter": "stock",
    "handbrake": "stock",
    "gauges": null,
-   "cage": null
+   "cage": null,
+   "console": "stack"
   },
   "anchors": {
    "hipL": [

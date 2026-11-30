@@ -1,7 +1,7 @@
 // The TS interior's centre stack and console plate (render/car/interior, docs/systems/109 §4 and 117 R2) handed to the
 // Blender interior kit (tools/blender/carlib/interior.py, docs/systems/139 §2-2c) as a shared part: this runs the TS
 // builder, keeps the stack's items (the stack slab, the two vents, the button row, the three round gauges, the climate
-// panel, the radio) and the tunnel's switch plate, each in its own local numbers, and packs the sheet regions they use
+// panel, the radio, the stock dash's rocker-switch panel with its lighter) and the tunnel's switch plate, each in its own local numbers, and packs the sheet regions they use
 // into one strip that the kit pastes into its picture. The kit fits the items to a car's stack and console numbers.
 //   npx tsx tools/ref/consoleport.ts   -> tools/blender/carlib/ts_console.json + ts_console.png
 import { writeFileSync } from 'node:fs'; import { deflateSync } from 'node:zlib';
@@ -9,7 +9,7 @@ import { interiorMesh, P959_CABIN, REGIONS, SHEET, interiorSheet, type CabinAnch
 
 // the strip: where each region goes in the kit's picture (kit px, its top-left), STRIP_Y down from the top
 const STRIP_Y = 866, STRIP_H = 158;
-const PACK: Partial<Record<Region, [number, number]>> = { radio: [0, 0], console: [0, 78], vent: [198, 0], climate: [198, 86], stackButtons: [268, 86], podV: [334, 0], podA: [404, 0], podB: [538, 0] };
+const PACK: Partial<Record<Region, [number, number]>> = { radio: [0, 0], console: [0, 78], vent: [198, 0], climate: [198, 86], stackButtons: [268, 86], podV: [334, 0], podA: [404, 0], podB: [538, 0], switches: [672, 0] };
 const W = SHEET.W, H = SHEET.H, sheet = interiorSheet(W);
 // the strip over a dark ground (a region with no ground of its own lets the part's colour through: the parts here are near black)
 const strip = new Uint8Array(1024 * STRIP_H * 4); for (let i = 0; i < strip.length; i += 4) strip.set([255, 255, 255, 255], i);
@@ -22,7 +22,7 @@ function kitPx(u: number, v: number): [number, number] { const sx = u * W, sy = 
   throw new Error(`uv ${u} ${v} outside the packed regions`); }
 
 // which parts make which item; the vents only the stack's two (not the dash ends')
-const ITEMS: [string, RegExp][] = [['stack', /^dashStack$/], ['vents', /^dashVent$/], ['buttons', /^dashStackButtons$/], ['gauges', /^gaugeConsole(Face)?\d$/], ['climate', /^dashClimate$/], ['radio', /^dashRadio$/], ['switches', /^tunnelConsole$/]];
+const ITEMS: [string, RegExp][] = [['stack', /^dashStack$/], ['vents', /^dashVent$/], ['buttons', /^dashStackButtons$/], ['gauges', /^gaugeConsole(Face)?\d$/], ['climate', /^dashClimate$/], ['radio', /^dashRadio$/], ['rockers', /^dashSwitches$/], ['switches', /^tunnelConsole$/]];
 type Tri = { p: number[]; px?: number[]; rgb: number[] };
 function items(A: CabinAnchors): Record<string, Tri[]> { const M = interiorMesh({ cabin: A, binnacle: 'four', consoleGauges: true, driver: false, shellTrim: false, cage: false, passengerSeat: false });
   const out: Record<string, Tri[]> = {}, tz = A.hip[0] - 245;

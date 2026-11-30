@@ -1,9 +1,9 @@
 # The interior kit (docs/systems/139 §2-2c): a car's cabin assembled from parts the way FR Legends builds one. Two kinds:
 #   - SHARED parts that any car takes and that become tuning parts later: seats, steering wheels, gear shifters,
-#     handbrakes, gauge pods and roll cages, each in a few variants (VARIANTS);
+#     handbrakes, gauge pods, roll cages and the centre stack + tunnel console (fitted to the car's stack and console
+#     numbers; its items come from the TS interior through tools/ref/consoleport.ts), each in a few variants (VARIANTS);
 #   - PER-CAR parts made by one parametric helper from the car's own outline numbers: the dash (with its cluster hood,
-#     dials, centre stack and column shroud), the door trims, the floor with its tunnel, the console, the rear seat and
-#     the parcel shelf (`cabin_parts`).
+#     dials and column shroud), the door trims, the floor with its tunnel, the rear seat and the parcel shelf (`cabin_parts`).
 # Style (docs/systems/108, 141): big flat faces, explicit creases (normals split over 38 degrees), flat painted colour
 # from one small picture (swatches + a few painted cells: dials, seat cloth, the centre stack, vents, and the steering
 # wheels' spokes cut by the picture's alpha, slot `cutout`). No chrome: silver is painted. Nothing here is traced or
@@ -264,11 +264,12 @@ def table(T, t):
 # ------------------------------------------------------------------------------------------------ shared parts
 # Every builder: (lod, colours) -> {part key: M} in the part's OWN frame (origin the anchor, x back, y left, z up).
 VARIANTS = {'seat': ['sport', 'bucket'], 'wheel': ['stock4', 'sport3', 'dish'], 'shifter': ['stock', 'tall'], 'handbrake': ['stock', 'hydro'],
-            'gauges': ['pillar2', 'pillar3', 'dash3'], 'cage': ['half', 'full']}
+            'gauges': ['pillar2', 'pillar3', 'dash3'], 'cage': ['half', 'full'], 'console': ['stack', 'stack3', 'kit']}
 LABEL = {'seat_sport': 'stock sports seat', 'seat_bucket': 'bucket seat', 'wheel_stock4': 'stock 4-spoke wheel', 'wheel_sport3': '3-spoke sport wheel',
          'wheel_dish': 'deep-dish wheel', 'shifter_stock': 'stock short shifter', 'shifter_tall': 'tall drift lever', 'handbrake_stock': 'stock lever',
          'handbrake_hydro': 'hydraulic handbrake', 'gauges_pillar2': 'A-pillar pod, 2 gauges', 'gauges_pillar3': 'A-pillar pod, 3 gauges',
-         'gauges_dash3': 'dash-top row, 3 gauges', 'cage_half': 'half cage', 'cage_full': 'full cage'}
+         'gauges_dash3': 'dash-top row, 3 gauges', 'cage_half': 'half cage', 'cage_full': 'full cage',
+         'console_stack': 'centre stack (vents, radio, climate) + console', 'console_stack3': 'centre stack with 3 round gauges + console', 'console_kit': 'simple stack slab + console (fallback)'}
 COL = {'seat': 'charcoal', 'seat2': 'grey', 'shell': 'black', 'cage': 'purple', 'trim': 'charcoal', 'trim2': 'black', 'carpet': 'carpet', 'knob': 'white', 'accent': 'red'}
 
 def seat(variant, lod, col=None, floor=280.0):
@@ -454,9 +455,80 @@ def cage(variant, lod, A, col=None):
             box(m, Fr((x, y, fz)), (-45, 45), (-40, 40), (0, 6), 'painted', uv)
     return {'cage': m}
 
+# ---- the console: the centre stack down the dash face and the console on the tunnel, fitted to the car's numbers
+# `dash.stack` {x0, z0 (the face's top), x1, z1 (its foot), w} and `console` {x0, x1, w, z_front, z_rear, z_base}. The
+# stack's items come from the TS interior (render/car/interior, the N33's stack of docs/systems/117 R2) through
+# tools/ref/consoleport.ts -> ts_console.json (+ ts_console.png, pasted into this kit's picture): built there in the dash
+# frame (the face at x 57, its top at z -30, y left), laid here along the car's stack face at one scale (the stack's width).
+TS_CONSOLE = os.path.join(HERE, 'ts_console.json'); TS_STRIP = os.path.join(HERE, 'ts_console.png'); _TS = {}
+def _ts():
+    if not _TS: _TS.update(json.load(open(TS_CONSOLE)))
+    return _TS
+# the stack's items top to bottom by variant
+CONSOLE_LAYOUT = {'stack3': ['vents', 'buttons', 'gauges', 'climate', 'radio'], 'stack': ['vents', 'buttons', 'radio', 'climate', 'rockers']}
+def _swatch(rgb):
+    return min(SWATCH, key=lambda n: sum((a - b) ** 2 for a, b in zip(SW_COL[n], rgb)))
+
+def console(variant, lod, A, col=None):
+    """the centre stack and the tunnel console in the car's numbers (variants: 'stack' vents, buttons, radio, climate,
+    rocker switches; 'stack3' vents, buttons, three round gauges, climate, radio (the N33's order); 'kit' the first simple slab with one painted face, kept as a fallback)"""
+    c = dict(COL, **(col or {})); close = lod == 'close'; m = M(); D = A['dash']; S = D.get('stack'); C = A.get('console')
+    if variant == 'kit':
+        if S:
+            sx0, sz0, sx1, sz1, sw = S['x0'], S['z0'], S['x1'], S['z1'], S['w']
+            front = [(sx0, sw / 2, sz0), (sx0, -sw / 2, sz0), (sx1, -sw / 2, sz1), (sx1, sw / 2, sz1)]
+            loft(m, [[(x - 60, y, z) for x, y, z in front], front], 'painted', c['trim2'], smooth=False)
+            m.poly([(x + 1.5, y, z) for x, y, z in front], 'painted', [cell_px('stack', 0, 0), cell_px('stack', 1, 0), cell_px('stack', 1, 1), cell_px('stack', 0, 1)], False, face=(1, 0, 0))
+        if C:
+            x0, x1, w, zf, zr, zb = C['x0'], C['x1'], C['w'], C['z_front'], C['z_rear'], C['z_base']
+            rows = [[(x, -w, zb), (x, w, zb), (x, w, zt), (x - 6, w - 14, zt + 10), (x - 6, -w + 14, zt + 10), (x, -w, zt)] for x, zt in ((x0, zf), (x1, zr))]
+            loft(m, rows, 'painted', c['trim2'], smooth=False)
+        return {'console': m}
+    TS = _ts()['L' if A['drive'] == 'L' else 'R']
+    def put(tris, fn, tone=None, smooth=False):
+        for t in tris:
+            p = t['p']; q = [fn((p[i], p[i + 1], p[i + 2])) for i in (0, 3, 6)]
+            uv = [(t['px'][i], t['px'][i + 1]) for i in (0, 2, 4)] if 'px' in t else (tone or _swatch(t['rgb']))
+            m.poly(q, 'painted', uv, smooth)
+    if S:
+        T0 = (S['x0'], 0.0, S['z0']); d = unit((S['x1'] - S['x0'], 0.0, S['z1'] - S['z0'])); nrm = (-d[2], 0.0, d[0])
+        L = length(sub((S['x1'], 0.0, S['z1']), T0)); s = min(S['w'] / 256.0, L / 290.0)
+        def on_face(a, y, e): return add(add(add(T0, mul(d, a)), mul(nrm, e)), (0.0, y, 0.0))
+        # the slab: the TS one's section (a bevelled top, a square foot) stretched down the whole face, 100 mm deep
+        put(TS['stack'], lambda p: on_face((-30.0 - p[2]) / 282.0 * L, p[1] * S['w'] / 256.0, (p[0] - 57.0) * s if p[0] > 40 else -100.0), c['trim2'])
+        # the items flow down the face in the variant's order at that scale, centred across it, the spare height shared out as
+        # gaps (at most 30 mm each) so the face is filled from the top
+        its = [(it, TS[it], max(t['p'][i] for t in TS[it] for i in (2, 5, 8)), min(t['p'][i] for t in TS[it] for i in (2, 5, 8))) for it in CONSOLE_LAYOUT[variant]]
+        ym = lambda tris: (max(t['p'][i] for t in tris for i in (1, 4, 7)) + min(t['p'][i] for t in tris for i in (1, 4, 7))) / 2.0
+        a0 = (43.0 - 30.0) * s; gap = min(30.0, max(4.0, (L - a0 - 20.0 - sum((hi - lo) * s for _, _, hi, lo in its)) / len(its))); a = a0
+        for it, tris, hi, lo in its:
+            # the stack's own items stand on its face (x 57); the rocker panel was built on the dash's face band: brought over, its back on the face
+            yc, xb = (ym(tris), min(t['p'][i] for t in tris for i in (0, 3, 6))) if it == 'rockers' else (0.0, 57.0)
+            put(tris, lambda p, a=a, hi=hi, yc=yc, xb=xb: on_face(a + (hi - p[2]) * s, (p[1] - yc) * s, (p[0] - xb) * s), None, it == 'gauges')
+            a += (hi - lo) * s + gap
+    if C:
+        # the console on the tunnel: a box whose top carries the shifter and the handbrake, its upper edges chamfered, the
+        # sides leaning in a little, the rear end rounded off in plan; a dark bezel round the gear lever, a lidded tray ahead of it
+        x0, x1, w, zf, zr, zb = C['x0'], C['x1'], C['w'], C['z_front'], C['z_rear'], C['z_base']
+        zt = lambda x: lerpf(zf, zr, (x - x0) / ((x1 - x0) or 1.0)); ch = 12.0; lean = 8.0
+        sec = lambda x, k=1.0, kz=0.0: [(x, -w * k, zb), (x, w * k, zb), (x, (w - lean) * k, zt(x) - ch - kz), (x, (w - lean - ch) * k, zt(x) - kz), (x, -(w - lean - ch) * k, zt(x) - kz), (x, -(w - lean) * k, zt(x) - ch - kz)]
+        xs = [x0, x1 - 60.0, x1 - 22.0, x1]; ks = [1.0, 1.0, 0.86, 0.55]; kzs = [0.0, 0.0, 3.0, 10.0]
+        if close: xs[1:1] = [lerpf(x0, x1 - 60.0, 0.5)]; ks[1:1] = [1.0]; kzs[1:1] = [0.0]
+        loft(m, [sec(x, k, kz) for x, k, kz in zip(xs, ks, kzs)], 'painted', c['trim2'], smooth=False)
+        sh = A.get('shifter')
+        if sh:
+            bx, by = 104.0, w - lean - ch - 8.0; zs = zt(sh[0]) + 1.5
+            m.poly([(sh[0] - bx, -by, zs), (sh[0] - bx, by, zs), (sh[0] + bx, by, zs), (sh[0] + bx, -by, zs)], 'painted', 'black', False, face=(0, 0, 1))
+            # the tray ahead of the lever (room permitting): a dark recess, a lid a tone lighter on it
+            ta, tb = x0 + 18.0, sh[0] - bx - 14.0
+            if tb - ta > 50:
+                for (a, b, yy, dz_, tone) in ((ta, tb, by, 1.0, 'black'), (ta + 6, tb - 6, by - 6, 2.5, 'charcoal' if c['trim2'] == 'black' else 'grey')):
+                    m.poly([(a, -yy, zt(a) + dz_), (a, yy, zt(a) + dz_), (b, yy, zt(b) + dz_), (b, -yy, zt(b) + dz_)], 'painted', tone, False, face=(0, 0, 1))
+    return {'console': m}
+
 # ------------------------------------------------------------------------------------------------ per-car parts
 def cabin_parts(cab, lod, col=None):
-    """the car's own cabin from its outline numbers (see DEMO_CAB): dash, door trims, floor and tunnel, console, rear seat
+    """the car's own cabin from its outline numbers (see DEMO_CAB): dash, door trims, floor and tunnel, rear seat
     and parcel shelf -> {part: M} in the car's numbers"""
     c = dict(COL, **(col or {})); close = lod == 'close'; out = {}; drv = 1 if cab['drive'] == 'L' else -1
     D = cab['dash']; hw = D.get('half_w') or max(y for y, _ in D['rows'])
@@ -585,7 +657,7 @@ DEMO_CAB = {
     'hinges': {'L': 'doorL', 'R': 'doorR'},
 }
 DEMO_COL = {'shell': 'blue', 'cage': 'purple'}          # the demo's colours (the kit's defaults are black shells)
-DEMO_CHOICE = {'seatL': 'bucket', 'seatR': 'bucket', 'wheel': 'dish', 'shifter': 'tall', 'handbrake': 'hydro', 'gauges': 'pillar3', 'cage': 'full'}
+DEMO_CHOICE = {'seatL': 'bucket', 'seatR': 'bucket', 'wheel': 'dish', 'shifter': 'tall', 'handbrake': 'hydro', 'gauges': 'pillar3', 'cage': 'full', 'console': 'stack3'}
 
 # ------------------------------------------------------------------------------------------------ assembly
 def _place(at, tilt=0.0, yaw=0.0):
@@ -600,7 +672,7 @@ def assemble(cab, choice, lod, col=None, percar=True):
     if percar:
         for k, mm in cabin_parts(cab, lod, col).items():
             hinge = cab.get('hinges', {}).get(k[-1]) if k.startswith('doorTrim') else None
-            out[k] = (mm, k if k in ('dash', 'rear', 'console', 'floor') else 'doorTrim' + k[-1], hinge)
+            out[k] = (mm, k if k in ('dash', 'rear', 'floor') else 'doorTrim' + k[-1], hinge)
     for s in ('L', 'R'):
         v = choice.get('seat' + s)
         if v: out['seat' + s] = (seat(v, lod, col, floor=cab['hip' + s][2] - cab['floor_z'])['seat'].moved(_place(cab['hip' + s])), 'seat' + s, None)
@@ -611,6 +683,8 @@ def assemble(cab, choice, lod, col=None, percar=True):
         out['handbrake'] = (handbrake(choice['handbrake'], lod, col)['handbrake'].moved(_place((hb[0], y, hb[2]))), 'handbrake', None)
     if choice.get('gauges'): out['gauges'] = (gauges(choice['gauges'], lod, cab, col)['gauges'], 'gauges', None)
     if choice.get('cage'): out['cage'] = (cage(choice['cage'], lod, cab, col)['cage'], 'cage', None)
+    cv = choice.get('console', 'stack')          # a car that names none gets the TS stack; None leaves it out
+    if cv and percar: out['console'] = (console(cv, lod, cab, col)['console'], 'console', None)
     return out
 
 def _file(g, rect=None, atlas=N, xf=None):
@@ -729,6 +803,8 @@ def paint(out=None, K=3):
     vt = Image.new('RGB', (S, S), (30, 30, 33)); d5 = ImageDraw.Draw(vt)
     for k in range(7): y = (24 + k * 30) * f; d5.rectangle([18 * f, y, 238 * f, y + 12 * f], fill=(12, 12, 14))
     put('vent', vt.convert('RGBA'))
+    # the TS interior's stack pictures (vents, radio, climate, buttons, gauge faces, the switch plate): tools/ref/consoleport.ts
+    if os.path.exists(TS_STRIP): strip = Image.open(TS_STRIP).convert('RGBA'); im.paste(strip, (0, _ts()['strip']['y']))
     if out: os.makedirs(os.path.dirname(out), exist_ok=True); im.save(out, optimize=True)
     return im
 
@@ -739,7 +815,7 @@ def kit_item(kind, v, lod, cab=DEMO_CAB):
     if kind == 'wheel': return wheel(v, lod)['wheel'], None
     if kind == 'shifter': return shifter(v, lod)['shifter'], None
     if kind == 'handbrake': return handbrake(v, lod)['handbrake'], None
-    mm = (gauges if kind == 'gauges' else cage)(v, lod, cab)[kind]; return mm, 'demo cabin numbers (DEMO_CAB), car axes'
+    mm = {'gauges': gauges, 'cage': cage, 'console': console}[kind](v, lod, cab)[kind]; return mm, 'demo cabin numbers (DEMO_CAB), car axes'
 
 def export(out_dir=PKG):
     os.makedirs(out_dir, exist_ok=True); paint(os.path.join(out_dir, 'atlas.png'))
@@ -779,7 +855,7 @@ def report():
     lines = []
     for kind, vs in VARIANTS.items():
         for v in vs: lines.append(('%s_%s' % (kind, v), kit_item(kind, v, 'race')[0].tris(), kit_item(kind, v, 'close')[0].tris()))
-    for k in ('dash', 'doorTrimL', 'doorTrimR', 'floor', 'console', 'rear'):
+    for k in ('dash', 'doorTrimL', 'doorTrimR', 'floor', 'rear'):
         lines.append((k, cabin_parts(DEMO_CAB, 'race')[k].tris(), cabin_parts(DEMO_CAB, 'close')[k].tris()))
     return lines
 

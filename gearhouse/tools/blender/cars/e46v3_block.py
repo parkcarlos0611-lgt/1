@@ -24,7 +24,7 @@
 #     the tail's centre profile); kept as numbers
 #   - ESTIMATED (no photo yet, 147 §14-2 ④⑤⑦: bumper-off front and rear, wheel wells): rail section, radiator support
 #     posts, strut top height, boot floor height. Marked EST below; the user is asked for those photos
-#   python tools/blender/cars/e46v3_block.py [--export]            E46V3_OUT=<dir> (default render/car/e46/pkg2v3)
+#   python tools/blender/cars/e46v3_block.py [--export]            E46V3_OUT=<dir> (default render/car/e46/pkg2: the game's E46 since 2026-11-30)
 import bpy, bmesh, math, json, os, sys
 from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
@@ -775,10 +775,12 @@ def rear_bumper():
 
 def exhaust():
     """the exhaust's tips (147 §5-13: named exhaust_*, so render/live/exhaust.ts finds them for the smoke and backfire): the left
-    pair (rear_face: centres y 252 / 329, z 271, outer diameter ~70, ends x 4415), each a turned pipe with a dark bore"""
+    pair (rear_face: centres y 252 / 329, z 271, outer diameter ~70, ends x 4415), each a turned pipe with a dark bore, run
+    in from x 4160 through the black panel: render/live/exhaust.ts takes a pair as one pipe along its longest extent, so the
+    pipes must be longer than the pair is wide (or the smoke leaves sideways)"""
     p = Part('exhaust_L', mirror=False)
     for yc, zc in ((252, 271), (329, 270)):
-        m_ = ROUND['pipe']; r0 = K.ring((4290, yc, zc), 'x', 35, m_); r1 = K.ring((4415, yc, zc), 'x', 35, m_); r2 = K.ring((4415, yc, zc), 'x', 29, m_); r3 = K.ring((4340, yc, zc), 'x', 29, m_)
+        m_ = ROUND['pipe']; r0 = K.ring((4160, yc, zc), 'x', 35, m_); r1 = K.ring((4415, yc, zc), 'x', 35, m_); r2 = K.ring((4415, yc, zc), 'x', 29, m_); r3 = K.ring((4340, yc, zc), 'x', 29, m_)
         K.bands(p, [r0, r1], ['painted.tip'], lambda c: (0, c[1] - yc, c[2] - zc)); K.bands(p, [r1, r2], ['painted.tip'], lambda c: (1, 0, 0)); K.bands(p, [r2, r3], ['dark'], lambda c: (0, yc - c[1], zc - c[2])); p.face(r3, 'dark', (1, 0, 0))
     return p
 
@@ -1030,5 +1032,5 @@ def export(out_dir, style=STYLE):
 if __name__ == '__main__':
     parts = build(); objs = objects(parts); c = K.tri_counts(objs); print('race', json.dumps(c), 'total', sum(c.values()))
     if '--export' in sys.argv:
-        PKG = os.environ.get('E46V3_OUT') or os.path.join(ROOT, 'render', 'car', 'e46', 'pkg2v3'); os.makedirs(PKG, exist_ok=True)
+        PKG = os.environ.get('E46V3_OUT') or os.path.join(ROOT, 'render', 'car', 'e46', 'pkg2'); os.makedirs(PKG, exist_ok=True)
         d = export(PKG, None if os.environ.get('E46_REAL') else STYLE); print(json.dumps(d['budget']))

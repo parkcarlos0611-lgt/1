@@ -156,8 +156,7 @@ def paint(out, M=None):
     # ---- the tail lamps (REAR; e46v3_block's TL_BODY, TL_LID and their bands): flat sections by the rear photograph. The
     # quarter's lamp: clear above z 815 (a pale tone, a faint warm mass), red below (a soft lighter middle, darker toward
     # the case); the lid's: red with the clear reverse strip at z 768..807. Crisp edges only where the sections meet
-    def lamp_mask(O, z0, z1, grow=2.0): return          # the band plates sit 6 mm inside the outline: a 2 mm margin keeps the two lamps apart at the boot's shut line
-    def _unused(): return [R(a, min(max(b, z0), z1)) for a, b in _inset2(O, -grow)]
+    def lamp_mask(O, z0, z1, grow=2.0): return [R(a, min(max(b, z0), z1)) for a, b in _inset2(O, -grow)]          # the band plates sit 6 mm inside the outline: a 2 mm margin keeps the two lamps apart at the boot's shut line
     soft(REAR, lamp_mask(M.TL_BODY, 600, 815), (166, 22, 26), [(*R(610, 760), 110, 40, (194, 40, 40)), (*R(620, 704), 160, 14, (132, 14, 18)), (*R(730, 760), 30, 60, (140, 16, 20))], 10)
     soft(REAR, lamp_mask(M.TL_BODY, 815, 960), (218, 218, 222), [(*R(600, 860), 70, 22, (232, 226, 216)), (*R(610, 820), 140, 6, (196, 198, 204))], 6)
     soft(REAR, lamp_mask(M.TL_LID, 600, 768), (166, 22, 26), [(*R(440, 735), 70, 28, (194, 40, 40)), (*R(430, 706), 100, 8, (132, 14, 18))], 9)

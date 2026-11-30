@@ -574,7 +574,7 @@ def export(out_dir, style=STYLE):
 
 if __name__ == '__main__':
     parts = build(); objs = objects(parts); c = K.tri_counts(objs); print('race', c, 'total', sum(c.values()))
-    PKG = os.environ.get('E46_OUT') or os.path.join(ROOT, 'render', 'car', 'e46', 'pkg2')
+    PKG = os.environ.get('E46_OUT') or os.path.join(ROOT, 'render', 'car', 'e46', 'pkg2_v2')          # the game's E46 is now e46v3_block.py's (render/car/e46/pkg2, 2026-11-30): this older build writes beside it
     if '--export' in sys.argv: os.makedirs(PKG, exist_ok=True); d = export(PKG, None if os.environ.get('E46_REAL') else STYLE); print(json.dumps(d['budget']))
     if '--sheet' in sys.argv:
         import e46_block_sheet; e46_block_sheet.sheet(sys.modules['__main__'], parts)

@@ -226,4 +226,4 @@ def _R6z(x):
     return _R6[0][1] if x < _R6[0][0] else _R6[-1][1]
 
 if __name__ == '__main__':
-    print(paint(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'render', 'car', 'e46', 'pkg2', 'atlas.png')))
+    print(paint(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'render', 'car', 'e46', 'pkg2_v2', 'atlas.png')))          # the older build's picture (the game's E46 is e46v3's)

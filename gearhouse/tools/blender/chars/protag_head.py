@@ -9,9 +9,10 @@
 #   - the face: painted, not modelled. An expression atlas (3 x 2 cells of 512 px) drawn here as vectors at twice the
 #     size and reduced: anime eyes (tall iris with a gradient, pupil, two highlights, a thick upper lash with an outer
 #     flick, a lower lash hint), brows, the nose's small shade, mouths; neutral, smile, angry, surprised, blink, talk;
-#   - the hair: tapered, curved spikes, each a bezier sweep with a triangular section (a ridge outward, so every spike
-#     shows two faces of different light), in layers: bangs over the forehead, sides over the ears, back and nape
-#     spikes sweeping back and down, top tufts scattered; over the scalp's own hair-coloured, inflated cap;
+#   - the hair (docs/systems/149 §8-3): about 18 large plate clumps flowing out of a whorl on the crown, in three layers
+#     (the scalp's own hair-coloured, inflated cap; big mid plates fanned round the head; the bangs and the locks by
+#     the ears over them), each a bent plate with a flat diamond section whose ridge faces out and up, tapering to a
+#     point; laid out to the picture's silhouette from the front, three-quarter and side;
 #   - ears: a rim round a hollow; the neck a slim smooth tube in the skin's shade (both on the atlas's plain corners).
 #   python3.13 tools/blender/chars/protag_head.py [out dir]      (default render/char/protag/head)
 # Writes char.json (render/char/charpkg.ts), one file a part and level of detail, and face.png. Runs as plain Python
@@ -99,7 +100,7 @@ def hairline(th): return table([(math.radians(a), z) for a, z in HAIRLINE], abs(
 def inflate(p, th):
     """how far the hair's cap stands off the skull: more on the crown and the back (the picture's big hair)"""
     up = max(0.0, min(1.0, (p.z - 0.10) / 0.12)); back = max(0.0, min(1.0, (abs(th) - math.radians(60)) / math.radians(90)))
-    return 0.010 + 0.012 * up + 0.010 * back
+    return 0.007 + 0.008 * up + 0.008 * back
 
 # ---------------------------------------------------------------------------------------------------------------------
 class Part:
@@ -214,8 +215,8 @@ WHORL = Vector((-0.040, -0.012, 0.236))
 CLUMPS = [
     # the mid layer: the top's tall plates (the tallest a little to the head's left, as the picture has it), leaning
     # apart, not a crown: their heights and leans differ; broad seen from the front
-    ((0.000, -0.040, 0.288), 0.30, 0.058, 0.016, 0.014, 'f'), ((0.015, 0.075, 0.272), 0.30, 0.056, 0.016, 0.014, 'f'),
-    ((-0.110, 0.015, 0.278), 0.25, 0.056, 0.016, 0.012, 's'), ((0.055, 0.010, 0.258), 0.40, 0.050, 0.015, 0.010, 'r'),
+    ((-0.010, 0.025, 0.294), 0.30, 0.054, 0.016, 0.014, 'f'), ((0.000, 0.108, 0.262), 0.30, 0.052, 0.016, 0.014, 'f'),
+    ((-0.115, 0.010, 0.276), 0.25, 0.054, 0.016, 0.012, 's'), ((0.002, -0.080, 0.274), 0.30, 0.052, 0.016, 0.014, 'f'),
     # the sides: an upper plate out and up, a middle one straight out (the face's width twice over); broad from the front
     ((0.010, 0.170, 0.222), 0.35, 0.056, 0.016, 0.014, 'f'), ((-0.010, 0.176, 0.148), 0.40, 0.054, 0.016, 0.012, 'f'),
     ((0.005, -0.168, 0.228), 0.35, 0.056, 0.016, 0.014, 'f'), ((-0.012, -0.174, 0.156), 0.40, 0.054, 0.016, 0.012, 'f'),

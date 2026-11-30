@@ -64,14 +64,14 @@
     "name": "face_mouth",
     "file": "close_face_mouth.json",
     "mat": "face",
-    "tris": 450,
+    "tris": 446,
     "region": "mouth"
    },
    {
     "name": "hair",
     "file": "close_hair.json",
     "mat": "hair",
-    "tris": 858
+    "tris": 862
    }
   ]
  },

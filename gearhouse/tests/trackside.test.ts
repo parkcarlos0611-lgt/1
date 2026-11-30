@@ -52,3 +52,14 @@ describe('collisions (T3)', () => {
     expect(dist).toBeGreaterThan(T.length); expect(car.hits.length).toBe(0);
   });
 });
+
+describe('the roadside rhythm (docs/systems/142 item 6)', () => {
+  it('stands marker posts every 25 m off the paint and before the barrier, braking boards before the corners', () => {
+    for (const id of ['millbrook', 'road']) { const D = trackDef(id), T = D.make(), S = D.scenery(T), E = S.edge!;
+      const posts = S.detail!.filter(p => p.kind === 'edgePost'), boards = S.detail!.filter(p => p.kind === 'edgeBoard');
+      expect(posts.length).toBeGreaterThan(T.length / 25 * 0.8); expect(boards.length).toBeGreaterThanOrEqual(3); expect(boards.every(b => b.arg! >= 1 && b.arg! <= 3)).toBe(true);
+      const near = roadGrid(T);
+      for (const p of [...posts, ...boards]) { const q = near(p.x, p.y), n = T.nodes[q.s]!, side = Math.sign(-(p.x - n.x) * Math.sin(n.h) + (p.y - n.y) * Math.cos(n.h)) || 1, e = edgeAt(E, q.s, side);
+        expect(q.d).toBeGreaterThan(e.paint); expect(q.d).toBeLessThan(e.barrierOff + 0.2); } }
+  });
+});

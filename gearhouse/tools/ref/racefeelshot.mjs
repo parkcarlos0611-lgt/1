@@ -2,7 +2,7 @@
 // touch), the drift look on Millbrook's straight, three shots: the near chase standing, the near chase at 170 km/h (speed
 // lines, the shutter-based motion blur), a trackside camera's shot. Saved as separate PNGs for a contact sheet.
 //   node tools/ref/buildsite.mjs ui/drive.ts ui/drive.page.html <dir> index.html
-//   node tools/ref/racefeelshot.mjs <dir> <outPrefix> [kmh=170] [track=millbrook] [car=f355]
+//   node tools/ref/racefeelshot.mjs <dir> <outPrefix> [kmh=170] [track=millbrook] [car=f355] [shots=near0,near170,cine,cabin170]
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -24,7 +24,9 @@ const shot = async (name, view, kmh, frames) => {
   for (let k = 0; k < frames; k++) await page.evaluate(() => new Promise(r => requestAnimationFrame(() => r(0))));
   const st = await page.evaluate(() => ({ kmh: Math.round(globalThis.__drive.car.speed * 3.6), cam: document.getElementById('camview').value, cine: globalThis.__drive.trackCam }));
   console.log(name, st); await page.screenshot({ path: `${out}_${name}.png`, timeout: 180000 }); };
-await shot('near0', 'near', 0, 3);
-await shot('near170', 'near', +(q.kmh ?? 170), 4);
-await shot('cine', 'cine', +(q.kmh ?? 170), 4);
+const want = (q.shots ?? 'near0,near170,cine').split(','), V = +(q.kmh ?? 170);
+if (want.includes('near0')) await shot('near0', 'near', 0, 3);
+if (want.includes('near170')) await shot('near170', 'near', V, 4);
+if (want.includes('cine')) await shot('cine', 'cine', V, 4);
+if (want.includes('cabin170')) await shot('cabin170', 'cabin', V, 4);   // the driver's seat: no speed lines (docs/systems/142 section 7)
 await browser.close();

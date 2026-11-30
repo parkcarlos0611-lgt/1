@@ -27,7 +27,7 @@ export function brakeMarks(M: Mesh, hubs: readonly [number, number, number][]): 
     let plane = NaN, most = 0; for (const [k, a] of bins) if (a > most) { most = a; plane = k * 2; }
     const onPlane = info.filter(f => f.across > 0.85 && Math.abs(f.y - plane) <= 3), R = onPlane.reduce((m, f) => Math.max(m, f.r), 0);
     for (const f of info) { const on = f.across > 0.85 && Math.abs(f.y - plane) <= 3;
-      out.set(f.t, on && f.r >= 0.55 * R ? GLOW_MARK.ring : on || f.r < 0.55 * R ? GLOW_MARK.hat : f.across < 0.3 && f.r >= 0.85 * R && f.r <= 1.08 * R ? GLOW_MARK.ring : GLOW_MARK.caliper); } }
+      out.set(f.t, on && f.r >= 0.6 * R ? GLOW_MARK.ring : on || f.r < 0.6 * R ? GLOW_MARK.hat : f.across < 0.3 && f.r >= 0.85 * R && f.r <= 1.08 * R ? GLOW_MARK.ring : GLOW_MARK.caliper); } }
   return out; }
 
 /** a brake's glow at T (C), as the shader draws it: 0 under 450 C, dull red to orange to yellow-white by 950 C (rgb 0..1, and its strength) */

@@ -39,6 +39,9 @@
   /* ---- top right: the minimap (the shell's pause tile beside it) ---- */
   .mini { position: absolute; top: 6px; right: 58px; width: 92px; height: 92px; border-radius: 50%; background: var(--hv); z-index: 2; pointer-events: none; }
   .screen:not(:has(.gh-pausebtn)) .mini { right: 6px; }
+  /* the inspector (docs/systems/152): the car from above under the minimap, its tyres and brakes by temperature; a tap shows the figures */
+  .insp { position: absolute; top: 104px; right: 6px; z-index: 2; cursor: pointer; touch-action: manipulation; image-rendering: auto; }
+  .insp[hidden] { display: none; } body.progressive .insp { right: 30px; }
   /* the progressive throttle's gauges (its setting on) */
   .pedals { position: absolute; right: 8px; top: 104px; display: none; gap: 4px; z-index: 2; pointer-events: none; }
   .pedals div { width: 8px; height: 70px; background: var(--hv); position: relative; overflow: hidden; }
@@ -120,7 +123,7 @@
   .rfin { padding-left: 14px; } .rfin .rflag { width: clamp(30px, 9vmin, 46px); height: clamp(30px, 9vmin, 46px); color: var(--hw); }
   .rfin .kb-hanko { display: inline-grid; place-items: center; width: clamp(40px, 11vmin, 58px); height: clamp(40px, 11vmin, 58px); background: var(--hr); color: var(--hw); font: 800 clamp(24px, 7vmin, 34px)/1 var(--kb-stamp, 'Shippori Mincho B1', serif); font-style: normal; transform: rotate(-4deg); }
   @media (prefers-reduced-motion: reduce) { .rcard.in, .hgear.pop, .hlaptoast, .hcl.limit .htach .sg { animation: none !important; } }
-  @media (max-height: 420px) { .hpos #hposn { font-size: 38px; } .htime { height: 36px; } .htime > i { width: 36px; height: 36px; font-size: 20px; } .htime #htimev { font-size: 24px; } .mini { width: 80px; height: 80px; } .hwarn { top: 78px; } }
+  @media (max-height: 420px) { .hpos #hposn { font-size: 38px; } .htime { height: 36px; } .htime > i { width: 36px; height: 36px; font-size: 20px; } .htime #htimev { font-size: 24px; } .mini { width: 80px; height: 80px; } .insp { top: 92px; } .hwarn { top: 78px; } }
 </style>
 <div class="screen">
   <canvas id="view" width="768" height="432" aria-label="주행 화면"></canvas>
@@ -129,6 +132,7 @@
   <div class="htime" id="htime" aria-label="랩 시간"><i aria-hidden="true">速</i><b id="htimev">-:--.--</b><span id="hdelta"></span></div>
   <div class="hlaptoast" id="hlaptoast" aria-live="polite" hidden></div>
   <canvas id="mini" class="mini" width="150" height="150" aria-label="미니맵"></canvas>
+  <canvas id="insp" class="insp" width="64" height="112" aria-label="타이어·브레이크 온도" hidden></canvas>
   <div class="pedals" id="pedals" aria-hidden="true"><div><i id="gasbar"></i></div><div><i id="brakebar"></i></div></div>
   <div class="hcl off" id="hcl" aria-hidden="true"><div class="htach" id="htach"></div><div class="hgear" id="hgear">1</div><div class="hspd"><b id="hspd">0</b><small>KM/H</small></div></div>
   <div class="hwheel" id="hwheel" aria-hidden="true"><div class="hw"></div></div>

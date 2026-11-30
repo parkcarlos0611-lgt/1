@@ -11,7 +11,7 @@ import { STYLE, lineWeight, dashGlow, bodyShade, postAA, innerLines, screenPx, f
 import { DASH_GLOW } from '../car/interior/gauges';
 import { poseHinges } from '../car/hinge';
 import { pickLod, viewDist } from './lod';
-import { RIG_BONES, poseRig } from '../car/suspension';
+import { RIG_BONES, NB, poseRig } from '../car/suspension';
 import { ENGINE_BONES, poseInternals } from '../car/powertrain/internals';
 import { DIAL_BONES, poseDials } from '../car/interior/gauges';
 /** the bones the shaders hold: a suspension's or an engine's insides, whichever needs more (three rows each; with the
@@ -38,7 +38,7 @@ export interface LiveView { x: number; y: number; z: number; /** the world headi
   /** a cut to another camera (a trackside camera's change, docs/systems/142 item 6): no smear from the last frame's place */ cut?: boolean }
 /** a tyre's shape this moment (review 101): its ring's give at 32 angles from straight down toward the front (m), the patch's shift (m, along and across) */
 export interface LiveTyre { u: Float32Array; sx: number; sy: number }
-export interface LiveCar { /** age: rust, fading, dirt (0..1) (review 104) */ wear?: [number, number, number]; /** FL FR RL RR */ tyres?: LiveTyre[]; g: GpuMesh; x: number; y: number; z: number; yaw: number; roll: number; pitch: number; /** each front wheel's own angle (rad, left +): the inner one more */ steerL: number; steerR: number; spin: number; player: boolean; /** head lamps alight 0..1, brakes on (review 117) */ lamps?: number; brake?: boolean; /** the high beam 0..1 and the turn lamps lit, left and right (docs/systems/127 §4: render/car/lamps.ts lampsLit) */ high?: number; turn?: [boolean, boolean]; /** the crank's angle (degrees, 0..720): an engine's insides posed (the workshop's cutaway) */ crank?: number; /** each wheel's rise against the body (m) and lean (rad, top to the left +): the suspension's travel (review 120) */ travel?: number[]; camber?: number[]; /** a cabin's readings, in its rig's order (render/car/interior/gauges.ts stepDials); none: the needles at rest */ dials?: ArrayLike<number> | null;
+export interface LiveCar { /** age: rust, fading, dirt (0..1) (review 104) */ wear?: [number, number, number]; /** FL FR RL RR */ tyres?: LiveTyre[]; g: GpuMesh; x: number; y: number; z: number; yaw: number; roll: number; pitch: number; /** each front wheel's own angle (rad, left +): the inner one more */ steerL: number; steerR: number; spin: number; player: boolean; /** each brake's temperature (C, FL FR RL RR: docs/systems/152): a hot one glows */ brakeT?: ArrayLike<number>; /** head lamps alight 0..1, brakes on (review 117) */ lamps?: number; brake?: boolean; /** the high beam 0..1 and the turn lamps lit, left and right (docs/systems/127 §4: render/car/lamps.ts lampsLit) */ high?: number; turn?: [boolean, boolean]; /** the crank's angle (degrees, 0..720): an engine's insides posed (the workshop's cutaway) */ crank?: number; /** each wheel's rise against the body (m) and lean (rad, top to the left +): the suspension's travel (review 120) */ travel?: number[]; camber?: number[]; /** a cabin's readings, in its rig's order (render/car/interior/gauges.ts stepDials); none: the needles at rest */ dials?: ArrayLike<number> | null;
   /** the opening panels' openings, 0 shut .. 1 open, in the mesh's hinges' order (render/car/hinge.ts stepPanels) */ panels?: ArrayLike<number> | null;
   /** a cabin's bones already posed (render/car/interior/rig.ts poseCabin: the needles, the wheel, the driver and the controls); used in place of `dials` */ cabin?: Float32Array | null }
 export interface LiveProp { g: GpuMesh; x: number; y: number; z: number; h: number; /** its own placing (else by x, y, z, h), its outline's width, a name to follow it frame to frame (a moving piece) */ m?: M4; outline?: number; key?: string }
@@ -224,7 +224,8 @@ uniform mat4 uVP, uModel, uPrevVP, uPrevModel; uniform float uBias; out vec3 vSN
 out vec4 vCur, vPrev;   // where this point is now and was a frame ago (the velocity layer, review 112)
 uniform int uWheel; uniform float uSpin, uDef[32], uTyreR, uRim; uniform vec2 uShift; uniform vec4 uBone[${BONE_SLOTS * 3}];   // the suspension's or the engine's bones (uWheel 2): three rows each
 out vec3 vWorld, vObj; flat out vec3 vN, vObjN, vCol; flat out float vGloss, vKind, vPart;
-void main() { vec3 p = aPos, nr = aNor, ns = dot(aSmo, aSmo) > 0.25 ? aSmo : aNor, hn = aHull.xyz, sf = aSurf;
+uniform vec4 uHeat; flat out vec2 vHeat;   /* each corner's brake temperature (C, FL FR RL RR: docs/systems/152); a brake triangle's (its mark in its bone's fraction, render/live/brakeglow.ts) temperature and glow share */
+void main() { vHeat = vec2(0.); vec3 p = aPos, nr = aNor, ns = dot(aSmo, aSmo) > 0.25 ? aSmo : aNor, hn = aHull.xyz, sf = aSurf;
   if (uWheel == 1) {
     if (int(aKind + 0.5) == 5) {   // the tyre, shaped by its ring in the hub's frame (the ring keeps to the road; it does not turn with the wheel)
       float rho = length(p.xz), t = clamp((rho - uRim) / max(1., uTyreR - uRim), 0., 1.), a = atan(-p.x, -p.z);
@@ -233,6 +234,7 @@ void main() { vec3 p = aPos, nr = aNor, ns = dot(aSmo, aSmo) > 0.25 ? aSmo : aNo
       p.xz -= dir * d; p.y += sign(p.y) * d * 0.5 * (1. - abs(2. * t - 1.));   // the tread pressed in, the walls bulging out beside it
       p.y += uShift.y * t * low; p.x -= uShift.x * t * low; }   // the patch pulled across and along by the forces
     else { float c = cos(uSpin), s = sin(uSpin); p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z); nr = vec3(c * nr.x - s * nr.z, nr.y, s * nr.x + c * nr.z); ns = vec3(c * ns.x - s * ns.z, ns.y, s * ns.x + c * ns.z); hn = vec3(c * hn.x - s * hn.z, hn.y, s * hn.x + c * hn.z); sf = vec3(c * sf.x - s * sf.z, sf.y, s * sf.x + c * sf.z); } }
+  if (uWheel == 2) { float fm = aBone - floor(aBone + 0.5); if (fm > 0.05) { int cn = clamp((int(aBone + 0.5) - 1) / ${NB}, 0, 3); vHeat = vec2(uHeat[cn], fm > 0.25 ? 1. : fm > 0.15 ? 0.3 : 0.12); } }
   if (uWheel == 2) { int b = int(aBone + 0.5) * 3; vec4 q = vec4(p, 1.); vec3 r0 = uBone[b].xyz, r1 = uBone[b + 1].xyz, r2 = uBone[b + 2].xyz;   // a suspension part carried by its bone
     p = vec3(dot(uBone[b], q), dot(uBone[b + 1], q), dot(uBone[b + 2], q)); nr = normalize(vec3(dot(r0, nr), dot(r1, nr), dot(r2, nr))); ns = normalize(vec3(dot(r0, ns), dot(r1, ns), dot(r2, ns))); hn = vec3(dot(r0, hn), dot(r1, hn), dot(r2, hn)); sf = vec3(dot(r0, sf), dot(r1, sf), dot(r2, sf)); }
   vec4 w = uModel * vec4(p, 1.); vWorld = w.xyz; vObj = p; vObjN = nr; vN = normalize(mat3(uModel) * nr); vSN = mat3(uModel) * ns; vLamp = aLamp; vLAx = normalize(mat3(uModel) * aLAx + 1e-9); vLRt = normalize(mat3(uModel) * aLRt + 1e-9); vLUp = normalize(mat3(uModel) * cross(aLAx, aLRt) + 1e-9); vCol = aCol; vGloss = aGloss; vKind = aKind; vPart = aPart;
@@ -251,6 +253,11 @@ const OBJ_FS = `#version 300 es
 precision highp float;
 ${LIGHT}
 in vec3 vWorld, vObj, vSN; in vec4 vLamp; flat in vec3 vLAx, vLRt, vLUp; flat in vec3 vN, vObjN, vCol; flat in float vGloss, vKind, vPart;
+flat in vec2 vHeat;
+/** a hot brake's own light (docs/systems/152; render/live/brakeglow.ts glowAt is the same in numbers): none under 450 C, dull red, orange, yellow-white by 950 C; rgb times strength */
+vec4 heatGlow() { if (vHeat.y <= 0. || vHeat.x <= 450.) return vec4(0.); float x = clamp((vHeat.x - 450.) / 500., 0., 1.);
+  vec3 c = mix(vec3(0.45, 0.03, 0.), vec3(1., 0.22, 0.03), smoothstep(0., 0.45, x)); c = mix(c, vec3(1., 0.6, 0.16), smoothstep(0.4, 0.75, x)); c = mix(c, vec3(1., 0.93, 0.7), smoothstep(0.75, 1., x));
+  return vec4(c, smoothstep(0., 0.2, x) * (0.75 + 0.25 * x) * vHeat.y); }
 uniform mat4 uModel; uniform vec3 uEyeD, uSun; uniform vec4 uCamP; vec3 uEye;   /* toward the eye: one direction for the orthographic camera, from each point for the perspective one (set first in main) */
  uniform vec2 uObj; uniform vec3 uWear; uniform float uObjZ, uCarH;
 // ---- the 2D art laid on (review 105, PBR step 4): the part model's views of this car, each face taking the view it looks along ----
@@ -558,6 +565,7 @@ void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
       else { col = kind == 0 || kind == 21 ? frLight3(base, fs, uSun, uEye, sh, ao, vWorld) : frLight(base, fs, uSun, sh, ao, vWorld); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : 0.; if (g > 0.05) col = mix(col, vec3(1.), frGloss(fs, uEye, uSun, sh, g)); }
       if (kind == 21) col = dashGlow(col, base, at);
       if (vLamp.z < -0.5) col += base * 1.3 * paintLampK(base, vLamp.z);   /* a painted lamp alight (paintLampK) */
+      { vec4 hg = heatGlow(); col = mix(col, hg.rgb, hg.a); }   /* a hot brake glowing (docs/systems/152) */
       oCol = vec4(clamp(col, 0., 1.), 1.); oId = vec4(uObj, vPart / 255., uOutline / 8.); oN = vec4(fs * 0.5 + 0.5, 0.); oV = velo(); return; }
     if (uLook == 3) {   /* toon: bands and coloured shade; paint's gloss as crisp white shapes; chrome a two-tone ramp; the cars rimmed with sky blue */
       vec3 col;
@@ -568,12 +576,14 @@ void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
       if (kind == 21) col = dashGlow(col, base, atlasAt(vAtl));
       if (vLamp.z < -0.5) col += base * 1.3 * paintLampK(base, vLamp.z);
       if (uIsCar == 1) col = toonRim(col, nw, uEye);
+      { vec4 hg = heatGlow(); col = mix(col, hg.rgb, hg.a); }
       oCol = vec4(clamp(col, 0., 1.), 1.); oId = vec4(uObj, vPart / 255., uOutline / 8.); oN = vec4(nw * 0.5 + 0.5, 0.); oV = velo(); return; }
     vec3 lit = pbrX(base, nw, uEye, uSun, sh, metal, rough, coat, ao, sheen);
     if (kind == 9 && vLamp.z > 2.5) lit = toLin(turnLamp(vLamp.xy)) * (1. + 3. * lampGlow(3.));
     else if (kind == 9 && vLamp.z > 0.5) { vec3 ns = normalize(vSN); if (dot(ns, n) < 0.) ns = -ns; lit = lampFace(vLamp.xy, vLamp.z, vLAx, vLRt, vLUp, ns, sh); }   /* a lamp's lens: the lamp drawn on it (review 117) */
     else lit += lampsAt(vWorld, nw) * toLin(base) * (1. - metal) / 3.14159;   /* the head lamps' light */
     if (vLamp.z < -0.5) lit += toLin(base) * 3. * paintLampK(base, vLamp.z);
+    { vec4 hg = heatGlow(); lit += toLin(hg.rgb) * hg.a * 3.; }
     oCol = vec4(present(lit), 1.); oId = vec4(uObj, vPart / 255., uOutline / 8.); oN = vec4(nw * 0.5 + 0.5, metal > 0.5 ? 1. - rough : coat * (1. - rough) * 0.7); oV = velo(); return; }
   float dq = floor(d * 4. + 0.5) / 4.;
   vec3 diff = SUN_C * dq * 0.78 + (SKY_C * up + GROUND_C * (1. - up)) * 0.6, c;
@@ -1316,7 +1326,7 @@ export class LiveRenderer {
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE, gl.NONE]); gl.uniform1f(this.loc(this.obj, 'uBias'), 0.25 / R);
     carsV.forEach((q, i) => { if (q.player && v.inkNear) return;   /* the cockpit (docs/systems/134): the own car is all round the eye, its hidden parts never drawn through the cabin */ gl.uniform4f(this.loc(this.obj, 'uSil'), 1, 226 / 255, 168 / 255, q.player ? 0.6 : 0.4); for (const [part, M, w, b] of carMV[i]!.opaque) draw(part, M, w, undefined, b); });
     gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2, gl.COLOR_ATTACHMENT3]); gl.uniform1f(this.loc(this.obj, 'uBias'), 0); gl.uniform1i(this.loc(this.obj, 'uMode'), 0);
-    gl.uniform1i(this.loc(this.obj, 'uDbg'), lineDebug.on ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uIsCar'), 1); const carIds: number[] = []; carsV.forEach((q, i) => { carIds[i] = id; const tri = fr && carStyle.mode === 'frl' && !!q.g.trial; gl.uniform1i(this.loc(this.obj, 'uFrlCar'), tri ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uLineFree'), tri ? 1 : 0); objU(fr ? (q.g.flushHull && !tri ? PKG_MARK : 0) : outlineC);   /* the look trial's car: its own shading, no seam pass (its picture holds the lines) */   /* look 4: the hull draws the cars' outline, not the outline pass */ const m = carMV[i]!; gl.uniform1f(this.loc(this.obj, 'uLampOn'), q.lamps ?? 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), q.brake ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uHigh'), q.lamps ? q.high ?? 0 : 0); { const c = parseInt((q.g.dials?.rig.glow ?? DASH_GLOW).slice(1), 16); gl.uniform3f(this.loc(this.obj, 'uDashC'), (c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255); gl.uniform1f(this.loc(this.obj, 'uDashOn'), dashGlow.on ? 1 : 0); } gl.uniform2f(this.loc(this.obj, 'uTurn'), q.turn?.[0] ? 1 : 0, q.turn?.[1] ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uSelf'), boxIdx.get(q) ?? -1); gl.uniform3fv(this.loc(this.obj, 'uWear'), q.wear ?? [0, 0, 0]); gl.uniform1f(this.loc(this.obj, 'uCarH'), q.g.height); artTo(q.g); decals(q.g); draw(q.g.body, m.body, undefined, `c${this.idOf(q.g)}:0`); gl.uniform1i(this.loc(this.obj, 'uDecN'), 0);   /* the moving pieces (doors and lids on their hinges, wheels) keep the car's own picture, not the body's decals */
+    gl.uniform1i(this.loc(this.obj, 'uDbg'), lineDebug.on ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uIsCar'), 1); const carIds: number[] = []; carsV.forEach((q, i) => { carIds[i] = id; const tri = fr && carStyle.mode === 'frl' && !!q.g.trial; gl.uniform1i(this.loc(this.obj, 'uFrlCar'), tri ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uLineFree'), tri ? 1 : 0); objU(fr ? (q.g.flushHull && !tri ? PKG_MARK : 0) : outlineC);   /* the look trial's car: its own shading, no seam pass (its picture holds the lines) */   /* look 4: the hull draws the cars' outline, not the outline pass */ const m = carMV[i]!; gl.uniform1f(this.loc(this.obj, 'uLampOn'), q.lamps ?? 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), q.brake ? 1 : 0); { const h = q.brakeT; gl.uniform4f(this.loc(this.obj, 'uHeat'), h?.[0] ?? 0, h?.[1] ?? 0, h?.[2] ?? 0, h?.[3] ?? 0); }   /* the brakes' heat (docs/systems/152) */ gl.uniform1f(this.loc(this.obj, 'uHigh'), q.lamps ? q.high ?? 0 : 0); { const c = parseInt((q.g.dials?.rig.glow ?? DASH_GLOW).slice(1), 16); gl.uniform3f(this.loc(this.obj, 'uDashC'), (c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255); gl.uniform1f(this.loc(this.obj, 'uDashOn'), dashGlow.on ? 1 : 0); } gl.uniform2f(this.loc(this.obj, 'uTurn'), q.turn?.[0] ? 1 : 0, q.turn?.[1] ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uSelf'), boxIdx.get(q) ?? -1); gl.uniform3fv(this.loc(this.obj, 'uWear'), q.wear ?? [0, 0, 0]); gl.uniform1f(this.loc(this.obj, 'uCarH'), q.g.height); artTo(q.g); decals(q.g); draw(q.g.body, m.body, undefined, `c${this.idOf(q.g)}:0`); gl.uniform1i(this.loc(this.obj, 'uDecN'), 0);   /* the moving pieces (doors and lids on their hinges, wheels) keep the car's own picture, not the body's decals */
       m.opaque.slice(1).forEach(([part, M, w, b], j) => draw(part, M, w, `c${this.idOf(q.g)}:${j + 1}`, b)); decals(null); });
     gl.uniform1i(this.loc(this.obj, 'uFrlCar'), 0); gl.uniform1f(this.loc(this.obj, 'uLineFree'), 0);
     if (fr && carsV.length) this.styleInk(v, carsV, carMV, carIds, VP, st, ink, pv ? pv.ty : 0, eyeTo, draw, SUN);

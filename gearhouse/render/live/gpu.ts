@@ -1,6 +1,7 @@
 // The live renderer's GPU side (review 99, brief 72 steps 1-3): WebGL2 programs, a mesh's buffers, matrices.
 // Meshes keep the car files' axes (x back from the nose, y to the car's right, z up, mm); a model matrix puts them in
 // the world (x east, y north, z up, metres).
+import { brakeMarks } from './brakeglow';
 import { TURN_NAME, isAmber } from '../car/lamps';
 import { hingeRig, panelBones, type HingeRig } from '../car/hinge';
 import { KINDS, SKIN_CUT, wheelsOf, type Mesh, type Decal, type V, type SkinTex, decalPicture } from '../car/mesh';
@@ -149,8 +150,9 @@ export function gpuMesh(gl: WebGL2RenderingContext, M: Mesh, wheels = true): Gpu
     return Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) < 0.5; };
   const PB = M.hinges?.length ? panelBones(M, M.hinges) : undefined, pan: number[] = [], panB: number[] = [], panG: number[] = [], panGB: number[] = [];
   const rig = wheels ? M.susp : undefined, susp: number[] = [], bone: number[] = [], EB = M.inner ? M.bone : undefined, inner: number[] = [], innerB: number[] = [], DB = M.dials ? M.dial : undefined, dial: number[] = [], dialB: number[] = [];
+  const BM = rig ? brakeMarks(M, W.map(w => [w.hx, w.hy, w.hz] as [number, number, number])) : null;   /* the brakes' glow marks, in the bone's fraction (render/live/brakeglow.ts) */
   for (let t = 0; t < M.n; t++) if (inWheel[t]! < 0 && !flat(t)) { if (EB && EB[t]! > 0) { inner.push(t); innerB.push(EB[t]!); continue; } if (DB && DB[t]! > 0) { dial.push(t); dialB.push(DB[t]!); continue; } if (PB && PB[t]! > 0) { if (isGlass(t)) { panG.push(t); panGB.push(PB[t]!); } else { pan.push(t); panB.push(PB[t]!); } continue; } const i = t * 9, b = rig ? boneAt(rig, M.names?.[M.part[t]!] ?? '', (P0[i]! + P0[i + 3]! + P0[i + 6]!) / 3, (P0[i + 1]! + P0[i + 4]! + P0[i + 7]!) / 3) : -1;
-    if (b > 0) { susp.push(t); bone.push(b); } else (isGlass(t) ? glass : body).push(t); }
+    if (b > 0) { susp.push(t); bone.push(b + (BM?.get(t) ?? 0)); } else (isGlass(t) ? glass : body).push(t); }
   let R = 0, Z = 0, Y = 0; for (let i = 0; i < M.pos.length; i += 3) { R = Math.max(R, Math.hypot(M.pos[i]! - M.length / 2, M.pos[i + 1]!)); Z = Math.max(Z, M.pos[i + 2]!); Y = Math.max(Y, Math.abs(M.pos[i + 1]!)); }
   const decals = (M.decals ?? []).slice(0, 4); let decalTex: WebGLTexture | null = null;
   if (decals.length) { const S = 128; decalTex = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, decalTex); const all = new Uint8Array(S * 4 * S * 4);

@@ -822,11 +822,11 @@ def sheet(out, tmp):
     gx = 640.0
     for row, lod in enumerate(('race', 'close')):
         for i, (kind, v) in enumerate(small):
-            mm, _ = kit_item(kind, v, lod); z = 600.0 if row == 0 else -900.0
+            mm, _ = kit_item(kind, v, lod); z = 380.0 if row == 0 else -1060.0
             if kind == 'wheel': mm = mm.moved(_place((0, 0, 0), 24.0, 180.0)); z += 250
             if kind in ('shifter', 'handbrake'): z -= 280
             put(mm, '%s_%s_%s' % (kind, v, lod), (0.0, (4 - i) * gx, z), yaw=0.0)
-    cam((-6000, -2600, 1700), (0, 0, 0), ortho=6400); sun((-0.6, -0.4, 0.8)); A = render('kit_a.png', 1600, 760)
+    cam((-6000, -1500, 1500), (0, 0, -120), ortho=6900); sun((-0.6, -0.4, 0.8)); A = render('kit_a.png', 1600, 760)
     # ---- panel B: the cages and pods on the demo cabin (shown with its floor and dash for scale)
     clear()
     for k, (vv, dy) in enumerate((('half', 1100.0), ('full', -1100.0))):

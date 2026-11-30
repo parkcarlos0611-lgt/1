@@ -3,7 +3,7 @@
 # angle, before and after a change, and the part-removal pictures. Plain PIL; no rendering here.
 #   python tools/blender/cars/e46v3_sheet.py <after shots> [<before shots>] [<removal shots>]
 #       -> docs/reference/e46v3/block_sheet.jpg (photo | before | after), removal_sheet.jpg
-# shots: f34_z (3/4 front, 3 notches in), front_zz (front, 7 notches in: lamps and kidneys), front, r34 (rear, dragged
+# shots: f34_z (3/4 front, 3 notches in), front_z (front, 4 notches in: its lamp band cropped), front, r34 (rear, dragged
 # 70 px), rear_z, side; removal: hf_f34, hf_front (bumperF + bonnet off), hr_r34, hr_rear (bumperR + boot off), ha_f34,
 # ha_r34 (every socket off: the base chassis alone)
 import os, sys
@@ -26,11 +26,11 @@ def sheet(rows, title, out):
     S.save(out, quality=86); print(out)
 G = lambda d, n: os.path.join(d, n + '.png') if d else None; P = lambda n: os.path.join(REF, n)
 ROWS = [('3/4 front', P('photo_front34_base_darkblue.jpg'), None, 'f34_z', (0.0, 0.0, 1.0, 1.0)),
-        ('lamps and kidneys, front', P('photo_front_m3_straight.webp'), (0.25, 0.42, 0.75, 0.66), 'front_zz', (0.0, 0.0, 1.0, 1.0)),
+        ('lamps and kidneys, front', P('photo_front_m3_straight.webp'), (0.2, 0.42, 0.8, 0.62), 'front_z', (0.15, 0.52, 0.85, 0.82)),
         ('front straight (photo: stock M3 bumper)', P('photo_front_base_yellow.webp'), (0.2, 0.3, 1.0, 0.9), 'front', (0.22, 0.1, 0.78, 0.95)),
         ('3/4 rear', P('photo_rear34_base_yellow.webp'), None, 'r34', (0.1, 0.1, 0.9, 0.95)),
         ('rear', P('photo_rear_m3_straight.jpg'), (0.0, 0.25, 1.0, 0.9), 'rear_z', (0.0, 0.0, 1.0, 1.0)),
-        ('side (game: FR Legends proportions)', P('photo_side_base_yellow.jpg'), None, 'side', (0.05, 0.2, 0.95, 0.85))]
+        ('side (game: FR Legends proportions)', P('photo_side_base_yellow.jpg'), (0.05, 0.25, 0.95, 0.8), 'side', (0.24, 0.36, 0.76, 0.74))]
 rows = []
 for la, ph, pc, sh, gc in ROWS:
     r = [('photo: ' + la, cell(ph, pc))]

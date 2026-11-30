@@ -4,7 +4,7 @@
 import { TURN_NAME, isAmber } from '../car/lamps';
 import { hingeRig, panelBones, type HingeRig } from '../car/hinge';
 import { KINDS, SKIN_CUT, wheelsOf, type Mesh, type Decal, type V, type SkinTex, decalPicture } from '../car/mesh';
-import { surfaceNormals, hullNormals, hardEdgeLines } from '../car/edges';
+import { surfaceNormals, hullNormals, hardEdgeLines, seamLines } from '../car/edges';
 import { outlineShare, autoAtlasUV, CHAR_KINDS } from './style';
 import { lineFrames } from './grooves';
 import { boneAt, type SuspRig } from '../car/suspension';
@@ -167,11 +167,13 @@ export function freeGpu(gl: WebGL2RenderingContext, g: GpuMesh): void { const pa
 // ---- the drift-game style's layers (docs/systems/109 §5), made the first time a piece is drawn in that look, so the
 //      other looks cost nothing: the hull's normals and widths, the surface's normals, the atlas's coordinates ----
 const PAINT_K = KINDS.indexOf('paint'), PLAIN_K = KINDS.indexOf('plain');
+/** the cabin's share of the outline (style.ts outlineShare's insides): the look trial's cabin parts take it by their package flag */
+const CABIN_SHARE = 0.5;
 /** a piece's style layers added to its vertex array (once) */
 export function styleUp(gl: WebGL2RenderingContext, p: Part): void { if (p.styled || !p.src) return; p.styled = true; const { M, tris } = p.src, nt = tris.length; if (!nt) return;
   const P = new Float32Array(nt * 9), K = new Uint8Array(nt), grp = new Int32Array(nt); tris.forEach((t, j) => { P.set(M.pos.subarray(t * 9, t * 9 + 9), j * 9); K[j] = M.kind[t]!; grp[j] = K[j] === PLAIN_K ? PAINT_K : K[j]!; });   /* paint and the plain trim beside it shade as one surface where they meet flush; any fold still splits them */
   const S = shadeOver(surfaceNormals(P, nt, grp, { creases: M.creases }), M, tris), Hn = hullNormals(P, nt), H = new Float32Array(nt * 12);
-  tris.forEach((t, j) => { const nm = M.names?.[M.part[t]!] ?? '', w = nm === 'seam' ? -1 : outlineShare(nm, M.kind[t]!); for (let k = 0; k < 3; k++) H.set([Hn[j * 9 + k * 3]!, Hn[j * 9 + k * 3 + 1]!, Hn[j * 9 + k * 3 + 2]!, w], (j * 3 + k) * 4); });
+  tris.forEach((t, j) => { const nm = M.names?.[M.part[t]!] ?? '', w = nm === 'seam' ? -1 : M.trial && M.cabinNames?.includes(nm) ? CABIN_SHARE : outlineShare(nm, M.kind[t]!); for (let k = 0; k < 3; k++) H.set([Hn[j * 9 + k * 3]!, Hn[j * 9 + k * 3 + 1]!, Hn[j * 9 + k * 3 + 2]!, w], (j * 3 + k) * 4); });
   const auto = autoAtlasUV(P, K, nt); let A: Float32Array | null = auto;   /* a mesh's own coordinates where it has them (a cell given), the grilles' found ones elsewhere */
   if (M.uv && M.uv.length === M.n * 9) { A = new Float32Array(nt * 9); tris.forEach((t, j) => A!.set(M.uv![t * 9 + 2]! > 0 || !auto ? M.uv!.subarray(t * 9, t * 9 + 9) : auto.subarray(j * 9, j * 9 + 9), j * 9)); }
   gl.bindVertexArray(p.vao); const bufs = p.bufs ?? (p.bufs = []);
@@ -199,14 +201,19 @@ function foundLines(M: Parameters<typeof hardEdgeLines>[0], tris?: number[]): Re
   /* a character's facets are not lines (docs/systems/149 §4-3): its triangles are left out */
   const own = (tris ?? Array.from({ length: M.n }, (_, t) => t)).filter(t => !CHAR_KINDS.has(M.kind[t]!));
   return hardEdgeLines(M, { tris: own, crease: 60, minLen: 60 }).map(l => l.kind === 'crease' ? { ...l, w: (l.w ?? 1) * 0.7 } : l); }
+/* the look trial (docs/systems/147 선 규칙): of the lines found at hard edges only those between two named panels; a fold
+   or a paint-to-trim edge found on faceted geometry wobbled and doubled the hull's ink and the dark trim's own edge. The
+   seams of the lids, doors and bumpers one drawn line each round the panel's skin (a constant pixel; the trial's
+   picture carries no seam lines, so a boundary is never drawn twice) */
+const TRIAL_SEAMS = ['bonnet', 'boot', 'door_L', 'door_R', 'bumperF', 'bumperR'] as const;
 /** a mesh's drawn lines on the GPU (made once): its own (Mesh.lines) or, without them, those found at its body's hard
  *  edges; a line on a suspension part on that part's bone (the wheels carry none) */
 export function styleLines(gl: WebGL2RenderingContext, g: GpuMesh): { body: LinePart | null; susp: LinePart | null; cabin?: LinePart | null; panel?: LinePart | null } {
   if (g.lines) return g.lines; const M = g.body.src?.M; if (!M) return g.lines = { body: null, susp: null };
-  const own = [...(M.lines?.length ? M.lines : foundLines(M, g.body.src!.tris)), ...(M.partLines ?? [])], rig = g.susp?.rig, body: LineIn[] = [], susp: LineIn[] = [], cabin: LineIn[] = [], panel: LineIn[] = [];
+  const own = [...(M.lines?.length ? M.lines : foundLines(M, g.body.src!.tris).filter(l => !M.trial || l.kind === 'panel')), ...(M.trial ? seamLines(M, TRIAL_SEAMS) : []), ...(M.partLines ?? [])], rig = g.susp?.rig, body: LineIn[] = [], susp: LineIn[] = [], cabin: LineIn[] = [], panel: LineIn[] = [];
   /* each line's surface normal (for the groove's sides) and the opening panel it rides (docs/systems/132 §2) */
   const PB = g.panels && M.hinges?.length ? panelBones(M, M.hinges) : undefined, F = lineFrames(M, own, PB ? { panelBone: PB } : {});
-  own.forEach((l, k) => { const f = F[k]!, L: LineIn = { ...l, nrm: f.nrm, groove: f.groove };
+  own.forEach((l, k) => { const f = F[k]!, L: LineIn = { ...l, nrm: f.nrm, groove: f.groove && !M.trial };   /* the trial's seams one plain 1 px line, no groove shading */
     if (l.bone && g.dials) { cabin.push({ ...L, bone: l.bone }); return; }   /* a line on a cabin's bone (the driver's helmet: docs/systems/118) */
     if (f.bone > 0) { panel.push({ ...L, bone: f.bone }); return; }   /* a door's, bonnet's or boot's outline turns with it */
     const m = l.pts[Math.floor(l.pts.length / 2)]!, b = rig && l.part ? boneAt(rig, l.part, m[0], m[1]) : -1; if (b > 0) susp.push({ ...L, bone: b }); else body.push(L); });

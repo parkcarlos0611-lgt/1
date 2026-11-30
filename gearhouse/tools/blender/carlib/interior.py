@@ -771,14 +771,17 @@ def trim_parts(T, lod, col=None):
             k0 = md.mark(); r0 = [(p[0], p[1] - s * 4.0, p[2]) for p in P]; r1 = [(p[0], p[1] - s * 16.0, p[2]) for p in P]
             loft(md, [r0, r1], 'painted', edge, closed=True, caps=True, smooth=False, solid=False); md.solid(k0)
         if T.get('belt'):
-            yin = T.get('belt_y', 712.0); rows = []
+            # belt_lift: the cap raised clear of the door's own belt top (a cap 1-2 mm off it fought it in the depth test:
+            # a hatched band under the glass, docs/systems/147 선 규칙); belt_lip False: no 5 mm rubber lip (under a pixel
+            # at phone size it broke into dashes)
+            yin = T.get('belt_y', 712.0); up = T.get('belt_lift', 0.0); rows = []
             for p in T['belt']:
                 q = Y(p); yo, yi = q[1] - s * 3.0, s * (yin - 2.0)
-                rows.append([(q[0], yo, q[2] + 2.0), (q[0], yi, q[2] - 4.0), (q[0], yi, q[2] - 22.0), (q[0], yo, q[2] - 18.0)])
+                rows.append([(q[0], yo, q[2] + 2.0 + up), (q[0], yi, q[2] - 4.0 + up), (q[0], yi, q[2] - 22.0), (q[0], yo, q[2] - 18.0)])
             loft(md, rows, 'painted', edge, closed=True, caps=True, smooth=False)
-            # the glass's inner seal: a rubber lip on the cap's outer edge
-            rows = [[(r[0][0], r[0][1], r[0][2]), (r[0][0], r[0][1] - s * 5.0, r[0][2] + 1.0), (r[0][0], r[0][1] - s * 5.0, r[0][2] + 7.0), (r[0][0], r[0][1], r[0][2] + 8.0)] for r in rows]
-            loft(md, rows, 'rubber', 'rubber', closed=True, caps=True, smooth=False)
+            if T.get('belt_lip', True):   # the glass's inner seal: a rubber lip on the cap's outer edge
+                rows = [[(r[0][0], r[0][1], r[0][2]), (r[0][0], r[0][1] - s * 5.0, r[0][2] + 1.0), (r[0][0], r[0][1] - s * 5.0, r[0][2] + 7.0), (r[0][0], r[0][1], r[0][2] + 8.0)] for r in rows]
+                loft(md, rows, 'rubber', 'rubber', closed=True, caps=True, smooth=False)
         if md.F: out['trimDoor' + side] = md
     return out
 

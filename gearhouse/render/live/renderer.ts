@@ -22,7 +22,7 @@ const m4of = (R: number[][]): M4 => { const m = new Float32Array(16); for (let r
 import type { GroundData } from './ground';
 import { Woods } from './woods';
 import { quality, shadowSize } from './quality';
-import { carStyle, msaaSamples, FRL } from './carstyle';
+import { carStyle, msaaSamples, FRL, lineDebug } from './carstyle';
 import { frustumPlanes, sphereIn } from './cull';
 import { Backdrop } from './backdrop';
 import { staticChunks } from './scenerylayer';
@@ -219,7 +219,7 @@ layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(locatio
 layout(location=11) in vec4 aHull; layout(location=12) in vec3 aSurf; layout(location=13) in vec3 aAtl; uniform float uHull; uniform vec2 uVpx; out vec3 vFS, vAtl; flat out float vHS;
 layout(location=14) in vec3 aSkin; out vec3 vSkin;   /* a part made elsewhere (docs/systems/132 §3): its own picture's coordinates, z 1 where it has them */
 uniform vec4 uInkNear;   /* the eye (xyz) and the distance (w, m) within which the ink thins toward the eye (0: off) */
-uniform float uHullD; uniform vec3 uEyeD; uniform vec4 uCamP;   /* uHullD: the hull set back from the eye (m; 0: off), so it inks only where the car stands clear of what lies behind it: a closed door's or bumper's edge flush with the body beside it is a seam, not a silhouette (a Blender package: docs/systems/139 §2-3a) */
+uniform float uHullD, uHullFace; uniform vec3 uEyeD; uniform vec4 uCamP;   /* uHullD: the hull set back from the eye (m; 0: off), so it inks only where the car stands clear of what lies behind it: a closed door's or bumper's edge flush with the body beside it is a seam, not a silhouette (a Blender package: docs/systems/139 §2-3a) */
 uniform mat4 uVP, uModel, uPrevVP, uPrevModel; uniform float uBias; out vec3 vSN;   // the smoothed normal (review 116; none where a piece has no such layer)
 out vec4 vCur, vPrev;   // where this point is now and was a frame ago (the velocity layer, review 112)
 uniform int uWheel; uniform float uSpin, uDef[32], uTyreR, uRim; uniform vec2 uShift; uniform vec4 uBone[${BONE_SLOTS * 3}];   // the suspension's or the engine's bones (uWheel 2): three rows each
@@ -243,6 +243,7 @@ void main() { vec3 p = aPos, nr = aNor, ns = dot(aSmo, aSmo) > 0.25 ? aSmo : aNo
   if (uHull > 0.) { vec3 hw = mat3(uModel) * hn; if (dot(hw, hw) > 1e-12 && aHull.w > 0.) { vec4 c1 = uVP * vec4(w.xyz + normalize(hw) * 0.05, 1.); vec2 d = (c1.xy / c1.w - gl_Position.xy / gl_Position.w) * uVpx; float L = length(d);
     float kn = uInkNear.w > 0. ? clamp(length(w.xyz - uInkNear.xyz) / uInkNear.w, 0.33, 1.) : 1.;
     float hp = uHull * aHull.w * kn; int kc = int(aKind + 0.5); if (kc >= 22 && kc <= 24) hp = max(hp, 1.);   /* a character's outline at least a pixel wide: thinner it breaks into dots (docs/systems/149 §8-2) */
+    if (uHullFace > 0.) { vec3 ev = uCamP.w > 0.5 ? normalize(uCamP.xyz - w.xyz) : uEyeD; float c = dot(normalize(hw), ev); hp *= smoothstep(0.12, 0.45, sqrt(max(0., 1. - c * c))); }   /* the look trial: a corner whose hull normal looks at the eye is no silhouette; pushed along its tiny, noisy way on the screen it made spikes */
     if (L > 1e-5) gl_Position.xy += d / L * hp * 2. / uVpx * gl_Position.w; }
     if (uHullD > 0.) { vec3 aw = uCamP.w > 0.5 ? normalize(w.xyz - uCamP.xyz) : -uEyeD; vec4 cb = uVP * vec4(w.xyz + aw * uHullD, 1.); gl_Position.z = cb.z / cb.w * gl_Position.w; } }
   gl_Position.z -= uBias * gl_Position.w; }`;
@@ -271,8 +272,8 @@ float vn3(vec3 x) { return vnoise(x); }
 float fbm(vec3 p) { float a = 0.5, s = 0.; for (int i = 0; i < 4; i++) { s += a * vnoise(p); p *= 2.03; a *= 0.5; } return s / 0.9375; }
 vec3 rustAt(float t) { vec3 R[6] = vec3[6](vec3(184, 104, 46), vec3(156, 80, 34), vec3(126, 60, 26), vec3(92, 42, 20), vec3(60, 30, 16), vec3(40, 21, 12)); float k = clamp(t, 0., 1.) * 4.999; int i = int(k); return mix(R[i], R[min(5, i + 1)], fract(k)) / 255.; } uniform float uOutline; uniform int uMode; uniform vec4 uSil; uniform float uGlass, uGlassR, uCarL, uCarW;
 uniform int uDecN; uniform vec3 uDecO[4], uDecN_[4], uDecUp[4]; uniform float uDecR[4]; uniform sampler2D uDecTex;
-layout(location=0) out vec4 oCol; layout(location=1) out vec4 oId; layout(location=2) out vec4 oN; layout(location=3) out vec4 oV; in vec4 vCur, vPrev; uniform vec2 uSize;
-vec4 velo() { vec2 d = (vCur.xy / vCur.w - vPrev.xy / vPrev.w) * 0.5 * uSize; return vec4(clamp(d / 128. + 0.5, 0., 1.), 0., 1.); }   /* pixels moved since the last frame, packed */   // oN: the normal and how mirror-like (for the traced reflections)
+layout(location=0) out vec4 oCol; layout(location=1) out vec4 oId; layout(location=2) out vec4 oN; layout(location=3) out vec4 oV; in vec4 vCur, vPrev; uniform vec2 uSize; uniform float uLineFree;
+vec4 velo() { vec2 d = (vCur.xy / vCur.w - vPrev.xy / vPrev.w) * 0.5 * uSize; return vec4(clamp(d / 128. + 0.5, 0., 1.), uLineFree, 1.); }   /* pixels moved since the last frame, packed; b: the outline pass draws nothing here (a car whose ink is all its own: the look trial, docs/systems/147 선 규칙) */   // oN: the normal and how mirror-like (for the traced reflections)
 /* ---- the buildings' photographed materials (review 148, Poly Haven CC0): kinds 11.. (brick, painted boards, bare timber,
    corrugated iron, clay tiles, slates, render, concrete, sheet metal), each a tile of known size laid on a face by the
    face's own axes (level along it, and up it: courses lie level on a wall, tiles and corrugations run up a roof's
@@ -405,7 +406,7 @@ float frGloss(vec3 n, vec3 v, vec3 l, float sh, float g) { float nh = dot(n, nor
    shadow one step down, and a hard-edged band where the horizon's sky mirrors on the shoulder (a face turned up a little,
    the reflected ray near level), so the volume reads by tones, not by noise; the other materials the same two tones,
    no shadow inside lamps, grilles and the cabin ---- */
-uniform int uFrlCar;
+uniform int uFrlCar; uniform int uDbg; uniform float uHullMin;   /* the line sources' debug view (?linedbg=1): each source in its own colour */
 vec3 frlLight(vec3 c, vec3 n, vec3 l, vec3 v, float sh, vec3 p, float hz, int kind) {
   vec3 sunT = mix(vec3(1., 0.62, 0.42), vec3(1., 0.985, 0.95), smoothstep(0.2, 0.8, uDay)), L = c * sunT * (0.2 + 0.8 * uDay) * (0.97 + 0.03 * uLightK);
   float paint = kind == 1 ? 1. : 0., shd = kind == 1 ? step(0.5, sh) : 1.;
@@ -433,7 +434,8 @@ vec3 dashGlow(vec3 col, vec3 base, vec4 at) { float k = uDashOn * (1. - smoothst
 void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
   if (uMode == 1) { oCol = uSil; oId = vec4(0.); oN = vec4(0.); oV = velo(); return; }
   if (vSkin.z > 1.5 && (uMode == 3 || uSkinOn == 0 || texture(uSkinTex, vSkin.xy).a < 0.5)) discard;   /* a cutout corner (docs/systems/139 §2-2a): the picture's alpha cuts it (spokes); no hull over it */
-  if (uMode == 3) { oCol = vec4(uInk, 1.); oId = vec4(uObj, vPart / 255., 1.); oN = vec4(0.5, 0.5, 1., 0.); oV = velo(); return; }   /* the hull: ink, marked (alpha 1) so the outline pass leaves it be */
+  if (uMode == 3 && vHS < uHullMin) discard;   /* the look trial: no hull on the cabin (seen through the glass it drew lines across the seats) */
+  if (uMode == 3) { oCol = vec4(uDbg == 1 ? (vHS > 0.9 ? vec3(1., 0., 0.) : vHS > 0.6 ? vec3(1., 0.55, 0.) : vec3(1., 1., 0.)) : uInk, 1.); oId = vec4(uObj, vPart / 255., 1.); oN = vec4(0.5, 0.5, 1., 0.); oV = velo(); return; }   /* the hull: ink, marked (alpha 1) so the outline pass leaves it be */
   if (uFR == 1 && uSeamOff == 1 && vHS < -0.5) discard;   /* the raised seam strips: the drawn lines stand in for them */
   vec3 n = vN; if (dot(n, uEye) < 0.) n = -n;
   vec3 base = vCol; int kind = int(vKind + 0.5);
@@ -668,8 +670,8 @@ Conc concrete(float s, float o) { Conc C; C.tint = vec3(1.); C.rough = 0.9; C.h 
     C.tint = mix(C.tint, vec3(1.45, 1.43, 1.36), pnt); C.rough = mix(C.rough, 0.62, pnt); C.h += pnt * 0.0008; C.paint = pnt; }
   C.hb = hb; C.hb2 = hb2; C.cracked = cracked; C.sealed = sealed; C.joint = max(tarJ, tarL); C.rub = rub; C.oil = oil; C.edge = edge; C.edgeDark = edgeDark; C.line = line; C.mend = mend; C.dl = dl;
   return C; }
-layout(location=0) out vec4 oCol; layout(location=1) out vec4 oId; layout(location=2) out vec4 oN; layout(location=3) out vec4 oV; in vec4 vCur, vPrev; uniform vec2 uSize;
-vec4 velo() { vec2 d = (vCur.xy / vCur.w - vPrev.xy / vPrev.w) * 0.5 * uSize; return vec4(clamp(d / 128. + 0.5, 0., 1.), 0., 1.); }   /* pixels moved since the last frame, packed */   // oN: the normal and how mirror-like (for the traced reflections)
+layout(location=0) out vec4 oCol; layout(location=1) out vec4 oId; layout(location=2) out vec4 oN; layout(location=3) out vec4 oV; in vec4 vCur, vPrev; uniform vec2 uSize; uniform float uLineFree;
+vec4 velo() { vec2 d = (vCur.xy / vCur.w - vPrev.xy / vPrev.w) * 0.5 * uSize; return vec4(clamp(d / 128. + 0.5, 0., 1.), uLineFree, 1.); }   /* pixels moved since the last frame, packed; b: the outline pass draws nothing here (a car whose ink is all its own: the look trial, docs/systems/147 선 규칙) */   // oN: the normal and how mirror-like (for the traced reflections)
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD; float fd = gl_FragCoord.z;
   if (uLinG.x > 0. && vWorld.z < -0.028) { float n = uLinG.x, f = uLinG.y, z = 2. * n * f / (f + n - (fd * 2. - 1.) * (f - n)); z += max(0.4, z * 0.01); fd = min(0.9999999, 0.5 * ((f + n) / (f - n) - 2. * f * n / ((f - n) * z)) + 0.5); }
@@ -753,7 +755,7 @@ precision mediump float; out vec4 o; void main() { o = vec4(1.); }`;
 const LINE_VS = `#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aQ; layout(location=2) in vec2 aS; layout(location=3) in float aBone; layout(location=4) in vec4 aN;
 uniform mat4 uVP, uModel; uniform vec2 uVpx; uniform float uW, uLift; uniform int uSkin; uniform vec4 uBone[${BONE_SLOTS * 3}]; uniform vec3 uEyeD, uSunL; uniform vec4 uCamP, uInkNear;
-out float vD, vMM, vK; flat out float vH, vPmm, vGr;
+out float vD, vMM, vK; flat out float vH, vPmm, vGr, vWk;
 vec3 posed(vec3 p) { if (uSkin == 0) return p; int b = int(aBone + 0.5) * 3; vec4 q = vec4(p, 1.); return vec3(dot(uBone[b], q), dot(uBone[b + 1], q), dot(uBone[b + 2], q)); }
 vec3 posedN(vec3 n) { if (uSkin == 0) return n; int b = int(aBone + 0.5) * 3; return vec3(dot(uBone[b].xyz, n), dot(uBone[b + 1].xyz, n), dot(uBone[b + 2].xyz, n)); }
 void main() { vec3 wp = (uModel * vec4(posed(aP), 1.)).xyz, wq = (uModel * vec4(posed(aQ), 1.)).xyz, e = uCamP.w > 0.5 ? normalize(uCamP.xyz - wp) : uEyeD;
@@ -763,18 +765,18 @@ void main() { vec3 wp = (uModel * vec4(posed(aP), 1.)).xyz, wq = (uModel * vec4(
   vec3 nw = normalize(mat3(uModel) * posedN(aN.xyz) + 1e-9), t = wq - wp; vec3 sw = cross(t, nw); float sl = length(sw); sw = sl > 1e-9 ? sw / sl : vec3(0.);
   vec4 cs = uVP * vec4(wp + e * uLift + sw * 0.01, 1.); vec2 perp = vec2(-d.y, d.x); float pmm = dot((cs.xy / cs.w - cp.xy / cp.w) * uVpx * 0.5, perp) / 10.;
   float cs0 = dot(aQ - aP, vec3(1., 1e-3, 1e-6)) > 0. ? 1. : -1.;   /* the segment's two ends see it run opposite ways: one side named the same from both */
-  vPmm = abs(pmm); vH = hw; vGr = aN.w * (1. + step(0.25, vPmm));   /* 0 a plain line; 1 a groove line from afar (a millimetre under a quarter pixel): a thin line; 2 the groove */
+  vWk = aS.y; vPmm = abs(pmm); vH = hw; vGr = aN.w * (1. + step(0.25, vPmm));   /* 0 a plain line; 1 a groove line from afar (a millimetre under a quarter pixel): a thin line; 2 the groove */
   if (vGr > 1.5) { float W = max(8.5, (hw + 0.5) / vPmm); vec3 tn = normalize(t);   /* the ribbon laid on the surface's tangent plane (mm wide), not facing the eye: a wide band on a tilted or rolling face keeps its depth; its ends pushed out a millimetre at most (overlapping shade piles up at the joins) */
     gl_Position = uVP * vec4(wp + e * uLift + (sw * aS.x * W - tn * min(1., (hw + 0.5) / vPmm)) * 0.001, 1.); vMM = aS.x * W * cs0; vD = vMM * vPmm; }   /* both measured from the same side at either end, so they cross zero along the line, not across the quad */
   else { float h = hw + 0.5; vec2 off = perp * aS.x * h - d * h; gl_Position = cp; gl_Position.xy += off * 2. / uVpx * cp.w; vD = aS.x * h; vMM = 0.; }
   /* which side lies in the groove's shade: the side toward the sun (that edge rolls down away from it), the upper side when the sun runs along the line */
   vec3 sc = sw * cs0; vK = dot(uSunL, sc) + 0.25 * sc.z; }`;
 const LINE_FS = `#version 300 es
-precision highp float; in float vD, vMM, vK; flat in float vH, vPmm, vGr; uniform vec3 uInk; uniform int uTone; uniform float uLineA; layout(location=0) out vec4 oCol;   /* uLineA: the lines' share (the look trial's car: lighter, render/live/carstyle.ts FRL.panelLines) */
+precision highp float; in float vD, vMM, vK; flat in float vH, vPmm, vGr, vWk; uniform vec3 uInk; uniform int uTone, uDbg; uniform float uLineA; layout(location=0) out vec4 oCol;   /* uLineA: the lines' share (the look trial's car: lighter, render/live/carstyle.ts FRL.panelLines) */
 /* uTone (docs/systems/132 §2, 안쪽선 스타일 명암만): a groove line has no ink at all; black at a low alpha over the paint darkens the
    paint itself (its own hue): the gap about 30% darker, the shade toward the dark side, the light rim on the other; from
    afar a thin line 15% darker, the gap's darkening easing to it as a millimetre shrinks (no jump between the two) */
-void main() { bool tone = uTone == 1 && vGr > 0.5;
+void lineMain() { bool tone = uTone == 1 && vGr > 0.5;
   if (vGr < 1.5) { float hh = tone ? 0.75 * vH : vH, a = clamp(hh + 0.5 - abs(vD), 0., 1.) * (tone ? 0.15 : 0.8);   /* the inner ink a touch lighter than the outline (docs/systems/132 §2) */ if (a < 0.004) discard; oCol = vec4(tone ? vec3(0.) : uInk, a * uLineA); return; }
   /* a shallow inset: a thin dark core (the gap, about 1.5 mm, never under three quarters of the ink line), a soft shade
      falling off over 6 mm on one side (0.42 deep with the ink core, 0.3 as tone only: docs/systems/132 §2), a 1 mm light rim on the other; each faded out as it shrinks under a pixel */
@@ -783,12 +785,13 @@ void main() { bool tone = uTone == 1 && vGr > 0.5;
   float aS = u > 0. ? (tone ? 0.3 : 0.42) * (1. - smoothstep(0., 6., u)) * (tone ? smoothstep(0.25, 0.6, vPmm) : smoothstep(0.08, 0.35, vPmm)) * side : 0.;
   float aR = r > 0. ? 0.5 * smoothstep(0., 0.25 + px * 0.5, r) * (1. - smoothstep(1., 1. + max(0.3, px), r)) * smoothstep(0.3, 1.2, vPmm) * side : 0.;
   vec3 cC = tone ? vec3(0.) : uInk, cB = u > 0. ? (tone ? vec3(0.) : vec3(0.02, 0.03, 0.07)) : vec3(1., 0.99, 0.96); float aB = max(aS, aR), a = ac + aB * (1. - ac); if (a < 0.004) discard;
-  oCol = vec4((cC * ac + cB * aB * (1. - ac)) / a, a * uLineA); }`;
+  oCol = vec4((cC * ac + cB * aB * (1. - ac)) / a, a * uLineA); }
+void main() { lineMain(); if (uDbg == 1) oCol = vec4(vWk < 0.95 ? vec3(0., 1., 0.3) : vec3(0., 0.45, 1.), 1.); }`;
 const POST_VS = `#version 300 es
 out vec2 vUv; void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUv = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
 const POST_FS = `#version 300 es
 precision highp float;
-uniform sampler2D uCol, uId, uDepth, uN, uAO; uniform float uRange, uStep, uAOK, uReflK; uniform int uInner, uRays, uToon; uniform int uFR; uniform int uMS; uniform vec3 uInk;   /* uFR: the drift-game style (look 4): the hull and the drawn lines make the lines; this pass only fills the gaps (a part standing proud of the one behind, a big step), in the same ink, and never beside a line already drawn (alpha 1 in the id layer) */   /* uToon: the toon look's lines (a darker tone of the thing's own colour; inner lines only at strong breaks) */ uniform float uRayK, uOutW, uOutK, uInK;   /* the outline: its width (times the thing's own), how dark; the lines inside, how dark */ uniform mat4 uVP; uniform vec3 uVd, uSunD; in vec2 vUv; out vec4 o;
+uniform sampler2D uCol, uId, uDepth, uN, uAO; uniform float uRange, uStep, uAOK, uReflK; uniform int uInner, uRays, uToon; uniform int uFR; uniform int uMS, uDbg; uniform vec3 uInk; uniform sampler2D uVel;   /* uFR: the drift-game style (look 4): the hull and the drawn lines make the lines; this pass only fills the gaps (a part standing proud of the one behind, a big step), in the same ink, and never beside a line already drawn (alpha 1 in the id layer) */   /* uToon: the toon look's lines (a darker tone of the thing's own colour; inner lines only at strong breaks) */ uniform float uRayK, uOutW, uOutK, uInK;   /* the outline: its width (times the thing's own), how dark; the lines inside, how dark */ uniform mat4 uVP; uniform vec3 uVd, uSunD; in vec2 vUv; out vec4 o;
 /* the perspective camera (uLin: its near and far planes; 0 the orthographic one): the depth layer's value as metres from
    the eye, and where nothing was drawn the sky (the view's ray from uRx, uUpV and uTan), the far ground hazed toward it */
 uniform vec2 uLin, uTan; uniform vec3 uRx, uUpV; uniform int uSky; uniform float uDay;
@@ -833,20 +836,20 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uCol, 0); vec4 
           if (q.x < 0 || q.y < 0 || q.x >= sz.x || q.y >= sz.y) break; float rd = d0 + st.z * t, sd = texelFetch(uDepth, q, 0).r;
           if (rd > sd + 0.03 * M && rd - sd < 0.6 * M + abs(st.z) * stepM) { vec3 hc = (texelFetch(uCol, q, 0).rgb * 2. + texelFetch(uCol, clamp(q + ivec2(1, 0), ivec2(0), sz - 1), 0).rgb + texelFetch(uCol, clamp(q - ivec2(0, 1), ivec2(0), sz - 1), 0).rgb) / 4.; vec2 e = min(qf, vec2(sz) - qf) / vec2(sz) * 8.;
             float fade = clamp(min(e.x, e.y), 0., 1.) * (1. - float(k) / 56.); float F = G.a * (0.5 + 0.5 * pow(1. - max(0., dot(-uVd, n)), 3.)); c.rgb = mix(c.rgb, hc, clamp(F * fade * uRayK * uReflK, 0., 0.97)); break; } } } } }
-  if (me > 0. && !(uFR == 1 && id.a > 0.99)) { float dp = dm(texelFetch(uDepth, p, 0).r); int w = int(floor(floor(id.a * 8. + 0.5) * uOutW + 0.5)); float k = 1., ko = 1. - 0.8 * uOutK, ki = 1. - 0.5 * uInK; bool nearInk = false;
+  if (me > 0. && !(uFR == 1 && (id.a > 0.99 || texelFetch(uVel, p, 0).b > 0.02))) {   /* the look trial's car (any of its samples here): its ink is all its own (docs/systems/147 선 규칙) */ float dp = dm(texelFetch(uDepth, p, 0).r); int w = int(floor(floor(id.a * 8. + 0.5) * uOutW + 0.5)); float k = 1., ko = 1. - 0.8 * uOutK, ki = 1. - 0.5 * uInK; bool nearInk = false; int src = 0;   /* the debug view: 1 the outline, 2 an inner break, 3 the seam */
     ivec2 dirs[4] = ivec2[4](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1));
     for (int s = 1; s <= 6; s++) { if (s > max(w, uInner)) break; for (int j = 0; j < 4; j++) { ivec2 q = p + dirs[j] * s; if (q.x < 0 || q.y < 0 || q.x >= sz.x || q.y >= sz.y) { if (s <= w) k = ko; continue; }
       vec4 iq = texelFetch(uId, q, 0); float oq = obj(iq), dq = dm(texelFetch(uDepth, q, 0).r); if (uFR == 1 && s == 1 && iq.a > 0.99) nearInk = true;
-      if (s <= w && oq != me && (oq == 0. || dq > dp)) k = min(k, ko);
+      if (s <= w && oq != me && (oq == 0. || dq > dp)) { k = min(k, ko); src = 1; }
       else if (uInner == 1 && s == 1 && oq == me && k > ki) {
         bool brk; if (uFR == 1) { float dz = dp - dq; brk = iq.a < 0.99 && ((abs(iq.b - id.b) > 0.001 && dz > 0.015) || dz > uStep * 1.6); }
         else if (uToon == 1) { float nd = dot(G.xyz * 2. - 1., texelFetch(uN, q, 0).xyz * 2. - 1.), dz = dp - dq; bool part = abs(iq.b - id.b) > 0.001;   /* toon: only strong breaks, a part's edge standing proud, a fold, a big step */
           brk = (part && (dz > 0.015 || (j % 2 == 0 && nd < 0.75))) || dz > uStep * 1.6 || (j % 2 == 0 && nd < 0.3 && dz > -0.002); }
         else brk = (abs(iq.b - id.b) > 0.001 && dp - dq > 0.004) || dp - dq > uStep;
-        if (brk) k = min(k, ki); } } }
-    if (uFR == 1 && pkgPx(id)) { float sl = seamAt(p, sz, id, dp, c.rgb); if (sl > 0.) { k = 1.; if (!nearInk) c.rgb = mix(c.rgb, uInk, sl); } }   /* a package's flush panel seam: one thin, unbroken line (docs/systems/139 §2-3a) */
+        if (brk) { k = min(k, ki); if (src == 0) src = 2; } } } }
+    if (uFR == 1 && pkgPx(id)) { float sl = seamAt(p, sz, id, dp, c.rgb); if (sl > 0.) { k = 1.; if (!nearInk) { c.rgb = mix(c.rgb, uInk, sl); src = 3; } } }   /* a package's flush panel seam: one thin, unbroken line (docs/systems/139 §2-3a) */
     if (uMS == 1 && nearInk) k = 1.;   /* multisampled: a pixel beside the hull's ink is the ink's own smoothed edge (its id averaged), not an outline to draw again */
-    if (uFR == 1) { if (nearInk && k > ko + 0.001) k = 1.; c.rgb = mix(c.rgb, uInk, clamp((1. - k) / 0.8, 0., 1.) * 0.9); }
+    if (uFR == 1) { if (nearInk && k > ko + 0.001) k = 1.; c.rgb = mix(c.rgb, uDbg == 1 ? (src == 1 ? vec3(0., 1., 1.) : vec3(1., 0., 1.)) : uInk, clamp((1. - k) / 0.8, 0., 1.) * (uDbg == 1 ? 1. : 0.9)); if (uDbg == 1 && src == 3) c.rgb = vec3(0.6, 0.3, 1.); }
     else if (uToon == 1) c.rgb = mix(c.rgb, toonInk(c.rgb), clamp((1. - k) / 0.8, 0., 1.)); else c.rgb *= k; }
   if (uSky > 0) c.rgb = mix(c.rgb, skyAt(vec3(ray.xy, max(ray.z, 0.))), me == 0. && id.b > 0. ? id.b : smoothstep(90., 2600., dm(d0)) * 0.7);   /* the backdrop (docs/systems/142 section 8) writes its own haze in the id layer's third channel */   /* the air between: the far ground toward the horizon's colour */
   o = vec4(c.rgb, 1.); }`;
@@ -1312,9 +1315,9 @@ export class LiveRenderer {
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE, gl.NONE]); gl.uniform1f(this.loc(this.obj, 'uBias'), 0.25 / R);
     carsV.forEach((q, i) => { if (q.player && v.inkNear) return;   /* the cockpit (docs/systems/134): the own car is all round the eye, its hidden parts never drawn through the cabin */ gl.uniform4f(this.loc(this.obj, 'uSil'), 1, 226 / 255, 168 / 255, q.player ? 0.6 : 0.4); for (const [part, M, w, b] of carMV[i]!.opaque) draw(part, M, w, undefined, b); });
     gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2, gl.COLOR_ATTACHMENT3]); gl.uniform1f(this.loc(this.obj, 'uBias'), 0); gl.uniform1i(this.loc(this.obj, 'uMode'), 0);
-    gl.uniform1i(this.loc(this.obj, 'uIsCar'), 1); const carIds: number[] = []; carsV.forEach((q, i) => { carIds[i] = id; const tri = fr && carStyle.mode === 'frl' && !!q.g.trial; gl.uniform1i(this.loc(this.obj, 'uFrlCar'), tri ? 1 : 0); objU(fr ? (q.g.flushHull && !tri ? PKG_MARK : 0) : outlineC);   /* the look trial's car: its own shading, no seam pass (its picture holds the lines) */   /* look 4: the hull draws the cars' outline, not the outline pass */ const m = carMV[i]!; gl.uniform1f(this.loc(this.obj, 'uLampOn'), q.lamps ?? 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), q.brake ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uHigh'), q.lamps ? q.high ?? 0 : 0); { const c = parseInt((q.g.dials?.rig.glow ?? DASH_GLOW).slice(1), 16); gl.uniform3f(this.loc(this.obj, 'uDashC'), (c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255); gl.uniform1f(this.loc(this.obj, 'uDashOn'), dashGlow.on ? 1 : 0); } gl.uniform2f(this.loc(this.obj, 'uTurn'), q.turn?.[0] ? 1 : 0, q.turn?.[1] ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uSelf'), boxIdx.get(q) ?? -1); gl.uniform3fv(this.loc(this.obj, 'uWear'), q.wear ?? [0, 0, 0]); gl.uniform1f(this.loc(this.obj, 'uCarH'), q.g.height); artTo(q.g); decals(q.g); draw(q.g.body, m.body, undefined, `c${this.idOf(q.g)}:0`); gl.uniform1i(this.loc(this.obj, 'uDecN'), 0);   /* the moving pieces (doors and lids on their hinges, wheels) keep the car's own picture, not the body's decals */
+    gl.uniform1i(this.loc(this.obj, 'uDbg'), lineDebug.on ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uIsCar'), 1); const carIds: number[] = []; carsV.forEach((q, i) => { carIds[i] = id; const tri = fr && carStyle.mode === 'frl' && !!q.g.trial; gl.uniform1i(this.loc(this.obj, 'uFrlCar'), tri ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uLineFree'), tri ? 1 : 0); objU(fr ? (q.g.flushHull && !tri ? PKG_MARK : 0) : outlineC);   /* the look trial's car: its own shading, no seam pass (its picture holds the lines) */   /* look 4: the hull draws the cars' outline, not the outline pass */ const m = carMV[i]!; gl.uniform1f(this.loc(this.obj, 'uLampOn'), q.lamps ?? 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), q.brake ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uHigh'), q.lamps ? q.high ?? 0 : 0); { const c = parseInt((q.g.dials?.rig.glow ?? DASH_GLOW).slice(1), 16); gl.uniform3f(this.loc(this.obj, 'uDashC'), (c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255); gl.uniform1f(this.loc(this.obj, 'uDashOn'), dashGlow.on ? 1 : 0); } gl.uniform2f(this.loc(this.obj, 'uTurn'), q.turn?.[0] ? 1 : 0, q.turn?.[1] ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uSelf'), boxIdx.get(q) ?? -1); gl.uniform3fv(this.loc(this.obj, 'uWear'), q.wear ?? [0, 0, 0]); gl.uniform1f(this.loc(this.obj, 'uCarH'), q.g.height); artTo(q.g); decals(q.g); draw(q.g.body, m.body, undefined, `c${this.idOf(q.g)}:0`); gl.uniform1i(this.loc(this.obj, 'uDecN'), 0);   /* the moving pieces (doors and lids on their hinges, wheels) keep the car's own picture, not the body's decals */
       m.opaque.slice(1).forEach(([part, M, w, b], j) => draw(part, M, w, `c${this.idOf(q.g)}:${j + 1}`, b)); decals(null); });
-    gl.uniform1i(this.loc(this.obj, 'uFrlCar'), 0);
+    gl.uniform1i(this.loc(this.obj, 'uFrlCar'), 0); gl.uniform1f(this.loc(this.obj, 'uLineFree'), 0);
     if (fr && carsV.length) this.styleInk(v, carsV, carMV, carIds, VP, st, ink, pv ? pv.ty : 0, eyeTo, draw, SUN);
     // glass over all, at its own strength, nothing else written
     gl.uniform1i(this.loc(this.obj, 'uMode'), 2); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);   /* premultiplied (review 116) */ gl.depthMask(false); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE, gl.NONE]);
@@ -1327,9 +1330,10 @@ export class LiveRenderer {
     if (rays) { to(0); gl.useProgram(this.aoP); tex(this.aoP, 'uDepth', 0, this.tDepth); tex(this.aoP, 'uN', 1, this.tN); gl.uniformMatrix4fv(this.loc(this.aoP, 'uVP'), false, VP); gl.uniform3fv(this.loc(this.aoP, 'uSunD'), SUN); gl.uniform1f(this.loc(this.aoP, 'uRange'), R); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     to(1); gl.useProgram(this.post); tex(this.post, 'uAO', 9, RT[0]!.t); gl.uniform1f(this.loc(this.post, 'uAOK'), o.aoK ?? 1); gl.uniform1f(this.loc(this.post, 'uReflK'), o.reflK ?? 1);
     [this.tCol, this.tId, this.tDepth].forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(this.loc(this.post, ['uCol', 'uId', 'uDepth'][i]!), i); });
-    gl.uniform1i(this.loc(this.post, 'uInner'), (fr ? st.post !== false : o.inner ?? (look === 0 || toon)) ? 1 : 0); gl.uniform1i(this.loc(this.post, 'uFR'), fr ? 1 : 0); gl.uniform1i(this.loc(this.post, 'uMS'), MS ? 1 : 0); gl.uniform3fv(this.loc(this.post, 'uInk'), ink); gl.uniform1i(this.loc(this.post, 'uToon'), toon ? 1 : 0); gl.uniform1f(this.loc(this.post, 'uOutW'), o.outW ?? 1); gl.uniform1f(this.loc(this.post, 'uOutK'), o.outK ?? 1); gl.uniform1f(this.loc(this.post, 'uInK'), o.inK ?? 1); gl.uniform1f(this.loc(this.post, 'uRayK'), Math.min(1.8, o.lightK ?? 1)); gl.uniform1i(this.loc(this.post, 'uRays'), rays ? 1 : 0); gl.uniformMatrix4fv(this.loc(this.post, 'uVP'), false, VP); gl.uniform3fv(this.loc(this.post, 'uVd'), vd); gl.uniform3fv(this.loc(this.post, 'uSunD'), SUN);
+    gl.uniform1i(this.loc(this.post, 'uInner'), (fr ? st.post !== false : o.inner ?? (look === 0 || toon)) ? 1 : 0); gl.uniform1i(this.loc(this.post, 'uFR'), fr ? 1 : 0); gl.uniform1i(this.loc(this.post, 'uMS'), MS ? 1 : 0); gl.uniform1i(this.loc(this.post, 'uDbg'), lineDebug.on ? 1 : 0); gl.uniform3fv(this.loc(this.post, 'uInk'), ink); gl.uniform1i(this.loc(this.post, 'uToon'), toon ? 1 : 0); gl.uniform1f(this.loc(this.post, 'uOutW'), o.outW ?? 1); gl.uniform1f(this.loc(this.post, 'uOutK'), o.outK ?? 1); gl.uniform1f(this.loc(this.post, 'uInK'), o.inK ?? 1); gl.uniform1f(this.loc(this.post, 'uRayK'), Math.min(1.8, o.lightK ?? 1)); gl.uniform1i(this.loc(this.post, 'uRays'), rays ? 1 : 0); gl.uniformMatrix4fv(this.loc(this.post, 'uVP'), false, VP); gl.uniform3fv(this.loc(this.post, 'uVd'), vd); gl.uniform3fv(this.loc(this.post, 'uSunD'), SUN);
+    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, this.tV); gl.uniform1i(this.loc(this.post, 'uVel'), 7);   /* its spare channel: the look trial's car, left alone by the outlines */
     gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, this.tN); gl.uniform1i(this.loc(this.post, 'uN'), 8); gl.uniform1f(this.loc(this.post, 'uRange'), R); gl.uniform2f(this.loc(this.post, 'uLin'), pv ? pv.n : 0, pv ? pv.f : 0); gl.uniform1i(this.loc(this.post, 'uSky'), pv ? (hdrOn ? 2 : 1) : 0); gl.uniform1f(this.loc(this.post, 'uDay'), o.day ?? 1); gl.uniform3fv(this.loc(this.post, 'uRx'), rx); gl.uniform3fv(this.loc(this.post, 'uUpV'), up); gl.uniform2f(this.loc(this.post, 'uTan'), pv ? pv.ty * v.W / v.H : 0, pv ? pv.ty : 0);   /* PBR: no lines over the shading inside a thing, its outline only */ gl.uniform1f(this.loc(this.post, 'uStep'), (60 + 2 * v.mm / Math.tan(Math.max(5, v.pitch) * Math.PI / 180)) / 1000);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, this.blank);
     for (let i = 0; i < 6; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.blank); }
     // over the composed picture (after the outlines and the reflections): the guide and the ribbons here, the smoke after
     // the bloom; depth-tested against the scene. Its own framebuffer: the picture, the motion (attachment 1) and the depth
@@ -1369,20 +1373,32 @@ export class LiveRenderer {
   /** look 4's ink over the cars just drawn (docs/systems/109 §5.1-5.2): the inverted hull (each piece again, its faces
    *  toward the eye culled, pushed out along its hull normals by the outline's width on the screen, in ink, marked for
    *  the outline pass), then the drawn lines as ribbons, blended into the colour only */
-  private styleInk(v: LiveView, cars: LiveCar[], carM: { body: M4; opaque: Piece[] }[], carIds: number[], VP: Float32Array, st: LiveStyle, ink: [number, number, number], ty: number,
+  private styleInk(v: LiveView, cars: LiveCar[], carM: { body: M4; opaque: Piece[]; glass?: Piece[] }[], carIds: number[], VP: Float32Array, st: LiveStyle, ink: [number, number, number], ty: number,
     eyeTo: (p: WebGLProgram) => void, draw: (part: { vao: WebGLVertexArrayObject; n: number }, M: M4, w?: WheelDraw, key?: string, bones?: Float32Array) => void, SUN: number[] = [0, 0, 1]) { const gl = this.gl, dpr = st.dpr ?? 1, far = v.inkNear ? 1 : farThin(4400 / Math.max(1e-3, v.mm), 0.55 * Math.min(v.W, v.H));   /* a far car's ink thinner (not in the cockpit) */
     const det = (m: M4) => m[0]! * (m[5]! * m[10]! - m[6]! * m[9]!) - m[4]! * (m[1]! * m[10]! - m[2]! * m[9]!) + m[8]! * (m[1]! * m[6]! - m[2]! * m[5]!);
     const inkNear = (p: WebGLProgram) => gl.uniform4f(this.loc(p, 'uInkNear'), v.eye?.[0] ?? 0, v.eye?.[1] ?? 0, v.eye?.[2] ?? 0, v.eye && v.inkNear ? v.inkNear : 0);
     if (st.outline !== false) { gl.uniform1i(this.loc(this.obj, 'uMode'), 3); gl.uniform1f(this.loc(this.obj, 'uHull'), screenPx((st.outPx ?? STYLE.outlinePx) * lineWeight.k * far, v.H, dpr, v.W)); inkNear(this.obj); gl.enable(gl.CULL_FACE);
-      cars.forEach((q, i) => { const cid = carIds[i]!; gl.uniform2f(this.loc(this.obj, 'uObj'), (cid & 255) / 255, ((cid >> 8) & 255) / 255);
+      cars.forEach((q, i) => { const cid = carIds[i]!, tri = carStyle.mode === 'frl' && !!q.g.trial; gl.uniform2f(this.loc(this.obj, 'uObj'), (cid & 255) / 255, ((cid >> 8) & 255) / 255);
+        gl.uniform1f(this.loc(this.obj, 'uLineFree'), tri ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uHullMin'), tri ? 0.6 : -9); gl.uniform1f(this.loc(this.obj, 'uHullFace'), tri ? 1 : 0);   /* the look trial (docs/systems/147 선 규칙): the outline pass leaves the car alone, no hull on the cabin, none pushed from a face toward the eye */
         { const hp = screenPx((st.outPx ?? STYLE.outlinePx) * lineWeight.k * far, v.H, dpr, v.W), wpp = v.eye && ty ? 2 * Math.hypot(q.x - v.eye[0], q.y - v.eye[1], q.z - v.eye[2]) * ty / v.H : v.mm / 1000;
-          gl.uniform1f(this.loc(this.obj, 'uHullD'), q.g.flushHull ? hullSetBack(hp, wpp) : 0); }   /* a package's flush panels: only a real step behind the edge takes the hull's ink */
-        for (const [part, M, w, b] of carM[i]!.opaque) { gl.cullFace(det(M) < 0 ? gl.BACK : gl.FRONT); draw(part, M, w, undefined, b); } });   /* a mirrored placing turns the winding over: cull what then faces the eye */
-      gl.disable(gl.CULL_FACE); gl.uniform1f(this.loc(this.obj, 'uHull'), 0); gl.uniform1f(this.loc(this.obj, 'uHullD'), 0); gl.uniform1i(this.loc(this.obj, 'uMode'), 0); gl.uniform4f(this.loc(this.obj, 'uInkNear'), 0, 0, 0, 0); }
-    if (st.lines === false) return; const P = this.lineP; gl.useProgram(P); gl.uniformMatrix4fv(this.loc(P, 'uVP'), false, VP); gl.uniform2f(this.loc(P, 'uVpx'), v.W, v.H); gl.uniform3fv(this.loc(P, 'uInk'), ink); gl.uniform1i(this.loc(P, 'uTone'), (st.inner ?? innerLines.mode) === 'tone' ? 1 : 0); gl.uniform3fv(this.loc(P, 'uSunL'), SUN); eyeTo(P); inkNear(P);
+          gl.uniform1f(this.loc(this.obj, 'uHullD'), q.g.flushHull ? hullSetBack(hp, wpp, tri) : 0); }   /* a package's flush panels: only a real step behind the edge takes the hull's ink */
+        /* the look trial: the car's own glass marked in the stencil first (no colour, no depth: just where it shows in
+           front), and no hull there. Glass writes no depth, so every window opening's edge stood clear of the cabin
+           behind it and took the hull's ink, unbroken or in dashes as the seats and trim came near (docs/systems/147
+           선 규칙: the window's frame is its dark rubber band, the glass draws no line) */
+        const gm = tri && carM[i]!.glass?.length; if (gm) { gl.enable(gl.STENCIL_TEST); gl.clearStencil(0); gl.clear(gl.STENCIL_BUFFER_BIT); gl.stencilFunc(gl.ALWAYS, 1, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+          gl.colorMask(false, false, false, false); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.uniform1f(this.loc(this.obj, 'uHull'), 0); gl.uniform1f(this.loc(this.obj, 'uHullD'), 0); gl.uniform1f(this.loc(this.obj, 'uHullMin'), -9);
+          for (const [part, M, w, b] of carM[i]!.glass!) draw(part, M, w, undefined, b);
+          gl.colorMask(true, true, true, true); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.stencilFunc(gl.EQUAL, 0, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+          const hp = screenPx((st.outPx ?? STYLE.outlinePx) * lineWeight.k * far, v.H, dpr, v.W), wpp = v.eye && ty ? 2 * Math.hypot(q.x - v.eye[0], q.y - v.eye[1], q.z - v.eye[2]) * ty / v.H : v.mm / 1000;
+          gl.uniform1f(this.loc(this.obj, 'uHull'), hp); gl.uniform1f(this.loc(this.obj, 'uHullD'), hullSetBack(hp, wpp, true)); gl.uniform1f(this.loc(this.obj, 'uHullMin'), 0.6); }
+        for (const [part, M, w, b] of carM[i]!.opaque) { gl.cullFace(det(M) < 0 ? gl.BACK : gl.FRONT); draw(part, M, w, undefined, b); }
+        if (gm) gl.disable(gl.STENCIL_TEST); });   /* a mirrored placing turns the winding over: cull what then faces the eye */
+      gl.disable(gl.CULL_FACE); gl.uniform1f(this.loc(this.obj, 'uLineFree'), 0); gl.uniform1f(this.loc(this.obj, 'uHullMin'), -9); gl.uniform1f(this.loc(this.obj, 'uHullFace'), 0); gl.uniform1f(this.loc(this.obj, 'uHull'), 0); gl.uniform1f(this.loc(this.obj, 'uHullD'), 0); gl.uniform1i(this.loc(this.obj, 'uMode'), 0); gl.uniform4f(this.loc(this.obj, 'uInkNear'), 0, 0, 0, 0); }
+    if (st.lines === false) return; const P = this.lineP; gl.useProgram(P); gl.uniformMatrix4fv(this.loc(P, 'uVP'), false, VP); gl.uniform2f(this.loc(P, 'uVpx'), v.W, v.H); gl.uniform3fv(this.loc(P, 'uInk'), ink); gl.uniform1i(this.loc(P, 'uTone'), (st.inner ?? innerLines.mode) === 'tone' ? 1 : 0); gl.uniform3fv(this.loc(P, 'uSunL'), SUN); gl.uniform1i(this.loc(P, 'uDbg'), lineDebug.on ? 1 : 0); eyeTo(P); inkNear(P);
     gl.uniform1f(this.loc(P, 'uW'), screenPx((st.linePx ?? STYLE.linePx) * lineWeight.k * far, v.H, dpr, v.W)); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE, gl.NONE]);
     cars.forEach((q, i) => { const L = styleLines(gl, q.g), m = carM[i]!; if (!L.body && !L.susp && !L.cabin && !L.panel) return;
-      const wpp = v.eye && ty ? 2 * Math.hypot(q.x - v.eye[0], q.y - v.eye[1], q.z - v.eye[2]) * ty / v.H : v.mm / 1000; gl.uniform1f(this.loc(P, 'uLift'), Math.max(STYLE.lift, Math.min(0.03, wpp * 1.5)));   /* a pixel and a half toward the eye, at least 4 mm */
+      const wpp = v.eye && ty ? 2 * Math.hypot(q.x - v.eye[0], q.y - v.eye[1], q.z - v.eye[2]) * ty / v.H : v.mm / 1000; const triL = carStyle.mode === 'frl' && !!q.g.trial; gl.uniform1f(this.loc(P, 'uLift'), Math.max(STYLE.lift, Math.min(triL ? 0.06 : 0.03, wpp * (triL ? 3 : 1.5))));   /* a pixel and a half toward the eye, at least 4 mm; the trial's lid seams three (they lie in the gap's mouth, and at a glancing view the next panel's edge hid them) */
       gl.uniformMatrix4fv(this.loc(P, 'uModel'), false, m.body);
       const tri = carStyle.mode === 'frl' && !!q.g.trial;   /* the look trial's car: its body and panel lines one crisp ink line at a lighter share, no groove tone (FRL's 1 px panel line) */
       gl.uniform1f(this.loc(P, 'uLineA'), tri ? FRL.panelLines : 1); gl.uniform1i(this.loc(P, 'uTone'), tri ? 0 : (st.inner ?? innerLines.mode) === 'tone' ? 1 : 0);

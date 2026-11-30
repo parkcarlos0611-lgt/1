@@ -318,9 +318,11 @@ def chassis():
     for q, _, _ in G.cells(8, 13, 'dg', 'q2', fine_top=False): body.face(q, 'paint')
     # the A-pillar's foot between the bonnet's rear corner and the windscreen's base (band 4, br..sb): body
     put(lambda r, c: 'paint', 4, 5, 'br', 'sb')
-    # ---- the fixed glass: each opening's faces a pane sunk in a seal
+    # ---- the fixed glass: each opening's faces a pane sunk in a seal. The seal's band is the window's frame on the screen
+    # (docs/systems/147 선 규칙): 28-30 mm (the real rubber with the glass's black frit border) reads as a clean dark band of
+    # about two pixels at phone size; at 14-18 it fell under a pixel and broke into dashes along the quarter glass's foot
     OFFC = lambda e: not (abs(e.verts[0].co.y) < 0.05 and abs(e.verts[1].co.y) < 0.05)
-    for src, seal, sm in ((ws, 18, 'rubber'), (rs, 18, 'rubber'), (qg, 14, 'dark')):
+    for src, seal, sm in ((ws, 30, 'rubber'), (rs, 30, 'rubber'), (qg, 28, 'dark')):
         g, s = CB.glass_and_seal(list(src.bm.faces), seal=seal, recess=4, thick=0, glass='glass', seal_mat=sm, e_pred=OFFC); CB.join(body.bm, g); CB.join(body.bm, s); g.free(); s.free()
     st = Part('body_struct')
     tail_panel(body, st)
@@ -1032,7 +1034,7 @@ def cabin_trim():
     roof = [[pt(r, L(colx('st', r), colx('q3', r), k / n)) for r in range(6)] for k in range(n + 1)]
     G = Grid(['sb', 'sa', 'st', 'dg'], [5, 6, 7, 13]); sail = G.line(5, 'sb', 'sa') + G.line(6, 'sb', 'sa')[::-1]
     D = IC.CAB['door']; belt_y = D['y'] - (D['z1'] - D['z0']) * math.tan(math.radians(D['lean']))
-    return {'apillar': ap, 'roof': roof, 'rail': 3, 'sail': sail, 'belt': G.line(6, 'sb', 'dg'), 'belt_y': belt_y, 'pillar_t': 24.0, 'rail_t': 20.0}
+    return {'apillar': ap, 'roof': roof, 'rail': 3, 'sail': sail, 'belt': G.line(6, 'sb', 'dg'), 'belt_y': belt_y, 'belt_lift': 5.0, 'belt_lip': False, 'pillar_t': 24.0, 'rail_t': 20.0}
 def export(out_dir, style=STYLE):
     AT.paint(os.path.join(out_dir, 'atlas.png'), sys.modules[__name__]); IC.paste(os.path.join(out_dir, 'atlas.png'))
     wheels = lambda d, hubs: WH.car_parts(d, hubs, WSPEC, AT.WHEEL_RECT, AT.N, anchor='mount')

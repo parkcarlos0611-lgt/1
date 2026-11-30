@@ -189,7 +189,8 @@ export function pkgMesh(pkg: CarPkg, files: Record<string, PkgFile>, o: { paint?
     if (C.hinges) C.hinges.sort((a, b) => (order.indexOf(a.id) + 1 || 99) - (order.indexOf(b.id) + 1 || 99)); if (!M.hinges && C.hinges) M.hinges = C.hinges.map(h => ({ ...h, parts: [] }));
     M.close = C; }
   if (pkg.texture) { const s = { url: (o.base ?? '') + (trialFor(pkg.car) && pkg.texture_frl ? pkg.texture_frl : pkg.texture) }; M.skin = s; if (M.close) M.close.skin = s; }   /* the look trial's picture when it is on (read at load) */
-  if (pkg.car && TRIAL_CARS.has(pkg.car)) { M.trial = true; if (M.close) M.close.trial = true; }
+  if (pkg.car && TRIAL_CARS.has(pkg.car)) { const cab = [...new Set([...pkg.parts, ...(pkg.close?.parts ?? [])].filter(p => p.interior).map(p => p.name))];
+    M.trial = true; M.cabinNames = cab; if (M.close) { M.close.trial = true; M.close.cabinNames = cab; } }
   const eye = pkg.interior?.anchors?.eye; if (eye) { M.eye = eye; if (M.close) M.close.eye = eye; }   /* the viewer's 운전석 view */
   M.flushHull = true; if (M.close) M.close.flushHull = true;   /* its bolt-on panels' edges are seams, not silhouettes (docs/systems/139 §2-3a) */
   return M; }

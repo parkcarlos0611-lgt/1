@@ -94,7 +94,7 @@
    "name": "body_rubber",
    "file": "race_body_rubber.json",
    "mat": "rubber",
-   "tris": 160
+   "tris": 172
   },
   {
    "name": "body_dark",
@@ -771,28 +771,10 @@
    "hinge": "doorL"
   },
   {
-   "name": "trimDoorL_rubber",
-   "file": "race_trimDoorL_rubber.json",
-   "mat": "rubber",
-   "tris": 104,
-   "socket": "doorL",
-   "interior": true,
-   "hinge": "doorL"
-  },
-  {
    "name": "trimDoorR",
    "file": "race_trimDoorR.json",
    "mat": "painted",
    "tris": 136,
-   "socket": "doorR",
-   "interior": true,
-   "hinge": "doorR"
-  },
-  {
-   "name": "trimDoorR_rubber",
-   "file": "race_trimDoorR_rubber.json",
-   "mat": "rubber",
-   "tris": 104,
    "socket": "doorR",
    "interior": true,
    "hinge": "doorR"
@@ -904,7 +886,7 @@
     "name": "body_rubber",
     "file": "close_body_rubber.json",
     "mat": "rubber",
-    "tris": 166
+    "tris": 178
    },
    {
     "name": "body_dark",
@@ -1581,28 +1563,10 @@
     "hinge": "doorL"
    },
    {
-    "name": "trimDoorL_rubber",
-    "file": "close_trimDoorL_rubber.json",
-    "mat": "rubber",
-    "tris": 104,
-    "socket": "doorL",
-    "interior": true,
-    "hinge": "doorL"
-   },
-   {
     "name": "trimDoorR",
     "file": "close_trimDoorR.json",
     "mat": "painted",
     "tris": 136,
-    "socket": "doorR",
-    "interior": true,
-    "hinge": "doorR"
-   },
-   {
-    "name": "trimDoorR_rubber",
-    "file": "close_trimDoorR_rubber.json",
-    "mat": "rubber",
-    "tris": 104,
     "socket": "doorR",
     "interior": true,
     "hinge": "doorR"
@@ -1773,8 +1737,7 @@
     "door_L_glass",
     "door_L_dark",
     "door_L_painted",
-    "trimDoorL",
-    "trimDoorL_rubber"
+    "trimDoorL"
    ]
   },
   "doorR": {
@@ -1784,8 +1747,7 @@
     "door_R_glass",
     "door_R_dark",
     "door_R_painted",
-    "trimDoorR",
-    "trimDoorR_rubber"
+    "trimDoorR"
    ]
   },
   "fenderL": {
@@ -2046,7 +2008,7 @@
  },
  "budget": {
   "race": {
-   "body": 2490,
+   "body": 2502,
    "bonnet": 494,
    "grille": 192,
    "boot": 276,
@@ -2069,12 +2031,12 @@
    "mirror_R": 100,
    "exhaust_L": 108,
    "exhaust_R": 108,
-   "total": 7730,
+   "total": 7742,
    "wheels": 2032,
-   "interior": 3474
+   "interior": 3266
   },
   "close": {
-   "body": 3332,
+   "body": 3344,
    "bonnet": 648,
    "grille": 192,
    "boot": 376,
@@ -2097,9 +2059,9 @@
    "mirror_R": 182,
    "exhaust_L": 164,
    "exhaust_R": 164,
-   "total": 10400,
+   "total": 10412,
    "wheels": 4144,
-   "interior": 4330
+   "interior": 4122
   }
  },
  "interior": {

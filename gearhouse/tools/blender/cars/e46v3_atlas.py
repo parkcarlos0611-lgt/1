@@ -180,9 +180,11 @@ def paint(out, M=None, frl=False):
     poly(SIDE, [Sd(x, z) for x, z in STRIP], (196, 200, 206)); line(SIDE, [Sd(x, z) for x, z in STRIP + STRIP[:1]], (70, 72, 76), 1.4)
     line(SIDE, [Sd(x, M.pt(6, x)[2] - 3.5) for x in range(1515, 2830, 20)], SEAL, 7)                 # the belt's seal under the door glass
     line(SIDE, [Sd(x, M.pt(6, x)[2] - 3.5) for x in range(2850, 3390, 20)], SEAL, 7)
-    for c in ('sb', 'dg'): line(SIDE, [Sd(*M.colpt(c, r)[::2]) for r in range(6, 14)], TONE, TW)   # the door's shut lines
-    line(SIDE, [Sd(q[0], q[2]) for q in M.G_line(13, 'sb', 'dg')], TONE, TW)
-    line(SIDE, [Sd(x, M.pt(8, x)[2]) for x in range(3718, 4290, 20)], TONE, TW)                       # the rear bumper's side seam
+    if not frl:     # the trial: the doors' and bumpers' seams are drawn lines, one steady pixel (render/car/edges.ts seamLines,
+                    # docs/systems/147 선 규칙); a painted line under a pixel wide flickered as the car turned, and both together doubled
+        for c in ('sb', 'dg'): line(SIDE, [Sd(*M.colpt(c, r)[::2]) for r in range(6, 14)], TONE, TW)   # the door's shut lines
+        line(SIDE, [Sd(q[0], q[2]) for q in M.G_line(13, 'sb', 'dg')], TONE, TW)
+        line(SIDE, [Sd(x, M.pt(8, x)[2]) for x in range(3718, 4290, 20)], TONE, TW)                       # the rear bumper's side seam
     im = im.resize((N, N), Image.LANCZOS).convert('RGBA')          # RGBA: the wheel windows' alpha 0, the rest 255
     dd = ImageDraw.Draw(im)
     for k in SWATCHES: x, y = cell_px(k); dd.rectangle([x - CELL // 2, y - CELL // 2, x + CELL // 2, y + CELL // 2], fill=RGB[k] + (255,))

@@ -31,7 +31,10 @@ export const hullPush = (px: number, view: { H: number; fovDeg?: number; mm?: nu
  *  the screen the body there lies no deeper than 2.5 times that, plus a few mm of gap and flange, so a closed door's,
  *  bonnet's or bumper's edge flush with the body is not inked as a silhouette; an opened panel, the sky or the ground
  *  behind lie far deeper and keep it */
-export const hullSetBack = (px: number, wpp: number): number => Math.max(0, px * wpp * 2.5 + 0.008);
+export const hullSetBack = (px: number, wpp: number, deep = false): number => Math.max(0, deep ? px * wpp * 4 + 0.05 : px * wpp * 2.5 + 0.008);
+/* deep (the look trial, docs/systems/147 선 규칙): a seal, a lid's edge or a trim strip standing up to about 2 cm proud of
+   the body behind it is a seam, not a silhouette; at the shallower set-back such a step lay on the threshold along its
+   length and the hull's ink broke into dashes that came and went as the car turned */
 /** the characters' kinds (docs/systems/149 §4-2) and their outline: half the cars' (the user's choice, 2026-11-30) */
 export const CHAR_KINDS: ReadonlySet<number> = new Set([KINDS.indexOf('facet'), KINDS.indexOf('skin'), KINDS.indexOf('hair')]);
 export const CHAR_OUTLINE = 0.5;

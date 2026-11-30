@@ -73,6 +73,26 @@ export function chain(segs: { a: number; b: number; kind: LineKind }[], at: (v: 
     L.forEach((s, i) => { if (!used[i]) { const p = walk(i, s.a); out.push({ kind, pts: p.map(at), closed: true }); } }); }   /* what is left: loops */
   return out; }
 const PAINT = KINDS.indexOf('paint'), PLAIN = KINDS.indexOf('plain'), GRILLE = KINDS.indexOf('grille'), LENS = KINDS.indexOf('lens');
+/** a lid's seam as one drawn line (the look trial, docs/systems/147 선 규칙): the open edge round each named panel's
+ *  paint skin, each point moved up its turned-down flange to the fold where the skin turns into the gap (the neighbour
+ *  it reaches most along that neighbour's own normal), chained. The 4 mm gap falls under a pixel at phone size and came
+ *  and went in dashes, so the line owns the boundary instead; the skin's open edge itself lies too deep in the gap */
+export function seamLines(M: Mesh, panels: readonly string[], minLen = 60): MeshLine[] {
+  const out: MeshLine[] = [];
+  for (const pn of panels) { const T: number[] = []; for (let t = 0; t < M.n; t++) if (M.names?.[M.part[t]!] === pn && M.kind[t] === PAINT) T.push(t);
+    const nt = T.length; if (!nt) continue; const P = new Float32Array(nt * 9); T.forEach((t, j) => P.set(M.pos.subarray(t * 9, t * 9 + 9), j * 9));
+    const w = weld(P, nt), E = edgesOf(w, nt), pt = new Map<number, V>(), N = new Float64Array(w.nv * 3), adj = new Map<number, Set<number>>(), rim = new Set<number>();
+    for (let c = 0; c < nt * 3; c++) { const v = w.vid[c]!, t = Math.floor(c / 3); if (!pt.has(v)) pt.set(v, [P[c * 3]!, P[c * 3 + 1]!, P[c * 3 + 2]!]); for (let k = 0; k < 3; k++) N[v * 3 + k]! += w.fn[t * 3 + k]! * w.ang[c]!; }
+    const segs: { a: number; b: number; kind: LineKind }[] = [];
+    for (const e of E.values()) { for (const [x, y] of [[e.a, e.b], [e.b, e.a]] as const) { const s = adj.get(x); if (s) s.add(y); else adj.set(x, new Set([y])); }
+      if (e.tris.length === 1) { segs.push({ a: e.a, b: e.b, kind: 'panel' }); rim.add(e.a); rim.add(e.b); } }
+    const up = (v: number): V => { const p = pt.get(v)!; let best = p, bk = 0.5;
+      for (const u of adj.get(v) ?? []) { if (rim.has(u)) continue; const q = pt.get(u)!, d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(d[0]!, d[1]!, d[2]!), n = [N[u * 3]!, N[u * 3 + 1]!, N[u * 3 + 2]!], ln = Math.hypot(n[0]!, n[1]!, n[2]!);
+        if (l < 1e-6 || l > 40 || ln < 1e-9) continue; const k = (d[0]! * n[0]! + d[1]! * n[1]! + d[2]! * n[2]!) / (l * ln); if (k > bk) { bk = k; best = q; } }
+      return best; };
+    const len = (l: MeshLine) => { let s = 0; for (let i = 1; i < l.pts.length; i++) s += Math.hypot(l.pts[i]![0] - l.pts[i - 1]![0], l.pts[i]![1] - l.pts[i - 1]![1], l.pts[i]![2] - l.pts[i - 1]![2]); return s; };
+    const ls = chain(segs, up).filter(l => len(l) >= minLen).sort((a, b) => len(b) - len(a)); if (ls[0]) out.push({ ...ls[0], part: pn }); }   /* the panel's outline alone: its holes' edges (a plate recess, the kidneys' openings) are no seams */
+  return out; }
 /** the lines found at a mesh's hard edges (for a mesh with no lines of its own), over the triangles `tris` (default all):
  *  where two named panels of paint meet ('panel'), where paint meets trim, a lamp or a grille ('trim'), where paint
  *  folds over `crease` degrees (default 40; 'crease', those under twice `minLen` dropped); the raised seam strips of the kit cars and lines shorter than `minLen` mm left out */

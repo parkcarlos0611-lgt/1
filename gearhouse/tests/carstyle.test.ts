@@ -1,5 +1,10 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { carStyle, resolveCarStyle, setCarStyle, trialFor, msaaSamples, dynResMin, FRL } from '../render/live/carstyle';
+import { hullSetBack } from '../render/live/style';
+import { seamLines } from '../render/car/edges';
+import { pkgMesh, type CarPkg, type PkgFile } from '../render/car/pkg';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 describe('car look trial (render/live/carstyle.ts)', () => {
   afterEach(() => { setCarStyle('base', ''); });
@@ -22,5 +27,14 @@ describe('car look trial (render/live/carstyle.ts)', () => {
   it('raises the dynamic resolution floor in the trial', () => {
     setCarStyle('base', ''); expect(dynResMin(0.6)).toBe(0.6);
     setCarStyle('frl', ''); expect(dynResMin(0.6)).toBe(0.8); expect(dynResMin(0.9)).toBe(0.9);
+  });
+  it('line rules (docs/systems/147): the trial hull sets back past a 2 cm step; each lid, door and bumper owns one seam line', () => {
+    expect(hullSetBack(1, 0.01)).toBeCloseTo(0.033); expect(hullSetBack(1, 0.01, true)).toBeCloseTo(0.09);
+    const dir = join(__dirname, '..', 'render', 'car', 'e46', 'pkg2'), pkg = JSON.parse(readFileSync(join(dir, 'car.json'), 'utf8')) as CarPkg;
+    const files: Record<string, PkgFile> = {}; for (const p of [...pkg.parts, ...(pkg.close?.parts ?? [])]) files[p.file] = JSON.parse(readFileSync(join(dir, p.file), 'utf8')) as PkgFile;
+    const M = pkgMesh(pkg, files); expect(M.trial).toBe(true); expect(M.cabinNames).toContain('dash'); expect(M.cabinNames).not.toContain('door_L');
+    const L = seamLines(M, ['bonnet', 'boot', 'door_L', 'door_R', 'bumperF', 'bumperR']);
+    expect(L.map(l => l.part)).toEqual(['bonnet', 'boot', 'door_L', 'door_R', 'bumperF', 'bumperR']); expect(L.every(l => l.closed && l.pts.length > 20)).toBe(true);
+    expect(pkg.parts.some(p => /rubber/.test(p.name) && p.name.startsWith('trimDoor'))).toBe(false);   /* the sub-pixel belt lip is gone */
   });
 });

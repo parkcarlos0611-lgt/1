@@ -2,7 +2,7 @@
 // ?pkg=<id>, a phone on its side, the drift look, the test driver at the wheel on Millbrook's straight; the near chase at
 // a speed and the driver's seat. Build first with the packages beside the page:
 //   node tools/ref/buildsite.mjs ui/drive.ts ui/drive.page.html <dir> index.html --copy=render/car/n33/pkg2:pkg/n33 --copy=render/car/e46/pkg2:pkg/e46
-//   node tools/ref/pkgdriveshot.mjs <dir> <outPrefix> [car=e46] [kmh=120] [shots=near,cabin] [port=8732] [hide=htach,hgear,hspd] [wheels=90,360]
+//   node tools/ref/pkgdriveshot.mjs <dir> <outPrefix> [car=e46] [kmh=120] [shots=near,cabin] [port=8732] [hide=htach,hgear,hspd] [wheels=90,360]   Q=style=frl: more of the address
 //   wheels: more cockpit pictures with the steering wheel held at these angles (deg, left +)
 //   hide: screen elements (by id) hidden for the pictures, e.g. the rev gauge drawn over the cockpit's cluster
 import { createRequire } from 'node:module';
@@ -17,7 +17,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const page = await browser.newPage({ viewport: q.portrait ? { width: 390, height: 844 } : { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });   // portrait=1: a phone held upright (the cockpit's wheel in full)
 page.on('pageerror', e => console.error('page error', String(e)));
 await page.addInitScript(() => { try { localStorage.setItem('gearhouse.drive.track', 'millbrook'); localStorage.setItem('gearhouse.drive.camera', 'near'); } catch {} });
-await page.goto(`http://127.0.0.1:${PORT}/index.html?pkg=${ID}`, { waitUntil: 'domcontentloaded', timeout: 300000 });
+await page.goto(`http://127.0.0.1:${PORT}/index.html?pkg=${ID}${process.env.Q ? '&' + process.env.Q : ''}`, { waitUntil: 'domcontentloaded', timeout: 300000 });
 await page.waitForFunction(() => globalThis.__drive?.T && globalThis.__guide, null, { timeout: 240000 });
 await page.evaluate(() => globalThis.__drive.ready);
 // the package's own car in place (its mesh has the rig's wheels named by corner)

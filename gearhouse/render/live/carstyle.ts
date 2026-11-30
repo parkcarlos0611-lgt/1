@@ -25,10 +25,15 @@ export const trialFor = (car: string | undefined): boolean => carStyle.mode === 
 
 /** the trial's picture-wide numbers: multisampling (samples, capped by the GPU), the dynamic resolution's floor, the
  *  speed effects' share, the drawn body and panel lines' share on the trial car (one crisp ink line, no groove tone; 0: none) */
-export const FRL = { msaa: 4, dynMin: 0.8, speedFx: 0.5, panelLines: 0.55 } as const;
+export const FRL = { msaa: 4, dynMin: 0.8, speedFx: 0.5, panelLines: 0.85 } as const;   /* panelLines 0.55 -> 0.85: the lid seams now the only drawn lines, FRL's 1 px seam is dark (docs/systems/143 §8-4) */
 
 /** the multisample count the picture uses: none in the base style; in the trial FRL.msaa capped by the GPU's maximum */
 export function msaaSamples(maxSamples: number): number { return carStyle.mode === 'frl' ? Math.max(0, Math.min(FRL.msaa, Math.floor(maxSamples) || 0)) : 0; }
 
 /** the dynamic resolution's lowest scale: the base style's own, or the trial's higher floor */
 export function dynResMin(base: number): number { return carStyle.mode === 'frl' ? Math.max(base, FRL.dynMin) : base; }
+
+/** the line sources' debug view (?linedbg=1, docs/systems/147 선 규칙): the hull red (its frame and rubber share orange,
+ *  the cabin's yellow), the drawn lines blue (folds green), the outline pass's outline cyan and its inner breaks magenta,
+ *  the package seam pass violet */
+export const lineDebug = { on: typeof location !== 'undefined' && new URLSearchParams(location.search).get('linedbg') === '1' };

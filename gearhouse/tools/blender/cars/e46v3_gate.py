@@ -227,4 +227,12 @@ for im, s in zip(r2, ('FRONT  photo camera onto x 150. head lamp vs photo %.1f/%
     d.text((x + 8, y + 8), s, fill=(20, 20, 20)); S.paste(im, (x, y + lab)); x += im.width + pad
 tr = R['tris_race']; d.text((8, H - 50), 'race triangles: shell %d (chassis skin ~%d, chassis structure ~%d, bolt-on parts %d), wheels and interior counted apart.  close: %d' % (
     tr['total'], tr['body_skin_approx'], tr['body_structure_approx'], tr['total'] - tr['body'], R['tris_close']['total']), fill=(20, 20, 20))
-S.save(os.path.join(OUT, 'plate_sheet.jpg'), quality=86); print('sheet', os.path.join(OUT, 'plate_sheet.jpg'))
+# the lamps over the photographs at 6x / 10x (green: the photo's lamp outline read by colour, red: the model's)
+import tempfile
+td = tempfile.mkdtemp(); hl_ = Image.open(PH.sheet('hl', [M.HL_OUT], os.path.join(td, 'hl.png'))); tl_ = Image.open(PH.sheet('tl', [[M.tp(y, z) for y, z in M.TL_BODY], [M.tp(y, z) for y, z in M.TL_LID]], os.path.join(td, 'tl.png')))
+hl_ = fit(hl_, 1400); tl_ = tl_.resize((round(tl_.width * hl_.height / tl_.height), hl_.height), Image.LANCZOS)
+S2 = Image.new('RGB', (W, H + lab + hl_.height + 20), (245, 245, 245)); S2.paste(S, (0, 0)); d2 = ImageDraw.Draw(S2)
+d2.text((8, H + 8), 'G2 LAMPS vs the photographs (green: lamp pixels by colour, red: model outline through the photo camera). head %.1f/%.1f mm, tail %.1f/%.1f mm (mean/p95, rear plate +%.0f mm on the boot lid gap)' % (
+    fl['headlamp']['both']['mean'], fl['headlamp']['both']['p95'], fl['taillamps']['both']['mean'], fl['taillamps']['both']['p95'], fl['rear_plate_height_offset_mm']), fill=(20, 20, 20))
+S2.paste(hl_, (0, H + lab)); S2.paste(tl_, (hl_.width + pad, H + lab))
+S2.save(os.path.join(OUT, 'plate_sheet.jpg'), quality=86); print('sheet', os.path.join(OUT, 'plate_sheet.jpg'))

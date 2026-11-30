@@ -1,13 +1,13 @@
 {
  "plan_halfwidth_mm": {
-  "mean": 3.6,
+  "mean": 3.2,
   "worst": 25.0,
   "worst_at_x": 4350,
   "per_x": [
    [
     150,
-    -10.0,
-    -15.0
+    -5.0,
+    -5.0
    ],
    [
     250,
@@ -16,8 +16,8 @@
    ],
    [
     350,
-    5.0,
-    5.0
+    0.0,
+    0.0
    ],
    [
     450,
@@ -26,8 +26,8 @@
    ],
    [
     550,
-    5.0,
-    5.0
+    0.0,
+    0.0
    ],
    [
     650,
@@ -136,8 +136,8 @@
    ],
    [
     3050,
-    0.0,
-    0.0
+    5.0,
+    5.0
    ],
    [
     3150,
@@ -208,21 +208,21 @@
   "note": "model minus drawing (+ = model wider), left and right outermost lines at 5 mm/px; mirrors excluded"
  },
  "side_top_mm": {
-  "mean": 28.3,
-  "worst": 60.0,
+  "mean": 27.1,
+  "worst": 56.0,
   "worst_at_x": 2200,
   "per_x": [
    [
     2200,
-    60.0
+    56.0
    ],
    [
     2250,
-    52.0
+    48.0
    ],
    [
     2300,
-    48.0
+    44.0
    ],
    [
     2350,
@@ -230,7 +230,7 @@
    ],
    [
     2400,
-    40.0
+    44.0
    ],
    [
     2450,
@@ -246,15 +246,15 @@
    ],
    [
     2600,
-    36.0
+    32.0
    ],
    [
     2650,
-    32.0
+    28.0
    ],
    [
     2700,
-    32.0
+    28.0
    ],
    [
     2750,
@@ -270,7 +270,7 @@
    ],
    [
     2900,
-    20.0
+    24.0
    ],
    [
     2950,
@@ -278,11 +278,11 @@
    ],
    [
     3000,
-    16.0
+    20.0
    ],
    [
     3050,
-    16.0
+    12.0
    ],
    [
     3100,
@@ -298,87 +298,297 @@
    ],
    [
     3250,
-    12.0
+    4.0
    ],
    [
     3300,
-    4.0
+    0.0
    ]
   ],
   "note": "model minus photograph (+ = model higher), the roof x 2200..3300 at 50 mm (ahead of it the photo top is the near edge of the bonnet or the A-pillar, not comparable); plates.json: this photograph roof reads 1344 against the measured 1379, 4 mm/px; the photographed car is lowered ~10-30 mm and seen from a little below the roof"
  },
+ "face_lamps_vs_photo_mm": {
+  "headlamp": {
+   "photo_to_model": {
+    "mean": 1.3,
+    "p95": 3.2
+   },
+   "model_to_photo": {
+    "mean": 1.1,
+    "p95": 3.0
+   },
+   "both": {
+    "mean": 1.2,
+    "p95": 3.0
+   }
+  },
+  "taillamps": {
+   "photo_to_model": {
+    "mean": 3.2,
+    "p95": 9.2
+   },
+   "model_to_photo": {
+    "mean": 2.5,
+    "p95": 7.0
+   },
+   "both": {
+    "mean": 2.9,
+    "p95": 8.2
+   }
+  },
+  "measured_json_headlamp": {
+   "photo_to_model": {
+    "mean": 2.5,
+    "p95": 5.7
+   },
+   "model_to_photo": {
+    "mean": 2.2,
+    "p95": 5.0
+   },
+   "both": {
+    "mean": 2.4,
+    "p95": 5.4
+   }
+  },
+  "measured_json_taillamps": {
+   "photo_to_model": {
+    "mean": 3.2,
+    "p95": 9.5
+   },
+   "model_to_photo": {
+    "mean": 2.3,
+    "p95": 6.5
+   },
+   "both": {
+    "mean": 2.8,
+    "p95": 8.4
+   }
+  },
+  "rear_plate_height_offset_mm": 10.3,
+  "note": "G2 lamps: mean / p95 mm on the plate; both = photo outline to model and model to photo together. The rear plate is registered on the boot lid lower shut gap (a body line): its camera height is weakly determined (plates.json) and it reads the whole tail this much low"
+ },
  "face_features_mm": {
   "hl": {
-   "mean": 13.7,
-   "p95": 32.6
+   "mean": 13.6,
+   "p95": 33.9
   },
   "kid": {
    "mean": 3.1,
    "p95": 11.6
   },
   "tlb": {
-   "mean": 19.7,
-   "p95": 63.1
+   "mean": 20.0,
+   "p95": 56.2
   },
   "tll": {
-   "mean": 7.8,
-   "p95": 26.2
+   "mean": 4.8,
+   "p95": 15.6
   },
   "note": "model lens / kidney surround outer outline vs measured.json outlines (photo-crosschecked ~10 mm), both through the photo camera onto the plate plane; hl = head lamp, kid = kidney, tlb / tll = tail lamp on the quarter / on the lid"
  },
- "hygiene": "clean",
+ "gap_continuity": {
+  "corner_pairs": 286,
+  "angle_deg_mean": 2.14,
+  "angle_deg_p95": 9.11,
+  "angle_deg_max": 38.7,
+  "tone_differs_pairs": 8,
+  "per_pair_p95": {
+   "body|boot": 14.2,
+   "body|door_L": 2.1,
+   "body|door_R": 2.1,
+   "body|fender_L": 2.9,
+   "body|fender_R": 2.9,
+   "body|skirt_L": 3.1,
+   "body|skirt_R": 3.0,
+   "bonnet|fender_L": 3.0,
+   "bonnet|fender_R": 3.0,
+   "door_L|skirt_L": 0.2,
+   "door_R|skirt_R": 0.2,
+   "fender_L|bumperF": 31.2,
+   "fender_L|door_L": 1.4,
+   "fender_L|skirt_L": 3.1,
+   "fender_R|bumperF": 31.2,
+   "fender_R|door_R": 1.5,
+   "fender_R|skirt_R": 3.1
+  }
+ },
+ "tone_islands_G4": {
+  "body": {
+   "sun_left": 0,
+   "sun_right": 0,
+   "sun_front": 0
+  },
+  "bonnet": {
+   "sun_left": 0,
+   "sun_right": 0,
+   "sun_front": 0
+  },
+  "boot": {
+   "sun_left": 0,
+   "sun_right": 0,
+   "sun_front": 0
+  },
+  "fender_L": {
+   "sun_left": 0,
+   "sun_right": 0,
+   "sun_front": 0
+  },
+  "fender_R": {
+   "sun_left": 0,
+   "sun_right": 0,
+   "sun_front": 0
+  },
+  "door_L": {
+   "sun_left": 0,
+   "sun_right": 0,
+   "sun_front": 0
+  },
+  "door_R": {
+   "sun_left": 0,
+   "sun_right": 0,
+   "sun_front": 0
+  },
+  "skirt_L": {
+   "sun_left": 0,
+   "sun_right": 0,
+   "sun_front": 0
+  },
+  "skirt_R": {
+   "sun_left": 0,
+   "sun_right": 0,
+   "sun_front": 0
+  },
+  "bumperF": {
+   "sun_left": 0,
+   "sun_right": 0,
+   "sun_front": 0
+  },
+  "bumperR": {
+   "sun_left": 0,
+   "sun_right": 0,
+   "sun_front": 0
+  },
+  "total": 0
+ },
+ "hygiene": {
+  "body": {
+   "zero_area": 0,
+   "winding_mismatch_edges": 0,
+   "paint_slivers_under_5deg": 128
+  },
+  "bonnet": {
+   "zero_area": 0,
+   "winding_mismatch_edges": 0,
+   "paint_slivers_under_5deg": 35
+  },
+  "boot": {
+   "zero_area": 0,
+   "winding_mismatch_edges": 0,
+   "paint_slivers_under_5deg": 42
+  },
+  "door_L": {
+   "zero_area": 0,
+   "winding_mismatch_edges": 0,
+   "paint_slivers_under_5deg": 18
+  },
+  "door_R": {
+   "zero_area": 0,
+   "winding_mismatch_edges": 0,
+   "paint_slivers_under_5deg": 18
+  },
+  "fender_L": {
+   "zero_area": 0,
+   "winding_mismatch_edges": 0,
+   "paint_slivers_under_5deg": 5
+  },
+  "fender_R": {
+   "zero_area": 0,
+   "winding_mismatch_edges": 0,
+   "paint_slivers_under_5deg": 5
+  },
+  "skirt_L": {
+   "zero_area": 0,
+   "winding_mismatch_edges": 0,
+   "paint_slivers_under_5deg": 18
+  },
+  "skirt_R": {
+   "zero_area": 0,
+   "winding_mismatch_edges": 0,
+   "paint_slivers_under_5deg": 18
+  },
+  "bumperF": {
+   "zero_area": 0,
+   "winding_mismatch_edges": 0,
+   "paint_slivers_under_5deg": 14
+  },
+  "bumperR": {
+   "zero_area": 0,
+   "winding_mismatch_edges": 0,
+   "paint_slivers_under_5deg": 20
+  },
+  "mirror_L": {
+   "zero_area": 0,
+   "winding_mismatch_edges": 0,
+   "paint_slivers_under_5deg": 1
+  },
+  "mirror_R": {
+   "zero_area": 0,
+   "winding_mismatch_edges": 0,
+   "paint_slivers_under_5deg": 1
+  }
+ },
  "tris_race": {
-  "body": 3304,
-  "bonnet": 562,
+  "body": 2582,
+  "bonnet": 478,
   "grille": 192,
-  "boot": 288,
+  "boot": 260,
   "wing": 52,
-  "door_L": 404,
-  "door_R": 404,
-  "fender_L": 431,
-  "fender_R": 431,
+  "door_L": 276,
+  "door_R": 276,
+  "fender_L": 365,
+  "fender_R": 365,
   "skirt_L": 96,
   "skirt_R": 96,
-  "bumperF": 696,
-  "bumperR": 492,
-  "headlamp_L": 336,
-  "headlamp_R": 336,
-  "taillamp_L": 126,
-  "taillamp_R": 126,
-  "taillampLid_L": 115,
-  "taillampLid_R": 115,
+  "bumperF": 864,
+  "bumperR": 480,
+  "headlamp_L": 272,
+  "headlamp_R": 272,
+  "taillamp_L": 86,
+  "taillamp_R": 86,
+  "taillampLid_L": 78,
+  "taillampLid_R": 78,
   "mirror_L": 100,
   "mirror_R": 100,
   "exhaust_L": 108,
   "exhaust_R": 108,
-  "total": 9018,
-  "body_structure_approx": 892,
-  "body_skin_approx": 2412
+  "total": 7670,
+  "body_structure_approx": 792,
+  "body_skin_approx": 1790
  },
  "tris_close": {
-  "body": 4380,
-  "bonnet": 722,
+  "body": 3452,
+  "bonnet": 626,
   "grille": 192,
-  "boot": 386,
+  "boot": 354,
   "wing": 74,
-  "door_L": 494,
-  "door_R": 494,
-  "fender_L": 607,
-  "fender_R": 607,
+  "door_L": 346,
+  "door_R": 346,
+  "fender_L": 529,
+  "fender_R": 529,
   "skirt_L": 138,
   "skirt_R": 138,
-  "bumperF": 980,
-  "bumperR": 694,
-  "headlamp_L": 384,
-  "headlamp_R": 384,
-  "taillamp_L": 126,
-  "taillamp_R": 126,
-  "taillampLid_L": 115,
-  "taillampLid_R": 115,
+  "bumperF": 1116,
+  "bumperR": 682,
+  "headlamp_L": 360,
+  "headlamp_R": 360,
+  "taillamp_L": 106,
+  "taillamp_R": 106,
+  "taillampLid_L": 96,
+  "taillampLid_R": 96,
   "mirror_L": 182,
   "mirror_R": 182,
   "exhaust_L": 164,
   "exhaust_R": 164,
-  "total": 11848
+  "total": 10338
  }
 }

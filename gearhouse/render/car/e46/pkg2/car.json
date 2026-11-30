@@ -315,7 +315,7 @@
    "name": "headlamp_L",
    "file": "race_headlamp_L.json",
    "mat": "paint",
-   "tris": 14,
+   "tris": 20,
    "socket": "headlampL"
   },
   {
@@ -343,7 +343,7 @@
    "name": "headlamp_R",
    "file": "race_headlamp_R.json",
    "mat": "paint",
-   "tris": 14,
+   "tris": 20,
    "socket": "headlampR"
   },
   {
@@ -893,14 +893,14 @@
     "name": "headlamp_L",
     "file": "close_headlamp_L.json",
     "mat": "paint",
-    "tris": 30,
+    "tris": 20,
     "socket": "headlampL"
    },
    {
     "name": "headlamp_L_dark",
     "file": "close_headlamp_L_dark.json",
     "mat": "dark",
-    "tris": 98,
+    "tris": 94,
     "socket": "headlampL"
    },
    {
@@ -921,14 +921,14 @@
     "name": "headlamp_R",
     "file": "close_headlamp_R.json",
     "mat": "paint",
-    "tris": 30,
+    "tris": 20,
     "socket": "headlampR"
    },
    {
     "name": "headlamp_R_dark",
     "file": "close_headlamp_R_dark.json",
     "mat": "dark",
-    "tris": 98,
+    "tris": 94,
     "socket": "headlampR"
    },
    {
@@ -1484,8 +1484,8 @@
    "bumperF": 488,
    "bumperR": 628,
    "grille": 192,
-   "headlamp_L": 194,
-   "headlamp_R": 194,
+   "headlamp_L": 200,
+   "headlamp_R": 200,
    "taillamp_L": 50,
    "taillamp_R": 50,
    "taillampLid_L": 43,
@@ -1493,7 +1493,7 @@
    "wing": 40,
    "mirror_L": 84,
    "mirror_R": 84,
-   "total": 4748,
+   "total": 4760,
    "wheels": 2032
   },
   "close": {
@@ -1509,8 +1509,8 @@
    "bumperF": 650,
    "bumperR": 826,
    "grille": 192,
-   "headlamp_L": 262,
-   "headlamp_R": 262,
+   "headlamp_L": 248,
+   "headlamp_R": 248,
    "taillamp_L": 50,
    "taillamp_R": 50,
    "taillampLid_L": 43,
@@ -1518,7 +1518,7 @@
    "wing": 60,
    "mirror_L": 154,
    "mirror_R": 154,
-   "total": 6422,
+   "total": 6394,
    "wheels": 4144
   }
  },

@@ -206,6 +206,8 @@ float toonGloss(vec3 n, vec3 v, vec3 l, float sh, float g) { float nh = dot(n, n
 vec3 toonRim(vec3 c, vec3 n, vec3 v) { float nv = dot(n, v), w = clamp(fwidth(nv), 0.005, 0.1), rim = 1. - smoothstep(0.3 - w, 0.3 + w, nv);
   return mix(c, vec3(0.62, 0.82, 1.) * (0.25 + 0.75 * uDay), rim * (0.35 + 0.3 * smoothstep(-0.3, 0.6, n.z))); }
 `;
+/** a Blender package car's mark in the id layer's alpha (look 4; an outline share that rounds to no width): the outline pass draws its flush seams as one thin line (docs/systems/139 §2-3a) */
+const PKG_MARK = 0.25;
 const OBJ_VS = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec3 aCol; layout(location=3) in float aGloss; layout(location=4) in float aKind; layout(location=5) in float aPart; layout(location=6) in vec3 aSmo; layout(location=7) in vec4 aLamp; layout(location=8) in vec3 aLAx; layout(location=9) in vec3 aLRt; layout(location=10) in float aBone; out vec4 vLamp; flat out vec3 vLAx, vLRt, vLUp;
 /* the drift-game style's layers (look 4, docs/systems/109 §5): the inverted hull's normal and the part's share of the outline; the normal smoothed per surface; the atlas's coordinates. uHull: the hull's width (px; 0: an ordinary draw), uVpx the picture's size */
@@ -752,6 +754,22 @@ vec3 toonInk(vec3 c) { vec3 d = c * c * 0.55; float L = dot(d, vec3(0.3, 0.59, 0
 //      and in the depth layer (its units a metre); the camera being orthographic, the same everywhere ----
 vec3 toScreen(vec3 d) { vec4 c = uVP * vec4(d, 0.); vec2 sz = vec2(textureSize(uCol, 0)); return vec3(c.x * sz.x * 0.5, c.y * sz.y * 0.5, c.z * 0.5); }
 float hsh(vec2 q) { return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }
+/* a Blender package's pixels (look 4: marked by a small share in the id layer's alpha, docs/systems/139 §2-3a): its
+   bolt-on panels sit flush with a 4 mm gap between, which at a few mm a pixel falls on some pixels and not others (a
+   dashed line that flickers as the car turns). A pixel in such a crack (deeper than both neighbours across it, they two
+   on different parts and at one depth) takes their colour; then wherever two parts meet flush (or across a crack) one
+   pixel of thin ink is drawn, on the near side, so the seam reads as one unbroken panel line */
+bool pkgPx(vec4 id) { return id.a > 0.01 && id.a < 0.1; }
+float seamAt(ivec2 p, ivec2 sz, vec4 id, float dp, inout vec3 c) { float me = obj(id), pr = floor(id.b * 255. + 0.5);
+  ivec2 dirs[2] = ivec2[2](ivec2(1, 0), ivec2(0, 1));
+  for (int j = 0; j < 2; j++) for (int w = 0; w < 3; w++) { ivec2 a = p - dirs[j] * (w == 2 ? 2 : 1), b = p + dirs[j] * (w == 1 ? 2 : 1);
+    if (min(a.x, a.y) < 0 || min(b.x, b.y) < 0 || a.x >= sz.x || b.x >= sz.x || a.y >= sz.y || b.y >= sz.y) continue;
+    vec4 ia = texelFetch(uId, a, 0), ib = texelFetch(uId, b, 0); if (obj(ia) != me || obj(ib) != me || !pkgPx(ia) || !pkgPx(ib)) continue;
+    float da = dm(texelFetch(uDepth, a, 0).r), db = dm(texelFetch(uDepth, b, 0).r), pa = floor(ia.b * 255. + 0.5), pb = floor(ib.b * 255. + 0.5), dn = min(da, db);
+    if (pa != pb && dp - dn > 0.005 && abs(da - db) < max(0.012, (dp - dn) * 0.6)) { c = (texelFetch(uCol, a, 0).rgb + texelFetch(uCol, b, 0).rgb) * 0.5; return 0.7; } }
+  for (int j = 0; j < 2; j++) { ivec2 q = p + dirs[j]; if (q.x >= sz.x || q.y >= sz.y) continue; vec4 iq = texelFetch(uId, q, 0);
+    if (obj(iq) == me && pkgPx(iq) && floor(iq.b * 255. + 0.5) != pr && abs(dm(texelFetch(uDepth, q, 0).r) - dp) < 0.012) return 0.7; }
+  return 0.; }
 void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uCol, 0); vec4 c = texelFetch(uCol, p, 0), id = texelFetch(uId, p, 0); float me = obj(id);
   float d0 = texelFetch(uDepth, p, 0).r; vec4 G = texelFetch(uN, p, 0); vec3 ray = vec3(0.);
   if (uSky > 0) { vec2 q = (vec2(p) + 0.5) / vec2(sz) * 2. - 1.; ray = normalize(uVd + uRx * q.x * uTan.x + uUpV * q.y * uTan.y); if (d0 > 0.9999) { o = vec4(skyAt(ray), 1.); return; } } 
@@ -776,6 +794,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uCol, 0); vec4 
           brk = (part && (dz > 0.015 || (j % 2 == 0 && nd < 0.75))) || dz > uStep * 1.6 || (j % 2 == 0 && nd < 0.3 && dz > -0.002); }
         else brk = (abs(iq.b - id.b) > 0.001 && dp - dq > 0.004) || dp - dq > uStep;
         if (brk) k = min(k, ki); } } }
+    if (uFR == 1 && pkgPx(id)) { float sl = seamAt(p, sz, id, dp, c.rgb); if (sl > 0.) { k = 1.; if (!nearInk) c.rgb = mix(c.rgb, uInk, sl); } }   /* a package's flush panel seam: one thin, unbroken line (docs/systems/139 §2-3a) */
     if (uFR == 1) { if (nearInk && k > ko + 0.001) k = 1.; c.rgb = mix(c.rgb, uInk, clamp((1. - k) / 0.8, 0., 1.) * 0.9); }
     else if (uToon == 1) c.rgb = mix(c.rgb, toonInk(c.rgb), clamp((1. - k) / 0.8, 0., 1.)); else c.rgb *= k; }
   if (uSky > 0) c.rgb = mix(c.rgb, skyAt(vec3(ray.xy, max(ray.z, 0.))), smoothstep(90., 2600., dm(d0)) * 0.7);   /* the air between: the far ground toward the horizon's colour */
@@ -1197,7 +1216,7 @@ export class LiveRenderer {
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE, gl.NONE]); gl.uniform1f(this.loc(this.obj, 'uBias'), 0.25 / R);
     cars.forEach((q, i) => { if (q.player && v.inkNear) return;   /* the cockpit (docs/systems/134): the own car is all round the eye, its hidden parts never drawn through the cabin */ gl.uniform4f(this.loc(this.obj, 'uSil'), 1, 226 / 255, 168 / 255, q.player ? 0.6 : 0.4); for (const [part, M, w, b] of carM[i]!.opaque) draw(part, M, w, undefined, b); });
     gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2, gl.COLOR_ATTACHMENT3]); gl.uniform1f(this.loc(this.obj, 'uBias'), 0); gl.uniform1i(this.loc(this.obj, 'uMode'), 0);
-    gl.uniform1i(this.loc(this.obj, 'uIsCar'), 1); const carIds: number[] = []; cars.forEach((q, i) => { carIds[i] = id; objU(fr ? 0 : outlineC);   /* look 4: the hull draws the cars' outline, not the outline pass */ const m = carM[i]!; gl.uniform1f(this.loc(this.obj, 'uLampOn'), q.lamps ?? 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), q.brake ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uHigh'), q.lamps ? q.high ?? 0 : 0); { const c = parseInt((q.g.dials?.rig.glow ?? DASH_GLOW).slice(1), 16); gl.uniform3f(this.loc(this.obj, 'uDashC'), (c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255); gl.uniform1f(this.loc(this.obj, 'uDashOn'), dashGlow.on ? 1 : 0); } gl.uniform2f(this.loc(this.obj, 'uTurn'), q.turn?.[0] ? 1 : 0, q.turn?.[1] ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uSelf'), boxIdx.get(q) ?? -1); gl.uniform3fv(this.loc(this.obj, 'uWear'), q.wear ?? [0, 0, 0]); gl.uniform1f(this.loc(this.obj, 'uCarH'), q.g.height); artTo(q.g); decals(q.g); draw(q.g.body, m.body, undefined, `c${this.idOf(q.g)}:0`); gl.uniform1i(this.loc(this.obj, 'uDecN'), 0);   /* the moving pieces (doors and lids on their hinges, wheels) keep the car's own picture, not the body's decals */
+    gl.uniform1i(this.loc(this.obj, 'uIsCar'), 1); const carIds: number[] = []; cars.forEach((q, i) => { carIds[i] = id; objU(fr ? (q.g.flushHull ? PKG_MARK : 0) : outlineC);   /* look 4: the hull draws the cars' outline, not the outline pass */ const m = carM[i]!; gl.uniform1f(this.loc(this.obj, 'uLampOn'), q.lamps ?? 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), q.brake ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uHigh'), q.lamps ? q.high ?? 0 : 0); { const c = parseInt((q.g.dials?.rig.glow ?? DASH_GLOW).slice(1), 16); gl.uniform3f(this.loc(this.obj, 'uDashC'), (c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255); gl.uniform1f(this.loc(this.obj, 'uDashOn'), dashGlow.on ? 1 : 0); } gl.uniform2f(this.loc(this.obj, 'uTurn'), q.turn?.[0] ? 1 : 0, q.turn?.[1] ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uSelf'), boxIdx.get(q) ?? -1); gl.uniform3fv(this.loc(this.obj, 'uWear'), q.wear ?? [0, 0, 0]); gl.uniform1f(this.loc(this.obj, 'uCarH'), q.g.height); artTo(q.g); decals(q.g); draw(q.g.body, m.body, undefined, `c${this.idOf(q.g)}:0`); gl.uniform1i(this.loc(this.obj, 'uDecN'), 0);   /* the moving pieces (doors and lids on their hinges, wheels) keep the car's own picture, not the body's decals */
       m.opaque.slice(1).forEach(([part, M, w, b], j) => draw(part, M, w, `c${this.idOf(q.g)}:${j + 1}`, b)); decals(null); });
     if (fr && cars.length) this.styleInk(v, cars, carM, carIds, VP, st, ink, pv ? pv.ty : 0, eyeTo, draw, SUN);
     // glass over all, at its own strength, nothing else written

@@ -24,7 +24,7 @@ import { Woods } from './woods';
 import { staticChunks } from './scenerylayer';
 import type { Scenery } from '../../race/scenery';
 import type { Mesh } from '../car/mesh';
-import type { VolumeSmoke } from './volume/volume';
+import { SMOKE_PALETTE, SMOKE_KINDS, type Palette } from '../../race/smoke';
 
 export interface LiveView { x: number; y: number; z: number; /** the world heading that points up the screen */ ang: number; pitch: number; mm: number; W: number; H: number; /** the target's height on the screen (0 top .. 1 bottom) */ cy: number;
   /** a perspective camera instead (the drive's chase, bonnet and cabin views): the eye, the vertical field of view (degrees), the
@@ -915,49 +915,50 @@ void main() { vec2 sz = vec2(textureSize(uSrc, 0)), wv = vec2(0.);
     c += (hf(floor(gl_FragCoord.xy / max(1., uFxPx)) + f * 1.3) - 0.5) * 0.035 * K;   /* tape noise */
     float v = length(vUv - 0.5); c *= 1. - smoothstep(0.55, 0.85, v) * 0.25 * K; }
   o = vec4(clamp(c, 0., 1.), 1.); }`;
-// ---- smoke (review 107, brief 75 §2): each parcel a sphere of gas, ray-marched through in its own fragment ----
+// ---- smoke (docs/systems/143 §4): the FR Legends way, each puff a camera-facing opaque card ----
+// A card for each puff, its middle drawn 0.4 of its radius toward the eye (so the road and the bodies do not cut it in
+// half). Inside, the union of 3 to 5 circles (a big one in the middle, smaller ones about it, placed and turned by the
+// puff's seed), cut hard at an edge wobbled ±6 % by a low noise: no blending, no softness, no outline. Each circle a ball
+// facing the eye, the nearest wins: its normal against the sun splits two flat tones at 0.42, and the puff's lowest
+// quarter (above the road) is always the shade. As the puff ends its circles draw in and its edge is eaten ragged, the
+// satellites first. A bit (kind + 8) is a small turned square of the lit tone. Opaque, written to the depth, drawn in
+// one instanced call with no sorting; the motion written too (the motion blur). SPH: each pixel at its ball's depth.
 const SMOKE_VS = `#version 300 es
-layout(location=0) in vec2 aCorner; layout(location=1) in vec4 aPR; layout(location=2) in vec4 aGas;   // corner of the card; centre and radius; density, heat, kind, seed
-uniform mat4 uVP; uniform vec3 uRx, uUp; out vec2 vUv; flat out vec4 vGas; flat out float vR;
-void main() { vUv = aCorner; vGas = aGas; vR = aPR.w; vec3 w = aPR.xyz + (uRx * aCorner.x + uUp * aCorner.y) * aPR.w; gl_Position = uVP * vec4(w, 1.); }`;
+layout(location=0) in vec2 aCorner; layout(location=1) in vec4 aPR; layout(location=2) in vec4 aK;   // card corner; centre and radius; decay, kind (+8 a bit), seed, the centre's height over its ground in radii
+uniform mat4 uVP, uPrevVP; uniform vec3 uRx, uUp, uVd; uniform vec4 uCam;   // the eye (w 1: a perspective view)
+out vec2 vUv; out vec4 vCur, vPrev; flat out vec4 vK; flat out vec3 vE, vC; flat out float vR;
+void main() { vUv = aCorner; vK = aK; vR = aPR.w; vC = aPR.xyz; vE = uCam.w > 0.5 ? normalize(uCam.xyz - aPR.xyz) : -uVd;
+  vec3 w = aPR.xyz + vE * 0.4 * aPR.w + (uRx * aCorner.x + uUp * aCorner.y) * aPR.w; vCur = uVP * vec4(w, 1.); vPrev = uPrevVP * vec4(w, 1.); gl_Position = vCur; }`;
 const SMOKE_FS = `#version 300 es
 precision highp float;
-in vec2 vUv; flat in vec4 vGas; flat in float vR; uniform vec3 uRx, uUp, uVd, uSun; uniform float uTime; uniform int uHDR, uToon; out vec4 o;
-float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float vn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
-  return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
-/** the gas's density at a point of the unit sphere: the parcel's own, falling to its edge, broken by moving noise (its finer swirls) */
-float dens(vec3 q) { float r2 = dot(q, q); if (r2 > 1.) return 0.; vec3 n = q * 2.1 + vGas.w * 37. + vec3(0., 0., -uTime * 0.6);
-  float b = vn(n) * 0.55 + vn(n * 2.3 + 11.) * 0.3 + vn(n * 5.1 - 7.) * 0.15; return vGas.x * max(0., (1. - r2) * 1.6 - 0.35) * smoothstep(0.25, 0.75, b + (1. - r2) * 0.35); }
-float hg(float c, float g) { float g2 = g * g; return (1. - g2) / (4. * 3.14159 * pow(1. + g2 - 2. * g * c, 1.5)); }
-/* the cartoon puff (the toon looks, docs/systems/103): a big round lobe and six smaller ones about it, each a ball facing
-   the eye, the nearest surface wins; lit in three flat bands with a bluish shade, a dark line round every lobe's rim (the
-   silhouette and the cauliflower's inner folds alike). As the parcel thins its lobes draw in a little, all together, and
-   at the end it fades out softly (docs/systems/104 B-9: no popping, no breaking into dots). */
-vec4 toonPuff(vec3 alb, float w) { float rho = vGas.x, sd = vGas.w, best = -9., rim = 0.; vec3 nb = vec3(0., 0., 1.);
-  for (int k = 0; k < 7; k++) { float fk = float(k), a = sd * 6.283 + fk * 1.0472, hk = fract(sin(fk * 12.9898 + sd * 78.233) * 43758.5453);
-    vec2 c = k == 0 ? vec2(0., -0.05) : vec2(cos(a), sin(a) * 0.8 + 0.1) * (0.42 + 0.1 * hk);
-    float r = (k == 0 ? 0.6 : 0.3 + 0.1 * hk) * (0.85 + 0.15 * smoothstep(0.02, 0.25, rho));
-    vec2 d = vUv - c; float q = dot(d, d); if (r < 0.02 || q > r * r) continue; float hz = sqrt(r * r - q), z = hz + (k == 0 ? 0.15 : 0.3 * hk - 0.1);
-    if (z > best) { best = z; nb = vec3(d, hz) / r; rim = sqrt(q) > r - w ? 1. : 0.; } }
-  if (best < -8.) return vec4(0.);
-  vec3 n = normalize(uRx * nb.x + uUp * nb.y - uVd * nb.z); float lit = dot(n, uSun) * 0.5 + 0.5, band = lit > 0.64 ? 1. : lit > 0.4 ? 0.62 : 0.;
-  vec3 shade = alb * vec3(0.52, 0.58, 0.78), c = mix(shade, alb, band); c = mix(c, vec3(0.16, 0.15, 0.17), rim); float A = smoothstep(0.015, 0.14, rho); return vec4(clamp(c, 0., 1.) * A, A); }
-void main() { float lw = fwidth(vUv.x) * 1.7;   /* the toon's line, about two pixels (taken before any discard) */
-  float r2 = dot(vUv, vUv); if (r2 > 1.) discard; float h = sqrt(1. - r2); int kind = int(vGas.z + 0.5);
-  vec3 alb = kind == 1 ? vec3(0.62, 0.55, 0.42) : kind == 2 ? vec3(0.95) : kind == 3 ? vec3(0.62, 0.66, 0.72) : vec3(0.86, 0.85, 0.83);
-  if (uToon == 1) { vec4 t = toonPuff(alb * 1.08, lw); if (t.a < 0.004) discard; o = t; return; }
-  vec3 sunL = uSun, eyeIn = uVd, SUN = vec3(1., 0.95, 0.84) * 3., SKY = vec3(0.35, 0.42, 0.55);
-  float sigma = 3.2 * vR, cosT = dot(sunL, eyeIn);   // extinction over the sphere's size; the angle between the light's way and the eye's
-  float phase = mix(hg(cosT, 0.62), hg(cosT, -0.25), 0.3);   // two lobes: strong forward (a glow and bright rims with the sun behind), a little back
-  vec3 col = vec3(0.); float Tv = 1., dt = 2. * h / 7.;
-  for (int i = 0; i < 7; i++) { float t = -h + (float(i) + 0.5) * dt; vec3 q = uRx * vUv.x + uUp * vUv.y + eyeIn * t; float d = dens(q); if (d < 0.002) continue;
-    float s = 0.; for (int j = 1; j <= 3; j++) s += dens(q + sunL * float(j) * 0.28) * 0.28;   // toward the sun: how much gas the light crosses
-    // multiple scattering, by octaves: each a weaker extinction and a flatter phase (light bounced again inside the gas)
-    vec3 L = vec3(0.); float a = 1., b = 1., c = 1.; for (int k = 0; k < 3; k++) { L += a * SUN * exp(-sigma * s * b) * mix(1., phase * 12.566, c);   /* the phase measured against an even spread (1) */ a *= 0.5; b *= 0.45; c *= 0.5; }
-    L += SKY * (0.55 + 0.45 * q.z) * exp(-sigma * 0.5 * s);   // the sky from above
-    float ext = sigma * d * dt; col += Tv * (1. - exp(-ext)) * alb * L; Tv *= exp(-ext); if (Tv < 0.02) break; }
-  float A = 1. - Tv; if (A < 0.004) discard; vec3 x = col / max(A, 1e-3) * 0.55; if (uHDR == 1) { o = vec4(x * A, A); return; } vec3 c = pow(clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0., 1.), vec3(1. / 2.2)); o = vec4(c * A, A); }   /* the scene's filmic curve */`;
+in vec2 vUv; in vec4 vCur, vPrev; flat in vec4 vK; flat in vec3 vE, vC; flat in float vR;
+uniform vec3 uRx, uUp, uSun; uniform vec3 uPal[10]; uniform int uHDR, uFlat; uniform float uDay; uniform vec2 uSize; uniform mat4 uVP;
+layout(location=0) out vec4 o; layout(location=1) out vec4 oV;
+float h1(float x) { return fract(sin(x * 91.3458) * 47453.5453); }
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 x) { vec2 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y) * 2. - 1.; }
+/** the scene's filmic curve undone (the wide-range look tone-maps after the smoke): the linear value giving y */
+vec3 invAces(vec3 y) { y = min(y, vec3(0.97)); vec3 a = 2.51 - 2.43 * y, b = 0.03 - 0.59 * y, c = -0.14 * y; return (-b + sqrt(b * b - 4. * a * c)) / (2. * a); }
+void main() { float eat = vK.x, sd = vK.z; int code = int(vK.y + 0.5), kind = code & 7; bool bit = code >= 8;
+  float an = sd * 6.2832; vec2 cs = vec2(cos(an), sin(an)), q = vec2(cs.x * vUv.x - cs.y * vUv.y, cs.y * vUv.x + cs.x * vUv.y);   // the shape turned by the seed
+  vec3 nb = vec3(0., 0., 1.); float best = 0.;
+  if (bit) { if (max(abs(q.x), abs(q.y)) > 0.72) discard; }
+  else { int n = 3 + int(h1(sd * 13.1) * 2.999); float e = 0.7 * vn(q * 2.4 + sd * 37.) + 0.3 * vn(q * 5.5 - sd * 11.), wob = 0.06 + 0.2 * eat; best = -9.;
+    for (int k = 0; k < 5; k++) { if (k >= n) break; float fk = float(k), hk = h1(sd * 7.3 + fk * 1.7), hk2 = h1(sd * 3.1 + fk * 5.3); vec2 ck = vec2(0., -0.05); float rk = 0.55;
+      if (k > 0) { float a = fk * 6.2832 / float(n - 1) + hk * 1.2; rk = 0.28 + 0.12 * hk2; ck = vec2(cos(a), sin(a) * 0.85 + 0.05) * min(0.95 - rk, 0.4 + 0.2 * hk); rk *= 1. - smoothstep(hk * 0.6, hk * 0.6 + 0.3, eat); }
+      rk *= (1. - 0.3 * eat) * (1. + wob * e); vec2 d = q - ck; float qq = dot(d, d); if (rk < 0.03 || qq > rk * rk) continue;
+      float hz = sqrt(rk * rk - qq), z = hz + (k == 0 ? 0.12 : 0.25 * hk - 0.05); if (z > best) { best = z; nb = vec3(d / rk, hz / rk); } }
+    if (best < -8.) discard; nb.xy = vec2(cs.x * nb.x + cs.y * nb.y, -cs.y * nb.x + cs.x * nb.y); }
+  vec3 n = normalize(uRx * nb.x + uUp * nb.y + vE * nb.z); float lit = dot(n, uSun) * 0.5 + 0.5;
+  float rel = uUp.z * vUv.y + vE.z * best, low = max(-1., -vK.w); bool under = rel < low + 0.25 * (1. - low);   // the lowest quarter above the road
+  vec3 L = uPal[kind * 2], S = uPal[kind * 2 + 1], c = bit ? L : (lit > 0.42 && !under ? L : S);
+  if (uFlat == 0 && !bit && (lit < 0.2 || (under && lit < 0.42))) c = S * 0.9;   /* the other looks: a third, deeper tone */
+  c *= mix(0.3, 1., smoothstep(0.05, 0.6, uDay));   /* night: the scene's dimming */
+  if (uHDR == 1) c = min(invAces(pow(c, vec3(2.2))), vec3(1.6));
+#ifdef SPH
+  vec4 P = uVP * vec4(vC + vR * (uRx * vUv.x + uUp * vUv.y + vE * max(best, 0.)), 1.); gl_FragDepth = clamp(P.z / P.w * 0.5 + 0.5, 0., 1.);
+#endif
+  o = vec4(c, 1.); vec2 dm = (vCur.xy / vCur.w - vPrev.xy / vPrev.w) * 0.5 * uSize; oV = vec4(clamp(dm / 128. + 0.5, 0., 1.), 0., 1.); }`;
 
 // ---- the speed effects (docs/systems/114, render/live/trails.ts): thin ribbons through each anchor's recent places,
 // widened across the eye's line in the vertex shader, never thinner than about a pixel (thinner: fainter instead) ----
@@ -979,13 +980,12 @@ interface WheelDraw { hubZ: number; spin: number; def: Float32Array; sx: number;
 type Piece = [{ vao: WebGLVertexArrayObject; n: number }, M4, WheelDraw?, Float32Array?];   // the last: a suspension piece's bones
 export class LiveRenderer {
   readonly gl: WebGL2RenderingContext; private obj: WebGLProgram; private aoP: WebGLProgram; private downP: WebGLProgram; private upP: WebGLProgram; private finalP: WebGLProgram; private fxaaP: WebGLProgram; readonly hdr: boolean;
-  /** render targets after the scene: 0 occlusion, 1 the composed picture, 2-5 the bloom's halvings */ private rt: { t: WebGLTexture; f: WebGLFramebuffer; w: number; h: number }[] = []; private smoke: WebGLProgram; private smokeVao: WebGLVertexArrayObject | null = null; private smokeF: WebGLFramebuffer | null = null; private smokeBuf: WebGLBuffer | null = null; private ground: WebGLProgram; private depth: WebGLProgram; private post: WebGLProgram;
+  /** render targets after the scene: 0 occlusion, 1 the composed picture, 2-5 the bloom's halvings */ private rt: { t: WebGLTexture; f: WebGLFramebuffer; w: number; h: number }[] = []; private smoke: WebGLProgram; private smokeS: WebGLProgram | null = null; private smokeVao: WebGLVertexArrayObject | null = null; private smokeF: WebGLFramebuffer | null = null; private smokeBuf: WebGLBuffer | null = null; private ground: WebGLProgram; private depth: WebGLProgram; private post: WebGLProgram;
   private fbo: WebGLFramebuffer; private tCol: WebGLTexture; private tId: WebGLTexture; private tN: WebGLTexture; private tV: WebGLTexture; private prevVP: Float32Array | null = null; private prevCam: [number, number] | null = null; private prevM = new Map<string, M4>(); private ids = new WeakMap<GpuMesh, number>(); private nid = 0; private idOf(g: GpuMesh) { let k = this.ids.get(g); if (k === undefined) { k = this.nid++; this.ids.set(g, k); } return k; } private nextM = new Map<string, M4>(); private tDepth: WebGLTexture; private W = 0; private H = 0;
   private sFbo: WebGLFramebuffer; private sTex: WebGLTexture; private S = 2048;   // the shadow map's size: 4096 where the GPU allows and the pointer is fine (review 146: the full-window picture spread 2048 texels too thin, ~6 cm each, and small ledges cast stair-stepped shadows)
   private groundVao: WebGLVertexArrayObject | null = null; private groundN = 0; private fenceVao: WebGLVertexArrayObject | null = null; private fenceN = 0;
   private skidVao: WebGLVertexArrayObject; private skidBuf: WebGLBuffer; private kinds = new Map<string, GpuMesh>(); private cars = new Map<Mesh, GpuMesh>();
   private u = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>(); private blank: WebGLTexture; private arts = new Map<GpuMesh, { lut: WebGLTexture; tex: WebGLTexture; mm: number; C: number; rects: Float32Array; origins: Float32Array }>(); private tex: { alb: WebGLTexture; nor: WebGLTexture; rgh: WebGLTexture; size: Float32Array; luma: Float32Array; rough: Float32Array } | null = null;
-  /** the volumetric smoke (docs/systems/104 B), set by the drive where the setting asks for it */ vol: VolumeSmoke | null = null;
   constructor(readonly canvas: HTMLCanvasElement) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, preserveDrawingBuffer: true }); if (!gl) throw new Error('no WebGL2'); this.gl = gl;
     this.obj = program(gl, OBJ_VS, OBJ_FS); this.ground = program(gl, GROUND_VS, GROUND_FS); this.depth = program(gl, DEPTH_VS, DEPTH_FS); this.propP = program(gl, PROP_VS, PROP_FS); this.depthI = program(gl, DEPTHI_VS, DEPTH_FS); this.post = program(gl, POST_VS, POST_FS); this.lineP = program(gl, LINE_VS, LINE_FS); this.smoke = program(gl, SMOKE_VS, SMOKE_FS);
@@ -1119,7 +1119,7 @@ export class LiveRenderer {
     for (const [id, m] of this.propModels) m.count = s.props.get(id) ?? 0; this.layer = (s.layer as typeof this.layer) ?? null; this.prevVP = null; this.prevM.clear(); }
 
   render(v: LiveView, cars: LiveCar[], props: LiveProp[], skids: Skid[], o: { glass?: number; /** 0 the baked look, 1 PBR stepped, 2 PBR smooth, 3 toon (review 92) */ look?: number; /** the toon look: its bands (2 or 3), how far its shade's hue moves (0 plain darker, 1 as set, up to 1.5) */ toonBands?: number; toonShade?: number; /** the toon glass's reflection: 0 off, 0.5 weak, 1 as made (default) (docs/systems/104 A) */ glassRefl?: number; /** lay the 2D art on (default yes) */ art?: boolean; /** the rays in the picture: occlusion, contact shadows, reflections (default yes) */ rays?: boolean; /** strengths: the textures, the light (1: as set) */ texK?: number; /** the time of day: 1 day (default), toward 0 dusk and night (review 117) */ day?: number; /** the concrete from photographed materials (default yes, once loaded) (review 124) */ photoGround?: boolean; /** the photographed sky in the mirrors and the light (default yes, once loaded) */ hdri?: boolean; /** the photographed props (review 125) */ props?: boolean; /** the period's pictures (review 129): 1 a 1930s newsreel, 2 a 1990s television broadcast; their strength; the size of a film or video pixel on screen */ fx?: number; fxK?: number; fxPx?: number; /** the colour's depth: deeper lacquer, the hue kept through the tone curve (0: as before; default 1) (review 116) */ deep?: number; lightK?: number; /** after the scene: occlusion and reflection strengths, bloom, depth of field (0 none; pixels of blur a metre from the focus) */ aoK?: number; reflK?: number; bloomK?: number; dof?: number; /** motion blur (docs/systems/142 item 8): the shutter's strength (0 none, 0.5 약하게, 1 보통: a shutter open for 1/60 s);
-     *  with mbDt (this frame's interval, s) the motion is taken over that fixed 1/60 s whatever the frame rate, else over the frame */ mb?: number; mbDt?: number; /** the outline: width (times each thing's own; 0 none), darkness 0..1; the lines inside a thing (default: the baked look only), their darkness */ outW?: number; outK?: number; inner?: boolean; inK?: number; /** smoke parcels: centre, radius, density, heat, kind (0 tyre 1 dust 2 steam 3 exhaust), seed; and the time */ smoke?: { p: Float32Array; n: number; time: number };
+     *  with mbDt (this frame's interval, s) the motion is taken over that fixed 1/60 s whatever the frame rate, else over the frame */ mb?: number; mbDt?: number; /** the outline: width (times each thing's own; 0 none), darkness 0..1; the lines inside a thing (default: the baked look only), their darkness */ outW?: number; outK?: number; inner?: boolean; inK?: number; /** the smoke's puffs (race/smoke.ts pack: PUFF_FLOATS each), the time, each pixel at its ball's depth, the kinds' tones (default SMOKE_PALETTE) */ smoke?: { p: Float32Array; n: number; time: number; sphere?: boolean; pal?: Palette };
     /** the sun's direction (toward it, world axes; default from the upper left of the default view) */ sun?: [number, number, number];
     /** the drift-game style (look 4, docs/systems/109 §5): the inverted hull's outline and the drawn lines (default on), the outline pass filling the gaps (default on); their widths (px at 1080 high: 2.5 and 1.75), the picture's device pixel ratio, the ink; the atlas (default on) */
     style?: LiveStyle; /** the FXAA edge smoothing (default: the setting, style.ts postAA) */ aa?: boolean;
@@ -1243,9 +1243,9 @@ export class LiveRenderer {
     gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, this.tN); gl.uniform1i(this.loc(this.post, 'uN'), 8); gl.uniform1f(this.loc(this.post, 'uRange'), R); gl.uniform2f(this.loc(this.post, 'uLin'), pv ? pv.n : 0, pv ? pv.f : 0); gl.uniform1i(this.loc(this.post, 'uSky'), pv ? (hdrOn ? 2 : 1) : 0); gl.uniform1f(this.loc(this.post, 'uDay'), o.day ?? 1); gl.uniform3fv(this.loc(this.post, 'uRx'), rx); gl.uniform3fv(this.loc(this.post, 'uUpV'), up); gl.uniform2f(this.loc(this.post, 'uTan'), pv ? pv.ty * v.W / v.H : 0, pv ? pv.ty : 0);   /* PBR: no lines over the shading inside a thing, its outline only */ gl.uniform1f(this.loc(this.post, 'uStep'), (60 + 2 * v.mm / Math.tan(Math.max(5, v.pitch) * Math.PI / 180)) / 1000);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     for (let i = 0; i < 6; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.blank); }
-    // smoke over the composed picture (after the outlines and the reflections, so neither shows through dense smoke),
-    // depth-tested against the scene: parcels far to near, then the volume. Its own framebuffer: the picture and the depth
-    if (!this.smokeF) this.smokeF = gl.createFramebuffer()!; gl.bindFramebuffer(gl.FRAMEBUFFER, this.smokeF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, RT[1]!.t, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.TEXTURE_2D, this.tDepth, 0);
+    // smoke over the composed picture (after the outlines and the reflections, so neither shows through it), depth-tested
+    // against the scene and writing to it. Its own framebuffer: the picture, the motion (attachment 1) and the depth
+    if (!this.smokeF) this.smokeF = gl.createFramebuffer()!; gl.bindFramebuffer(gl.FRAMEBUFFER, this.smokeF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, RT[1]!.t, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, this.tV, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.TEXTURE_2D, this.tDepth, 0);
     gl.drawBuffers([gl.COLOR_ATTACHMENT0]); gl.viewport(0, 0, v.W, v.H); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.disable(gl.STENCIL_TEST);
     if (o.guide && o.guide.n) { drawGuide(gl, VP, hdrOn, o.guide); gl.useProgram(this.obj); }   // the driving guideline (docs/systems/133 §5): on the road, under the ribbons and the smoke
     // the speed effects' ribbons first (docs/systems/114): over the outlines (they have none), under the smoke, which covers them where it is dense
@@ -1255,16 +1255,15 @@ export class LiveRenderer {
       gl.uniform2f(this.loc(P, 'uWpp'), v.mm / 1000, pv ? 2 * pv.ty / v.H : 0); gl.uniform1i(this.loc(P, 'uHDR'), hdrOn);
       gl.bindVertexArray(this.trailVao); gl.bindBuffer(gl.ARRAY_BUFFER, this.trailBuf); gl.bufferData(gl.ARRAY_BUFFER, T.v.subarray(0, T.n * 9), gl.DYNAMIC_DRAW);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, 0, T.n); gl.bindVertexArray(null); gl.disable(gl.BLEND); gl.depthMask(true); gl.useProgram(this.obj); }
-    if (o.smoke && o.smoke.n) { const S = o.smoke; if (!this.smokeVao) { this.smokeVao = gl.createVertexArray()!; gl.bindVertexArray(this.smokeVao); const corners = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW);
+    if (o.smoke && o.smoke.n) { const S = o.smoke; if (!this.smokeVao) { this.smokeVao = gl.createVertexArray()!; gl.bindVertexArray(this.smokeVao); const corners = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
         gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); this.smokeBuf = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, this.smokeBuf);
         gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 0); gl.vertexAttribDivisor(1, 1); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 32, 16); gl.vertexAttribDivisor(2, 1); gl.bindVertexArray(null); }
-      const idx = Array.from({ length: S.n }, (_, k) => k).sort((a, b) => dot([S.p[b * 8]!, S.p[b * 8 + 1]!, S.p[b * 8 + 2]!], vd) - dot([S.p[a * 8]!, S.p[a * 8 + 1]!, S.p[a * 8 + 2]!], vd)), sorted = new Float32Array(S.n * 8);
-      idx.forEach((k, j) => sorted.set(S.p.subarray(k * 8, k * 8 + 8), j * 8));
-      gl.useProgram(this.smoke); gl.uniformMatrix4fv(this.loc(this.smoke, 'uVP'), false, VP); gl.uniform3fv(this.loc(this.smoke, 'uRx'), rx); gl.uniform3fv(this.loc(this.smoke, 'uUp'), up); gl.uniform3fv(this.loc(this.smoke, 'uVd'), vd); gl.uniform3fv(this.loc(this.smoke, 'uSun'), SUN); gl.uniform1f(this.loc(this.smoke, 'uTime'), S.time); gl.uniform1i(this.loc(this.smoke, 'uHDR'), hdrOn); gl.uniform1i(this.loc(this.smoke, 'uToon'), toon ? 1 : 0);
-      gl.bindVertexArray(this.smokeVao); gl.bindBuffer(gl.ARRAY_BUFFER, this.smokeBuf); gl.bufferData(gl.ARRAY_BUFFER, sorted, gl.DYNAMIC_DRAW);
-      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, S.n);
-      gl.disable(gl.BLEND); gl.depthMask(true); gl.useProgram(this.obj); }
-    if (this.vol?.active) { this.vol.draw({ VP, W: v.W, H: v.H, depth: this.tDepth, col: RT[1]!.t, fbo: this.smokeF, hdr: hdrOn === 1, toon, toonBands: o.toonBands, sun: SUN, day: o.day ?? 1 }); gl.useProgram(this.obj); }   // the volumetric smoke (docs/systems/104 B: render/live/volume), its grid run by the drive
+      const P = S.sphere ? (this.smokeS ??= program(gl, SMOKE_VS, SMOKE_FS.replace('precision highp float;', 'precision highp float;\n#define SPH 1'))) : this.smoke, pal = S.pal ?? SMOKE_PALETTE;
+      gl.useProgram(P); gl.uniformMatrix4fv(this.loc(P, 'uVP'), false, VP); gl.uniformMatrix4fv(this.loc(P, 'uPrevVP'), false, PVP); gl.uniform3fv(this.loc(P, 'uRx'), rx); gl.uniform3fv(this.loc(P, 'uUp'), up); gl.uniform3fv(this.loc(P, 'uVd'), vd); gl.uniform3fv(this.loc(P, 'uSun'), SUN);
+      gl.uniform4f(this.loc(P, 'uCam'), pv ? pv.e[0] : 0, pv ? pv.e[1] : 0, pv ? pv.e[2] : 0, pv ? 1 : 0); gl.uniform2f(this.loc(P, 'uSize'), v.W, v.H); gl.uniform1i(this.loc(P, 'uHDR'), hdrOn); gl.uniform1i(this.loc(P, 'uFlat'), toon ? 1 : 0); gl.uniform1f(this.loc(P, 'uDay'), o.day ?? 1);
+      gl.uniform3fv(this.loc(P, 'uPal'), SMOKE_KINDS.flatMap(k => [...pal[k][0], ...pal[k][1]]));
+      gl.bindVertexArray(this.smokeVao); gl.bindBuffer(gl.ARRAY_BUFFER, this.smokeBuf); gl.bufferData(gl.ARRAY_BUFFER, S.p.subarray(0, S.n * 8), gl.DYNAMIC_DRAW);
+      gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); gl.disable(gl.BLEND); gl.depthMask(true); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, S.n); gl.drawBuffers([gl.COLOR_ATTACHMENT0]); gl.bindVertexArray(null); gl.useProgram(this.obj); }
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
     const bloomK = o.bloomK ?? 1;
     if (bloomK > 0) { gl.useProgram(this.downP); gl.uniform1f(this.loc(this.downP, 'uThresh'), hdrOn ? 1.7 : 0.9);

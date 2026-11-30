@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { asSettings } from '../ui/shell/settings';
 import { Smoke, puffRadius, spawnRate, decayOf, riseOf, smokeSetting, smokeCap, PUFF_FLOATS, VEIL_MAX } from '../race/smoke';
 const run = (s: Smoke, t: number) => { for (let k = 0; k < Math.round(t * 60); k++) s.step(1 / 60); };
 describe('FR Legends smoke puffs (docs/systems/143 §4)', () => {
@@ -25,6 +26,7 @@ describe('FR Legends smoke puffs (docs/systems/143 §4)', () => {
   });
   it('maps the old settings to 보통 and caps by the device', () => {
     for (const v of ['parcels', 'mid', 'high', undefined, 'x']) expect(smokeSetting(v)).toBe('normal'); expect(smokeSetting('off')).toBe('off'); expect(smokeSetting('low')).toBe('low');
+    for (const [old, now] of [['parcels', 'normal'], ['mid', 'normal'], ['high', 'normal'], ['off', 'off'], ['low', 'low']]) expect(asSettings({ graphics: { smoke: old } }).graphics.smoke).toBe(now); expect(asSettings(null).graphics.smoke).toBe('normal');   // saved settings read back
     expect(smokeCap('normal', true)).toEqual({ max: 180, sphere: false }); expect(smokeCap('normal', false)).toEqual({ max: 400, sphere: true }); expect(smokeCap('off', false).max).toBe(0); expect(smokeCap('low', true).max).toBeLessThan(180);
   });
   it('cuts puffs back near the camera and veils the screen inside a leader\'s smoke, not its own', () => {

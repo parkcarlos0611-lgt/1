@@ -4,7 +4,7 @@
 // a whole: every key of the game's carried out as one file, read back, or cleared.
 import { CAM_DEFAULT, CABIN_FOV, isCamView, type CamView, type ShakeLevel } from '../drivecam';
 import type { HeadMove } from '../../render/car/interior/rig';
-import type { SmokeSetting } from '../../render/live/volume/caps';
+import { smokeSetting, type SmokeSetting } from '../../race/smoke';
 import type { SpeedFx } from '../../render/live/trails';
 import { GUIDE_SETTINGS, type GuideSetting } from '../guideline';
 import { DEFAULT_PALETTE, paletteOf, type PaletteId } from '../kit/tokens';
@@ -31,7 +31,7 @@ export const LINE_WEIGHT: Record<LineWeight, number> = { thin: 0.75, normal: 1, 
 export interface Settings {
   graphics: { /** the live renderer (WebGL2) where the browser has it */ live: boolean; look: Look; photoGround: boolean; hdri: boolean; /** 모션 블러 (a stored true or false reads as 약하게 or off) */ blur: MotionBlur; /** 풍경 밀도: how many trees the woods have (review 181) */ scenery: 'low' | 'mid' | 'high';
     /** 유리 반사: the toon look's glass mirroring its drawn sky (docs/systems/104 A) */ glassRefl: GlassRefl;
-    /** 연기 품질 (docs/systems/104 B, V0): none, the parcels (덩어리), the volume (보통, 높음); the volume falls back to the parcels where the device has no float render targets */ smoke: SmokeSetting;
+    /** 연기 품질 (docs/systems/143 §4): 끔, 낮게, 보통 (the old 덩어리 and 부피 settings read as 보통) */ smoke: SmokeSetting;
     /** 연기 크기 (docs/systems/103): the puffs at their full cartoon size (크게) or about half (보통) */ smokeSize: 'normal' | 'big';
     /** 속도 효과: the wing tips' air streaks and the tail lamps' light trails at speed (docs/systems/114) */ speedFx: SpeedFx;
     /** 차체 음영 (docs/systems/130, 132, 141): the drift look's body in the flat three tones (default), the soft finish or the two toon bands; stored under a new key so a stored 'soft' (the old default) does not hold */ paintShade: 'band' | 'soft' | 'toon';
@@ -62,7 +62,7 @@ export interface Settings {
 }
 export const SETTINGS_KEY = 'gearhouse.settings.v1';
 export const DEFAULTS: Settings = {
-  graphics: { live: true, look: 'drift', photoGround: true, hdri: true, blur: 'weak', scenery: 'mid', glassRefl: 'mid', smoke: 'mid', smokeSize: 'big', speedFx: 'mid', lineWeight: 'normal', paintShade: 'band', innerLines: 'tone', dashGlow: true, fxaa: true },
+  graphics: { live: true, look: 'drift', photoGround: true, hdri: true, blur: 'weak', scenery: 'mid', glassRefl: 'mid', smoke: 'normal', smokeSize: 'big', speedFx: 'mid', lineWeight: 'normal', paintShade: 'band', innerLines: 'tone', dashGlow: true, fxaa: true },
   sound: { on: false, volume: 0.7, fx: 0.8, ui: false },
   controls: { touch: 'auto', auto: true, tcs: true, assist: false, pathSteer: true, progressive: false, ignition: 'direct', stall: true, hudSize: 1, hudAlpha: 0.92, leftHand: false, shifter: 'lever', guide: 'auto', vibrate: true },
   screen: { theme: 'auto', calm: false, palette: DEFAULT_PALETTE },
@@ -78,7 +78,7 @@ const within = (v: unknown, lo: number, hi: number, d: number) => typeof v === '
 /** any value made into settings: the fields it has right, the rest the defaults */
 export function asSettings(v: unknown): Settings { const o = obj(v), g = obj(o.graphics), s = obj(o.sound), c = obj(o.controls), sc = obj(o.screen), sb = obj(o.sandbox), cm = obj(o.camera), D = DEFAULTS;
   return {
-    graphics: { live: bool(g.live, D.graphics.live), look: one(g.look, LOOKS_ON, D.graphics.look), photoGround: bool(g.photoGround, D.graphics.photoGround), hdri: bool(g.hdri, D.graphics.hdri), blur: g.blur === true ? 'weak' : g.blur === false ? 'off' : one(g.blur, ['off', 'weak', 'mid'] as const, D.graphics.blur), scenery: one(g.scenery, ['low', 'mid', 'high'] as const, D.graphics.scenery), glassRefl: one(g.glassRefl, ['off', 'weak', 'mid'] as const, D.graphics.glassRefl), smoke: one(g.smoke, ['off', 'parcels', 'mid', 'high'] as const, D.graphics.smoke), smokeSize: one(g.smokeSize, ['normal', 'big'] as const, D.graphics.smokeSize), speedFx: one(g.speedFx, ['off', 'weak', 'mid'] as const, D.graphics.speedFx), lineWeight: one(g.lineWeight === 'heavy' ? 'bold' : g.lineWeight, ['thin', 'normal', 'bold'] as const, D.graphics.lineWeight), paintShade: one(g.paintShade, ['band', 'soft', 'toon'] as const, D.graphics.paintShade), innerLines: one(g.innerLines, ['tone', 'ink'] as const, D.graphics.innerLines), dashGlow: bool(g.dashGlow, D.graphics.dashGlow), fxaa: bool(g.fxaa, D.graphics.fxaa) },
+    graphics: { live: bool(g.live, D.graphics.live), look: one(g.look, LOOKS_ON, D.graphics.look), photoGround: bool(g.photoGround, D.graphics.photoGround), hdri: bool(g.hdri, D.graphics.hdri), blur: g.blur === true ? 'weak' : g.blur === false ? 'off' : one(g.blur, ['off', 'weak', 'mid'] as const, D.graphics.blur), scenery: one(g.scenery, ['low', 'mid', 'high'] as const, D.graphics.scenery), glassRefl: one(g.glassRefl, ['off', 'weak', 'mid'] as const, D.graphics.glassRefl), smoke: smokeSetting(g.smoke), smokeSize: one(g.smokeSize, ['normal', 'big'] as const, D.graphics.smokeSize), speedFx: one(g.speedFx, ['off', 'weak', 'mid'] as const, D.graphics.speedFx), lineWeight: one(g.lineWeight === 'heavy' ? 'bold' : g.lineWeight, ['thin', 'normal', 'bold'] as const, D.graphics.lineWeight), paintShade: one(g.paintShade, ['band', 'soft', 'toon'] as const, D.graphics.paintShade), innerLines: one(g.innerLines, ['tone', 'ink'] as const, D.graphics.innerLines), dashGlow: bool(g.dashGlow, D.graphics.dashGlow), fxaa: bool(g.fxaa, D.graphics.fxaa) },
     sound: { on: bool(s.on, D.sound.on), volume: unit(s.volume, D.sound.volume), fx: unit(s.fx, D.sound.fx), ui: bool(s.ui, D.sound.ui) },
     controls: { touch: one(c.touch, ['auto', 'on', 'off'] as const, D.controls.touch), auto: bool(c.auto, D.controls.auto), tcs: bool(c.tcs, D.controls.tcs), assist: bool(c.assist, D.controls.assist), pathSteer: bool(c.pathSteer, D.controls.pathSteer), progressive: bool(c.progressive, D.controls.progressive),
       ignition: one(c.ignition, ['direct', 'auto'] as const, D.controls.ignition), stall: bool(c.stall, D.controls.stall),

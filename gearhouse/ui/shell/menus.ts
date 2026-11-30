@@ -18,6 +18,7 @@ import { savedDesigns, saveDesign, deleteDesign, currentDesign, keepCurrent, new
 import { designFigures } from '../../race/design';
 import { tierOf, tierLabel } from '../../race/tiers';
 import { TRACKS } from '../../race/tracks';
+import { SMOKE_SETTINGS } from '../../race/smoke';
 import { titleCar } from './titleset';
 import { carThumbs } from './carthumbs';
 import { FEATURES, NEW_BUILDER_OFF } from '../features';
@@ -141,7 +142,7 @@ export function settingsScreen(ctx: ShellCtx): Screen<never> {
         chips('차체 음영 (드리프트)', [['band', '평평한 세 톤 (기본)'], ['soft', '부드러운 마감'], ['toon', '툰 두 톤']], S().graphics.paintShade, v => set(s => { s.graphics.paintShade = v; })),
         chips('안쪽선 스타일 (드리프트)', [['tone', '명암만 (기본)'], ['ink', '잉크']], S().graphics.innerLines, v => set(s => { s.graphics.innerLines = v; })),
         chips('유리 반사 (툰)', [['off', '끔'], ['weak', '약함'], ['mid', '보통']], S().graphics.glassRefl, v => set(s => { s.graphics.glassRefl = v; }))),
-      group('연기와 효과', 'turbo', chips('연기 품질', [['off', '끔'], ['parcels', '덩어리'], ['mid', '부피 보통'], ['high', '부피 높음']], S().graphics.smoke, v => set(s => { s.graphics.smoke = v; })),
+      group('연기와 효과', 'turbo', chips('연기 품질', [...SMOKE_SETTINGS], S().graphics.smoke, v => set(s => { s.graphics.smoke = v; })),
         chips('연기 크기', [['normal', '보통'], ['big', '크게']], S().graphics.smokeSize, v => set(s => { s.graphics.smokeSize = v; })),
         chips('속도 효과 (공기 줄기·미등 빛줄기·화면 가장자리 속도선)', [['off', '끔'], ['weak', '약하게'], ['mid', '보통']], S().graphics.speedFx, v => set(s => { s.graphics.speedFx = v; })),
         chips('모션 블러', [['off', '끔'], ['weak', '약하게 (기본)'], ['mid', '보통']], S().graphics.blur, v => set(s => { s.graphics.blur = v; })),

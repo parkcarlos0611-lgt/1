@@ -7,7 +7,7 @@
 // gap opens behind the car while what is ahead of it stays and hides it. All puffs live in a fixed buffer (no garbage),
 // the oldest recycled when it is full. Dust, steam and the exhaust's smoke use the same puffs with their own sizes and
 // palettes. World axes, metres, seconds.
-export type SmokeKind = 'tyre' | 'dust' | 'steam' | 'exhaust';
+export type SmokeKind = 'tyre' | 'dust' | 'steam' | 'exhaust' | 'flame';
 /** 연기 품질: 끔, 낮게, 보통 */
 export type SmokeSetting = 'off' | 'low' | 'normal';
 export const SMOKE_SETTINGS: readonly [SmokeSetting, string][] = [['off', '끔'], ['low', '낮게'], ['normal', '보통']];
@@ -21,8 +21,9 @@ export function smokeCap(s: SmokeSetting, phone: boolean): { max: number; sphere
 /** each kind's two tones (lit, shade) as 0..1 RGB: swap a kind's pair for coloured smoke */
 export type Palette = Record<SmokeKind, [[number, number, number], [number, number, number]]>;
 const hex = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
-export const SMOKE_PALETTE: Palette = { tyre: [hex('#F8F8F8'), hex('#E6E6EA')], dust: [hex('#C9B48E'), hex('#A8946E')], steam: [hex('#FAFAFA'), hex('#E4E6EA')], exhaust: [hex('#B4B4B8'), hex('#96969C')] };
-export const KIND_CODE: Record<SmokeKind, number> = { tyre: 0, dust: 1, steam: 2, exhaust: 3 };
+export const SMOKE_PALETTE: Palette = { tyre: [hex('#F8F8F8'), hex('#E6E6EA')], dust: [hex('#C9B48E'), hex('#A8946E')], steam: [hex('#FAFAFA'), hex('#E4E6EA')], exhaust: [hex('#B4B4B8'), hex('#96969C')], flame: [hex('#FFE066'), hex('#FF8C2E')] };
+export const KIND_CODE: Record<SmokeKind, number> = { tyre: 0, dust: 1, steam: 2, exhaust: 3, flame: 4 };
+/** the kinds in their codes' order (the renderer's palette) */ export const SMOKE_KINDS: readonly SmokeKind[] = ['tyre', 'dust', 'steam', 'exhaust', 'flame'];
 
 /** the puffs' sizes and lives by kind: r0 its start (by the amount, low..high), rMax its full size (low..high, times the
  *  size setting), life (s, low..high) */
@@ -30,7 +31,8 @@ const KIND: Record<SmokeKind, { r0: [number, number]; rMax: [number, number]; li
   tyre: { r0: [0.22, 0.3], rMax: [1.0, 1.3], life: [6, 8] },
   dust: { r0: [0.25, 0.35], rMax: [0.9, 1.3], life: [4, 5.5] },
   steam: { r0: [0.12, 0.18], rMax: [0.45, 0.65], life: [2, 3] },
-  exhaust: { r0: [0.08, 0.12], rMax: [0.35, 0.55], life: [1.6, 2.4] } };
+  exhaust: { r0: [0.08, 0.12], rMax: [0.35, 0.55], life: [1.6, 2.4] },
+  flame: { r0: [0.1, 0.16], rMax: [0.1, 0.16], life: [0.05, 0.07] } };
 /** a puff's growth: r0 at once, then toward rMax, three quarters of the way in a second, nearly all in two */
 export const GROW_T = 0.7;
 export function puffRadius(t: number, r0: number, rMax: number): number { return r0 + (rMax - r0) * (1 - Math.exp(-Math.max(0, t) / GROW_T)); }
@@ -44,7 +46,7 @@ export function riseOf(age: number): number { return 0.05 + 0.25 * Math.max(0, 1
 const BIT_LIFE = 0.6, BIT_R: [number, number] = [0.06, 0.15];
 /** how near the camera a puff is cut back (m past its radius), and the veil's strength and spring (s) */
 export const CAM_CUT = 0.6, VEIL_MAX = 0.35, VEIL_T = 0.3;
-/** the instance's floats: centre (3), drawn radius, decay, kind code (+4 a bit), seed, the centre's height over its ground in radii */
+/** the instance's floats: centre (3), drawn radius, decay, kind code (+8 a bit), seed, the centre's height over its ground in radii */
 export const PUFF_FLOATS = 8;
 
 export interface Puff { live: boolean; x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; r0: number; rMax: number; k: number; age: number; life: number; kind: SmokeKind; seed: number; floor: number; bit: boolean; own: boolean; shed: number }
@@ -79,6 +81,8 @@ export class Smoke {
     p.r0 = (K.r0[0] + (K.r0[1] - K.r0[0]) * a) * big; p.rMax = Math.max(p.r0, (K.rMax[0] + (K.rMax[1] - K.rMax[0]) * (0.5 * a + 0.5 * j)) * this.size * big); p.r = p.r0;
     p.life = K.life[0] + (K.life[1] - K.life[0]) * Math.random(); p.shed = kind === 'tyre' || kind === 'dust' ? 2 + (Math.random() < 0.5 ? 1 : 0) : 0;
     p.x = x; p.y = y; p.z = Math.max(z, floor + p.r * 0.45); p.vx = vx; p.vy = vy; p.vz = vz; }
+  /** a backfire's flame this frame at an exhaust tip (docs/systems/128): a short-lived puff in the flame's two tones */
+  flame(x: number, y: number, z: number): void { this.emit('flame', x, y, z, 0, 0, 0, Math.random(), z - 0.3); }
   /** a small bit off puff `q`, floating up from its top side */
   private bit(q: Puff): void { const p = this.slot(); if (!p || p === q) return; const a = Math.random() * 6.283, u = 0.3 + 0.6 * Math.random(), R = q.r * 0.8;
     p.live = true; p.bit = true; p.kind = q.kind; p.own = q.own; p.seed = Math.random(); p.age = 0; p.life = BIT_LIFE; p.k = 1; p.floor = q.floor;
@@ -89,7 +93,7 @@ export class Smoke {
       if (p.age >= p.life) { p.live = false; continue; }
       if (p.bit) { p.vz *= Math.exp(-0.8 * dt); p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const f = p.age / p.life; p.r = p.r0 * (1 - f * f * f); continue; }
       p.vx += (this.wind[0] - p.vx) * drag; p.vy += (this.wind[1] - p.vy) * drag;
-      const up = p.kind === 'dust' ? (p.age < 0.5 ? 0.3 : -0.12) : p.kind === 'tyre' ? riseOf(p.age) : 0.25; p.vz += (up - p.vz) * lift;
+      const up = p.kind === 'flame' ? 0 : p.kind === 'dust' ? (p.age < 0.5 ? 0.3 : -0.12) : p.kind === 'tyre' ? riseOf(p.age) : 0.25; p.vz += (up - p.vz) * lift;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       const d = decayOf(p.age, p.life); p.k += (1 - p.k) * (1 - Math.exp(-0.4 * dt));   /* a shove's squeeze slowly let go */
       p.r = puffRadius(p.age, p.r0, p.rMax) * p.k * (1 - 0.45 * d);
@@ -102,7 +106,7 @@ export class Smoke {
   pack(eye: readonly [number, number, number] | null, dt = 0): { p: Float32Array; n: number; time: number; sphere: boolean } { this.eye = eye; let n = 0, deep = 0; const I = this.inst;
     for (const p of this.puffs) { if (!p.live) continue; let r = p.r;
       if (eye) { const d = Math.hypot(p.x - eye[0], p.y - eye[1], p.z - eye[2]); if (d < r + CAM_CUT) { if (!p.own && !p.bit) deep += Math.min(1, (r + CAM_CUT - d) / Math.max(0.3, r)); r = d - CAM_CUT; if (r < 0.05) continue; } }
-      const o = n * PUFF_FLOATS; I[o] = p.x; I[o + 1] = p.y; I[o + 2] = p.z; I[o + 3] = r; I[o + 4] = p.bit ? 0 : decayOf(p.age, p.life); I[o + 5] = KIND_CODE[p.kind] + (p.bit ? 4 : 0); I[o + 6] = p.seed; I[o + 7] = Math.min(1, (p.z - p.floor) / Math.max(0.05, r)); n++; }
+      const o = n * PUFF_FLOATS; I[o] = p.x; I[o + 1] = p.y; I[o + 2] = p.z; I[o + 3] = r; I[o + 4] = p.bit ? 0 : decayOf(p.age, p.life); I[o + 5] = KIND_CODE[p.kind] + (p.bit ? 8 : 0); I[o + 6] = p.seed; I[o + 7] = Math.min(1, (p.z - p.floor) / Math.max(0.05, r)); n++; }
     const want = Math.min(1, deep * 0.6) * VEIL_MAX; this.veil += (want - this.veil) * (dt > 0 ? 1 - Math.exp(-dt / VEIL_T) : 1); if (this.veil < 1e-3) this.veil = 0;
     this.drawn = n; return { p: I, n, time: this.time, sphere: this.sphere }; }
   /** every puff gone */ clear(): void { for (const p of this.puffs) p.live = false; this.veil = 0; }

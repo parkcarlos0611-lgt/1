@@ -616,7 +616,7 @@ function oneMake(n: number): { ids: string[]; note: string; drivers: Record<stri
   for (const f of oneMakeField(Math.min(7, n), fieldSeed, $<HTMLSelectElement>('skill').value as Skill)) { const spec = designSpec(f.design); addRaceCar(spec); EXP_ENGINE[spec.id] = { kind: 'ohv', layout: f.design.engine.layout };
     const mc = { id: spec.id, name: f.design.name, mesh: () => fieldMesh(f.design, 1) }, i = MESH_CARS.findIndex(c => c.id === spec.id); if (i >= 0) MESH_CARS[i] = mc; else MESH_CARS.push(mc);
     ids.push(spec.id); drivers[spec.id] = { dare: f.dare, pace: f.pace }; }
-  return { ids, note: '599 원메이크', drivers }; }
+  return { ids, note: 'RR959 원메이크', drivers }; }
 function startRace() { const laps = +$<HTMLSelectElement>('laps').value; raceSeed = (raceSeed * 48271) % 2147483647;
   const { ids: pick, note, drivers } = opponents(raceSeed), skill = $<HTMLSelectElement>('skill').value as Skill;
   const mode = handicapOK() && !drivers ? $<HTMLSelectElement>('mode').value as 'handicap' | 'scratch' : 'scratch'; race = new Race(T, [carId, ...pick], laps, carId, raceSeed, mode, skill, drivers);   /* a one-make field: one car, so one start (the book has no times between them) */ for (const e of race.cars) COL.equip(e.car); const me = race.player!; car = me.car; car.auto = st.auto; ignite(true); manualGear = 1; pilot = new Driver(T);

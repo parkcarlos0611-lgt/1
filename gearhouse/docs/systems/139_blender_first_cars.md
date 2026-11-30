@@ -272,7 +272,7 @@ FR Legends 방식(문서 141 "인게임 마감 차이 조사" 4번)의 휠을 �
 - 내려받기: 처음 고를 때 `fetch`로 받는다(본 스크립트는 꾸러미 크기만큼 커지지 않음). 찾는 곳: `pkg/n33/`(게시된 미리보기) → `render/car/n33/pkg2/`(개발 서버). 미리보기는 `node tools/ref/buildsite.mjs ui/shell/main.ts ui/shell/game.page.html <dir> game.html --copy=render/car/n33/pkg2:pkg/n33`로 꾸러미를 옆에 복사한다.
 - 꾸러미가 없거나 파일이 빠지면 목록 버튼 아랫줄이 "아직 없음", 정보 칸에 같은 말.
 - 첫 그림: `docs/reference/n33_block/viewer_pkg.png`(폰 폭, 3/4, 문 열림; 주행 4,046 · 근접 13,916 삼각형, 힌지 4개 모두 작동). 다시 찍기: `tools/ref/viewershot.mjs`.
-- **둘러보기 목록(2026-11-30 E46 블록부터):** 깃발이 없으면 N33·E46 두 꾸러미가 기본으로 목록 맨 앞에 있다(`ui/shell/viewercars.ts` `PKG_DEFAULT`). `?pkg=e46`처럼 하나만(쉼표로 여럿), `?pkg=off`는 숨김. E46 이름은 "BMW E46 M3 (블렌더 시험)", 정보 칸 숫자는 아직 N33 것을 빌려 쓴다(칠 색만 E46 파랑).
+- **둘러보기 목록(2026-11-30 E46 블록부터):** 깃발이 없으면 N33·E46 두 꾸러미가 기본으로 목록 맨 앞에 있다(`ui/shell/viewercars.ts` `PKG_DEFAULT`). `?pkg=e46`처럼 하나만(쉼표로 여럿), `?pkg=off`는 숨김. E46 이름은 "ME46 (블렌더 시험)", 정보 칸 숫자는 아직 N33 것을 빌려 쓴다(칠 색만 E46 파랑).
 - **미리보기 빌드 복사 깃발:** `node tools/ref/buildsite.mjs ui/shell/main.ts ui/shell/game.page.html <dir> game.html --copy=render/car/n33/pkg2:pkg/n33 --copy=render/car/e46/pkg2:pkg/e46`. E46 꾸러미는 라이브러리 휠을 **자기 꾸러미 안에** 넣어 내보내므로(`wheels.car_parts`, 휠 그림은 차 아틀라스 오른쪽 아래 1024 px 자리) `--copy=render/car/wheels/pkg2:pkg/wheels`는 **필요 없다**(로더가 휠 꾸러미를 따로 읽게 되면 그때 더함). `PKG_BASES`에 `e46`이 들어 있다.
 - 다시 찍기: `PKG_ID=e46 NO_DOOR=1 node tools/ref/viewershot.mjs <dir> <out.png> [shots.json]`(문 닫고 3/4, 이어서 `shots.json`의 시점들).
 - **렌더러 고침(E46 블록에서 발견):** 힌지에 달린 부품(문·보닛·트렁크와 거기 붙은 그릴·램프)과 휠은 차 그림(`skin`)을 받지 못하고 흰 바탕으로 그려졌다(`renderer.ts`가 차체 다음에 `decals(null)`로 그림까지 꺼 버림). 이제 움직이는 부품은 데칼만 끄고 차 그림은 그대로 쓴다. 보닛에 달린 E46 키드니 속이 흰색으로 보이던 원인.

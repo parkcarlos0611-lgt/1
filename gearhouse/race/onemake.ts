@@ -24,7 +24,7 @@ export function oneMakeField(n: number, seed: number, skill: Skill = 'normal'): 
   for (let k = 0; k < n; k++) { const paint = of(PAINTS_1980S), bumper = of(BUMPERS959), lamp = of(LAMPS959), wheel = of(WHEELS959), p = plateText(Math.floor(rnd() * 4294967295));
     const seen = (used.get(paint.name) ?? 0) + 1; used.set(paint.name, seen);
     const t = rnd(), spread = (r: [number, number]) => r[0] - (r[1] - r[0]) * 0.25 + t * (r[1] - r[0]) * 1.5;   // one draw for both: a bold driver presses on too
-    const d: Design = { ...structuredClone(base), id: `${FIELD_PREFIX}${k + 1}`, name: `599 ${paint.name}${seen > 1 ? ` ${seen}` : ''}`,
+    const d: Design = { ...structuredClone(base), id: `${FIELD_PREFIX}${k + 1}`, name: `RR959 ${paint.name}${seen > 1 ? ` ${seen}` : ''}`,
       body: { ...structuredClone(base.body), paint: paint.hex, model: { bumperF: bumper, bumperR: bumper, lamp, wheel, plate: `${p.top} ${p.big}` } } };
     out.push({ design: d, paint: paint.hex, dare: Math.min(0.75, spread(K.dare)), pace: Math.min(1, spread(K.pace)) }); }
   return out; }

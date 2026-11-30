@@ -57,7 +57,7 @@ export function titleScreen(ctx: ShellCtx): Screen<never> {
     const nav = el('nav', 'gh-menu gh-tmenu', button('이어하기', cont, { kind: 'menu', tilt: true, icon: 'play', sub: last ? `${SCREEN_NAME[last.screen] ?? ''} · ${cur?.name ?? d.name}` : cur ? `차 빌더 · ${cur.name}` : '아직 이어 할 것이 없습니다', disabled: !last && !cur }),
       button('자유 설계', go('garage'), { kind: 'menu', tilt: true, icon: 'wrench', sub: FEATURES.newBuilder ? '차고: 설계 목록, 새 차 설계, 엔진 공방' : '차고: 설계 목록, 엔진 공방' }),
       button('차량 둘러보기', go('viewer'), { kind: 'menu', tilt: true, icon: 'body', sub: '차를 돌려 보고, 문을 열고, 제원을 봅니다' }), button('시험장', go('pick', { mode: 'test' }), { kind: 'menu', tilt: true, icon: 'flag', sub: '트랙을 골라 시험 주행' }),
-      button('레이스', go('pick', { mode: 'race' }), { kind: 'menu', tilt: true, icon: 'trophy', sub: '599 원메이크: 상대, 바퀴 수' }));
+      button('레이스', go('pick', { mode: 'race' }), { kind: 'menu', tilt: true, icon: 'trophy', sub: 'RR959 원메이크: 상대, 바퀴 수' }));
     nav.setAttribute('aria-label', '메인 메뉴'); (nav.querySelector('button:not([disabled])') as HTMLElement | null)?.setAttribute('data-first', '');
     const corner = el('div', 'gh-tcorner', button('정보', go('about'), { kind: 'ghost', icon: 'info', square: true, title: `정보: ${VERSION_NAME}, 바뀐 점, 출처` }),
       button('설정', go('settings'), { kind: 'ghost', icon: 'settings', square: true, title: '설정: 그래픽, 소리, 조작, 화면, 저장' }));

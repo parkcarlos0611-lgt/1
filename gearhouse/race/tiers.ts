@@ -83,7 +83,7 @@ export const tierIndex = (t: Tier): number => TIERS.indexOf(t);
 /** each rung's line on the class pick: the kind of car it holds (the game's own names only, never a real one) */
 export const TIER_NOTE: Record<TierId, string> = {
   N1: '경차', N2: '보통 세단·해치', N3: '빠른 세단', S1: '핫해치·가벼운 로드스터', S2: '옛 바탕 A', S3: '옛 바탕 B · 빠른 세단',
-  P1: '포스터 599', P2: '시험 차 D', P3: '옛 바탕 C · 1990년대의 끝', H1: '2000년대 슈퍼카', H2: '1,000마력급', H3: '전기 하이퍼',
+  P1: 'RR959', P2: '시험 차 D', P3: '옛 바탕 C · 1990년대의 끝', H1: '2000년대 슈퍼카', H2: '1,000마력급', H3: '전기 하이퍼',
   R1: 'GT 경주차', R2: '프로토타입', R3: '포뮬러' };
 /** each group's line on the class pick */
 export const GROUP_NOTE: Record<TierGroup, string> = { N: '매일 타는 차', S: '스포츠카와 빠른 세단', P: '1990년대의 슈퍼카', H: '2000년대 이후의 급', R: '경주 규정으로 자름' };

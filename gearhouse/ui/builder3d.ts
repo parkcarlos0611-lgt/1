@@ -315,11 +315,11 @@ function btnRow(t: string, f: () => void): HTMLElement { const d = document.crea
   // "599 순정 세트" (docs/systems/115 §4-1, P2): every part as the car left the works, its glass the stock set; the lump's
   // dimensions and the plate's text kept. Since P2 its openings are hole parts (lamps, tail lamp band, side intakes, the
   // lid's grille) and its small parts free parts, so the shell's own sockets stay flush (lamp none, openings off)
-  const stockRow = btnRow('599 순정 세트', () => { place.end(); D.body.model = { ...MODEL_OWN.p959, lamp: 'none', plate: M().plate, smalls: false, openings: false }; D.body.glass = 'stock'; delete D.body.parts; D.body.parts = stockFree(); changed(); flash('599 순정 부품과 창문을 달았습니다 (램프·테일램프·흡기구·그릴은 구멍 부품, 미러·배기구·배지는 붙이는 부품, 번호판은 순정 자리)'); });
+  const stockRow = btnRow('RR959 순정 세트', () => { place.end(); D.body.model = { ...MODEL_OWN.p959, lamp: 'none', plate: M().plate, smalls: false, openings: false }; D.body.glass = 'stock'; delete D.body.parts; D.body.parts = stockFree(); changed(); flash('RR959 순정 부품과 창문을 달았습니다 (램프·테일램프·흡기구·그릴은 구멍 부품, 미러·배기구·배지는 붙이는 부품, 번호판은 순정 자리)'); });
   stockRow.querySelector('button')!.className = BTN_MAIN; stockRow.querySelector('button')!.id = 'stockSet';
   const lumpRow = btnRow('모두 떼기 (덩어리로)', () => { place.end(); D.body.model = LUMP_SWAPS(M().plate); delete D.body.parts; changed(); });
   stockRow.append(lumpRow.querySelector('button')!);
-  const modelRows = [h2('599 부품'), stockRow, note('순정 세트는 부품과 창문을 지금 599와 같게 답니다. 치수와 번호판 글자는 그대로 둡니다.'), cards<ModelSwaps['bumperF']>('앞 범퍼', BUMPERS_ALL.map(k => [k, BUMPER_NAME[k], bumperPic(k), { kind: 'bumperF', v: k }] as [ModelSwaps['bumperF'], string, string, ThumbSpec]), () => M().bumperF, sm('bumperF')),
+  const modelRows = [h2('RR959 부품'), stockRow, note('순정 세트는 부품과 창문을 지금 RR959와 같게 답니다. 치수와 번호판 글자는 그대로 둡니다.'), cards<ModelSwaps['bumperF']>('앞 범퍼', BUMPERS_ALL.map(k => [k, BUMPER_NAME[k], bumperPic(k), { kind: 'bumperF', v: k }] as [ModelSwaps['bumperF'], string, string, ThumbSpec]), () => M().bumperF, sm('bumperF')),
     cards<ModelSwaps['bumperR']>('뒤 범퍼', BUMPERS_ALL.map(k => [k, BUMPER_NAME[k], bumperPic(k, true), { kind: 'bumperR', v: k }] as [ModelSwaps['bumperR'], string, string, ThumbSpec]), () => M().bumperR, sm('bumperR')),
     cards<ModelSwaps['lamp']>('헤드램프', LAMPS_ALL.map(k => [k, { round: '둥근 렌즈 (순정)', ellipsoid: '프로젝터 2개', square: '사각 프로젝터', none: '없음 (막힘)' }[k], lampPic(k), ...(k === 'none' ? [] : [{ kind: 'lamp', v: k }])] as [ModelSwaps['lamp'], string, string, ThumbSpec?]), () => M().lamp, sm('lamp')),
     cards<ModelSwaps['wheel']>('휠', WHEELS_ALL.map(k => [k, WHEEL_NAME[k], wheelPic(k), { kind: 'wheel', v: k }] as [ModelSwaps['wheel'], string, string, ThumbSpec]), () => M().wheel, sm('wheel')),

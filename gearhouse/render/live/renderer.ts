@@ -264,7 +264,7 @@ float vnoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f
   return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 float vn3(vec3 x) { return vnoise(x); }
 float fbm(vec3 p) { float a = 0.5, s = 0.; for (int i = 0; i < 4; i++) { s += a * vnoise(p); p *= 2.03; a *= 0.5; } return s / 0.9375; }
-vec3 rustAt(float t) { vec3 R[6] = vec3[6](vec3(184, 104, 46), vec3(156, 80, 34), vec3(126, 60, 26), vec3(92, 42, 20), vec3(60, 30, 16), vec3(40, 21, 12)); float k = clamp(t, 0., 1.) * 4.999; int i = int(k); return mix(R[i], R[min(5, i + 1)], fract(k)) / 255.; } uniform float uOutline; uniform int uMode; uniform vec4 uSil; uniform float uGlass, uGlassR, uCarL;
+vec3 rustAt(float t) { vec3 R[6] = vec3[6](vec3(184, 104, 46), vec3(156, 80, 34), vec3(126, 60, 26), vec3(92, 42, 20), vec3(60, 30, 16), vec3(40, 21, 12)); float k = clamp(t, 0., 1.) * 4.999; int i = int(k); return mix(R[i], R[min(5, i + 1)], fract(k)) / 255.; } uniform float uOutline; uniform int uMode; uniform vec4 uSil; uniform float uGlass, uGlassR, uCarL, uCarW;
 uniform int uDecN; uniform vec3 uDecO[4], uDecN_[4], uDecUp[4]; uniform float uDecR[4]; uniform sampler2D uDecTex;
 layout(location=0) out vec4 oCol; layout(location=1) out vec4 oId; layout(location=2) out vec4 oN; layout(location=3) out vec4 oV; in vec4 vCur, vPrev; uniform vec2 uSize;
 vec4 velo() { vec2 d = (vCur.xy / vCur.w - vPrev.xy / vPrev.w) * 0.5 * uSize; return vec4(clamp(d / 128. + 0.5, 0., 1.), 0., 1.); }   /* pixels moved since the last frame, packed */   // oN: the normal and how mirror-like (for the traced reflections)
@@ -285,6 +285,10 @@ float paintLampK(vec3 b, float f) { float m = max(b.r, max(b.g, b.b)), s = (m - 
   float clr = (1. - red) * (1. - amb) * (1. - smoothstep(0.15, 0.35, s)) * smoothstep(0.35, 0.7, m);
   return f < -1.5 ? red * lampGlow(2.) + amb * lampGlow(3.) : clr * lampGlow(1.) + amb * lampGlow(3.); }
 uniform int uIsCar;   // a car's piece (the toon look's rim light)
+/* the eye inside this car's cabin (its box under the roof, by the eye's point in the car's own millimetres): its glass is seen from the inside,
+   where a real pane is all but clear, so it gets a faint tint and next to no mirror (docs/systems/139 §2-3b) */
+bool eyeInCab() { if (uIsCar != 1 || uCamP.w < 0.5) return false; vec3 le = inverse(mat3(uModel)) * (uCamP.xyz - uModel[3].xyz); float z = le.z + uObjZ;
+  return le.x > 0. && le.x < uCarL && abs(le.y) < max(600., uCarW * 500. - 60.) && z > 0. && z < uCarH * 1000. - 40.; }
 /* ---- a lamp seen through its glass (review 117): what a real head lamp shows, drawn at its depth on the lamp's face.
    uv: across the face to its rim; A, Rt, Up: its axis and face; nG: the glass's (domed) normal. Behind the glass a
    parabolic bowl, silvered, deepest in the middle (the view through it shifts with the angle: parallax); the bulb and
@@ -419,6 +423,7 @@ void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
       float ar = mix(mix(0.5 * fres, 0.25 + 0.5 * fres, up), 0.03 + 0.62 * fres, sky) * clamp(uGlassR, 0., 1.);   /* the band a little dimmer, the sky and the ground little head-on */
       float rs = dot(R, uSun), ws = clamp(fwidth(rs), 1e-4, 0.01), sun = smoothstep(0.996 - ws, 0.996 + ws, rs) * sh * clamp(uGlassR * 2., 0., 1.) * uDay;
       if (uFR == 1 && uIsCar == 1) { ar *= 0.4; A0 *= 0.5; }   /* the drift look (docs/systems/141 finish gap #5): a light see-through pane, the cabin showing, its mirror weak */
+      if (eyeInCab()) { ar *= 0.06; A0 *= 0.22; sun = 0.; }   /* from the driver's seat: nearly clear, the world mirrored only faintly */
       vec3 tint = uFR == 1 && uIsCar == 1 ? vec3(0.62, 0.70, 0.76) : vec3(0.12, 0.16, 0.24);   /* a pale blue-grey, not the dark navy */
       vec3 rgb = c * ar + tint * (0.3 + 0.7 * uDay) * A0 * (1. - ar); float A = ar + A0 * (1. - ar);
       oCol = vec4(mix(rgb, vec3(1.), sun), mix(A, 1., sun)); oId = vec4(0.); oN = vec4(0.); oV = velo(); return; }
@@ -436,6 +441,7 @@ void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
       vec3 tint = kind == 4 ? toLin(base) * 0.5 : mix(vec3(0.012, 0.014, 0.014), vec3(0.03, 0.06, 0.045), edge) + toLin(vec3(0.55, 0.52, 0.46)) * dust * 0.08 * (0.4 + 0.6 * sh);
       float clear = vGloss < 0.5 ? max(0.25, vGloss * 2.) : 1.;   /* review 154: a glass part given gloss under 0.5 is a clearer pane (an engine's cover) */
       float absorb = kind == 4 ? 0.55 : uGlass * clear * (0.3 + 0.4 * edge) + dust * 0.1;
+      if (kind != 4 && eyeInCab()) { F *= 0.08; glint = 0.; absorb *= 0.2; }   /* from inside the cabin: nearly clear */
       vec3 rgb = (mir + SUN_E * glint) * F + tint * (1. - F); float A = clamp(F + absorb * (1. - F), 0., 1.);
       oCol = vec4(present(rgb / max(A, 1e-3)) * A, A); oId = vec4(0.); oN = vec4(0.); oV = velo(); return; }
     float F = 0.06 + 0.94 * pow(1. - abs(ne), 4.); vec3 env = envAt(rz), tint = kind == 4 ? base : vec3(150., 172., 182.) / 255.;
@@ -1230,7 +1236,7 @@ export class LiveRenderer {
     if (fr && cars.length) this.styleInk(v, cars, carM, carIds, VP, st, ink, pv ? pv.ty : 0, eyeTo, draw, SUN);
     // glass over all, at its own strength, nothing else written
     gl.uniform1i(this.loc(this.obj, 'uMode'), 2); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);   /* premultiplied (review 116) */ gl.depthMask(false); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE, gl.NONE]);
-    gl.uniform3f(this.loc(this.obj, 'uWear'), 0, 0, 0); gl.uniform1i(this.loc(this.obj, 'uIsCar'), 0); for (const p of ps) draw(p.g.glass, (p.m ?? placeMesh(p.g.len, p.x, p.y, p.z, p.h))); gl.uniform1i(this.loc(this.obj, 'uIsCar'), 1); cars.forEach((q, i) => { gl.uniform1f(this.loc(this.obj, 'uLampOn'), q.lamps ?? 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), q.brake ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uCarH'), q.g.height); gl.uniform1f(this.loc(this.obj, 'uCarL'), q.g.len); for (const [part, M, w, b] of carM[i]!.glass) draw(part, M, w, undefined, b); }); gl.uniform1f(this.loc(this.obj, 'uLampOn'), 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), 0);
+    gl.uniform3f(this.loc(this.obj, 'uWear'), 0, 0, 0); gl.uniform1i(this.loc(this.obj, 'uIsCar'), 0); for (const p of ps) draw(p.g.glass, (p.m ?? placeMesh(p.g.len, p.x, p.y, p.z, p.h))); gl.uniform1i(this.loc(this.obj, 'uIsCar'), 1); cars.forEach((q, i) => { gl.uniform1f(this.loc(this.obj, 'uLampOn'), q.lamps ?? 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), q.brake ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uCarH'), q.g.height); gl.uniform1f(this.loc(this.obj, 'uCarL'), q.g.len); gl.uniform1f(this.loc(this.obj, 'uCarW'), q.g.width); for (const [part, M, w, b] of carM[i]!.glass) draw(part, M, w, undefined, b); }); gl.uniform1f(this.loc(this.obj, 'uLampOn'), 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), 0);
     gl.disable(gl.BLEND); gl.depthMask(true);
     // ---- after the scene (review 111): occlusion, then the picture composed (reflections, occlusion, outlines), the bloom, the end ----
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(null); const rays = (look) > 0 && !toon && o.rays !== false && !pv, RT = this.rt;   /* toon: no traced reflections or occlusion (its shade is in bands) */
@@ -1243,8 +1249,8 @@ export class LiveRenderer {
     gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, this.tN); gl.uniform1i(this.loc(this.post, 'uN'), 8); gl.uniform1f(this.loc(this.post, 'uRange'), R); gl.uniform2f(this.loc(this.post, 'uLin'), pv ? pv.n : 0, pv ? pv.f : 0); gl.uniform1i(this.loc(this.post, 'uSky'), pv ? (hdrOn ? 2 : 1) : 0); gl.uniform1f(this.loc(this.post, 'uDay'), o.day ?? 1); gl.uniform3fv(this.loc(this.post, 'uRx'), rx); gl.uniform3fv(this.loc(this.post, 'uUpV'), up); gl.uniform2f(this.loc(this.post, 'uTan'), pv ? pv.ty * v.W / v.H : 0, pv ? pv.ty : 0);   /* PBR: no lines over the shading inside a thing, its outline only */ gl.uniform1f(this.loc(this.post, 'uStep'), (60 + 2 * v.mm / Math.tan(Math.max(5, v.pitch) * Math.PI / 180)) / 1000);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     for (let i = 0; i < 6; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.blank); }
-    // smoke over the composed picture (after the outlines and the reflections, so neither shows through it), depth-tested
-    // against the scene and writing to it. Its own framebuffer: the picture, the motion (attachment 1) and the depth
+    // over the composed picture (after the outlines and the reflections): the guide and the ribbons here, the smoke after
+    // the bloom; depth-tested against the scene. Its own framebuffer: the picture, the motion (attachment 1) and the depth
     if (!this.smokeF) this.smokeF = gl.createFramebuffer()!; gl.bindFramebuffer(gl.FRAMEBUFFER, this.smokeF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, RT[1]!.t, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, this.tV, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.TEXTURE_2D, this.tDepth, 0);
     gl.drawBuffers([gl.COLOR_ATTACHMENT0]); gl.viewport(0, 0, v.W, v.H); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.disable(gl.STENCIL_TEST);
     if (o.guide && o.guide.n) { drawGuide(gl, VP, hdrOn, o.guide); gl.useProgram(this.obj); }   // the driving guideline (docs/systems/133 §5): on the road, under the ribbons and the smoke
@@ -1255,15 +1261,6 @@ export class LiveRenderer {
       gl.uniform2f(this.loc(P, 'uWpp'), v.mm / 1000, pv ? 2 * pv.ty / v.H : 0); gl.uniform1i(this.loc(P, 'uHDR'), hdrOn);
       gl.bindVertexArray(this.trailVao); gl.bindBuffer(gl.ARRAY_BUFFER, this.trailBuf); gl.bufferData(gl.ARRAY_BUFFER, T.v.subarray(0, T.n * 9), gl.DYNAMIC_DRAW);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, 0, T.n); gl.bindVertexArray(null); gl.disable(gl.BLEND); gl.depthMask(true); gl.useProgram(this.obj); }
-    if (o.smoke && o.smoke.n) { const S = o.smoke; if (!this.smokeVao) { this.smokeVao = gl.createVertexArray()!; gl.bindVertexArray(this.smokeVao); const corners = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-        gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); this.smokeBuf = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, this.smokeBuf);
-        gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 0); gl.vertexAttribDivisor(1, 1); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 32, 16); gl.vertexAttribDivisor(2, 1); gl.bindVertexArray(null); }
-      const P = S.sphere ? (this.smokeS ??= program(gl, SMOKE_VS, SMOKE_FS.replace('precision highp float;', 'precision highp float;\n#define SPH 1'))) : this.smoke, pal = S.pal ?? SMOKE_PALETTE;
-      gl.useProgram(P); gl.uniformMatrix4fv(this.loc(P, 'uVP'), false, VP); gl.uniformMatrix4fv(this.loc(P, 'uPrevVP'), false, PVP); gl.uniform3fv(this.loc(P, 'uRx'), rx); gl.uniform3fv(this.loc(P, 'uUp'), up); gl.uniform3fv(this.loc(P, 'uVd'), vd); gl.uniform3fv(this.loc(P, 'uSun'), SUN);
-      gl.uniform4f(this.loc(P, 'uCam'), pv ? pv.e[0] : 0, pv ? pv.e[1] : 0, pv ? pv.e[2] : 0, pv ? 1 : 0); gl.uniform2f(this.loc(P, 'uSize'), v.W, v.H); gl.uniform1i(this.loc(P, 'uHDR'), hdrOn); gl.uniform1i(this.loc(P, 'uFlat'), toon ? 1 : 0); gl.uniform1f(this.loc(P, 'uDay'), o.day ?? 1);
-      gl.uniform3fv(this.loc(P, 'uPal'), SMOKE_KINDS.flatMap(k => [...pal[k][0], ...pal[k][1]]));
-      gl.bindVertexArray(this.smokeVao); gl.bindBuffer(gl.ARRAY_BUFFER, this.smokeBuf); gl.bufferData(gl.ARRAY_BUFFER, S.p.subarray(0, S.n * 8), gl.DYNAMIC_DRAW);
-      gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); gl.disable(gl.BLEND); gl.depthMask(true); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, S.n); gl.drawBuffers([gl.COLOR_ATTACHMENT0]); gl.bindVertexArray(null); gl.useProgram(this.obj); }
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
     const bloomK = o.bloomK ?? 1;
     if (bloomK > 0) { gl.useProgram(this.downP); gl.uniform1f(this.loc(this.downP, 'uThresh'), hdrOn ? 1.7 : 0.9);
@@ -1271,6 +1268,16 @@ export class LiveRenderer {
       gl.useProgram(this.upP); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
       for (let k = 4; k >= 2; k--) { to(k); tex(this.upP, 'uSrc', 0, RT[k + 1]!.t); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.blank); }
       gl.disable(gl.BLEND); }
+    // the smoke after the bloom is taken: its flat whites must not glow (FR Legends' edges are hard), drawn into the picture and the depth as above
+    if (o.smoke && o.smoke.n) { const S = o.smoke; gl.bindFramebuffer(gl.FRAMEBUFFER, this.smokeF); gl.viewport(0, 0, v.W, v.H); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); if (!this.smokeVao) { this.smokeVao = gl.createVertexArray()!; gl.bindVertexArray(this.smokeVao); const corners = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); this.smokeBuf = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, this.smokeBuf);
+        gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 0); gl.vertexAttribDivisor(1, 1); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 32, 16); gl.vertexAttribDivisor(2, 1); gl.bindVertexArray(null); }
+      const P = S.sphere ? (this.smokeS ??= program(gl, SMOKE_VS, SMOKE_FS.replace('precision highp float;', 'precision highp float;\n#define SPH 1'))) : this.smoke, pal = S.pal ?? SMOKE_PALETTE;
+      gl.useProgram(P); gl.uniformMatrix4fv(this.loc(P, 'uVP'), false, VP); gl.uniformMatrix4fv(this.loc(P, 'uPrevVP'), false, PVP); gl.uniform3fv(this.loc(P, 'uRx'), rx); gl.uniform3fv(this.loc(P, 'uUp'), up); gl.uniform3fv(this.loc(P, 'uVd'), vd); gl.uniform3fv(this.loc(P, 'uSun'), SUN);
+      gl.uniform4f(this.loc(P, 'uCam'), pv ? pv.e[0] : 0, pv ? pv.e[1] : 0, pv ? pv.e[2] : 0, pv ? 1 : 0); gl.uniform2f(this.loc(P, 'uSize'), v.W, v.H); gl.uniform1i(this.loc(P, 'uHDR'), hdrOn); gl.uniform1i(this.loc(P, 'uFlat'), toon ? 1 : 0); gl.uniform1f(this.loc(P, 'uDay'), o.day ?? 1);
+      gl.uniform3fv(this.loc(P, 'uPal'), SMOKE_KINDS.flatMap(k => [...pal[k][0], ...pal[k][1]]));
+      gl.bindVertexArray(this.smokeVao); gl.bindBuffer(gl.ARRAY_BUFFER, this.smokeBuf); gl.bufferData(gl.ARRAY_BUFFER, S.p.subarray(0, S.n * 8), gl.DYNAMIC_DRAW);
+      gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); gl.disable(gl.BLEND); gl.depthMask(true); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, S.n); gl.drawBuffers([gl.COLOR_ATTACHMENT0]); gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST); gl.useProgram(this.obj); }
     const aa = postAA.on && o.aa !== false; to(aa ? 0 : null); gl.useProgram(this.finalP); tex(this.finalP, 'uSrc', 0, RT[1]!.t); tex(this.finalP, 'uDepth', 1, this.tDepth); tex(this.finalP, 'uBloom', 2, RT[2]!.t); tex(this.finalP, 'uVel', 3, this.tV); gl.uniform1f(this.loc(this.finalP, 'uMB'), o.mb ?? 0);
     gl.uniform1f(this.loc(this.finalP, 'uBloomK'), bloomK > 0 ? bloomK * (hdrOn ? 0.55 : 0.4) : 0); gl.uniform1f(this.loc(this.finalP, 'uDof'), pv ? 0 : (o.dof ?? 0) * 0.8); gl.uniform1f(this.loc(this.finalP, 'uDeep'), o.deep ?? 1); gl.uniform1i(this.loc(this.finalP, 'uFx'), o.fx ?? 0); gl.uniform1f(this.loc(this.finalP, 'uFxK'), o.fxK ?? 1); gl.uniform1i(this.loc(this.finalP, 'uFrame'), this.frameN++); gl.uniform1f(this.loc(this.finalP, 'uFxPx'), o.fxPx ?? 1); gl.uniform1f(this.loc(this.finalP, 'uRange'), R); gl.uniform1f(this.loc(this.finalP, 'uFocus'), 0.5 + 0.6 * vd[2]! / (2 * R));   /* focused at the car's middle height over the target */ gl.uniform1i(this.loc(this.finalP, 'uHDR'), hdrOn);
     gl.drawArrays(gl.TRIANGLES, 0, 3); for (let i = 0; i < 4; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.blank); }

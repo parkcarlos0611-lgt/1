@@ -167,7 +167,7 @@
   - 치수 슬라이더 범위는 덩어리를 따른다.
   - ③에는 "부품 아직 없음" 안내만 있다. 599 부품 칸은 599에서만 보인다.
 - **켜진 차체:** `core/bodies.ts FRAME_ONLY_BODIES`. 주행하고 열 수 있다. 순정 차, 레이스 상대, `ENABLED_BODIES`에는 없다(R4).
-- **이름:** 금지어에 Nissan 계열 이름을 더했다(닛산, Skyline, 스카이라인, GT-R, BNR33, BCNR33, R33, Nismo, 니스모, RB26, ATTESA, V-spec). `tests/names.test.ts`에 시험이 있다.
+- **이름:** 게임 이름은 NISSINO N33 GT-X다(금지어 체계는 2026-11-30 사용자 결정으로 삭제).
 
 ### 남은 것
 - **화면 확인 못 함:**

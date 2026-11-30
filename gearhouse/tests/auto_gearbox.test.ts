@@ -85,13 +85,12 @@ describe('the control unit', () => {
 
 // K0 (docs/systems/119): the large saloon's sheet and its names on screen
 import { readFileSync } from 'node:fs';
-import { CAR_KREMLIN, TRIM_TSAR, TRIM_OLYMPIC, bannedIn } from '../core/names';
+import { CAR_KREMLIN, TRIM_TSAR, TRIM_OLYMPIC } from '../core/names';
 describe('the Kremlin\'s sheet and names (K0)', () => {
-  it('the sheet holds the maker\'s figures; the game\'s names carry none of the real ones, the banned list catches them', () => {
+  it('the sheet holds the maker\'s figures; the game\'s names are its own', () => {
     const S = JSON.parse(readFileSync(new URL('../data/cars/spec/s180.json', import.meta.url), 'utf8'));
     expect(S.overall).toMatchObject({ length: 4840, width: 1780, height: 1470, wheelbase: 2850 }); expect(S.overall.axleR - S.overall.axleF).toBe(2850);
     expect(S.overall.overhangF + S.overall.wheelbase + S.overall.overhangR).toBe(4840);
-    for (const n of [CAR_KREMLIN, TRIM_TSAR, TRIM_OLYMPIC, `${TRIM_TSAR} 그릴`, `${TRIM_OLYMPIC} 앞 범퍼`]) expect(bannedIn(n)).toEqual([]);
-    expect(bannedIn('Toyota Crown Athlete')).toEqual(expect.arrayContaining(['Crown', 'Athlete'])); expect(bannedIn('크라운 로얄 살롱')).toContain('크라운');
+    expect([CAR_KREMLIN, TRIM_TSAR, TRIM_OLYMPIC]).toEqual(['TAITO 크렘린', '차르', '올림픽']);
   });
 });

@@ -13,7 +13,7 @@ import type { RaceSpec } from '../race/cars';
 import { ENABLED_BODIES, enabledDesign, stockN33 } from '../core/bodies';
 import { oneMakeField } from '../race/onemake';
 import { STOCK_ENGINES, joinEngine } from '../core/engines';
-import { CAR_N33, ENGINE_N33, bannedIn } from '../core/names';
+import { CAR_N33, ENGINE_N33 } from '../core/names';
 import { SUSPENSION } from '../render/car/suspension/hardpoints';
 import { designMesh } from '../render/car/design';
 import { MODEL_BODIES } from '../render/car/bodies';
@@ -83,7 +83,7 @@ describe('in the game', () => {
     const long = designMesh(normalise({ ...d, body: { ...d.body, frame: { id: 'B33', dims: { overhangF: 0, wheelbase: 100, overhangR: 60, width: 0, roof: 0, ride: 0 } } } }), 0, 0, 0, 1); for (const n of ['headLampLens', 'tailLamp', 'lipF', 'wingBlade']) expect(long.names!.includes(n), n).toBe(true);
   });
   it('its engine is in the workshop\'s library as a stock family and variant, the design\'s own', () => {
-    const e = STOCK_ENGINES.find(x => x.id === 'stock-n33')!; expect(e.name).toBe(ENGINE_N33); expect(bannedIn(e.name)).toEqual([]);
+    const e = STOCK_ENGINES.find(x => x.id === 'stock-n33')!; expect(e.name).toBe(ENGINE_N33);
     expect(joinEngine(e.family, e.variant, N33)).toEqual(N33.engine); expect(e.family.cc[0]).toBeLessThan(2568); expect(e.family.cc[1]).toBeGreaterThan(2568);
   });
 });

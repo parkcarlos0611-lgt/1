@@ -5,7 +5,7 @@ import { FEATURES, NEW_BUILDER_OFF } from '../ui/features';
 import { viewerCars, carInfo, kremlin } from '../ui/shell/viewercars';
 import { saveDesign } from '../core/designstore';
 import { stockN33 } from '../core/bodies';
-import { CAR_599, CAR_N33, CAR_KREMLIN, bannedIn } from '../core/names';
+import { CAR_599, CAR_N33, CAR_KREMLIN } from '../core/names';
 import { join } from 'node:path';
 import { pkgMesh, type CarPkg, type PkgFile } from '../render/car/pkg';
 import { bareMesh } from '../render/car/suspension/view';
@@ -48,7 +48,7 @@ describe('the viewer cars', () => {
   it('gives each car its data: class, engine, power, drive, gearbox, top speed, tyres', () => {
     for (const c of viewerCars(null)) { const rows = Object.fromEntries(carInfo(c.design(), { l: 4500, w: 1800, h: 1300 }));
       for (const k of ['등급', '형식', '크기 (길이×폭×높이)', '엔진', '출력', '토크', '레드라인', '구동', '변속기', '최고 속도 (계산)', '타이어']) expect(rows[k], `${c.name}: ${k}`).toBeTruthy();
-      expect(rows['출력']).toMatch(/^\d+ hp @/); expect(bannedIn(Object.values(rows).join(' '))).toEqual([]); }
+      expect(rows['출력']).toMatch(/^\d+ hp @/); }
     expect(Object.fromEntries(carInfo(viewerCars(null)[1]!.design()))['구동']).toContain('AWD');
   });
 });

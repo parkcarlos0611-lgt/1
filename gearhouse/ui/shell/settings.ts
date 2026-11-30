@@ -21,9 +21,9 @@ export const LOOKS_ON = ['drift', 'toon', 'baked'] as const;
 export type GlassRefl = 'off' | 'weak' | 'mid';
 /** the toon glass's reflection as the renderer takes it (its `glassRefl`) */
 export const GLASS_REFL: Record<GlassRefl, number> = { off: 0, weak: 0.5, mid: 1 };
-export type LineWeight = 'thin' | 'normal' | 'bold' | 'heavy';
+export type LineWeight = 'thin' | 'normal' | 'bold';
 /** the scale each line weight puts on the style's line widths */
-export const LINE_WEIGHT: Record<LineWeight, number> = { thin: 0.75, normal: 1, bold: 1.25, heavy: 1.5 };
+export const LINE_WEIGHT: Record<LineWeight, number> = { thin: 0.75, normal: 1, bold: 1.5 };
 export interface Settings {
   graphics: { /** the live renderer (WebGL2) where the browser has it */ live: boolean; look: Look; photoGround: boolean; hdri: boolean; blur: boolean; /** 풍경 밀도: how many trees the woods have (review 181) */ scenery: 'low' | 'mid' | 'high';
     /** 유리 반사: the toon look's glass mirroring its drawn sky (docs/systems/104 A) */ glassRefl: GlassRefl;
@@ -69,7 +69,7 @@ const within = (v: unknown, lo: number, hi: number, d: number) => typeof v === '
 /** any value made into settings: the fields it has right, the rest the defaults */
 export function asSettings(v: unknown): Settings { const o = obj(v), g = obj(o.graphics), s = obj(o.sound), c = obj(o.controls), sc = obj(o.screen), sb = obj(o.sandbox), cm = obj(o.camera), D = DEFAULTS;
   return {
-    graphics: { live: bool(g.live, D.graphics.live), look: one(g.look, LOOKS_ON, D.graphics.look), photoGround: bool(g.photoGround, D.graphics.photoGround), hdri: bool(g.hdri, D.graphics.hdri), blur: bool(g.blur, D.graphics.blur), scenery: one(g.scenery, ['low', 'mid', 'high'] as const, D.graphics.scenery), glassRefl: one(g.glassRefl, ['off', 'weak', 'mid'] as const, D.graphics.glassRefl), smoke: one(g.smoke, ['off', 'parcels', 'mid', 'high'] as const, D.graphics.smoke), smokeSize: one(g.smokeSize, ['normal', 'big'] as const, D.graphics.smokeSize), speedFx: one(g.speedFx, ['off', 'weak', 'mid'] as const, D.graphics.speedFx), lineWeight: one(g.lineWeight, ['thin', 'normal', 'bold', 'heavy'] as const, D.graphics.lineWeight), bodyShade: one(g.bodyShade, ['toon', 'soft'] as const, D.graphics.bodyShade), innerLines: one(g.innerLines, ['tone', 'ink'] as const, D.graphics.innerLines), dashGlow: bool(g.dashGlow, D.graphics.dashGlow) },
+    graphics: { live: bool(g.live, D.graphics.live), look: one(g.look, LOOKS_ON, D.graphics.look), photoGround: bool(g.photoGround, D.graphics.photoGround), hdri: bool(g.hdri, D.graphics.hdri), blur: bool(g.blur, D.graphics.blur), scenery: one(g.scenery, ['low', 'mid', 'high'] as const, D.graphics.scenery), glassRefl: one(g.glassRefl, ['off', 'weak', 'mid'] as const, D.graphics.glassRefl), smoke: one(g.smoke, ['off', 'parcels', 'mid', 'high'] as const, D.graphics.smoke), smokeSize: one(g.smokeSize, ['normal', 'big'] as const, D.graphics.smokeSize), speedFx: one(g.speedFx, ['off', 'weak', 'mid'] as const, D.graphics.speedFx), lineWeight: one(g.lineWeight === 'heavy' ? 'bold' : g.lineWeight, ['thin', 'normal', 'bold'] as const, D.graphics.lineWeight), bodyShade: one(g.bodyShade, ['toon', 'soft'] as const, D.graphics.bodyShade), innerLines: one(g.innerLines, ['tone', 'ink'] as const, D.graphics.innerLines), dashGlow: bool(g.dashGlow, D.graphics.dashGlow) },
     sound: { on: bool(s.on, D.sound.on), volume: unit(s.volume, D.sound.volume), fx: unit(s.fx, D.sound.fx), ui: bool(s.ui, D.sound.ui) },
     controls: { touch: one(c.touch, ['auto', 'on', 'off'] as const, D.controls.touch), auto: bool(c.auto, D.controls.auto), tcs: bool(c.tcs, D.controls.tcs), assist: bool(c.assist, D.controls.assist), pathSteer: bool(c.pathSteer, D.controls.pathSteer), progressive: bool(c.progressive, D.controls.progressive),
       ignition: one(c.ignition, ['direct', 'auto'] as const, D.controls.ignition), stall: bool(c.stall, D.controls.stall),

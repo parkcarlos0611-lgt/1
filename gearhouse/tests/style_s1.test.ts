@@ -27,7 +27,7 @@ function fold(deg: number, names: [string, string] = ['a', 'a'], kinds: [string,
 describe('the drift-game style: widths on the screen (docs/systems/109 §5.1)', () => {
   it('scales a width given at 1080 high by the picture, never under a pixel, held up on a dense small screen', () => {
     expect(screenPx(2.5, 1080)).toBeCloseTo(2.5); expect(screenPx(2.5, 2160)).toBeCloseTo(5); expect(screenPx(2.5, 540)).toBeCloseTo(1.25);
-    expect(screenPx(0.5, 200)).toBe(1); expect(screenPx(2.5, 1170, 3)).toBeCloseTo(3.75);   // a phone held sideways: by its pixel ratio
+    expect(screenPx(0.5, 200)).toBe(1); expect(screenPx(2.5, 1170, 3)).toBeCloseTo(2.5 * 1170 / 1080); expect(screenPx(1.5, 2532, 3, 1170)).toBeCloseTo(1.5 * 1170 / 1080);   // a phone: by its short side, not widened by its pixel ratio
   });
   it('pushes the hull by the distance under a perspective lens, so its width on the screen stays the same near or far', () => {
     const view = { H: 1080, fovDeg: 30 }, near = hullPush(2.5, view, 5), far = hullPush(2.5, view, 20);
@@ -39,7 +39,7 @@ describe('the drift-game style: widths on the screen (docs/systems/109 §5.1)', 
     expect(outlineShare('door', KINDS.indexOf('paint'))).toBe(1); expect(outlineShare('tyreF', KINDS.indexOf('tyre'))).toBe(1);
     expect(outlineShare('screenPane', KINDS.indexOf('glass'))).toBe(0.7); expect(outlineShare('windowFrame', KINDS.indexOf('plain'))).toBe(0.7);
     expect(outlineShare('seat', KINDS.indexOf('leather'))).toBe(0.5); expect(outlineShare('dash', KINDS.indexOf('plain'))).toBe(0.5);
-    expect(STYLE.outlinePx).toBeGreaterThanOrEqual(2); expect(STYLE.linePx).toBeLessThan(STYLE.outlinePx);
+    expect(STYLE.outlinePx).toBeGreaterThanOrEqual(1.2); expect(STYLE.outlinePx).toBeLessThanOrEqual(1.6); expect(STYLE.linePx).toBeLessThan(STYLE.outlinePx);
   });
 });
 

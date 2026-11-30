@@ -8,12 +8,17 @@ import { interiorSheet } from '../car/interior/atlas';
 import type { GaugeCar } from '../car/interior/gauges';
 import { crestLevels } from './crest';
 
-/** the style's widths at a picture 1080 pixels high: the silhouette's outline and the drawn lines (doc 108 L1, raised 2026-11-25 to the user's choice: outline
- *  3.5-4 px, character lines 2.5-3 px, panel gaps 2 px) */
-export const STYLE = { outlinePx: 3.75, linePx: 2.75, /** door, bonnet and lid gaps: a step thinner than the character lines */ panelPx: 2.0, ref: 1080, /** a line's lift toward the eye (m), so it never fights the surface under it */ lift: 0.004 } as const;
-/** a width given at 1080 pixels high, in this picture's pixels: by its height, and never thinner than a fixed share of
- *  a device pixel ratio's (a phone's small but dense picture), nor under one pixel */
-export function screenPx(px1080: number, H: number, dpr = 1): number { return Math.max(1, px1080 * Math.max(H / STYLE.ref, dpr / 2)); }
+/** the style's widths at a picture whose short side is 1080 pixels: the silhouette's outline and the drawn lines (doc 108 L1;
+ *  thinned 2026-11-30 to the user's "too thick", toward the drift game's thin dark outline: outline 1.5 px, character
+ *  lines 1 px, panel gaps 0.8 px; docs/systems/132 §2) */
+export const STYLE = { outlinePx: 1.5, linePx: 1.0, /** door, bonnet and lid gaps: a step thinner than the character lines */ panelPx: 0.8, ref: 1080, /** a line's lift toward the eye (m), so it never fights the surface under it */ lift: 0.004 } as const;
+/** a width given at 1080 pixels, in this picture's pixels: by the picture's short side (`W` given; else its height), so a
+ *  phone held upright (tall, narrow, dense) draws the car with lines of the same share of its size as a monitor does;
+ *  the pixel ratio no longer widens it (`dpr` kept for the callers); never under one pixel */
+export function screenPx(px1080: number, H: number, _dpr = 1, W?: number): number { return Math.max(1, px1080 * (W ? Math.min(W, H) : H) / STYLE.ref); }
+/** the ink's thinning with distance: a car small on the screen (its length `carPx` pixels against `refPx`, about half the
+ *  short side) draws its lines thinner, down to 0.6 of their width, so a far car is not all outline */
+export function farThin(carPx: number, refPx: number): number { return refPx > 0 && carPx > 0 ? Math.max(0.6, Math.min(1, Math.sqrt(carPx / refPx))) : 1; }
 /** how much of the world (m) one pixel covers at distance `dist` (m) from the eye: a perspective camera of vertical
  *  field `fovDeg` over `H` pixels; or an orthographic one at `mm` millimetres a pixel (then `dist` does not matter) */
 export function worldPerPx(view: { H: number; fovDeg?: number; mm?: number }, dist: number): number {
@@ -86,10 +91,10 @@ export function autoAtlasUV(pos: ArrayLike<number>, kinds: ArrayLike<number>, nt
     for (let k = 0; k < 3; k++) out.set([pos[q + k * 3 + i!]! / pitch, pos[q + k * 3 + j!]! / pitch, cell], q + k * 3); }
   return any ? out : null; }
 
-/** the player's line weight (settings, "선 굵기"): one scale on the outline, the character lines and the panel lines
- *  together (a panel line keeps its share of the character line's width), 0.75 .. 1.5 */
+/** the player's line weight (settings, "선 굵기": 얇게 / 보통 / 굵게): one scale on the outline, the character lines and the
+ *  panel lines together (a panel line keeps its share of the character line's width), 0.6 .. 1.6 */
 export const lineWeight = { k: 1 };
-export function setLineWeight(k: number): number { lineWeight.k = Math.max(0.75, Math.min(1.5, Number.isFinite(k) ? k : 1)); return lineWeight.k; }
+export function setLineWeight(k: number): number { lineWeight.k = Math.max(0.6, Math.min(1.6, Number.isFinite(k) ? k : 1)); return lineWeight.k; }
 
 /** the instruments' night glow (settings, "계기판 야간 조명"; docs/systems/127 §5): on, the dials and dash lights glow as the day goes */
 export const dashGlow = { on: true };

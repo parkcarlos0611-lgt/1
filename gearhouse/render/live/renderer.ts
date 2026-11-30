@@ -7,7 +7,7 @@
 // part. The picture is enlarged by whole pixels on the page.
 import { drawGuide } from './guideline';
 import { freeGpu, gpuMesh, program, placeMesh, mul, translate, rot, scale, ATTR, styleUp, styleLines, type GpuMesh, type M4 } from './gpu';
-import { STYLE, lineWeight, dashGlow, bodyShade, innerLines, screenPx, makeAtlas, type Atlas } from './style';
+import { STYLE, lineWeight, dashGlow, bodyShade, innerLines, screenPx, farThin, makeAtlas, type Atlas } from './style';
 import { DASH_GLOW } from '../car/interior/gauges';
 import { poseHinges } from '../car/hinge';
 import { pickLod, viewDist } from './lod';
@@ -694,7 +694,7 @@ precision highp float; in float vD, vMM, vK; flat in float vH, vPmm, vGr; unifor
    paint itself (its own hue): the gap about 30% darker, the shade toward the dark side, the light rim on the other; from
    afar a thin line 15% darker, the gap's darkening easing to it as a millimetre shrinks (no jump between the two) */
 void main() { bool tone = uTone == 1 && vGr > 0.5;
-  if (vGr < 1.5) { float hh = tone ? 0.75 * vH : vH, a = clamp(hh + 0.5 - abs(vD), 0., 1.) * (tone ? 0.15 : 1.); if (a < 0.004) discard; oCol = vec4(tone ? vec3(0.) : uInk, a); return; }
+  if (vGr < 1.5) { float hh = tone ? 0.75 * vH : vH, a = clamp(hh + 0.5 - abs(vD), 0., 1.) * (tone ? 0.15 : 0.8);   /* the inner ink a touch lighter than the outline (docs/systems/132 §2) */ if (a < 0.004) discard; oCol = vec4(tone ? vec3(0.) : uInk, a); return; }
   /* a shallow inset: a thin dark core (the gap, about 1.5 mm, never under three quarters of the ink line), a soft shade
      falling off over 6 mm on one side (0.42 deep with the ink core, 0.3 as tone only: docs/systems/132 §2), a 1 mm light rim on the other; each faded out as it shrinks under a pixel */
   float px = 1. / vPmm, cH = max(0.75 * vPmm, 0.75 * vH), ac = clamp(cH + 0.5 - abs(vD), 0., 1.) * (tone ? mix(0.15, 0.3, smoothstep(0.25, 1., vPmm)) : 1.), cMM = cH * px, sg = vK >= 0. ? 1. : -1.;
@@ -1207,15 +1207,15 @@ export class LiveRenderer {
    *  toward the eye culled, pushed out along its hull normals by the outline's width on the screen, in ink, marked for
    *  the outline pass), then the drawn lines as ribbons, blended into the colour only */
   private styleInk(v: LiveView, cars: LiveCar[], carM: { body: M4; opaque: Piece[] }[], carIds: number[], VP: Float32Array, st: LiveStyle, ink: [number, number, number], ty: number,
-    eyeTo: (p: WebGLProgram) => void, draw: (part: { vao: WebGLVertexArrayObject; n: number }, M: M4, w?: WheelDraw, key?: string, bones?: Float32Array) => void, SUN: number[] = [0, 0, 1]) { const gl = this.gl, dpr = st.dpr ?? 1;
+    eyeTo: (p: WebGLProgram) => void, draw: (part: { vao: WebGLVertexArrayObject; n: number }, M: M4, w?: WheelDraw, key?: string, bones?: Float32Array) => void, SUN: number[] = [0, 0, 1]) { const gl = this.gl, dpr = st.dpr ?? 1, far = v.inkNear ? 1 : farThin(4400 / Math.max(1e-3, v.mm), 0.55 * Math.min(v.W, v.H));   /* a far car's ink thinner (not in the cockpit) */
     const det = (m: M4) => m[0]! * (m[5]! * m[10]! - m[6]! * m[9]!) - m[4]! * (m[1]! * m[10]! - m[2]! * m[9]!) + m[8]! * (m[1]! * m[6]! - m[2]! * m[5]!);
     const inkNear = (p: WebGLProgram) => gl.uniform4f(this.loc(p, 'uInkNear'), v.eye?.[0] ?? 0, v.eye?.[1] ?? 0, v.eye?.[2] ?? 0, v.eye && v.inkNear ? v.inkNear : 0);
-    if (st.outline !== false) { gl.uniform1i(this.loc(this.obj, 'uMode'), 3); gl.uniform1f(this.loc(this.obj, 'uHull'), screenPx((st.outPx ?? STYLE.outlinePx) * lineWeight.k, v.H, dpr)); inkNear(this.obj); gl.enable(gl.CULL_FACE);
+    if (st.outline !== false) { gl.uniform1i(this.loc(this.obj, 'uMode'), 3); gl.uniform1f(this.loc(this.obj, 'uHull'), screenPx((st.outPx ?? STYLE.outlinePx) * lineWeight.k * far, v.H, dpr, v.W)); inkNear(this.obj); gl.enable(gl.CULL_FACE);
       cars.forEach((q, i) => { const cid = carIds[i]!; gl.uniform2f(this.loc(this.obj, 'uObj'), (cid & 255) / 255, ((cid >> 8) & 255) / 255);
         for (const [part, M, w, b] of carM[i]!.opaque) { gl.cullFace(det(M) < 0 ? gl.BACK : gl.FRONT); draw(part, M, w, undefined, b); } });   /* a mirrored placing turns the winding over: cull what then faces the eye */
       gl.disable(gl.CULL_FACE); gl.uniform1f(this.loc(this.obj, 'uHull'), 0); gl.uniform1i(this.loc(this.obj, 'uMode'), 0); gl.uniform4f(this.loc(this.obj, 'uInkNear'), 0, 0, 0, 0); }
     if (st.lines === false) return; const P = this.lineP; gl.useProgram(P); gl.uniformMatrix4fv(this.loc(P, 'uVP'), false, VP); gl.uniform2f(this.loc(P, 'uVpx'), v.W, v.H); gl.uniform3fv(this.loc(P, 'uInk'), ink); gl.uniform1i(this.loc(P, 'uTone'), (st.inner ?? innerLines.mode) === 'tone' ? 1 : 0); gl.uniform3fv(this.loc(P, 'uSunL'), SUN); eyeTo(P); inkNear(P);
-    gl.uniform1f(this.loc(P, 'uW'), screenPx((st.linePx ?? STYLE.linePx) * lineWeight.k, v.H, dpr)); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE, gl.NONE]);
+    gl.uniform1f(this.loc(P, 'uW'), screenPx((st.linePx ?? STYLE.linePx) * lineWeight.k * far, v.H, dpr, v.W)); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE, gl.NONE]);
     cars.forEach((q, i) => { const L = styleLines(gl, q.g), m = carM[i]!; if (!L.body && !L.susp && !L.cabin && !L.panel) return;
       const wpp = v.eye && ty ? 2 * Math.hypot(q.x - v.eye[0], q.y - v.eye[1], q.z - v.eye[2]) * ty / v.H : v.mm / 1000; gl.uniform1f(this.loc(P, 'uLift'), Math.max(STYLE.lift, Math.min(0.03, wpp * 1.5)));   /* a pixel and a half toward the eye, at least 4 mm */
       gl.uniformMatrix4fv(this.loc(P, 'uModel'), false, m.body);

@@ -186,11 +186,16 @@ function linePart(gl: WebGL2RenderingContext, lines: LineIn[]): LinePart | null 
   const vao = gl.createVertexArray()!, bufs: WebGLBuffer[] = []; gl.bindVertexArray(vao);
   ([[0, L.P, 3], [1, L.Q, 3], [2, L.S, 2], [3, L.B, 1], [4, L.N, 4]] as const).forEach(([loc, d, size]) => { const b = gl.createBuffer()!; bufs.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); });
   gl.bindVertexArray(null); return { vao, n: L.n, bufs }; }
+/** the lines found at a mesh's hard edges (a mesh with none of its own: a Blender package, a kit car): only the clear
+ *  folds (60 degrees, 12 cm at least) and the edges where paint meets trim, glass or a lamp; the folds drawn thinner,
+ *  so a package's every hard edge does not become a thick ink line (the silhouette is the hull's) */
+function foundLines(M: Parameters<typeof hardEdgeLines>[0], tris?: number[]): ReturnType<typeof hardEdgeLines> {
+  return hardEdgeLines(M, { ...(tris ? { tris } : {}), crease: 60, minLen: 60 }).map(l => l.kind === 'crease' ? { ...l, w: (l.w ?? 1) * 0.7 } : l); }
 /** a mesh's drawn lines on the GPU (made once): its own (Mesh.lines) or, without them, those found at its body's hard
  *  edges; a line on a suspension part on that part's bone (the wheels carry none) */
 export function styleLines(gl: WebGL2RenderingContext, g: GpuMesh): { body: LinePart | null; susp: LinePart | null; cabin?: LinePart | null; panel?: LinePart | null } {
   if (g.lines) return g.lines; const M = g.body.src?.M; if (!M) return g.lines = { body: null, susp: null };
-  const own = [...(M.lines?.length ? M.lines : hardEdgeLines(M, { tris: g.body.src!.tris })), ...(M.partLines ?? [])], rig = g.susp?.rig, body: LineIn[] = [], susp: LineIn[] = [], cabin: LineIn[] = [], panel: LineIn[] = [];
+  const own = [...(M.lines?.length ? M.lines : foundLines(M, g.body.src!.tris)), ...(M.partLines ?? [])], rig = g.susp?.rig, body: LineIn[] = [], susp: LineIn[] = [], cabin: LineIn[] = [], panel: LineIn[] = [];
   /* each line's surface normal (for the groove's sides) and the opening panel it rides (docs/systems/132 §2) */
   const PB = g.panels && M.hinges?.length ? panelBones(M, M.hinges) : undefined, F = lineFrames(M, own, PB ? { panelBone: PB } : {});
   own.forEach((l, k) => { const f = F[k]!, L: LineIn = { ...l, nrm: f.nrm, groove: f.groove };

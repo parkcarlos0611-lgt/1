@@ -76,7 +76,7 @@ describe('in the game', () => {
     expect(d.body.glass).toBe('stock'); expect(d.interior).toEqual({ set: 'stock', trim: 'black' }); expect(d.body.model!.plateF).toBeUndefined(); expect(d.body.model!.plateR).toBeUndefined();
     expect(d.body.paint).toBe(DESIGN_BNR33.body.paint); expect(stockN33()).toEqual(d);
     for (const f of oneMakeField(7, 3)) expect(f.design.body.base).toBe('p959');
-    const m = designMesh(normalise(d), 0, 0, 0, 1); expect(m.susp).toBeTruthy(); expect(m.names!.some(n => /plate/i.test(n))).toBe(true);
+    const m = designMesh(normalise(d), 0, 0, 0, 1); expect(m.susp).toBeTruthy(); expect(m.names!.some(n => /^plate(?!Recess|Rim)/i.test(n))).toBe(false);   // the plates' switch is off (ui/features.ts)
     // its own parts (docs/systems/117 R3): the lump's stock set put on by the `stock` flag (kept through normalise), its own five-spoke wheel; a stretched frame carries them
     expect(normalise(d).body.model!.stock).toBe(true); expect(d.body.model!.wheel).toBe('n5'); const names = new Set(m.names);
     for (const n of ['headLampLens', 'tailLamp', 'turnF', 'lipF', 'reverseLamp', 'turnR', 'wingBlade', 'mirror', 'handle', 'grille', 'intake', 'exhaustTip']) expect(names.has(n), n).toBe(true);

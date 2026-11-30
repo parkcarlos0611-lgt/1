@@ -11,6 +11,8 @@ class Mem { m = new Map<string, string>(); get length() { return this.m.size; } 
   getItem(k: string) { return this.m.get(k) ?? null; } setItem(k: string, v: string) { this.m.set(k, v); } removeItem(k: string) { this.m.delete(k); } }
 
 describe('the new-car builder switch', () => {
+  it('keeps the plates off, the builder\'s plate rows hidden with them', () => { expect(FEATURES.plates).toBe(false);
+    expect(readFileSync('ui/builder3d.ts', 'utf8')).toMatch(/for \(const e of plateRows\) e\.hidden = !m \|\| !FEATURES\.plates;/); });
   it('is off, with a note in its place', () => { expect(FEATURES.newBuilder).toBe(false); expect(NEW_BUILDER_OFF).toContain('준비 중'); });
   it('guards every entry point that starts a new design', () => {
     const menus = readFileSync('ui/shell/menus.ts', 'utf8'), builder = readFileSync('ui/builder3d.ts', 'utf8');

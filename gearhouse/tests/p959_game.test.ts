@@ -35,7 +35,8 @@ describe('the 959 in the game (S5)', () => {
     const M = designMesh(DESIGN_P959, 0, 0, 0, 1), W = wheelsOf(M);
     expect(W).toHaveLength(4); expect(M.susp?.corners).toHaveLength(4); expect(M.dials?.dials.length).toBeGreaterThanOrEqual(8); expect(M.n).toBeLessThan(21000);   // with the cabin closure (docs/systems/134): about 1,400 more
     for (const w of W) { const k = (w.front ? 0 : 2) + (w.hy > 0 ? 0 : 1), c = M.susp!.corners[k]!.wc; expect(Math.abs(c[0] - w.hx)).toBeLessThan(5); expect(Math.abs(c[1] - w.hy)).toBeLessThan(12); expect(Math.abs(c[2] - w.hz)).toBeLessThan(5); }
-    const N = new Set(M.names); for (const n of ['wishboneLower', 'damper', 'brakeDisc', 'seatL', 'dash', 'doorCardL', 'plateText']) expect(N.has(n)).toBe(true);
+    const N = new Set(M.names); for (const n of ['wishboneLower', 'damper', 'brakeDisc', 'seatL', 'dash', 'doorCardL']) expect(N.has(n)).toBe(true);
+    expect(N.has('plateText')).toBe(false);   // the plates' switch is off (ui/features.ts): no plate on a design's car
     expect(N.has('brakeCaliper')).toBe(false);   // the wheel's own brake left out: the suspension brings its disc and caliper
     const sq = designMesh({ ...DESIGN_P959, body: { ...DESIGN_P959.body, model: { ...DESIGN_P959.body.model!, lamp: 'square' } } }, 0, 0, 0, 1);
     expect(sq.n).not.toBe(M.n); expect(new Set(sq.names).has('lampReflector')).toBe(true);

@@ -125,7 +125,8 @@ def paint(out):
         rr(yc - 5.0, yc + 5.0, (150, 154, 160)); rr(yc - 5.0, yc - 2.5, (196, 200, 206)); rr(yc + 2.5, yc + 5.0, (82, 85, 90))
     im.paste(lay, (0, 0), mask_of(FRONT, kf)); shade_band(FRONT, kf, 0, 0, 34, 0.75)
     # ---- the centre intake and the side openings (FRONT): a dark diamond mesh, wide enough to read at phone size, shaded at the top
-    intake = [F(0, 418), F(352, 418), F(352, 236), F(0, 236)]; mesh(FRONT, intake, (13, 14, 16), (66, 69, 75), 22, 4.5); shade_band(FRONT, intake, 0, 0, 40, 0.6)
+    intake = [F(-8, 418), F(352, 418), F(352, 236), F(-8, 236)];          # past y 0 into the margin: the centre seam samples mesh, not the white beside the chart
+    mesh(FRONT, intake, (13, 14, 16), (66, 69, 75), 22, 4.5); shade_band(FRONT, intake, 0, 0, 40, 0.6)
     duct = [F(420, 420), F(705, 420), F(705, 285), F(420, 285)]; mesh(FRONT, duct, (13, 14, 16), (66, 69, 75), 22, 4.5); shade_band(FRONT, duct, 0, 0, 40, 0.6)
     # ---- the fog lamp (FOG): the wall from a dim rim to a bright floor, the floor pale with a soft lighter streak, a small grey centre
     dx, dy = FOG_D; l = math.hypot(dx, dy); dx, dy = dx / l, dy / l; uy = dx          # the across-axis's y share

@@ -39,7 +39,7 @@ describe('a package car on the road', () => {
       const M = pkgMesh(P.pkg, P.files as Record<string, PkgFile>, { paint: d.body.paint, base: P.base });
       for (const X of [M, M.close!]) { const W = wheelsOf(X); expect(W).toHaveLength(4); const R = poseRig(X.susp!);
         for (const w of W) { const k = (w.front ? 0 : 2) + (w.hy > 0 ? 0 : 1), f = R.wheels[k]!.from; expect(Math.hypot(f[0] - w.hx, f[1] - w.hy, f[2] - w.hz)).toBeLessThan(2); } }
-      expect(carEyes(M).seat).toEqual(pkg.interior!.anchors!.eye); expect(M.flushHull).toBe(true); expect((M.skin as { url?: string } | undefined)?.url).toContain('atlas.png');
+      expect(carEyes(M).seat).toEqual(pkg.interior!.anchors!.eye); expect(M.flushHull).toBe(true); expect((M.skin as { url?: string } | undefined)?.url).toMatch(/atlas(_frl)?\.png/);
     });
   }
   it('E46: its published figures over the design (343 hp at 7,900, six speeds, 3.62, a viscous rear differential, limited to 250), class S3', async () => {

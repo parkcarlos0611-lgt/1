@@ -144,17 +144,18 @@ def _hard(e, crease):
     fl = e.link_faces
     if len(fl) != 2: return False
     return math.degrees(fl[0].normal.angle(fl[1].normal, 0)) > SHARP or fl[0].material_index != fl[1].material_index or bool(crease and crease(e))
-def reference(ref_part, crease=None, weighted=True):
+def reference(ref_part, crease=None, weighted=True, mats=False):
     """the reference the cage's panels take their shading normals from: the whole skin in one piece (no gaps, no flanges,
     no pockets), not subdivided, its creases (the angle, and the car's named character lines) split, weighted normals:
     big faces stay flat (weighted=False: plain angle-averaged normals, for a rounded crest that must shade as one sweep). -> (tree, verts, triangles, the triangles' corner normals)"""
     from mathutils.bvhtree import BVHTree
-    bm = ref_part.bm.copy(); bm.normal_update()
+    bm = ref_part.bm.copy(); bm.normal_update(); Lm = mat_layer(bm)
+    mat_edge = (lambda e: len(e.link_faces) == 2 and e.link_faces[0][Lm].split(b'.')[0] != e.link_faces[1][Lm].split(b'.')[0]) if mats else (lambda e: False)          # mats: split where the reference's own materials meet (glass on paint)
     for v in bm.verts:
         if abs(v.co.y) < 1.0: v.co.y = 0.0
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.02); bm.normal_update()
     for f in bm.faces: f.material_index = 0; f.smooth = True
-    for e in bm.edges: e.smooth = not _hard(e, crease)
+    for e in bm.edges: e.smooth = not (_hard(e, crease) or mat_edge(e))
     me = bpy.data.meshes.new('ref'); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new('ref', me); bpy.context.scene.collection.objects.link(ob)
     md = ob.modifiers.new('mirror', 'MIRROR'); md.use_axis = (False, True, False); md.use_clip = True; md.merge_threshold = 0.05
     if weighted: wn = ob.modifiers.new('wn', 'WEIGHTED_NORMAL'); wn.keep_sharp = True; wn.weight = 60; wn.mode = 'FACE_AREA_WITH_ANGLE'
@@ -194,8 +195,8 @@ def objects(parts, C, lod='race', pose=None):
     panels' normals cleaned against the reference skin; the close-up model the same cage with its visible creases bevelled.
     C: the car's settings (order, hinges, cage_parts, crease(edge) -> bool, swatches); pose: {hinge: 0..1}"""
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
-    crease = C.get('crease'); ref = reference(parts['_ref'], crease) if '_ref' in parts else None; out = {}; SW = C.get('swatches', [])
-    ref_s = reference(parts['_ref'], crease, False) if ref and C.get('smooth_ref') else None          # C['smooth_ref']: the parts that take the smooth reference
+    crease = C.get('crease'); rm = bool(C.get('ref_mats')); ref = reference(parts['_ref'], crease, True, rm) if '_ref' in parts else None; out = {}; SW = C.get('swatches', [])
+    ref_s = reference(parts['_ref'], crease, False, rm) if ref and C.get('smooth_ref') else None          # C['smooth_ref']: the parts that take the smooth reference
     for n in C['order']:
         p = parts[n]; bm = p.bm.copy(); bm.normal_update(); L = mat_layer(bm); sw = bm.faces.layers.int.new('sw')
         if p.mirror:          # the half meets its mirror image on the centre plane: nothing lies in that plane

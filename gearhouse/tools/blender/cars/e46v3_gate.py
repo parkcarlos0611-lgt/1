@@ -102,6 +102,72 @@ for k, names, mat, proj in (('hl', ['headlamp_L'], 'lens', fp), ('kid', ['grille
     feat[k] = {'mean': round(float(dd.mean()), 1), 'p95': round(float(np.percentile(dd, 95)), 1)}
 R['face_features_mm'] = dict(feat, note='model lens / kidney surround outer outline vs measured.json outlines (photo-crosschecked ~10 mm), both through the photo camera onto the plate plane; hl = head lamp, kid = kidney, tlb / tll = tail lamp on the quarter / on the lid')
 
+# ---- G4: band-tone islands (the game's three-tone band shading: tone steps at k = max(n.z, 0.4 n.sun) 0.3 and 0.62,
+# render/live/renderer.ts bandLight), per exterior part and three suns: a closed region of one tone under 25 cm2 inside
+# one other region (a patch). Every paint face of every part, the exported corner normals (what the game shades with)
+SUNS = {'sun_left': (-0.35, 0.5, 0.8), 'sun_right': (-0.35, -0.5, 0.8), 'sun_front': (-0.8, 0.0, 0.6)}
+def islands(P, N, I, amin=2500.0):
+    k = np.round(P / 0.05).astype(np.int64); _, w = np.unique(k, axis=0, return_inverse=True); w = w.ravel(); T_ = w[I]
+    area = np.linalg.norm(np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]), axis=1) / 2; Nt = N[I].mean(1); Nt /= np.maximum(np.linalg.norm(Nt, axis=1, keepdims=True), 1e-9)
+    E_ = {}
+    for f, t in enumerate(T_):
+        for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])): E_.setdefault((min(a, b), max(a, b)), []).append(f)
+    out = {}
+    for key, sun in SUNS.items():
+        s_ = np.array(sun) / np.linalg.norm(sun); tn = np.digitize(np.maximum(Nt[:, 2], 0.4 * (Nt @ s_)), [0.3, 0.62]); par = list(range(len(T_)))
+        def find(x):
+            while par[x] != x: par[x] = par[par[x]]; x = par[x]
+            return x
+        for fs in E_.values():
+            for a, b in zip(fs, fs[1:]):
+                if tn[a] == tn[b]: par[find(a)] = find(b)
+        roots = [find(i) for i in range(len(T_))]; A = {}; nb = {}; op = set(); Cn = {}; ctr = P[I].mean(1)
+        for r, a, c in zip(roots, area, ctr): A[r] = A.get(r, 0) + a; Cn[r] = Cn.get(r, 0) + a * c
+        for fs in E_.values():
+            if len(fs) == 1: op.add(roots[fs[0]]); continue
+            for a in fs:
+                for b in fs:
+                    if roots[a] != roots[b]: nb.setdefault(roots[a], set()).add(roots[b])
+        out[key] = [[round(A[r] / 100.0, 1)] + [int(v) for v in Cn[r] / A[r]] for r in A if A[r] < amin and r not in op and len(nb.get(r, ())) == 1]          # [cm2, x, y, z]
+    return out
+def tone_islands(objs):
+    res = {}
+    for n in M.SKIN:
+        me = objs[n].data; me.calc_loop_triangles(); cn = me.corner_normals; mats = [m.name for m in me.materials]; P = []; N = []
+        for t in me.loop_triangles:
+            if mats[t.material_index] != 'paint': continue
+            for l in t.loops: c = me.vertices[me.loops[l].vertex_index].co; P.append((c.x, -c.y, c.z)); v = cn[l].vector; N.append((v.x, -v.y, v.z))
+        r = islands(np.array(P), np.array(N), np.arange(len(P)).reshape(-1, 3)); res[n] = {k: len(v) for k, v in r.items()}
+        if any(r.values()): res[n]['areas_cm2'] = {k: v for k, v in r.items() if v}
+    return res
+def gap_continuity(objs):
+    """one continuous surface across the panel gaps: every paint corner of a skin part against the nearest paint corner of
+    another skin part within 9 mm (across a 4-5 mm gap): the angle between their shading normals, and how often the band
+    tone differs between them (three suns). The flanges (turned in) are left out: only corners whose face looks the
+    same way as the other side's face (within 12 degrees: the same side of any crease) count"""
+    from scipy.spatial import cKDTree
+    pts = []; nrm = []; fn = []; own = []
+    for pi, n in enumerate(M.SKIN):
+        me = objs[n].data; cn = me.corner_normals; mats = [m.name for m in me.materials]
+        for pg in me.polygons:
+            if mats[pg.material_index] != 'paint': continue
+            for l in pg.loop_indices:
+                c = me.vertices[me.loops[l].vertex_index].co; v = cn[l].vector; pts.append((c.x, -c.y, c.z)); nrm.append((v.x, -v.y, v.z)); fn.append((pg.normal.x, -pg.normal.y, pg.normal.z)); own.append(pi)
+    P_ = np.array(pts); N_ = np.array(nrm); F_ = np.array(fn); O_ = np.array(own); tr = cKDTree(P_); ang = []; jump = 0; pairs = {}
+    S_ = [np.array(v) / np.linalg.norm(v) for v in SUNS.values()]
+    tone = lambda n_: [int(np.digitize(max(n_[2], 0.4 * float(n_ @ s_)), [0.3, 0.62])) for s_ in S_]
+    for i, j in tr.query_pairs(9.0):
+        if O_[i] == O_[j] or F_[i] @ F_[j] < math.cos(math.radians(12)): continue
+        a = math.degrees(math.acos(max(-1.0, min(1.0, float(N_[i] @ N_[j]))))); ang.append(a); k = (M.SKIN[min(O_[i], O_[j])], M.SKIN[max(O_[i], O_[j])]); pairs.setdefault(k, []).append(a)
+        if os.environ.get('GAPDBG') and a > 8: print('GAP', k, P_[i].round(), N_[i].round(2), N_[j].round(2), round(a, 1))
+        if tone(N_[i]) != tone(N_[j]): jump += 1
+    ang = np.array(ang)
+    return {'corner_pairs': len(ang), 'angle_deg_mean': round(float(ang.mean()), 2), 'angle_deg_p95': round(float(np.percentile(ang, 95)), 2), 'angle_deg_max': round(float(ang.max()), 1),
+            'tone_differs_pairs': jump, 'per_pair_p95': {'%s|%s' % k: round(float(np.percentile(v, 95)), 1) for k, v in sorted(pairs.items()) if len(v) > 4}}
+R['gap_continuity'] = gap_continuity(objs)
+R['tone_islands_G4'] = tone_islands(objs); R['tone_islands_G4']['total'] = sum(v[k] for v in R['tone_islands_G4'].values() for k in SUNS)
+if os.environ.get('G4_ONLY'): json.dump({**R['tone_islands_G4'], 'gap': R['gap_continuity']}, open(os.path.join(OUT, 'g4.json'), 'w'), indent=1); sys.exit(0)
+
 # ---- hygiene
 hyg = {}
 for n, ob in objs.items():

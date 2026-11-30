@@ -71,7 +71,7 @@ R9 = row([(1060, 862, 566), (1200, 856, 560), (1400, 860, 560), (1600, 864, 562)
 R11 = row([(1060, 860, 532), (1300, 855, 524), (1600, 864, 526), (2000, 871, 530), (2400, 873, 534), (2700, 871, 536), (3000, 864, 536), (3210, 872, 532)])
 R12 = row([(1150, 848, 400), (1600, 846, 400), (2400, 850, 396), (2800, 846, 392), (3110, 852, 400)])
 R13 = row([(1158, 852, 288), (1550, 857, 286), (2050, 857, 282), (2250, 857, 296), (2550, 857, 302), (3093, 855, 300)])
-GROOVE = 6.0
+GROOVE = 8.0          # the low swage: its lower wall faces up at n.z ~0.45, clear of the band tone step at 0.3 (6 mm sat on it: tone islands)
 # the arches: the flare's top is the measured lip circle (front: centre 754/315, radius 379; rear 3485/298, 366) + the
 # flare's face (26 mm); the lip is rolled in from it at export
 RING_F = (754.0, 315.0, 405.0); RING_R = (3485.0, 298.0, 392.0); LIP = 26.0
@@ -437,17 +437,17 @@ def inner(part, loop, off, rim0, front=None):
 # ---- the bonnet (with the nose round the kidneys: on this car the kidneys and the nose panel lift with it)
 ZC = pl([(93, 712), (135, 738), (300, 800), (500, 852), (754, 901), (1000, 940), (1215, 972)])
 _B4 = pl([(93, 305), (250, 430), (380, 522), (560, 649), (740, 789), (890, 912), (1040, 1030), (1215, 1376)])
+def bon_col(x0):
+    """the bonnet's section at x0 (on the centre line): centre, the power dome's edge and foot, a line midway, the shut line (row 4 at _B4(x0))"""
+    s = pt(4, _B4(x0)) if x0 > 93 else LEAD[4]; h = pl([(93, 0), (300, 9), (754, 16), (1215, 18)])(x0); yd = pl([(93, 205), (600, 250), (1215, 330)])(x0); z0 = ZC(x0)
+    X = lambda y: x0 + (s[0] - x0) * (y / s[1]) ** 2.2
+    yf = yd + 48; ym = (yf + s[1]) / 2; zf = z0 - h - (2 if x0 > 93 else 0)
+    if x0 <= 93: return [(93, 0, 712), (97, 205, 712), (104, 290, 706), (190, 463, 705), s]
+    return [(x0, 0.0, z0), (X(yd), yd, z0 - 1), (X(yf), yf, zf), (X(ym), ym, (zf + s[2]) / 2 + 13), s]
 def bonnet():
     """its own grid (147 §5-5: one smooth group, no creases): across it the centre line, the power dome's edge and foot, a line
     midway, the shut line (row 4); its stations its own. Its leading edge runs over the kidneys and the lamps"""
-    p = Part('bonnet', hinge='bonnet'); xs = [93, 170, 250, 315, 380, 470, 560, 650, 740, 815, 890, 965, 1040, 1130, 1215]; BG = []
-    for x0 in xs:
-        s = pt(4, _B4(x0)) if x0 > 93 else LEAD[4]; h = pl([(93, 0), (300, 9), (754, 16), (1215, 18)])(x0); yd = pl([(93, 205), (600, 250), (1215, 330)])(x0); z0 = ZC(x0)
-        X = lambda y: x0 + (s[0] - x0) * (y / s[1]) ** 2.2
-        yf = yd + 48; ym = (yf + s[1]) / 2; zf = z0 - h - (2 if x0 > 93 else 0)
-        col = [(x0, 0.0, z0), (X(yd), yd, z0 - (1 if x0 > 93 else 0)), (X(yf), yf, zf), (X(ym), ym, (zf + s[2]) / 2 + (13 if x0 > 93 else 4)), s]
-        if x0 == 93: col = [(93, 0, 712), (97, 205, 712), (104, 290, 706), (190, 463, 705), s]
-        BG.append(col)
+    p = Part('bonnet', hinge='bonnet'); xs = [93, 170, 250, 315, 380, 470, 560, 650, 740, 815, 890, 965, 1040, 1130, 1215]; BG = [bon_col(x0) for x0 in xs]
     p.grid(BG, 'paint', (0, 0, 1))
     KO = KIDNEY; HO = HL_OUT
     # the nose: body colour round the kidney's outline, down to the bumper's top line (front photo); its faces near-flat
@@ -544,7 +544,7 @@ def front_bumper():
         G.append(col)
     end = []
     for m, z in enumerate(FB_Z): q = ring_at_z(RING_F, z, False); end.append((q[0], q[1] - (0 if m < 6 else (10, 40)[m - 6]), q[2]))
-    G.append(end)
+    G.append(end); _RAW['bumperF'] = G
     holes = [(0, 3, 2, 5, [(70, 0.05, 'dark')], 'painted.mesh', (1, 0, 0)),
              (4, 6, 2, 4, [(8, 0.04, 'paint'), (55, 0.06, 'dark')], 'painted.duct', (1, -0.3, 0))]
     inhole = lambda i, j: any(a <= i < b and c <= j < d for a, b, c, d, _, _, _ in holes)
@@ -575,7 +575,7 @@ def rear_bumper():
     for m in range(len(RB_ROWS)):
         z = G[-1][m][2]; q = ring_at_z(RING_R, max(z, 300.0), True, True) if m < 7 else (3877.0, 838.0, z)
         end.append((q[0], min(q[1], G[-1][m][1] + 8) - (0, 0, 0, 0, 0, 0, 6, 40)[m], z))
-    G.append(end)
+    G.append(end); _RAW['bumperR'] = G
     cut = lambda i, j: 1 <= i < 4 and j >= 6
     p.grid(G, 'paint', lambda i, j: (G[i][j][0] - 4000, G[i][j][1] * 0.5, G[i][j][2] - 420), skip=cut)
     p.pocket(G, 1, 4, 6, 7, [(118, 0.03, 'dark')], (-1, 0, 0), 'dark')          # the exhaust's black panel (exhaust_cutout)
@@ -617,6 +617,44 @@ def lip_spoiler():
         for k in range(3): p.face([a[k], a[k + 1], b[k + 1], b[k]], 'paint', ((0, 0, 1), (0, 0, 1), (1, 0, 0))[k])
     p.face(S[-1], 'paint', (0, 1, 0))
     for a, b in zip(S, S[1:]): p.face([a[3], a[0], b[0], b[3]], 'dark', (0, 0, -1))
+    return p
+
+# ================================================================================================ the shared shading reference
+# 147 §6 normals: every exterior part takes its shading normals from ONE smooth reference skin of the whole car, so the
+# wing, door, quarter, bonnet and bumpers shade as one continuous surface across their gaps (each part's own weighted
+# normals gave tone patches and gloss streaks where two grids meet). The reference is the loft itself (the rows are its
+# guide curves) on one dense grid over every named column (the shut lines are just grid lines there: no gaps, no flanges,
+# no pockets), the bonnet's own sections welded to it on the shut line (row 4), and the bumpers' grids with their holes
+# filled. It is split only on the declared character lines (crease), at more than 38 degrees, and where glass meets paint.
+_RAW = {}
+REF_COLS = ['lead', 'af', 'ab', 'br', 'sb', 'sa', 'st', 'dg', 'qf', 'q2', 'q3', 'qt', 'b2', 'gb', 'bl', 'dk', 'te']
+def _inv(f, X, a, b):
+    for _ in range(50):
+        m = (a + b) / 2
+        if f(m) < X: a = m
+        else: b = m
+    return (a + b) / 2
+def shading_ref():
+    p = Part('_ref'); G = Grid(REF_COLS, [0, 3, 4, 5, 7, 8], step=60.0); I = REF_COLS.index
+    def top(r, c):
+        i = I(c)
+        if i < I('sb'): return 'dark'
+        if i < I('st'): return 'glass'
+        if r < 3 and I('q3') <= i < I('gb'): return 'glass'
+        return 'paint'
+    def side(r, c):
+        i = I(c)
+        if r == 5 and I('sb') <= i < I('sa'): return 'dark'
+        if r == 5 and I('sa') <= i < I('dg'): return 'glass'
+        if r == 5 and I('dg') <= i < I('qf'): return 'dark'
+        if r == 5 and I('qf') <= i < I('qt'): return 'glass'
+        return 'paint'
+    G.fill(p, 0, 4, 'br', 'te', top); G.fill(p, 4, 7, 'lead', 'te', side); G.fill(p, 7, 8, 'lead', 'dk', 'paint'); G.fill(p, 8, 14, 'ab', 'q2', 'paint')
+    # the bonnet: its sections at the loft's own row-4 stations (welded on the shut line), dense along the car
+    X4 = [q[0] for q in G.line(4, 'lead', 'br')]; BG = [bon_col(93)] + [bon_col(_inv(_B4, X, 93.0, 1215.0)) for X in X4[1:]]
+    p.grid(BG, 'paint', (0, 0, 1))
+    for n in ('bumperF', 'bumperR'):
+        if n in _RAW: p.grid(_RAW[n], 'paint', lambda i, j, g=_RAW[n], n=n: tuple(x - q for x, q in zip(g[i][j], (700, g[i][j][1] * 0.45, 400) if n == 'bumperF' else (4000, -g[i][j][1] * 0.5, 420))))
     return p
 
 # ================================================================================================ finishing: gaps, flanges, arches
@@ -701,6 +739,7 @@ def build(close=False):
     for p in P.values(): consistent(p)
     for n in ('fender', 'door', 'skirt', 'headlamp', 'mirror', 'exhaust', 'taillamp', 'taillampLid'):
         a = P[n + '_L']; h = {'door': 'doorR', 'mirror': 'doorR'}.get(n); P[n + '_R'] = a.copy(n + '_R', True, h)
+    if not os.environ.get('E46V3_NOREF'): P['_ref'] = shading_ref()
     return P
 
 HINGES = [{'name': 'doorL', 'kind': 'door', 'a': [1428, 812, 340], 'b': [1442, 790, 860], 'open': 62},
@@ -727,8 +766,11 @@ CAR = {'car': 'e46', 'order': ORDER, 'sockets': SOCKETS, 'hinges': HINGES, 'cage
 # the named character lines kept as creases whatever their angle (147 §6): the shoulder crease, the low band's three lines, the wing's crest
 def _cline(r, x0, x1, n=60): return [pt(r, x0 + (x1 - x0) * k / n) for k in range(n + 1)]
 CREASES = [_cline(7, 430, 4100), _cline(9, 1100, 3200), _cline(10, 1100, 3200), _cline(11, 1100, 3200), _cline(5, 600, 1500)]
-def crease(e): return any(_near_poly(e.verts[0], L, 3.0, False) and _near_poly(e.verts[1], L, 3.0, False) for L in CREASES)
+def crease(e):
+    return any(_near_poly(e.verts[0], L_, 3.0, False) and _near_poly(e.verts[1], L_, 3.0, False) for L_ in CREASES)
 CAR['crease'] = crease
+SKIN = ('body', 'bonnet', 'boot', 'fender_L', 'fender_R', 'door_L', 'door_R', 'skirt_L', 'skirt_R', 'bumperF', 'bumperR')
+CAR['cage_parts'] = SKIN; CAR['smooth_ref'] = SKIN; CAR['ref_mats'] = True          # every exterior panel: normals from the one smooth reference (angle-averaged)
 def objects(parts, lod='race', pose=None): return K.objects(parts, CAR, lod, pose)
 def export(out_dir, style=STYLE):
     AT.paint(os.path.join(out_dir, 'atlas.png')); IC.paste(os.path.join(out_dir, 'atlas.png'))

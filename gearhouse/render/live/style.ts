@@ -33,7 +33,7 @@ export const hullPush = (px: number, view: { H: number; fovDeg?: number; mm?: nu
  *  behind lie far deeper and keep it */
 export const hullSetBack = (px: number, wpp: number): number => Math.max(0, px * wpp * 2.5 + 0.008);
 /** the characters' kinds (docs/systems/149 §4-2) and their outline: half the cars' (the user's choice, 2026-11-30) */
-export const CHAR_KINDS: ReadonlySet<number> = new Set([KINDS.indexOf('facet'), KINDS.indexOf('skin')]);
+export const CHAR_KINDS: ReadonlySet<number> = new Set([KINDS.indexOf('facet'), KINDS.indexOf('skin'), KINDS.indexOf('hair')]);
 export const CHAR_OUTLINE = 0.5;
 /** each part's share of the outline (docs/systems/109 §5.1): the body and the wheels whole, a glass's frame 0.7, the
  *  cabin's insides half; none for the badge and the lettering laid on the skin (doc 116: a black rim would swallow a

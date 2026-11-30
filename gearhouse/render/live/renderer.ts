@@ -382,6 +382,10 @@ vec3 charLit(vec3 c, float tone, vec3 n, vec3 p) { vec3 sunT = mix(vec3(1., 0.62
   return c * sunT * (0.2 + 0.8 * uDay) * (0.97 + 0.03 * uLightK) * tone + c * min(vec3(1.), lampsAt(p, n) * 0.12); }
 vec3 facetLight(vec3 c, vec3 eye, vec3 l, float sh, vec3 p) { vec3 n = normalize(cross(dFdx(p), dFdy(p))); if (dot(n, eye) < 0.) n = -n;
   float step5 = clamp(floor(charK(n, l, sh) * 5.), 0., 4.); return charLit(c, 0.78 + 0.055 * step5, n, p); }
+/* 'hair' (kind 24): the facets' five steps over 0.64..1, wide enough for the facets to read on near-black hair (the
+   user's picture, docs/systems/149 §8-2 S1b) */
+vec3 hairLight(vec3 c, vec3 eye, vec3 l, float sh, vec3 p) { vec3 n = normalize(cross(dFdx(p), dFdy(p))); if (dot(n, eye) < 0.) n = -n;
+  float step5 = clamp(floor(charK(n, l, sh) * 5.), 0., 4.); return charLit(c, 0.64 + 0.09 * step5, n, p); }
 vec3 skinLight(vec3 c, vec3 n, vec3 l, float sh, vec3 p) { float k = charK(n, l, sh), w = max(fwidth(k), 1e-4);
   return charLit(c, 0.86 + 0.14 * smoothstep(0.15 - w, 0.15 + w, k), n, p); }
 /** the band shading's one highlight: a narrow white line where the sun mirrors on a rounded edge (the normal turning fast
@@ -521,6 +525,7 @@ void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
       else if ((kind == 20 || metal > 0.5) && at.a < 0.5) { vec3 cn = normalize(vSN); if (dot(cn, n) < 0.) cn = -cn; col = chromeBall(base, dot(cn, uEye) > 0.02 ? cn : fs, uEye, uSun, sh, vWorld, uEyeD, 1.); }   /* chrome and all bright metal (docs/systems/127 §2): the rounded shading normal, so a bar's cross-section shows its bands */
       else if (kind == 22) col = facetLight(base, uEye, uSun, sh, vWorld);   /* a character's facets (docs/systems/149 §4-2) */
       else if (kind == 23) col = skinLight(base, fs, uSun, sh, vWorld);   /* a character's face: smooth, two tones */
+      else if (kind == 24) col = hairLight(base, uEye, uSun, sh, vWorld);   /* a character's hair: facets over a wider range */
       else if (uSoft == 2) { col = bandLight(base, fs, uSun, sh, vWorld); if (kind == 1) col = mix(col, vec3(1.), bandGloss(fs, uEye, uSun, sh) * min(1., coat * 1.4)); }   /* the band body shading (docs/systems/141 finish gap): no occlusion, no gloss but the edge line */
       else if (uSoft == 1) { col = softLight(base, fs, uSun, sh, ao, vWorld, (vObj.z + uObjZ) / 1000. / max(0.8, uCarH)); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : kind == 0 ? 0.15 : 0.; if (g > 0.05) col += softGloss(base, fs, uEye, uSun, sh, g); }   /* the soft body shading (docs/systems/130) */
       else { col = kind == 0 || kind == 21 ? frLight3(base, fs, uSun, uEye, sh, ao, vWorld) : frLight(base, fs, uSun, sh, ao, vWorld); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : 0.; if (g > 0.05) col = mix(col, vec3(1.), frGloss(fs, uEye, uSun, sh, g)); }

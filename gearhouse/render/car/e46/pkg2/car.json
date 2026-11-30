@@ -82,7 +82,7 @@
    "name": "body",
    "file": "race_body.json",
    "mat": "paint",
-   "tris": 1454
+   "tris": 1410
   },
   {
    "name": "body_glass",
@@ -94,7 +94,7 @@
    "name": "body_rubber",
    "file": "race_body_rubber.json",
    "mat": "rubber",
-   "tris": 116
+   "tris": 160
   },
   {
    "name": "body_dark",
@@ -892,7 +892,7 @@
     "name": "body",
     "file": "close_body.json",
     "mat": "paint",
-    "tris": 2310
+    "tris": 2236
    },
    {
     "name": "body_glass",
@@ -904,7 +904,7 @@
     "name": "body_rubber",
     "file": "close_body_rubber.json",
     "mat": "rubber",
-    "tris": 116
+    "tris": 166
    },
    {
     "name": "body_dark",
@@ -2074,7 +2074,7 @@
    "interior": 3474
   },
   "close": {
-   "body": 3356,
+   "body": 3332,
    "bonnet": 648,
    "grille": 192,
    "boot": 376,
@@ -2097,7 +2097,7 @@
    "mirror_R": 182,
    "exhaust_L": 164,
    "exhaust_R": 164,
-   "total": 10424,
+   "total": 10400,
    "wheels": 4144,
    "interior": 4330
   }

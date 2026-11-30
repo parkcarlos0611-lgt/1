@@ -4,6 +4,7 @@
 // the test driver at the wheel on Millbrook's straight; one line per camera.
 //   node tools/ref/buildsite.mjs ui/drive.ts ui/drive.page.html <dir> index.html --copy=render/car/e46/pkg2:pkg/e46
 //   node tools/ref/perfcount.mjs <dir> [car=e46] [shots=near,cabin] [w=390] [h=844] [dpr=3] [frames=40] [q=] [port=8733]
+//     [race=1: seven package cars on the grid] [detail=1: each pass's draws and triangles, the top allocating functions] [shot=<prefix>: a picture per camera]
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
@@ -51,6 +52,7 @@ for (const view of (q.shots ?? 'near,cabin').split(',')) {
     for (const d of D) console.log('  pass', d.vp, d.prog, 'draws', d.draw, 'tris', Math.round(d.tri));
     const fn = new Map(); const w2 = nd => { const k = `${nd.callFrame.functionName || '(anon)'} ${nd.callFrame.url.split('/').pop()}:${nd.callFrame.lineNumber}`; fn.set(k, (fn.get(k) ?? 0) + nd.selfSize); (nd.children ?? []).forEach(w2); }; w2(prof.profile.head);
     for (const [k, b] of [...fn].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log('  alloc', Math.round(b / 1024 / (N - 1)), 'KB/frame', k); } let bytes = 0; const walk = nd => { for (const s of nd.selfSize !== undefined ? [nd] : []) bytes += s.selfSize; (nd.children ?? []).forEach(walk); }; walk(prof.profile.head);
+  if (q.shot) await page.screenshot({ path: `${q.shot}_${view}.png`, timeout: 180000 });
   console.log(view, JSON.stringify({ ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 10) / 10 : v])), allocKB: Math.round(bytes / 1024 / (N - 1)) }));
 }
 await browser.close(); srv.close();

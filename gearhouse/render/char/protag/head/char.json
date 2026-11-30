@@ -3,7 +3,7 @@
  "char": "protag",
  "units": "mm",
  "axes": "x back from the face, y to the left, z up (the cars' axes)",
- "length": 299,
+ "length": 314,
  "texture": "face.png",
  "cells": {
   "cols": 3,
@@ -48,7 +48,7 @@
    "name": "hair",
    "file": "world_hair.json",
    "mat": "hair",
-   "tris": 392
+   "tris": 374
   }
  ],
  "close": {
@@ -71,12 +71,12 @@
     "name": "hair",
     "file": "close_hair.json",
     "mat": "hair",
-    "tris": 854
+    "tris": 800
    }
   ]
  },
  "budget": {
-  "world": 658,
-  "close": 1702
+  "world": 640,
+  "close": 1648
  }
 }

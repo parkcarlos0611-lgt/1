@@ -162,8 +162,8 @@ def arm(part, s, close):
         if t < UPPER + 0.03: return blend(B['upper'], B['lower'], (t - UPPER + 0.03) / 0.06)
         if t < UPPER + FORE - 0.025: return (B['lower'], B['lower'], 1.0)
         return blend(B['lower'], B['hand'], (t - UPPER - FORE + 0.025) / 0.03)
-    rows = [(0.080, 0.042, 0.044, 0.044, 1), (0.160, 0.040, 0.045, 0.042, 0), (0.240, 0.035, 0.037, 0.036, 1), (0.270, 0.034, 0.034, 0.038, 0),
-            (0.300, 0.036, 0.037, 0.038, 1), (0.350, 0.040, 0.036, 0.035, 0), (0.430, 0.032, 0.029, 0.028, 1), (0.505, 0.028, 0.021, 0.021, 0), (0.520, 0.028, 0.021, 0.021, 1)]
+    rows = [(0.080, 0.046, 0.048, 0.048, 1), (0.160, 0.044, 0.049, 0.046, 0), (0.240, 0.038, 0.040, 0.039, 1), (0.270, 0.037, 0.037, 0.041, 0),
+            (0.300, 0.039, 0.040, 0.041, 1), (0.350, 0.044, 0.040, 0.038, 0), (0.430, 0.035, 0.032, 0.031, 1), (0.505, 0.031, 0.023, 0.023, 0), (0.520, 0.031, 0.023, 0.023, 1)]
     n = 8 if close else 5; R, C = [], []
     for t, w, f, b, wl in rows:
         if not (close or wl): continue
@@ -198,7 +198,7 @@ def pelvis(part, close):
         r = abs(p.y)
         if p.z < 0.88 and r > 0.03: return blend(HIPS, SIDE[1 if p.y > 0 else -1]['thigh'], (0.88 - p.z) / 0.08 * 0.6)
         return (HIPS, HIPS, 1.0)
-    rows = [(1.000, 0.140, 0.094, 0.088, 1), (0.965, 0.147, 0.099, 0.093, 0), (0.900, 0.156, 0.101, 0.101, 1), (0.840, 0.150, 0.090, 0.104, 0), (0.800, 0.105, 0.060, 0.080, 1)]
+    rows = [(1.000, 0.126, 0.084, 0.080, 1), (0.965, 0.136, 0.090, 0.086, 0), (0.900, 0.156, 0.101, 0.101, 1), (0.840, 0.150, 0.090, 0.104, 0), (0.800, 0.105, 0.060, 0.080, 1)]
     n = 16 if close else 8; R, C = [], []
     for z, w, f, b, wl in rows:
         if not (close or wl): continue
@@ -233,7 +233,7 @@ def leg(part, s, close):
         if not (close or wl): continue
         c = leg_centre(s, z); cuff = z < 0.215
         wob = (lambda ph, a=fold: a * math.cos(3 * ph + 1.3 * z * 40)) if fold else None
-        R.append(ring(c, UP, FWD, w, f, b, 2.3, n, 0.0 if cuff else 0.005, rot=0.0, wfn=leg_w(s), wobble=wob)); C.append(c)
+        R.append(ring(c, UP, FWD, w, f, b, 2.3, n, 0.0 if cuff else 0.0065, rot=0.0, wfn=leg_w(s), wobble=wob)); C.append(c)
     loft(part, R, C)
 def seams(part, s, close):
     """the jeans' darker stitching: down the outside and the inside of each leg to the cuff, and (once) the fly and the
@@ -243,7 +243,7 @@ def seams(part, s, close):
         pts, nrm = [], {}
         for z in zs:
             c = leg_centre(s, z); w = 0.081 if z > 0.6 else 0.077; pts.append(c + Vector((0, s * way * w, 0)))
-        strip(part, pts, lambda p, way=way: Vector((0, s * way, 0)), 0.006, 0.006, wfn)
+        strip(part, pts, lambda p, way=way: Vector((0, s * way, 0)), 0.008, 0.0045, wfn)
 def front_seams(part, close):
     wfn = lambda p: (HIPS, HIPS, 1.0)
     fly = [Vector((0.110 - 0.010 * i / 3, 0.012, 0.930 - 0.03 * i)) for i in range(4)] + [Vector((0.100, 0.0, 0.832))]

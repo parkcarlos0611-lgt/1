@@ -241,7 +241,8 @@ void main() { vec3 p = aPos, nr = aNor, ns = dot(aSmo, aSmo) > 0.25 ? aSmo : aNo
      push measured on the screen (the normal's way there, normalised), so the outline keeps its width near and far */
   if (uHull > 0.) { vec3 hw = mat3(uModel) * hn; if (dot(hw, hw) > 1e-12 && aHull.w > 0.) { vec4 c1 = uVP * vec4(w.xyz + normalize(hw) * 0.05, 1.); vec2 d = (c1.xy / c1.w - gl_Position.xy / gl_Position.w) * uVpx; float L = length(d);
     float kn = uInkNear.w > 0. ? clamp(length(w.xyz - uInkNear.xyz) / uInkNear.w, 0.33, 1.) : 1.;
-    if (L > 1e-5) gl_Position.xy += d / L * uHull * aHull.w * kn * 2. / uVpx * gl_Position.w; }
+    float hp = uHull * aHull.w * kn; int kc = int(aKind + 0.5); if (kc >= 22 && kc <= 24) hp = max(hp, 1.);   /* a character's outline at least a pixel wide: thinner it breaks into dots (docs/systems/149 §8-2) */
+    if (L > 1e-5) gl_Position.xy += d / L * hp * 2. / uVpx * gl_Position.w; }
     if (uHullD > 0.) { vec3 aw = uCamP.w > 0.5 ? normalize(w.xyz - uCamP.xyz) : -uEyeD; vec4 cb = uVP * vec4(w.xyz + aw * uHullD, 1.); gl_Position.z = cb.z / cb.w * gl_Position.w; } }
   gl_Position.z -= uBias * gl_Position.w; }`;
 const OBJ_FS = `#version 300 es
@@ -384,12 +385,13 @@ vec3 charLit(vec3 c, float tone, vec3 n, vec3 p) { vec3 sunT = mix(vec3(1., 0.62
   return c * sunT * (0.2 + 0.8 * uDay) * (0.97 + 0.03 * uLightK) * tone + c * min(vec3(1.), lampsAt(p, n) * 0.12); }
 vec3 facetLight(vec3 c, vec3 eye, vec3 l, float sh, vec3 p) { vec3 n = normalize(cross(dFdx(p), dFdy(p))); if (dot(n, eye) < 0.) n = -n;
   float step5 = clamp(floor(charK(n, l, sh) * 5.), 0., 4.); return charLit(c, 0.78 + 0.055 * step5, n, p); }
-/* 'hair' (kind 24): the facets' five steps over 0.56..1, wide enough for the facets to read on near-black hair (the
-   user's picture, docs/systems/149 §8-2 S1b) */
+/* 'hair' (kind 24): the facets' five steps over 0.46..1, wide enough for the facets to read on near-black hair, the
+   light leaning on the facet's upward share so each clump's top faces read bright and its underside dark (the user's
+   picture, docs/systems/149 §8-3) */
 vec3 hairLight(vec3 c, vec3 eye, vec3 l, float sh, vec3 p) { vec3 n = normalize(cross(dFdx(p), dFdy(p))); if (dot(n, eye) < 0.) n = -n;
-  float step5 = clamp(floor(charK(n, l, sh) * 5.), 0., 4.); return charLit(c, 0.56 + 0.11 * step5, n, p); }
+  float k = 0.45 * clamp(dot(n, l), 0., 1.) * sh + 0.55 * (0.5 + 0.5 * n.z), step5 = clamp(floor(k * 5.), 0., 4.); return charLit(c, 0.46 + 0.135 * step5, n, p); }
 vec3 skinLight(vec3 c, vec3 n, vec3 l, float sh, vec3 p) { float k = charK(n, l, sh), w = max(fwidth(k), 1e-4);
-  return charLit(c, 0.86 + 0.14 * smoothstep(0.15 - w, 0.15 + w, k), n, p); }
+  return charLit(c, 0.86 + 0.14 * smoothstep(0.3 - w, 0.3 + w, k), n, p); }   /* the threshold 0.3: the cheek's far side and under the jaw fall in shade as the picture's face does (docs/systems/149 §8-3) */
 /** the band shading's one highlight: a narrow white line where the sun mirrors on a rounded edge (the normal turning fast
  *  across the pixel), none on a flat panel; no sky band, no shoulder band, no long streak */
 float bandGloss(vec3 n, vec3 v, vec3 l, float sh) { float nh = dot(n, normalize(l + v)), cv = smoothstep(0.01, 0.04, length(fwidth(n))), w = clamp(fwidth(nh), 0.001, 0.02);

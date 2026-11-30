@@ -867,7 +867,10 @@ def gap_and_flange(part, gap=GAP, flange=FLANGE, jamb=None):
     paint = [e for e in E if e.link_faces[0][L] in (b'paint',)]
     CB.shrink(bm, list(bm.faces), gap, lambda e: e in set(paint))
     deep = [e for e in paint if jamb and jamb(e)]; free = [e for e in paint if e not in deep and not on_lamp(e, 16.0)]          # 16 mm: the panels' corners at a lamp's end too
-    if deep: K.set_mat(_flange(bm, JAMB, lambda e: e in set(deep)), L, 'paint')
+    if deep:          # the door opening's jamb: body colour below the belt; above it (round the side glass, up the A-pillar and along
+        # the roof rail) the door's weatherstrip covers the pinch flange, as on the real car (from the driver's seat the
+        # painted flange showed as a body-colour strip beside the pillar's trim)
+        fs = _flange(bm, JAMB, lambda e: e in set(deep)); K.set_mat([f for f in fs if f.calc_center_median().z <= 905], L, 'paint'); K.set_mat([f for f in fs if f.calc_center_median().z > 905], L, 'rubber')
     if free: K.set_mat(_flange(bm, flange, lambda e: e in set(free)), L, 'paint')
 def _flange(bm, depth, pred):
     before = set(bm.faces); bm.normal_update(); E = CB.open_edges(bm, pred)

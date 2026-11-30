@@ -14,7 +14,7 @@ const [dir, out, ...rest] = process.argv.slice(2), q = Object.fromEntries(rest.m
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.css': 'text/css', '.webp': 'image/webp', '.hdr': 'application/octet-stream' };
 const srv = createServer((r0, r) => { const p = join(dir, decodeURIComponent(r0.url.split('?')[0])); if (!existsSync(p)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', T[extname(p)] ?? 'application/octet-stream'); r.end(readFileSync(p)); }).listen(PORT);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+const page = await browser.newPage({ viewport: q.portrait ? { width: 390, height: 844 } : { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });   // portrait=1: a phone held upright (the cockpit's wheel in full)
 page.on('pageerror', e => console.error('page error', String(e)));
 await page.addInitScript(() => { try { localStorage.setItem('gearhouse.drive.track', 'millbrook'); localStorage.setItem('gearhouse.drive.camera', 'near'); } catch {} });
 await page.goto(`http://127.0.0.1:${PORT}/index.html?pkg=${ID}`, { waitUntil: 'domcontentloaded', timeout: 300000 });

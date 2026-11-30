@@ -290,7 +290,7 @@ def chassis():
     I = lambda c: G.cols.index(c)
     def top(r, c):           # bands 0..2
         i = I(c)
-        if i < I('sb'): return 'dark'            # the cowl's plenum
+        if i < I('sb'): return 'rubber'          # the cowl strip: the windscreen's frame band (seal material), one dark piece with the seal
         if i < I('st'): return 'ws'
         if i < I('q3'): return 'paint'
         if i < I('gb'): return 'rs'
@@ -309,7 +309,7 @@ def chassis():
                 else: body.face(q, m)
     put(top, 0, 3, 'br', 'st'); put(top, 0, 3, 'q3', 'bl')
     for q, _, _ in G.cells(0, 3, 'st', 'q3', fine_top=False, fine_bot=True): body.face(q, 'paint')          # the roof: its profile's radius ~3.5 m, every other station (chord sag under 2 mm)
-    put(lambda r, c: 'paint' if not (r == 3 and I(c) < I('sb')) else 'dark', 3, 4, 'br', 'bl')          # the screens' side strips and pillars (the cowl's side dark)
+    put(lambda r, c: 'paint', 3, 4, 'br', 'bl')          # the screens' side strips and pillars; the A-pillar's foot beside the cowl body colour (FRL: no black piece there)
     put(lambda r, c: 'paint', 4, 5, 'sb', 'te')          # the A-pillar's crest, the roof rail, the C-pillar, the rear wing's deck edge
     put(lambda r, c: 'painted.seal' if I(c) < I('qf') else 'qg' if I(c) < I('qt') else 'paint', 5, 6, 'dg', 'te')          # the B-pillar's black face, the quarter glass
     put(lambda r, c: 'paint', 6, 7, 'dg', 'te')
@@ -322,7 +322,14 @@ def chassis():
     # (docs/systems/147 선 규칙): 28-30 mm (the real rubber with the glass's black frit border) reads as a clean dark band of
     # about two pixels at phone size; at 14-18 it fell under a pixel and broke into dashes along the quarter glass's foot
     OFFC = lambda e: not (abs(e.verts[0].co.y) < 0.05 and abs(e.verts[1].co.y) < 0.05)
-    for src, seal, sm in ((ws, 30, 'rubber'), (rs, 30, 'rubber'), (qg, 28, 'dark')):
+    # the windscreen's frame as FRL's: one even dark band, deeper along its base (with the cowl strip in front of it the
+    # base reads about twice the sides, as the black frit and the dash's shadow do in the game) and a little at the top
+    # (widths measured on the FRL picture: its frame is about 3 % of the screen's width, ours at 30 mm was 1.2 %)
+    def ws_seal(e):
+        a, b = e.verts[0].co, e.verts[1].co
+        if abs(b.y - a.y) < abs(b.x - a.x): return 58.0          # the sides (up the A-pillars, seen at a slant)
+        return 80.0 if (a.x + b.x) / 2 < 1600 else 64.0          # the base (raked: it shows at about half), the header
+    for src, seal, sm in ((ws, ws_seal, 'rubber'), (rs, 32, 'rubber'), (qg, 28, 'dark')):
         g, s = CB.glass_and_seal(list(src.bm.faces), seal=seal, recess=4, thick=0, glass='glass', seal_mat=sm, e_pred=OFFC); CB.join(body.bm, g); CB.join(body.bm, s); g.free(); s.free()
     st = Part('body_struct')
     tail_panel(body, st)
@@ -494,7 +501,19 @@ def bon_col(x0):
     X = (lambda y: COWL(y)) if x0 >= BON_REAR else (lambda y: x0 + (s[0] - x0) * (y / s[1]) ** 2.2)
     yf = yd + 48; ym = (yf + s[1]) / 2; zf = z0 - h - (2 if x0 > 93 else 0)
     if x0 <= 93: return [(93, 0, 712), (97, 205, 712), (104, 290, 706), (190, 463, 705), s]
+    if x0 >= BON_REAR:          # the rear edge tucked 3 mm under the cowl strip's front edge all across (the dome fades out over the last
+        # station): from any angle the windscreen's frame band shows its full, even depth above the bonnet's line (2026-11-30:
+        # the crowned edge stood 8 mm over the cowl in the middle and 15 mm under it at the corners: a black wedge each side)
+        # its last point on the windscreen's corner (row 3), so the edge from there to the shut line's end (row 4) runs on
+        # the A-pillar foot's own front edge, no step for a dark sliver under the frame's corner
+        return [(X(y), y, cowl_z(y) - 3) for y in (0.0, yd, yf, colpt('br', 3)[1] - 2)] + [s]
     return [(x0, 0.0, z0), (X(yd), yd, z0 - 1), (X(yf), yf, zf), (X(ym), ym, (zf + s[2]) / 2 + 13), s]
+def cowl_z(y):
+    """the body's height at the cowl strip's front edge (the 'br' line, rows 0..3) at half-width y"""
+    P = [colpt('br', r) for r in range(4)]
+    for a, b in zip(P, P[1:]):
+        if y <= b[1]: return a[2] + (b[2] - a[2]) * max(0.0, (y - a[1]) / (b[1] - a[1]))
+    return P[-1][2]
 def bonnet():
     """its own grid (147 §5-5: one smooth group, no creases): across it the centre line, the power dome's edge and foot, a line
     midway, the shut line (row 4); its stations its own. Its leading edge runs over the kidneys and the lamps"""

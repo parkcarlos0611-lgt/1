@@ -77,8 +77,8 @@ const PAINT = KINDS.indexOf('paint'), PLAIN = KINDS.indexOf('plain'), GRILLE = K
  *  paint skin, each point moved up its turned-down flange to the fold where the skin turns into the gap (the neighbour
  *  it reaches most along that neighbour's own normal), chained. The 4 mm gap falls under a pixel at phone size and came
  *  and went in dashes, so the line owns the boundary instead; the skin's open edge itself lies too deep in the gap */
-export function seamLines(M: Mesh, panels: readonly string[], minLen = 60): MeshLine[] {
-  const out: MeshLine[] = [];
+export function seamLines(M: Mesh, panels: readonly string[], minLen = 60, o: { atFrame?: readonly string[]; frameMm?: number } = {}): MeshLine[] {
+  const out: MeshLine[] = [], frame = o.atFrame?.length ? frameTris(M) : null, fd = o.frameMm ?? 15;
   for (const pn of panels) { const T: number[] = []; for (let t = 0; t < M.n; t++) if (M.names?.[M.part[t]!] === pn && M.kind[t] === PAINT) T.push(t);
     const nt = T.length; if (!nt) continue; const P = new Float32Array(nt * 9); T.forEach((t, j) => P.set(M.pos.subarray(t * 9, t * 9 + 9), j * 9));
     const w = weld(P, nt), E = edgesOf(w, nt), pt = new Map<number, V>(), N = new Float64Array(w.nv * 3), adj = new Map<number, Set<number>>(), rim = new Set<number>();
@@ -91,7 +91,38 @@ export function seamLines(M: Mesh, panels: readonly string[], minLen = 60): Mesh
         if (l < 1e-6 || l > 40 || ln < 1e-9) continue; const k = (d[0]! * n[0]! + d[1]! * n[1]! + d[2]! * n[2]!) / (l * ln); if (k > bk) { bk = k; best = q; } }
       return best; };
     const len = (l: MeshLine) => { let s = 0; for (let i = 1; i < l.pts.length; i++) s += Math.hypot(l.pts[i]![0] - l.pts[i - 1]![0], l.pts[i]![1] - l.pts[i - 1]![1], l.pts[i]![2] - l.pts[i - 1]![2]); return s; };
-    const ls = chain(segs, up).filter(l => len(l) >= minLen).sort((a, b) => len(b) - len(a)); if (ls[0]) out.push({ ...ls[0], part: pn }); }   /* the panel's outline alone: its holes' edges (a plate recess, the kidneys' openings) are no seams */
+    const ls = chain(segs, up).filter(l => len(l) >= minLen).sort((a, b) => len(b) - len(a)); if (!ls[0]) continue;   /* the panel's outline alone: its holes' edges (a plate recess, the kidneys' openings) are no seams */
+    if (frame && o.atFrame!.includes(pn)) { for (const l of cutAt(ls[0], q => nearTris(frame, q, fd))) if (len(l) >= minLen) out.push({ ...l, part: pn }); }
+    else out.push({ ...ls[0], part: pn }); }
+  return out; }
+/** the windows' frame bands (the parts named `*_rubber`: a screen's seal and the cowl strip under the windscreen), nine
+ *  numbers a triangle. A lid that runs up to a screen (the bonnet's rear edge on the cowl) draws no seam there: the
+ *  frame's dark band is that boundary's one owner (docs/systems/147 선 규칙; FRL draws no line under the windscreen) */
+function frameTris(M: Mesh): Float32Array { const T: number[] = []; for (let t = 0; t < M.n; t++) if (/_rubber$/.test(M.names?.[M.part[t]!] ?? '')) T.push(t);
+  const P = new Float32Array(T.length * 9); T.forEach((t, j) => P.set(M.pos.subarray(t * 9, t * 9 + 9), j * 9)); return P; }
+/** a point within d of any of the triangles */
+function nearTris(P: Float32Array, q: V, d: number): boolean {
+  for (let o = 0; o < P.length; o += 9) { const a: V = [P[o]!, P[o + 1]!, P[o + 2]!], b: V = [P[o + 3]!, P[o + 4]!, P[o + 5]!], c: V = [P[o + 6]!, P[o + 7]!, P[o + 8]!];
+    if (Math.min(a[0], b[0], c[0]) - d > q[0] || Math.max(a[0], b[0], c[0]) + d < q[0] || Math.min(a[1], b[1], c[1]) - d > q[1] || Math.max(a[1], b[1], c[1]) + d < q[1] || Math.min(a[2], b[2], c[2]) - d > q[2] || Math.max(a[2], b[2], c[2]) + d < q[2]) continue;
+    const p = closestOnTri(q, a, b, c); if (Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) <= d) return true; }
+  return false; }
+/** the closest point of triangle abc to p (Ericson, Real-Time Collision Detection 5.1.5) */
+function closestOnTri(p: V, a: V, b: V, c: V): V {
+  const sub = (u: V, v: V): V => [u[0] - v[0], u[1] - v[1], u[2] - v[2]], dot = (u: V, v: V) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2], at = (u: V, v: V, k: number): V => [u[0] + v[0] * k, u[1] + v[1] * k, u[2] + v[2] * k];
+  const ab = sub(b, a), ac = sub(c, a), ap = sub(p, a), d1 = dot(ab, ap), d2 = dot(ac, ap); if (d1 <= 0 && d2 <= 0) return a;
+  const bp = sub(p, b), d3 = dot(ab, bp), d4 = dot(ac, bp); if (d3 >= 0 && d4 <= d3) return b;
+  const vc = d1 * d4 - d3 * d2; if (vc <= 0 && d1 >= 0 && d3 <= 0) return at(a, ab, d1 / (d1 - d3));
+  const cp = sub(p, c), d5 = dot(ab, cp), d6 = dot(ac, cp); if (d6 >= 0 && d5 <= d6) return c;
+  const vb = d5 * d2 - d1 * d6; if (vb <= 0 && d2 >= 0 && d6 <= 0) return at(a, ac, d2 / (d2 - d6));
+  const va = d3 * d6 - d5 * d4; if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return at(b, sub(c, b), (d4 - d3) / ((d4 - d3) + (d5 - d6)));
+  const den = 1 / (va + vb + vc); return at(at(a, ab, vb * den), ac, vc * den); }
+/** a line with its points where `drop` holds taken out: the runs left (a closed loop opened at a dropped point, so the
+ *  run across its start stays one line) */
+export function cutAt(l: MeshLine, drop: (p: V) => boolean): MeshLine[] {
+  const n = l.pts.length, off = l.pts.map(drop); if (!off.some(Boolean)) return [l];
+  const s = l.closed ? off.indexOf(true) : 0, idx = Array.from({ length: n + (l.closed ? 1 : 0) }, (_, i) => (s + i) % n), out: MeshLine[] = []; let run: V[] = [];
+  for (const i of idx) { if (off[i]) { if (run.length > 1) out.push({ kind: l.kind, pts: run, ...(l.part ? { part: l.part } : {}), ...(l.w ? { w: l.w } : {}) }); run = []; } else run.push(l.pts[i]!); }
+  if (run.length > 1) out.push({ kind: l.kind, pts: run, ...(l.part ? { part: l.part } : {}), ...(l.w ? { w: l.w } : {}) });
   return out; }
 /** the lines found at a mesh's hard edges (for a mesh with no lines of its own), over the triangles `tris` (default all):
  *  where two named panels of paint meet ('panel'), where paint meets trim, a lamp or a grille ('trim'), where paint

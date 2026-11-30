@@ -91,10 +91,36 @@ def inward(bm, faces, v, e_pred=None):
     l = d.length
     if l < 1e-6: return None, 0
     return d / l, min(3.0, len(es) / l)
+def _inward_w(fs, v, e_pred, wf):
+    """at a boundary vert: the move that sets each of its boundary edges in by that edge's own width wf(edge) (the two
+    edges' offset lines met in the surface; one edge: straight in)"""
+    es = [e for e in v.link_edges if sum(1 for f in e.link_faces if f in fs) == 1 and (e_pred is None or e_pred(e))]
+    if not es: return None
+    ns = []
+    for e in es[:2]:
+        f = next(f for f in e.link_faces if f in fs); t = (e.verts[1].co - e.verts[0].co).normalized(); n = f.normal.cross(t).normalized()
+        if n.dot(f.calc_center_median() - (e.verts[0].co + e.verts[1].co) / 2) < 0: n = -n
+        ns.append((n, float(wf(e))))
+    if len(ns) == 1: return ns[0][0] * ns[0][1]
+    (n1, w1), (n2, w2) = ns; c = n1.dot(n2)
+    if 1 - c * c < 1e-4: return (n1 + n2).normalized() * ((w1 + w2) / 2)
+    a = (w1 - c * w2) / (1 - c * c); b = (w2 - c * w1) / (1 - c * c); d = n1 * a + n2 * b
+    m = 3.0 * max(w1, w2)
+    return d if d.length <= m else d.normalized() * m
 def shrink(bm, faces, w, e_pred=None):
-    """the face set's boundary pulled in along the surface by w (half a panel gap); only edges passing e_pred"""
+    """the face set's boundary pulled in along the surface by w (half a panel gap); only edges passing e_pred. w may be
+    a function of the boundary edge (a seal wider along one side): each edge then set in by its own width"""
     fs = list(faces); mv = {}
     bm.normal_update()
+    if callable(w):
+        fset = set(fs)
+        for f in fs:
+            for v in f.verts:
+                if v in mv: continue
+                d = _inward_w(fset, v, e_pred, w)
+                if d is not None: mv[v] = d
+        for v, d in mv.items(): v.co += d
+        return list(mv)
     for f in fs:
         for v in f.verts:
             if v in mv: continue

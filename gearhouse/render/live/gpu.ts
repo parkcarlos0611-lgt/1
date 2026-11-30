@@ -206,11 +206,18 @@ function foundLines(M: Parameters<typeof hardEdgeLines>[0], tris?: number[]): Re
    seams of the lids, doors and bumpers one drawn line each round the panel's skin (a constant pixel; the trial's
    picture carries no seam lines, so a boundary is never drawn twice) */
 const TRIAL_SEAMS = ['bonnet', 'boot', 'door_L', 'door_R', 'bumperF', 'bumperR'] as const;
+/* the lids whose edge runs up to a screen's frame band: no seam drawn along the band (the bonnet's rear edge on the cowl) */
+const TRIAL_AT_FRAME = ['bonnet'] as const;
+/** the triangles lines are found on: on the look trial's car none of the cabin's (seen through the glass, the dash's and
+ *  trim's panel edges drew stray lines across the windscreen; docs/systems/147 선 규칙) */
+function trialTris(M: Parameters<typeof hardEdgeLines>[0], tris?: number[]): number[] | undefined {
+  if (!M.trial || !M.cabinNames?.length) return tris; const cab = new Set(M.cabinNames);
+  return (tris ?? Array.from({ length: M.n }, (_, t) => t)).filter(t => !cab.has(M.names?.[M.part[t]!] ?? '')); }
 /** a mesh's drawn lines on the GPU (made once): its own (Mesh.lines) or, without them, those found at its body's hard
  *  edges; a line on a suspension part on that part's bone (the wheels carry none) */
 export function styleLines(gl: WebGL2RenderingContext, g: GpuMesh): { body: LinePart | null; susp: LinePart | null; cabin?: LinePart | null; panel?: LinePart | null } {
   if (g.lines) return g.lines; const M = g.body.src?.M; if (!M) return g.lines = { body: null, susp: null };
-  const own = [...(M.lines?.length ? M.lines : foundLines(M, g.body.src!.tris).filter(l => !M.trial || l.kind === 'panel')), ...(M.trial ? seamLines(M, TRIAL_SEAMS) : []), ...(M.partLines ?? [])], rig = g.susp?.rig, body: LineIn[] = [], susp: LineIn[] = [], cabin: LineIn[] = [], panel: LineIn[] = [];
+  const own = [...(M.lines?.length ? M.lines : foundLines(M, trialTris(M, g.body.src!.tris)).filter(l => !M.trial || l.kind === 'panel')), ...(M.trial ? seamLines(M, TRIAL_SEAMS, 60, { atFrame: TRIAL_AT_FRAME }) : []), ...(M.partLines ?? [])], rig = g.susp?.rig, body: LineIn[] = [], susp: LineIn[] = [], cabin: LineIn[] = [], panel: LineIn[] = [];
   /* each line's surface normal (for the groove's sides) and the opening panel it rides (docs/systems/132 §2) */
   const PB = g.panels && M.hinges?.length ? panelBones(M, M.hinges) : undefined, F = lineFrames(M, own, PB ? { panelBone: PB } : {});
   own.forEach((l, k) => { const f = F[k]!, L: LineIn = { ...l, nrm: f.nrm, groove: f.groove && !M.trial };   /* the trial's seams one plain 1 px line, no groove shading */

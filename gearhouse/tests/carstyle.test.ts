@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { carStyle, resolveCarStyle, setCarStyle, trialFor, msaaSamples, dynResMin, FRL } from '../render/live/carstyle';
 import { hullSetBack } from '../render/live/style';
-import { seamLines } from '../render/car/edges';
+import { seamLines, cutAt } from '../render/car/edges';
 import { pkgMesh, type CarPkg, type PkgFile } from '../render/car/pkg';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -36,5 +36,12 @@ describe('car look trial (render/live/carstyle.ts)', () => {
     const L = seamLines(M, ['bonnet', 'boot', 'door_L', 'door_R', 'bumperF', 'bumperR']);
     expect(L.map(l => l.part)).toEqual(['bonnet', 'boot', 'door_L', 'door_R', 'bumperF', 'bumperR']); expect(L.every(l => l.closed && l.pts.length > 20)).toBe(true);
     expect(pkg.parts.some(p => /rubber/.test(p.name) && p.name.startsWith('trimDoor'))).toBe(false);   /* the sub-pixel belt lip is gone */
+    /* the bonnet's seam stops at the windscreen's frame band (FRL: no line under the windscreen): open, its ends off the
+       cowl, the rest of its outline kept; the other lids untouched */
+    const F = seamLines(M, ['bonnet', 'door_L'], 60, { atFrame: ['bonnet'] }), bon = F.filter(l => l.part === 'bonnet');
+    expect(bon.length).toBe(1); expect(bon[0]!.closed).toBeFalsy(); expect(bon[0]!.pts.length).toBeGreaterThan(L[0]!.pts.length * 0.6);
+    const rearX = Math.max(...L[0]!.pts.map(p => p[0])); expect(Math.max(...bon[0]!.pts.map(p => p[0]))).toBeLessThan(rearX - 5);
+    expect(F.find(l => l.part === 'door_L')!.closed).toBe(true);
+    expect(cutAt({ kind: 'panel', closed: true, pts: [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0]] }, p => p[0] === 2).map(l => l.pts.map(p => p[0]))).toEqual([[3, 0, 1]]);
   });
 });

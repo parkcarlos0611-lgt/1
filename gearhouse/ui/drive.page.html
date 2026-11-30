@@ -37,8 +37,13 @@
   .hlaptoast[hidden] { display: none; } .hlaptoast b { font: 600 22px/1 var(--hn); color: var(--hw); } .hlaptoast.best b { color: var(--hy); }
   .hlaptoast .kb-hanko { width: 26px; height: 26px; font-size: 16px; font-style: normal; display: inline-grid; place-items: center; background: var(--hr); color: var(--hw); font-family: var(--kb-stamp, 'Shippori Mincho B1', serif); font-weight: 800; transform: rotate(-4deg); }
   /* ---- top right: the minimap (the shell's pause tile beside it) ---- */
-  .mini { position: absolute; top: 6px; right: 58px; width: 92px; height: 92px; border-radius: 50%; background: var(--hv); z-index: 2; pointer-events: none; }
+  /* no disc behind it (the line and the dots carry their own dark edge); large: --mz its size, beside the pause tile on
+     its side, under it upright (clear of the lap's time). What sits under it (the inspector, the pedal gauges) follows --mz */
+  .screen { --mz: 160px; --mt: 6px; }
+  .mini { position: absolute; top: var(--mt); right: 58px; width: var(--mz); height: var(--mz); z-index: 2; pointer-events: none; }
   .screen:not(:has(.gh-pausebtn)) .mini { right: 6px; }
+  body.hud-portrait .screen { --mz: 150px; --mt: 54px; } body.hud-portrait .mini { right: 6px; }
+  .mini ~ .insp, .mini ~ .pedals { top: calc(var(--mt) + var(--mz) + 6px); }
   /* the inspector (docs/systems/152): the car from above under the minimap, its tyres and brakes by temperature; a tap shows the figures */
   .insp { position: absolute; top: 104px; right: 6px; z-index: 2; cursor: pointer; touch-action: manipulation; image-rendering: auto; }
   .insp[hidden] { display: none; } body.progressive .insp { right: 30px; }
@@ -75,6 +80,10 @@
   .pad[data-eng="off"] .start { display: block; animation: hpulse 1.4s ease-in-out infinite; }
   .pad .reset { width: calc(var(--u) * 0.8); height: calc(var(--u) * 0.8); inset-inline-start: calc(24px + var(--u) * 1.1); bottom: calc(22px + var(--ws)); display: none; }
   .pad[data-stuck] .reset { display: block; }
+  /* the mirror (the look back, held): over the accelerator, under the right thumb, clear of the pedals; upright above the reset's place */
+  .pad .look { width: calc(var(--u) * 0.95); height: calc(var(--u) * 0.95); inset-inline-end: 12px; bottom: calc(20px + var(--ph)); }
+  body.hud-portrait .pad .look { bottom: calc(42px + var(--ph) + var(--u) * 0.8); }
+  .pad[data-noback] .look { display: none; }
   @keyframes hpulse { 50% { opacity: 0.95; } }
   @keyframes hblink { 50% { opacity: 0.45; } }
   @media (prefers-reduced-motion: reduce) { .pad .start, .hwarn { animation: none !important; } }
@@ -123,7 +132,7 @@
   .rfin { padding-left: 14px; } .rfin .rflag { width: clamp(30px, 9vmin, 46px); height: clamp(30px, 9vmin, 46px); color: var(--hw); }
   .rfin .kb-hanko { display: inline-grid; place-items: center; width: clamp(40px, 11vmin, 58px); height: clamp(40px, 11vmin, 58px); background: var(--hr); color: var(--hw); font: 800 clamp(24px, 7vmin, 34px)/1 var(--kb-stamp, 'Shippori Mincho B1', serif); font-style: normal; transform: rotate(-4deg); }
   @media (prefers-reduced-motion: reduce) { .rcard.in, .hgear.pop, .hlaptoast, .hcl.limit .htach .sg { animation: none !important; } }
-  @media (max-height: 420px) { .hpos #hposn { font-size: 38px; } .htime { height: 36px; } .htime > i { width: 36px; height: 36px; font-size: 20px; } .htime #htimev { font-size: 24px; } .mini { width: 80px; height: 80px; } .insp { top: 92px; } .hwarn { top: 78px; } }
+  @media (max-height: 420px) { .hpos #hposn { font-size: 38px; } .htime { height: 36px; } .htime > i { width: 36px; height: 36px; font-size: 20px; } .htime #htimev { font-size: 24px; } .screen { --mz: 140px; } .insp { top: 92px; } .hwarn { top: 78px; } }
 </style>
 <div class="screen">
   <canvas id="view" width="768" height="432" aria-label="주행 화면"></canvas>
@@ -131,14 +140,14 @@
   <div class="hwarn" id="hwarn" hidden></div>
   <div class="htime" id="htime" aria-label="랩 시간"><i aria-hidden="true">速</i><b id="htimev">-:--.--</b><span id="hdelta"></span></div>
   <div class="hlaptoast" id="hlaptoast" aria-live="polite" hidden></div>
-  <canvas id="mini" class="mini" width="150" height="150" aria-label="미니맵"></canvas>
+  <canvas id="mini" class="mini" width="300" height="300" aria-label="미니맵"></canvas>
   <canvas id="insp" class="insp" width="64" height="112" aria-label="타이어·브레이크 온도" hidden></canvas>
   <div class="pedals" id="pedals" aria-hidden="true"><div><i id="gasbar"></i></div><div><i id="brakebar"></i></div></div>
   <div class="hcl off" id="hcl" aria-hidden="true"><div class="htach" id="htach"></div><div class="hgear" id="hgear">1</div><div class="hspd"><b id="hspd">0</b><small>KM/H</small></div></div>
   <div class="hwheel" id="hwheel" aria-hidden="true"><div class="hw"></div></div>
   <div class="pad" id="pad" aria-label="터치 조작" data-shifter="lever" data-eng="off">
     <div class="wheel" id="tw" role="slider" aria-label="핸들 (돌려서 조향)" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"></div>
-    <button type="button" data-key="i" class="start" id="startbtn" aria-label="시동 (길게 눌러 크랭킹)"></button><button type="button" data-key="r" class="reset" aria-label="트랙으로 복귀"></button>
+    <button type="button" data-key="i" class="start" id="startbtn" aria-label="시동 (길게 눌러 크랭킹)"></button><button type="button" data-key="r" class="reset" aria-label="트랙으로 복귀"></button><button type="button" data-key="v" class="look" aria-label="룸미러 (누르는 동안 뒤 보기)"></button>
     <div class="shift"><div class="lever" id="hlever" role="slider" aria-label="기어 레버 (위로 밀면 올림, 아래로 당기면 내림)" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"></div><button type="button" data-key="q" class="paddle" id="hpadL" aria-label="기어 내림 (왼쪽 패들)"></button><button type="button" data-key="e" class="paddle" id="hpadR" aria-label="기어 올림 (오른쪽 패들)"></button><button type="button" data-key="e" class="gbtn up" aria-label="기어 올림"></button><button type="button" data-key="q" class="gbtn down" aria-label="기어 내림"></button></div>
     <button type="button" data-key=" " class="hand" id="hhand" aria-label="핸드브레이크 (누르는 동안 뒷바퀴 잠김)"></button>
     <button type="button" class="pedal brake" role="slider" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0" aria-label="브레이크 (위로 갈수록 세게, 멈춘 채 길게: 후진)"></button><button type="button" class="pedal gas" role="slider" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0" aria-label="가속 (위로 갈수록 많이)"></button>

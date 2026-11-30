@@ -45,6 +45,7 @@ export class Hud {
     for (const k of ['gas', 'brake'] as const) { const b = this.q(`#pad .pedal.${k}`); if (b) b.innerHTML = pedalSVG(k); }
     const st = this.q('#startbtn'); if (st) st.innerHTML = startSVG();
     const rs = this.q('#pad .reset'); if (rs) rs.innerHTML = sil('retry', { cls: 'hsvg' });
+    const lk = this.q('#pad .look'); if (lk) lk.innerHTML = sil('mirror', { cls: 'hsvg' });
     const hb = this.q('#hhand'); if (hb) hb.innerHTML = handbrakeSVG();
     const pl = this.q('#hpadL'), pr = this.q('#hpadR'); if (pl) pl.innerHTML = paddleSVG('L'); if (pr) pr.innerHTML = paddleSVG('R');
     const up = this.q('#pad .gbtn.up'), dn = this.q('#pad .gbtn.down'); if (up) up.innerHTML = sil('plus', { cls: 'hsvg' }); if (dn) dn.innerHTML = '<svg class="hsvg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 10H20V14H4Z"/></svg>';

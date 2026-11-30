@@ -125,6 +125,9 @@ export const RIGS = { far: { back: 6.2, up: 2.45, fov: 62, wYaw: 3.0, wZ: 3.6, c
 export class DriveCam {
   yaw = 0; yawV = 0; z = 0; zV = 0; dist = 0; distV = 0; fov = 62; fovV = 0; /** a drag's turn round the car (rad), and its tilt (deg) */ orbit = 0; tilt = 0; private held = 0;
   private fresh = true;
+  /** the look back (the HUD's mirror button, the V key; held): the chase from in front of the car looking back at it,
+   *  the bonnet's eye over the tail looking back, the driver's eye turned round through the rear window */
+  back = false;
   /** put straight behind the car (a new car, a jump back on the track) */
   reset() { this.fresh = true; }
   /** a drag on the picture: turn round the car and tilt; let go, it comes back after a moment */
@@ -136,10 +139,10 @@ export class DriveCam {
     if (this.held > 0) this.held -= dt; else { this.orbit *= Math.exp(-2.5 * dt); this.tilt *= Math.exp(-2.5 * dt); }
     if (view === 'cabin' && E.seat) return this.cockpit(c, E, aspect, head);
     if (view === 'hood' || view === 'cabin') {   // on the car: its heading, a little of its pitch and roll's swing
-      const [ex, ez] = E.hood, f = (E.len / 2 - ex) / 1000, ch = Math.cos(c.yaw), sh = Math.sin(c.yaw);
-      const eye: [number, number, number] = [c.x + ch * f, c.y + sh * f, c.z + ez / 1000]; this.fresh = true;
+      const [ex, ez] = E.hood, b = this.back, f = b ? -L * 0.42 : (E.len / 2 - ex) / 1000, ch = Math.cos(c.yaw), sh = Math.sin(c.yaw);
+      const eye: [number, number, number] = [c.x + ch * f, c.y + sh * f, c.z + (b ? E.height + 120 : ez) / 1000]; this.fresh = true;   /* looking back: just over the tail */
       const fov = 64 + 6 * fw, tv = fovTan(aspect, fov);
-      return { eye, ang: c.yaw + this.orbit, pitch: 4.5 - c.pitch * 180 / Math.PI * 0.5 + this.tilt, fov: Math.atan(tv) * 360 / Math.PI, near: 0.06, at: [c.x + ch * 25, c.y + sh * 25, c.z] }; }
+      return { eye, ang: c.yaw + this.orbit + (b ? Math.PI : 0), pitch: 4.5 + (b ? 1 : -1) * c.pitch * 180 / Math.PI * 0.5 + this.tilt, fov: Math.atan(tv) * 360 / Math.PI, near: 0.06, at: [c.x + ch * 25, c.y + sh * 25, c.z] }; }
     const R = view === 'near' ? RIGS.near : RIGS.far;
     // the heading: where the car goes, a little ahead into a turn (by the yaw rate), followed on a spring
     const lead = Math.max(-0.32, Math.min(0.32, c.r * 0.22)), want = heading + lead;
@@ -149,7 +152,7 @@ export class DriveCam {
     [this.fov, this.fovV] = spring(this.fov, this.fovV, fov, 2.6, dt);
     // the distance by the field of view now: a wider lens, a nearer eye, the car (its tail) the same size, on the spring's way too
     this.dist = L / 2 + R.back * fovTan(aspect, R.fov) / fovTan(aspect, this.fov); this.distV = 0;   /* the gap behind the tail scaled: the tail the same size */
-    const a = this.yaw + this.orbit, ex = c.x - Math.cos(a) * this.dist, ey = c.y - Math.sin(a) * this.dist;
+    const a = this.yaw + this.orbit + (this.back ? Math.PI : 0), ex = c.x - Math.cos(a) * this.dist, ey = c.y - Math.sin(a) * this.dist;
     // the height on its own spring over the car's, never nearer the ground there than 70 cm (a banking's slope behind the car)
     [this.z, this.zV] = spring(this.z, this.zV, zWant, R.wZ, dt); const gz = ground(ex, ey) + 0.7; if (this.z < gz) { this.z = gz; this.zV = Math.max(0, this.zV); }
     const tv = fovTan(aspect, this.fov), drop = this.z - (c.z + 0.55);
@@ -158,8 +161,9 @@ export class DriveCam {
   /** the driver's own eye (docs/systems/118 D1): in the head the rig posed (else the seat's), carried with the body's roll
    *  and pitch, looking where the head turns; the field of view the setting's; the near plane 5 cm so the dash is whole */
   private cockpit(c: CamCar, E: CarEyes, aspect: number, head?: CabinHead): CamShot { this.fresh = true;
-    const p = head?.eye ?? E.seat!, eye = meshToWorld(c, E.len, p), ang = c.yaw + this.orbit + (head?.yaw ?? 0), tv = fovTan(aspect, Math.max(CABIN_FOV.min, Math.min(CABIN_FOV.max, this.cabinFov)));
-    const pitch = CABIN_TILT - c.pitch * 180 / Math.PI * 0.85 + (head?.pitch ?? 0) * 180 / Math.PI + this.tilt;   /* the head keeps a little of the horizon against the body's pitch */
+    const b = this.back, p0 = head?.eye ?? E.seat!, p: [number, number, number] = b ? [p0[0], 0, p0[2] + 40] : [p0[0], p0[1], p0[2]];   /* looking back: the head turned round over the car's middle, clear of the seat's back */
+    const eye = meshToWorld(c, E.len, p), ang = c.yaw + this.orbit + (b ? Math.PI : head?.yaw ?? 0), tv = fovTan(aspect, Math.max(CABIN_FOV.min, Math.min(CABIN_FOV.max, this.cabinFov)));
+    const pitch = CABIN_TILT + (b ? 1 : -1) * c.pitch * 180 / Math.PI * 0.85 + (b ? 0 : (head?.pitch ?? 0) * 180 / Math.PI) + this.tilt;   /* the head keeps a little of the horizon against the body's pitch */
     return { eye, ang, pitch, fov: Math.atan(tv) * 360 / Math.PI, near: CABIN_NEAR, at: [c.x + Math.cos(c.yaw) * 25, c.y + Math.sin(c.yaw) * 25, c.z] }; }
 }
 
@@ -170,8 +174,9 @@ export const SHAKE_K: Record<ShakeLevel, number> = { off: 0, weak: 0.5, mid: 1 }
 /** what shakes the camera this frame: the time (s), the speed (km/h), how many wheels run on a kerb (0..4), the body's
  *  vertical speed (m/s: a bump, a load change), a crash's blow still ringing (0 none .. about 4, the drive lets it die) */
 export interface ShakeIn { t: number; kmh: number; kerb: number; heave: number; crash: number }
-/** the shake's share by view: the chase small, on the car (the bonnet, the seat) larger, the trackside tripod little */
-const SHAKE_VIEW: Record<CamView, number> = { far: 0.7, near: 1, hood: 1.6, cabin: 1.3, cine: 0.3, top: 0 };
+/** the shake's share by view: the chase small, the bonnet larger, the trackside tripod little. The driver's seat little
+ *  (the user's "운전석 흔들림 줄여주고": the head already rides the body's pitch and roll; a trace of road feel kept) */
+export const SHAKE_VIEW: Record<CamView, number> = { far: 0.7, near: 1, hood: 1.6, cabin: 0.45, cine: 0.3, top: 0 };
 /** the camera's shake: the eye moved x metres to the picture's right and z up, the view turned yaw (rad, left +) and
  *  tilted pitch (deg, down +). A fine fast tremble from about 120 km/h, a rattle on the kerbs, a jolt with the body's
  *  bumps and a heavy shudder at a crash, each of a few unrelated sines so it never repeats in a way the eye notices.

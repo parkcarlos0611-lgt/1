@@ -181,7 +181,8 @@ let smokeQ: SmokeSetting = 'normal'; const smokeNow = () => smokeQ, smokePhone =
 const smokeSet = (v: unknown) => { smokeQ = smokeSetting(v); const c = smokeCap(smokeQ, smokePhone); if (c.max) smoke.cap = c.max; else smoke.clear(); smoke.sphere = c.sphere; smoke.bits = smokeQ === 'normal'; }; smokeSet('normal');
 let burn: { t: number; p: number[]; q: number[] } | null = null;   /* a test's burnout (__drive.burnout): the car held still, full throttle */
 const myWear: [number, number, number] = [0, 0, 0]; let dirtGrows = true, wearTick = 0;
-const wearOf = (c: Vehicle, k: number): [number, number, number] => { if (c === car) return myWear; const h = (n: number) => ((Math.sin(k * 127.1 + n * 311.7) * 43758.5453) % 1 + 1) % 1; return [h(1) * 0.35, h(2) * 0.6, 0.1 + h(3) * 0.35]; };
+/** the user's "상대는 녹슨 효과 없이": the rivals in clean paint (no rust, fading or dirt); the player's own car keeps its wear */
+const CLEAN: [number, number, number] = [0, 0, 0], wearOf = (c: Vehicle): [number, number, number] => c === car ? myWear : CLEAN;
 // each car's 2D art (its part model's views), laid on its mesh in the live picture (review 105), loaded when first wanted
 const ART: Record<string, string> = { bmw315: artBmw, buick28: artBuick, chevAB28: artChev, dodgeV28: artDodge, dueA21: artDueA, dueSSJ35: artSSJ, fnTT33: artFN, fordT23: artFord, plymU29: artPlym, pontiac29: artPont, willys27: artWillys };
 const artAsked = new WeakSet<object>(); let artOn = true, raysOn = true, texK = 1, lightK = 1, mbK = 1.6, aoK = 1, reflK = 1.3, bloomK = 1, deep = 1, day = 1, dof = 0.5, outW = 1, outK = 1, inK = 1, innerOn: 'auto' | 'on' | 'off' = 'auto';   /* the outline (review 110) */
@@ -289,7 +290,7 @@ function drawLive(el: number) { const L = live!; cabinAtlas(L);
   const list = race ? race.cars.map(e => ({ c: e.car, sp: e.driver ? others.get(e)! : sprites, turn: e.wheelTurn })) : [{ c: car, sp: sprites, turn: wheelTurn }];
   if (DAMAGE) for (const { c, sp } of list) bend(c, sp.mesh, L); else for (const { c } of list) c.hits.length = 0;
   const near = new Set([car, ...list.map(e => e.c).filter(c => c !== car).sort((a, b) => Math.hypot(a.x - car.x, a.y - car.y) - Math.hypot(b.x - car.x, b.y - car.y)).slice(0, CABIN_NEAR)]);   /* whose drivers move */
-  const cars = list.map(({ c, sp, turn }, k) => ({ wear: wearOf(c, k), g: (() => { const M = dmg.get(c)?.M ?? (c.wing > 0.5 ? wingUp(c.spec.id, sp.mesh) : lampsOn && POPUP.has(c.spec.id) ? lampsUp(c.spec.id, sp.mesh) : sp.mesh), g = L.car(M); artFor(L, g, c.spec.id, M); return g; })(), tyres: c.rings, ...(() => { const b = c.base; return { x: b[0], y: b[1], z: b[2] - (c.rings[0]!.rest + c.rings[2]!.rest) / 2 }; })(),   /* the body where it is in 3D (review 120), drawn lower by the tyres' standing give */ yaw: c.yaw, roll: c.rollW + c.roll * 0.5, pitch: c.pitchW, travel: c.travel, camber: c.camber, steerL: c.steerAt(0), steerR: c.steerAt(1), spin: turn, player: c === car, brakeT: c.brakeT, lamps: lampsOn ? 1 : 0, brake: c === car && input.brake > 0.1, ...(c === car ? (() => { const l = lampsLit(lampSt); return { high: l.high, turn: [l.left, l.right] as [boolean, boolean] }; })() : {}) })).map((q, k) => { const c = list[k]!.c, rig = q.g.dials?.rig, d = dialsOf(c, rig, el, near.has(c)); return { ...q, dials: d, cabin: near.has(c) ? cabinBones(c, rig, d) : null }; });
+  const cars = list.map(({ c, sp, turn }, k) => ({ wear: wearOf(c), g: (() => { const M = dmg.get(c)?.M ?? (c.wing > 0.5 ? wingUp(c.spec.id, sp.mesh) : lampsOn && POPUP.has(c.spec.id) ? lampsUp(c.spec.id, sp.mesh) : sp.mesh), g = L.car(M); artFor(L, g, c.spec.id, M); return g; })(), tyres: c.rings, ...(() => { const b = c.base; return { x: b[0], y: b[1], z: b[2] - (c.rings[0]!.rest + c.rings[2]!.rest) / 2 }; })(),   /* the body where it is in 3D (review 120), drawn lower by the tyres' standing give */ yaw: c.yaw, roll: c.rollW + c.roll * 0.5, pitch: c.pitchW, travel: c.travel, camber: c.camber, steerL: c.steerAt(0), steerR: c.steerAt(1), spin: turn, player: c === car, brakeT: c.brakeT, lamps: lampsOn ? 1 : 0, brake: c === car && input.brake > 0.1, ...(c === car ? (() => { const l = lampsLit(lampSt); return { high: l.high, turn: [l.left, l.right] as [boolean, boolean] }; })() : {}) })).map((q, k) => { const c = list[k]!.c, rig = q.g.dials?.rig, d = dialsOf(c, rig, el, near.has(c)); return { ...q, dials: d, cabin: near.has(c) ? cabinBones(c, rig, d) : null }; });
   const props: import('../render/live/renderer').LiveProp[] = [...SCN.props, ...trainCars()].flatMap(q => { const f = PROPS[q.kind]; return f ? [{ g: L.prop(q.arg ? `${q.kind}@${q.arg}` : q.kind, () => f(q.arg)), x: q.x, y: q.y, z: q.z ?? 0, h: q.heading }] : []; });
   // the fence (review 112): solid, in chunks near the camera, lit, shadowed and outlined as everything else; its loose pieces
   { const near = T.locate(camX, camY, car.s).s, nC = Math.ceil(T.length / CHUNK); for (let d = -5; d <= 5; d++) for (const side of [-1, 1]) { const c = ((Math.floor(near / CHUNK) + d) % nC + nC) % nC, key = `${side}:${c}`;
@@ -399,12 +400,16 @@ const MINI = $<HTMLCanvasElement>('mini'), mctx = MINI.getContext('2d')!; let mb
 function miniBox() { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const n of T.nodes) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); } miniPath = null; const k = 130 / Math.max(x1 - x0, y1 - y0); mbox = { x0: x0 - (150 / k - (x1 - x0)) / 2, y0: y1 + (150 / k - (y1 - y0)) / 2, k }; }
 miniBox();
 const mp = (x: number, y: number): [number, number] => [(x - mbox.x0) * mbox.k, (mbox.y0 - y) * mbox.k];
-function mini() { mctx.clearRect(0, 0, 150, 150); mctx.lineJoin = 'round'; mctx.strokeStyle = '#111'; mctx.lineWidth = 7;
+/** the user's "미니맵 동그란 칸 없애고 반투명하게 크게": no disc behind it; the line see-through with a thin dark edge so it reads
+ *  on sky and road alike, the dots whole (mine vermilion and larger, the rivals sumi ringed in washi). Drawn in 150 units
+ *  on a canvas of any size (sharp on a phone) */
+function mini() { mctx.setTransform(MINI.width / 150, 0, 0, MINI.height / 150, 0, 0); mctx.clearRect(0, 0, 150, 150); mctx.lineJoin = 'round'; mctx.globalAlpha = 0.6; mctx.strokeStyle = '#121212'; mctx.lineWidth = 6;
   const path = miniPath ??= (() => { const p = new Path2D(), every = Math.max(8, Math.round(T.length / 600)); T.nodes.forEach((n, i) => { if (i % every) return; const [X, Y] = mp(n.x, n.y); if (i) p.lineTo(X, Y); else p.moveTo(X, Y); }); p.closePath(); return p; })();   /* the track's line made once a track (docs/systems/151) */
-  mctx.stroke(path); mctx.strokeStyle = 'rgba(245,242,235,0.95)'; mctx.lineWidth = 3; mctx.stroke(path);
-  { const a = T.point(START, -18), b = T.point(START, 18), [ax, ay] = mp(a.x, a.y), [bx, by] = mp(b.x, b.y); mctx.strokeStyle = '#fff'; mctx.lineWidth = 2; mctx.beginPath(); mctx.moveTo(ax, ay); mctx.lineTo(bx, by); mctx.stroke(); }
-  const dots = race ? race.cars.map(e => ({ c: e.car, me: !e.driver })) : [{ c: car, me: true }];
-  for (const d of dots) { const [X, Y] = mp(d.c.x, d.c.y); mctx.fillStyle = d.me ? '#ffb347' : '#9fc3ff'; mctx.beginPath(); mctx.arc(X, Y, d.me ? 4 : 3, 0, Math.PI * 2); mctx.fill(); if (d.me) { mctx.strokeStyle = '#000'; mctx.lineWidth = 1; mctx.stroke(); } } }
+  mctx.stroke(path); mctx.globalAlpha = 0.72; mctx.strokeStyle = '#f3eee4'; mctx.lineWidth = 3.4; mctx.stroke(path);
+  { const a = T.point(START, -18), b = T.point(START, 18), [ax, ay] = mp(a.x, a.y), [bx, by] = mp(b.x, b.y); mctx.globalAlpha = 1; mctx.strokeStyle = '#121212'; mctx.lineWidth = 2; mctx.beginPath(); mctx.moveTo(ax, ay); mctx.lineTo(bx, by); mctx.stroke(); }
+  mctx.globalAlpha = 1; const dots = race ? race.cars.map(e => ({ c: e.car, me: !e.driver })) : [{ c: car, me: true }];
+  for (const d of [...dots.filter(q => !q.me), ...dots.filter(q => q.me)]) { const [X, Y] = mp(d.c.x, d.c.y); mctx.beginPath(); mctx.arc(X, Y, d.me ? 5.2 : 3.6, 0, Math.PI * 2);
+    mctx.fillStyle = d.me ? '#e0401c' : '#121212'; mctx.fill(); mctx.strokeStyle = d.me ? '#121212' : '#f3eee4'; mctx.lineWidth = d.me ? 1.6 : 1.2; mctx.stroke(); } }
 // ---- steam from a boiling radiator or a blown gasket ----
 /** the gauges and the touch controls' poses (docs/systems/110 G3, ui/hud): the car's own tachometer with its boost dial,
  *  the speed in big digits, the gear; the needles swept by the ignition coming on, at rest while it is off */
@@ -693,7 +698,7 @@ addEventListener('keydown', e => { if (!running) return; const k = e.key.toLower
   if (!e.repeat) press(k); });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 // the screen buttons: held while a finger is on them (several at once), a tap for gears and reset
-for (const b of Array.from(R.querySelectorAll<HTMLButtonElement>('#pad button[data-key]'))) { const k = b.dataset.key!, hold = k.startsWith('arrow') || k === 'i' || k === ' ';   /* the start button (시동) is held to crank, the handbrake held to lock the rears */
+for (const b of Array.from(R.querySelectorAll<HTMLButtonElement>('#pad button[data-key]'))) { const k = b.dataset.key!, hold = k.startsWith('arrow') || k === 'i' || k === ' ' || k === 'v';   /* the start button (시동) is held to crank, the handbrake held to lock the rears, the mirror held to look back */
   const on = (e: PointerEvent) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); if (hold) keys.add(k); else press(k); };
   const off = (e: PointerEvent) => { e.preventDefault(); b.classList.remove('on'); if (hold) keys.delete(k); };
   b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', () => { b.classList.remove('on'); if (hold) keys.delete(k); });
@@ -764,6 +769,7 @@ function frame(now: number) { const el = Math.min(0.1, (now - last) / 1000); pac
   turnCam();
   camShot = null;
   crashK *= Math.exp(-el * 6); camCut = false;
+  { const bk = keys.has('v'); if (bk !== dcam.back) { dcam.back = bk; camCut = true; } }   /* the look back (V, the mirror button): held; a cut each way, no smear */
   if (live && camView === 'cine' && !lookAt && !st.free) { const b = car.base, q = tshot.step(TCAMS, { x: b[0], y: b[1], z: b[2] - (car.rings[0]!.rest + car.rings[2]!.rest) / 2, yaw: car.yaw, vx: car.v[0], vy: car.v[1], speed: car.speed, r: car.r, pitch: car.pitchW, roll: car.rollW }, car.s, (a, c) => T.gap(a, c), VW / VH, el);
     if (q) { camShot = q.shot; camCut = q.cut; } }
   else if (live && perspective(camView) && !lookAt && !st.free) { const b = car.base, E = eyes(), W2 = T.spec.width / 2;
@@ -801,7 +807,7 @@ const eyes = (): CarEyes => { const M = sprites.mesh; let e = eyesOf.get(M); if 
 const viewOk = (v: CamView) => v === 'cabin' ? !!live && !!eyes().seat : perspective(v) ? !!live : true;
 /** a view taken (kept in this browser, told to the host); announce: a line on the picture */
 function useView(v: CamView, announce = false) { if (perspective(v) && !live) v = 'top';   /* a seatless car's driver's seat: the bonnet's eye, the choice kept */ camView = v; if (st.free) setFree(false);
-  if ((v === 'cine') !== st.cine) setCine(v === 'cine'); $<HTMLSelectElement>('camview').value = v; dcam.reset(); camAng = car.yaw;
+  if ((v === 'cine') !== st.cine) setCine(v === 'cine'); $<HTMLSelectElement>('camview').value = v; dcam.reset(); camAng = car.yaw; R.querySelector('#pad')?.toggleAttribute('data-noback', v === 'cine' || v === 'top');
   try { localStorage.setItem(CAM_KEY, v); } catch { /* not kept */ } H.onCamera?.(v); if (announce) say(`카메라: ${CAM_VIEWS.find(c => c.id === v)!.name}`); camShow(); }
 /** where the car sits on the picture (0 top .. 1 bottom) so the screen's controls and the gauges below the middle of the
  *  picture leave it clear (none: the rig's own); measured again after each resize */
@@ -872,7 +878,7 @@ function rebake(full = !live) { SP = Math.sin(pitchDeg * Math.PI / 180); CP = Ma
   sprites = new CarSprites(meshOf(carId, myNum), mm, pitchDeg, car.spec.steerLock * Math.PI / 180, { outline: 3, glass: 0.8 }, small ? 1200 : 2400); sprites.prepare([0]); (live ? 0 : sprites.work(300));
   for (const e of [...others.keys()]) { const sp = new CarSprites(meshOf(e.id, numOf(e)), mm, pitchDeg, e.car.spec.steerLock * Math.PI / 180, { outline: 3, glass: 0.8 }, small ? 400 : 900); sp.prepare([0]); others.set(e, sp); }
   ($('pitch') as HTMLInputElement).value = String(pitchDeg); $('pitchv').textContent = `${pitchDeg}°`; camShow(); }
-const camShow = () => { $('camv').textContent = perspective(camView) && live ? `${CAM_VIEWS.find(c => c.id === camView)!.name} · 화면을 끌어 차 둘레로 돌리기, 놓으면 돌아옴 · C로 시점 바꾸기` : `${st.free ? '자유' : st.chase ? '따라 돎' : '북쪽 위'} · 높이 ${pitchDeg}° · ${mm} mm/픽셀 · 방향 ${Math.round(((90 - camAng * 180 / Math.PI) % 360 + 360) % 360)}°`; };
+const camShow = () => { $('camv').textContent = perspective(camView) && live ? `${CAM_VIEWS.find(c => c.id === camView)!.name} · V(거울 버튼)를 누르는 동안 뒤 보기 · C로 시점 바꾸기` : `${st.free ? '자유' : st.chase ? '따라 돎' : '북쪽 위'} · 높이 ${pitchDeg}° · ${mm} mm/픽셀 · 방향 ${Math.round(((90 - camAng * 180 / Math.PI) % 360 + 360) % 360)}°`; };
 /** a new height or scale, baked once the gesture has rested */
 function want(p: number, m: number) { p = Math.max(PMIN, Math.min(PMAX, Math.round(p / (live ? 1 : 5)) * (live ? 1 : 5)));   /* live: any whole degree, at once */ if (p === pitchDeg && m === mm) return; pitchDeg = p; mm = m; SP = Math.sin(p * Math.PI / 180); CP = Math.cos(p * Math.PI / 180);
   ($('scale') as HTMLSelectElement).value = String(m); camShow(); clearTimeout(bakeT); if (live) rebake(); else bakeT = setTimeout(rebake, 250) as unknown as number; }
@@ -883,7 +889,7 @@ const setFree = (on: boolean) => { st.free = on; ($('free') as HTMLInputElement)
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); pitch0 = pitchDeg; dy0 = 0;
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a!.x - b!.x, a!.y - b!.y); } });
   cv.addEventListener('pointermove', e => { const p = ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-    if (ptrs.size === 1 && camShot) { dcam.drag(dx, dy); return; }   /* the perspective views: turned round the car while held */
+    if (camShot) return;   /* the perspective views follow the car on their own: the player does not turn them (the user's "추격 카메라 못 돌리게") */
     if (ptrs.size === 1) { if (!st.free) setFree(true); camAng -= dx * 0.008; dy0 += dy; const np = Math.max(PMIN, Math.min(PMAX, pitch0 + dy0 * 0.25)); if (Math.round(np / (live ? 1 : 5)) * (live ? 1 : 5) !== pitchDeg) want(np, mm); camShow(); }
     else if (ptrs.size === 2 && pinch0 > 0) { const [a, b] = [...ptrs.values()], d = Math.hypot(a!.x - b!.x, a!.y - b!.y); if (d / pinch0 > 1.3) { zoom(-1); pinch0 = d; } else if (pinch0 / d > 1.3) { zoom(1); pinch0 = d; } } });
   const up = (e: PointerEvent) => { ptrs.delete(e.pointerId); pinch0 = 0; };
@@ -891,7 +897,7 @@ const setFree = (on: boolean) => { st.free = on; ($('free') as HTMLInputElement)
   cv.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1 : -1); }, { passive: false });
   cv.addEventListener('dblclick', () => setFree(false));
   addEventListener('keydown', e => { if (!running || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return; const k = e.key;
-    if (camShot && (k === ',' || k === '<' || k === '.' || k === '>')) { dcam.drag(k === ',' || k === '<' ? -15 : 15, 0); return; }
+    if (camShot && (k === ',' || k === '<' || k === '.' || k === '>')) return;   /* nor the keys */
     if (k === ',' || k === '<') { if (!st.free) setFree(true); camAng += 0.12; camShow(); } if (k === '.' || k === '>') { if (!st.free) setFree(true); camAng -= 0.12; camShow(); }
     if (k === '-' || k === '_') zoom(1); if (k === '=' || k === '+') zoom(-1);
     if (k === 'PageUp') { e.preventDefault(); want(pitchDeg + 5, mm); } if (k === 'PageDown') { e.preventDefault(); want(pitchDeg - 5, mm); } if (k === 'Home') setFree(false); }); }

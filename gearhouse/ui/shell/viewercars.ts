@@ -3,9 +3,9 @@
 // made here (the viewer screen, ui/shell/viewer.ts, draws them; tests/viewer.test.ts checks them).
 import type { Design } from '../../core/design';
 import { DESIGN_S180 } from '../../core/design';
-import { stockP959, stockN33, enabledDesign } from '../../core/bodies';
+import { stockP959, stockN33, stockN33Pkg, stockE46, enabledDesign } from '../../core/bodies';
 import { savedDesigns, currentDesign, type KeyStore } from '../../core/designstore';
-import { CAR_KREMLIN, CAR_N33, TRIM_OLYMPIC, TRIM_TSAR, BODY_NAME } from '../../core/names';
+import { CAR_KREMLIN, TRIM_OLYMPIC, TRIM_TSAR, BODY_NAME } from '../../core/names';
 import { designFigures, designSpec } from '../../race/design';
 import { engineFigures } from '../../race/designparts';
 import { tierOf, tierLabel } from '../../race/tiers';
@@ -20,8 +20,8 @@ export function kremlin(trim: Trim = 'olympic'): Design {
 /** the Blender package cars the viewer shows (`?pkg=<id>[,<id>]`; the N33 and E46 packages by default, `?pkg=off` hides them) */
 export const PKG_DEFAULT = ['n33', 'e46'];
 export const pkgFlag = (search: string): string[] | null => { const v = new URLSearchParams(search).get('pkg'); return v === 'off' ? null : v ? v.split(',').filter(Boolean) : PKG_DEFAULT; };
-/** the package cars' names in the list (a package with no design of its own borrows the N33's figures for the info panel) */
-const PKG_CARS: Record<string, { name: string; paint?: string }> = { n33: { name: `${CAR_N33} (블렌더 시험)` }, e46: { name: 'BMW E46 M3 (블렌더 시험)', paint: '#3b5f9a' } };
+/** the package cars: their stock designs (core/bodies.ts, the ones the drive takes: docs/systems/139 §2-3e), named there */
+const PKG_CARS: Record<string, () => Design> = { n33: stockN33Pkg, e46: stockE46 };
 
 /** the cars the viewer offers: the stock models first (a package car after them when `o.pkg` names one), then the saved designs (and the one on the bench) on enabled bodies */
 export function viewerCars(s: KeyStore | null, o: { pkg?: string | string[] | null } = {}): ViewerCar[] {
@@ -32,7 +32,7 @@ export function viewerCars(s: KeyStore | null, o: { pkg?: string | string[] | nu
     { id: 'kremlinstock', name: CAR_KREMLIN, kind: 'stock', design: t => kremlin(t), trims: [['olympic', TRIM_OLYMPIC], ['tsar', TRIM_TSAR]] } ];
   const pk = o.pkg == null ? [] : typeof o.pkg === 'string' ? [o.pkg] : o.pkg;
   for (const id of [...pk].reverse()) { const c = PKG_CARS[id]; if (!c) continue;
-    out.unshift({ id: `pkg-${id}`, name: c.name, kind: 'stock', design: () => { const d = structuredClone(n); return c.paint ? { ...d, body: { ...d.body, paint: c.paint } } : d; }, pkg: id }); }
+    out.unshift({ id: `pkg-${id}`, name: c().name, kind: 'stock', design: c, pkg: id }); }
   const all = savedDesigns(s), cur = currentDesign(s), list = cur && !all.some(d => d.id === cur.id) ? [cur, ...all] : all;
   for (const d of list) if (enabledDesign(d) && !out.some(c => c.id === d.id)) out.push({ id: d.id, name: d.name, kind: 'saved', design: () => structuredClone(d) });
   return out; }

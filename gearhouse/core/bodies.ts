@@ -3,7 +3,7 @@
 // car), as the settings' LOOKS_ON does for the looks. A body comes back (or a new one is added) by adding it here.
 import type { BodyBase, Design } from './design';
 import { fromPreset, newDesign, currentDesign, savedDesigns, type KeyStore } from './designstore';
-import { CAR_599, CAR_N33 } from './names';
+import { CAR_599, CAR_N33, CAR_E46 } from './names';
 
 /** the bodies switched on in the game, in the order offered (the first is a new design's; the race field stays the
  *  599's one-make, race/onemake.ts: the N33 is the player's to pick and drive, docs/systems/117 R4) */
@@ -35,6 +35,23 @@ export function stockN33(): Design { if (!stockN) { const d = fromPreset('bnr33'
     const { plateF: _f, plateR: _r, ...model } = d.body.model!; void _f; void _r;
     stockN = { ...d, id: 'n33stock', body: { ...d.body, glass: 'stock', model: { ...model, wheel: 'n5', stock: true, plate: '33너 3300' } }, interior: { set: 'stock', trim: 'black' } }; }
   return structuredClone(stockN!); }
+
+/** the Blender package cars (docs/systems/139 §2-3e): driven as designs drawn from their packages (Design.pkg). The N33's
+ *  is the stock N33's machinery on the package's wheels; the E46's machinery is its own stock spec (race/pkgcars.ts holds
+ *  its published figures, which the drive takes over the design's estimate). Their ids keep their runs apart */
+export const PKG_STOCK_IDS = ['n33pkg', 'e46stock'] as const;
+export function stockN33Pkg(): Design { const d = stockN33(); return { ...d, id: 'n33pkg', name: `${CAR_N33} (블렌더 시험)`, pkg: 'n33' }; }
+/** the E46 M3 as it left the works: 3.2 L straight six (S54: 87 x 91 mm, individual throttles, 11.5:1, iron block), six-speed
+ *  manual, rear drive with its variable limited-slip differential, ABS and stability control, hydraulic steering, 225/45 R18
+ *  and 255/40 R18, MacPherson struts in front and a multilink rear; class S3 (343 hp). Its body is the package's; the
+ *  design stands on the N33's base only for the physics' tables (race/pkgcars.ts replaces its geometry and figures) */
+export function stockE46(): Design { const d = stockN33(), own = d.susp;
+  return { ...d, id: 'e46stock', name: `${CAR_E46} (블렌더 시험)`, tier: 'S3', pkg: 'e46',
+    body: { ...d.body, paint: '#3b5f9a', model: { ...d.body.model!, plate: '46루 3246' } },
+    engine: { ...d.engine, layout: 'I6', cc: 3246, valves: 4, redline: 8000, intake: 'itb', compression: 'high', sump: 'wet', block: 'iron', turbo: 0, boost: 0, intercooler: false, vtec: false, sequential: false, bs: 0.96 },
+    drive: { gears: 6, gearbox: 'manual', final: 3.62, lsd: true, awd: false },
+    kit: { ...d.kit, abs: true, tcs: true, steering: 'hydraulic', dampers: 'fixed', wing: false, diffuser: false, tyres: [225, 255], rim: 18 },
+    susp: { front: { ...own.front, type: 'macpherson' }, rear: { ...own.rear, type: 'multilink' } } }; }
 
 /** the design to show and go on with, from the enabled ones: the one on the bench, else the last saved, else the stock 959 */
 export function recentEnabled(s: KeyStore | null): Design { const cur = currentDesign(s); if (cur && enabledDesign(cur)) return cur;

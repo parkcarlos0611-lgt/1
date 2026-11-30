@@ -168,6 +168,8 @@ export interface Design {
     /** tyres' widths front and rear (mm) and the rims (in) */ tyres: [number, number]; rim: 16 | 17 | 18; interior: Interior };
   /** the suspension (format 5) */ susp: SuspDesign;
   /** format 6 (F1): the interior set and its trim (core/frames.ts; absent: the kit's interior as a set, interiorOfKit) */ interior?: InteriorPick;
+  /** a car made in Blender (docs/systems/139 §2-3e): its package's id (render/car/pkg.ts). Drawn from the package, its
+   *  wheels and hardpoints the physics' (race/pkgcars.ts); the rest of the design is its machinery. Absent: the body's own mesh */ pkg?: string;
 }
 /** format 5 (alpha 0.13): no class */
 export interface DesignV5 extends Omit<Design, 'v' | 'tier' | 'fresh'> { v: 5 }

@@ -8,6 +8,8 @@ import type { Track } from '../race/track';
 import { raceSpec, RACE_CARS, EXP_CARS, NEW_CARS, EXP_ENGINE, steering, addRaceCar } from '../race/cars';
 import { designSpec } from '../race/design';
 import { designMesh } from '../render/car/design';
+import { pkgData, pkgReady, pkgMesh } from '../render/car/pkg';
+import { pkgCarSpec } from '../race/pkgcars';
 import { isModelBase, type Design } from '../core/design';
 import { MODEL_BODIES } from '../render/car/bodies';
 import { makeAtlas } from '../render/live/style';
@@ -51,7 +53,7 @@ import { Collider } from '../race/collide';
 import { Race, lapTimes, bestOf, bookFor, type Entrant, type Skill } from '../race/race';
 import { oneMakeField } from '../race/onemake';
 import { fieldMesh } from '../render/car/fieldmesh';
-import { stockP959 } from '../core/bodies';
+import { stockP959, stockE46, stockN33Pkg } from '../core/bodies';
 import { Health, WARN } from '../race/health';
 import { Sound, designVoice, type Skid, type EngineVoiceSpec, type RoadKind } from './sound';
 import { backfire, backfireState } from '../race/backfire';
@@ -190,13 +192,18 @@ function wingUp(id: string, base: Mesh): Mesh {   /* a design's mesh takes the l
 // lap at each track, the top speed it reached) recorded under the design for the builder's readouts ----
 const STORE: KeyStore | null = (() => { try { return localStorage; } catch { return null; } })();
 /** a design made a car of the lists (the same design again: its car replaced) */
-function addDesign(d: Design): { d: Design; id: string } { const spec = designSpec(d), model = isModelBase(d.body.base), mc = { id: spec.id, name: d.name, mesh: (spin?: number, lamps?: number) => designMesh(d, spin, lamps, 0, 1, { topKmh: spec.topKmh }) }   /* the powertrain at detail 1: the driving scene kept light (the builder draws 2) */; addRaceCar(spec);
+function addDesign(d: Design): { d: Design; id: string } { const P = d.pkg ? pkgReady(d.pkg) : null, spec = P ? pkgCarSpec(d, P) : designSpec(d), model = isModelBase(d.body.base);
+  // a Blender package car (docs/systems/139 §2-3e): its package's mesh (the race model, its close-up one on it), built once; a
+  // package not fetched yet (the shell fetches it before the drive) drives on the design's own body meanwhile
+  let pm: Mesh | null = null;
+  if (d.pkg && !P) void pkgData(d.pkg).then(D => { if (!D || DESIGN?.d !== d) return; DESIGN = addDesign(d); if (!race) choose(carId); });   /* fetched: the package's own car put in its place */
+  const mc = { id: spec.id, name: d.name, mesh: P ? () => (pm ??= pkgMesh(P.pkg, P.files, { paint: d.body.paint, base: P.base })) : (spin?: number, lamps?: number) => designMesh(d, spin, lamps, 0, 1, { topKmh: spec.topKmh }) }   /* the powertrain at detail 1: the driving scene kept light (the builder draws 2) */; addRaceCar(spec);
   const i = MESH_CARS.findIndex(c => c.id === spec.id); if (i >= 0) MESH_CARS[i] = mc; else MESH_CARS.push(mc);
   EXP_ENGINE[spec.id] = { kind: 'ohv', layout: d.engine.layout }; if (!model) POPUP.add(spec.id); carId = spec.id;
   return { d, id: spec.id }; }
 /** a model-built body's cabin (the 959's): its dials' faces drawn for the design into the style's atlas (render/car/bodies.ts gauges), once a design */
 let atlasFor = '';
-function cabinAtlas(L: LiveRenderer) { const d = DESIGN?.d; if (!d || !isModelBase(d.body.base) || atlasFor === designSig(d)) return; atlasFor = designSig(d); L.setAtlas(makeAtlas(1024, MODEL_BODIES[d.body.base].gauges(d, designSpec(d).topKmh))); }
+function cabinAtlas(L: LiveRenderer) { const d = DESIGN?.d; if (!d || d.pkg || !isModelBase(d.body.base) || atlasFor === designSig(d)) return; atlasFor = designSig(d); L.setAtlas(makeAtlas(1024, MODEL_BODIES[d.body.base].gauges(d, designSpec(d).topKmh))); }
 /** a cabin's needles (docs/systems/109 S4/S5): each car's readings stepped toward its state, the ignition's sweep on the
  *  revs and the speed, every needle at rest while the ignition is off (race/ignition.ts) */
 const dialSt = new WeakMap<Vehicle, DialState>();
@@ -215,7 +222,10 @@ function cabinBones(c: Vehicle, rig: DialRig | undefined, v: Float32Array | null
   r.pose.hideHead = c === car && camView === 'cabin' && !!camShot && perspective(camView); return poseCabin(rig, v, r.pose); }
 /** the player's driver's head as the cockpit's camera takes it */
 const headOf = () => { const P = motionOf.get(car)?.pose; return P?.eye ? { eye: P.eye, yaw: P.head[0], pitch: P.head[1] } : undefined; };
-let DESIGN: { d: Design; id: string } | null = H.oneMake ? addDesign(H.design ?? stockP959()) : H.design !== undefined ? (H.design ? addDesign(H.design) : null) : (() => { let q: string | null = null; try { q = new URLSearchParams(location.search).get('design'); if (q === 'stored' || q === '') q = STORE?.getItem(KEYS.testDrive) ?? null; } catch { q = null; }
+let DESIGN: { d: Design; id: string } | null = H.oneMake ? addDesign(H.design ?? stockP959()) : H.design !== undefined ? (H.design ? addDesign(H.design) : null) : (() => { let q: string | null = null;
+  /* a package car's stock design on the page of its own (docs/systems/139 §2-3e; the preview's pictures): ?pkg=e46 or ?pkg=n33 */
+  try { const k = new URLSearchParams(location.search).get('pkg'); if (k === 'e46' || k === 'n33') return addDesign(k === 'e46' ? stockE46() : stockN33Pkg()); } catch { /* no address */ }
+  try { q = new URLSearchParams(location.search).get('design'); if (q === 'stored' || q === '') q = STORE?.getItem(KEYS.testDrive) ?? null; } catch { q = null; }
   if (!q) return null; const d = decodeDesign(q); if (!d) { console.warn('design: the link holds no design'); return null; } return addDesign(d); })();
 let dTop = 0, dTopKept = 0, dTopAt = -Infinity;
 /** the design's run recorded: a lap done (s), or the top speed now and then as it climbs */

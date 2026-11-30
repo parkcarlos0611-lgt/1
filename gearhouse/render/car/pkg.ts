@@ -175,10 +175,23 @@ export function pkgIndex(id: string, get: Fetch = u => fetch(u)): Promise<{ base
   p = (async () => { for (const base of PKG_BASES[id] ?? []) { try { const r = await get(base + 'car.json'); if (!r.ok) continue; const pkg = await r.json() as CarPkg; if (Array.isArray(pkg?.parts)) return { base, pkg }; } catch { /* try the next place */ } } return null; })();
   found.set(id, p); return p; }
 
+/** a package as fetched: where it was found, its index and every part file it names (each kept once a page: the drive
+ *  builds its mesh synchronously from here, and the physics reads its wheels and hardpoints, docs/systems/139 §2-3e) */
+export interface PkgData { id: string; base: string; pkg: CarPkg; files: Record<string, PkgFile> }
+const fetched = new Map<string, Promise<PkgData | null>>(), held = new Map<string, PkgData>();
+/** the package and its part files, fetched once (null: the package is not there or a file is missing; asked again next time) */
+export function pkgData(id: string, get: Fetch = u => fetch(u)): Promise<PkgData | null> {
+  let p = fetched.get(id); if (p) return p;
+  p = (async () => { const at = await pkgIndex(id, get); if (!at) return null;
+    const names = [...new Set([...at.pkg.parts, ...(at.pkg.close?.parts ?? [])].map(p => p.file))], files: Record<string, PkgFile> = {};
+    try { await Promise.all(names.map(async f => { const r = await get(at.base + f); if (!r.ok) throw new Error(f); files[f] = await r.json() as PkgFile; })); }
+    catch (e) { console.warn('car package', id, e); return null; }
+    const D: PkgData = { id, base: at.base, pkg: at.pkg, files }; held.set(id, D); return D; })();
+  fetched.set(id, p); void p.then(D => { if (!D) fetched.delete(id); }); return p; }
+/** the package if it is fetched already (the drive's synchronous build), else null */
+export const pkgReady = (id: string): PkgData | null => held.get(id) ?? null;
+
 /** the package's mesh, its part files fetched (null: the package is not there or a file is missing) */
 export async function loadPkg(id: string, o: { paint?: string; get?: Fetch } = {}): Promise<Mesh | null> {
-  const get: Fetch = o.get ?? (u => fetch(u)), at = await pkgIndex(id, get); if (!at) return null;
-  const names = [...new Set([...at.pkg.parts, ...(at.pkg.close?.parts ?? [])].map(p => p.file))], files: Record<string, PkgFile> = {};
-  try { await Promise.all(names.map(async f => { const r = await get(at.base + f); if (!r.ok) throw new Error(f); files[f] = await r.json() as PkgFile; })); }
-  catch (e) { console.warn('car package', id, e); return null; }
-  return pkgMesh(at.pkg, files, { ...(o.paint ? { paint: o.paint } : {}), base: at.base }); }
+  const D = await pkgData(id, o.get); if (!D) return null;
+  return pkgMesh(D.pkg, D.files, { ...(o.paint ? { paint: o.paint } : {}), base: D.base }); }

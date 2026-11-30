@@ -57,5 +57,7 @@ export function rigCorners(S: SuspSpec, wheels: { f: SuspWheel; r: SuspWheel }, 
 
 /** what a design's suspension is made of: its base's axles with its settings, its wheels (the kit's lines with the
  *  design's track, tyres and rims), the body's ride over them and the settings */
-export interface DesignSusp { spec: SuspSpec; wheels: { f: SuspWheel; r: SuspWheel }; ride: number; setup: SuspDesign; base: BodyBase }
+export interface DesignSusp { spec: SuspSpec; wheels: { f: SuspWheel; r: SuspWheel }; ride: number; setup: SuspDesign; base: BodyBase;
+  /** the four corners as given (a Blender package's, render/car/pkg.ts pkgSuspension: its own points where it has them), taken
+   *  over the ones the spec lays about the wheels; each still set to the settings' camber and toe */ corners?: Hardpoints[] }
 export type { Design };

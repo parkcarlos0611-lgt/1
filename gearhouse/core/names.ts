@@ -12,6 +12,9 @@ export const CAR_599 = `${MAKE} 599`;
 export const MAKE_N33 = 'NISSINO', CAR_N33 = `${MAKE_N33} N33 GT-X`;
 /** the stock engines as the engine workshop's library lists them (core/engines.ts STOCK_ENGINES) */
 export const ENGINE_599 = `${CAR_599} 수평대향 6 2.8 트윈 터보`, ENGINE_N33 = `${MAKE_N33} 직렬 6 2.6 트윈 터보`;
+/** the Blender-made E46 (docs/systems/139 §2-3b, §2-3e): the working name the vehicle viewer gave it, kept as the user
+ *  asked. It names a real maker (BANNED holds it): an in-game name must replace it before the car leaves its trial */
+export const CAR_E46 = 'BMW E46 M3';
 /** the large saloon's make, name and trims in the game (docs/systems/119 §7-1; its body, 차체 C, comes with K1): the trims
  *  name the two part lines ("차르 그릴", "올림픽 앞 범퍼") */
 export const MAKE_KREMLIN = 'TAITO', CAR_KREMLIN = `${MAKE_KREMLIN} 크렘린`, TRIM_TSAR = '차르', TRIM_OLYMPIC = '올림픽';

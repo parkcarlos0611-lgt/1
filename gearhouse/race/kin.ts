@@ -7,7 +7,7 @@
 import type { RaceSpec } from './cars';
 import type { SuspDesign, SuspAxle } from '../core/design';
 import type { DesignSusp } from '../render/car/suspension/setup';
-import { rigCorners, frontToe } from '../render/car/suspension/setup';
+import { rigCorners, frontToe, setCorner } from '../render/car/suspension/setup';
 import { cornerTable, lookup, steerCamber, rollCentre, antiGeometry, type CornerTable } from '../render/car/suspension/tables';
 import type { Hardpoints } from '../render/car/suspension/hardpoints';
 import { kitCarSusp } from '../render/car/designsusp';
@@ -33,7 +33,7 @@ export function kinRig(K: KinSpec, cgH = 0.44, L = 2.5, fDrive = 0): KinRig {
   const had = rigs.get(K); if (had) return had;
   const set: SuspDesign = K.setup, beamF = set.front.type === 'beamLeaf', beamR = set.rear.type === 'beamLeaf';
   // a beam axle on leaves is the old physics' own (its tables are the restoration work's): its corners are not built
-  const S = { ...K.spec, front: beamF ? K.spec.rear : K.spec.front, rear: beamR ? K.spec.front : K.spec.rear }, all = rigCorners(S, K.wheels, set, K.ride);
+  const S = { ...K.spec, front: beamF ? K.spec.rear : K.spec.front, rear: beamR ? K.spec.front : K.spec.rear }, all = K.corners?.length === 4 ? K.corners.map((H, k) => { const a = k < 2 ? set.front : set.rear; return setCorner(H, -K.ride, a.camber, a.toe); }) : rigCorners(S, K.wheels, set, K.ride);
   const corners: (Hardpoints | null)[] = all.map((H, k) => (k < 2 ? beamF : beamR) ? null : H);
   const tab = (k: number) => { const H = corners[k]; return H ? cornerTable(H, -K.ride, H.steer.rack ? frontToe(H.side, set.front.toe) : 0) : null; };
   const T = [0, 1, 2, 3].map(tab), ax = (a: number, s: SuspAxle): KinAxle => { const L0 = T[a * 2], R0 = T[a * 2 + 1], t = L0 && R0 ? [L0, R0] as [CornerTable, CornerTable] : null;

@@ -18,6 +18,7 @@ import type { Design } from '../../core/design';
 import { savedDesigns, saveDesign } from '../../core/designstore';
 import { enabledDesign, stockP959 } from '../../core/bodies';
 import { withEngine } from '../../core/engines';
+import { pkgData, pkgReady } from '../../render/car/pkg';
 import { lapTimes } from '../../race/race';
 import { trackDef } from '../../race/tracks';
 import { GLASS_REFL, MOTION_BLUR, type Settings } from './settings';
@@ -99,6 +100,9 @@ export function driveScreen(ctx: ShellCtx): Screen<DriveParams> & { readonly api
   return { get api() { return api; }, apply() { if (api) apply(); },
     async enter(p, how: Move) { ctx.backdrop.stop(); page ??= new PageScreen('drive', drivePage); ctx.stage.use('drive', false); page.show(ctx.pages); if (how !== 'back') params = p ?? {};
       if (!params.design || !enabledDesign(params.design)) params = { ...params, design: stockP959() };   // an old body is never driven (docs/systems/113 V0)
+      // a Blender package car (docs/systems/139 §2-3e): its package fetched before the drive builds it (pkg/<id>/ beside the page)
+      const pk = params.design?.pkg; if (pk && !pkgReady(pk)) { ctx.loading(true, '차 꾸러미를 불러오는 중', 0.1); const D = await pkgData(pk); ctx.loading(false);
+        if (!D) { toast('차 꾸러미를 찾지 못해 순정 차로 달립니다'); params = { ...params, design: stockP959() }; } }
       document.title = `GEARHOUSE · 시험 주행${params.design ? ` · ${params.design.name}` : ''}`;
       if (!api) { ctx.loading(true, '트랙을 준비하는 중', 0.2); await nextFrame();
         api = mountDrive({ root: page.root, renderer: ctx.stage.L, design: params.design ?? null, oneMake: true, onDesign: toDesign, camera: ctx.settings.camera.view,

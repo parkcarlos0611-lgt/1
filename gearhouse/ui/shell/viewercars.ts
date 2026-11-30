@@ -5,25 +5,29 @@ import type { Design } from '../../core/design';
 import { DESIGN_S180 } from '../../core/design';
 import { stockP959, stockN33, enabledDesign } from '../../core/bodies';
 import { savedDesigns, currentDesign, type KeyStore } from '../../core/designstore';
-import { CAR_KREMLIN, TRIM_OLYMPIC, TRIM_TSAR, BODY_NAME } from '../../core/names';
+import { CAR_KREMLIN, CAR_N33, TRIM_OLYMPIC, TRIM_TSAR, BODY_NAME } from '../../core/names';
 import { designFigures, designSpec } from '../../race/design';
 import { engineFigures } from '../../race/designparts';
 import { tierOf, tierLabel } from '../../race/tiers';
 
 export type Trim = 'olympic' | 'tsar';
-export interface ViewerCar { id: string; name: string; kind: 'stock' | 'saved'; /** the design for a trim (the trim ignored by a car without trims) */ design(trim?: Trim): Design; trims?: [Trim, string][] }
+export interface ViewerCar { id: string; name: string; kind: 'stock' | 'saved'; /** the design for a trim (the trim ignored by a car without trims) */ design(trim?: Trim): Design; trims?: [Trim, string][]; /** a car made in Blender, drawn from its package (render/car/pkg.ts) instead of the design's own mesh */ pkg?: string }
 
 /** the large saloon in one of its trims (its stock paint for each, as the style check shows them) */
 export function kremlin(trim: Trim = 'olympic'): Design {
   const d = structuredClone(DESIGN_S180); return { ...d, id: 'kremlinstock', name: CAR_KREMLIN, body: { ...d.body, paint: trim === 'tsar' ? '#e9e6dc' : '#b9bdc3', model: { ...d.body.model!, trim } } }; }
 
-/** the cars the viewer offers: the stock models first, then the saved designs (and the one on the bench) on enabled bodies */
-export function viewerCars(s: KeyStore | null): ViewerCar[] {
+/** the flag that shows a Blender package car in the viewer (`?pkg=<id>`; never the default) */
+export const pkgFlag = (search: string): string | null => new URLSearchParams(search).get('pkg');
+
+/** the cars the viewer offers: the stock models first (a package car after them when `o.pkg` names one), then the saved designs (and the one on the bench) on enabled bodies */
+export function viewerCars(s: KeyStore | null, o: { pkg?: string | null } = {}): ViewerCar[] {
   const p = stockP959(), n = stockN33();
   const out: ViewerCar[] = [
     { id: p.id, name: p.name, kind: 'stock', design: () => structuredClone(p) },
     { id: n.id, name: n.name, kind: 'stock', design: () => structuredClone(n) },
     { id: 'kremlinstock', name: CAR_KREMLIN, kind: 'stock', design: t => kremlin(t), trims: [['olympic', TRIM_OLYMPIC], ['tsar', TRIM_TSAR]] } ];
+  if (o.pkg === 'n33') out.push({ id: 'pkg-n33', name: `${CAR_N33} (블렌더 시험)`, kind: 'stock', design: () => structuredClone(n), pkg: 'n33' });
   const all = savedDesigns(s), cur = currentDesign(s), list = cur && !all.some(d => d.id === cur.id) ? [cur, ...all] : all;
   for (const d of list) if (enabledDesign(d) && !out.some(c => c.id === d.id)) out.push({ id: d.id, name: d.name, kind: 'saved', design: () => structuredClone(d) });
   return out; }

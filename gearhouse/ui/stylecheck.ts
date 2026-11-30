@@ -18,6 +18,7 @@ import { dialState, stepDials, type DialState } from '../render/car/interior/gau
 import { restPose, poseCabin, gate } from '../render/car/interior/rig';
 import { meshToWorld, CABIN_FOV, CABIN_TILT, CABIN_NEAR } from './drivecam';
 import { EXT_PARTS, type ExtPart } from '../render/car/external';
+import { loadPkg } from '../render/car/pkg';
 import { CABIN_CLOSURE } from '../render/car/closure';
 import bumperJson from '../render/car/n33/blender/bumperF.json';
 import bumperPng from '../render/car/n33/blender/bumperF.png';
@@ -43,6 +44,8 @@ const pick = $<HTMLSelectElement>('car'); for (const c of STYLE_CARS) pick.add(n
 let dials: DialState | null = null, clock = 0; const Qn = (k: string) => Q.has(k) ? +Q.get(k)! : undefined;
 function useCar(id: string) { const c = STYLE_CARS.find(k => k.id === id) ?? STYLE_CARS[0]!; st.car = c.id; setPartStyle(styleForLook(st.look)); M = c.mesh(); if (L) { L.setAtlas(makeAtlas(1024, c.gauges)); g = L.car(M); } dials = M.dials ? dialState(M.dials) : null; lineN = M.lines?.length ?? hardEdgeLines(M).length; dirty = true; }
 pick.addEventListener('change', () => useCar(pick.value));
+/* ?pkg=<id>: a whole car made in Blender, drawn from its package (render/car/pkg.ts, docs/systems/139 §2) in place of the picked car */
+const pkgId = Q.get('pkg'); if (pkgId) void loadPkg(pkgId).then(m => { if (!m) { $('stat').textContent = '블렌더 패키지: 아직 없음'; return; } M = m; if (L) g = L.car(M); dials = null; lineN = M.lines?.length ?? hardEdgeLines(M).length; dirty = true; });
 // ---- the switches ----
 const check = (id: string, key: 'outline' | 'lines' | 'post' | 'atlas' | 'spin' | 'persp') => { const el = $<HTMLInputElement>(id); el.checked = st[key]; el.addEventListener('change', () => { st[key] = el.checked; dirty = true; }); };
 check('outline', 'outline'); check('lines', 'lines'); check('post', 'post'); check('atlas', 'atlas'); check('spin', 'spin'); check('persp', 'persp');

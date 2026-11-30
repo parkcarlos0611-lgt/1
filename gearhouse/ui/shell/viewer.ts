@@ -8,7 +8,8 @@ import type { Screen } from './router';
 import type { ShellCtx } from './ctx';
 import { el, button, chips, toggle, topbar } from './ui';
 import { backdropOpts } from './stage';
-import { viewerCars, carInfo, type ViewerCar, type Trim } from './viewercars';
+import { viewerCars, carInfo, pkgFlag, type ViewerCar, type Trim } from './viewercars';
+import { loadPkg, pkgIndex } from '../../render/car/pkg';
 import type { Design } from '../../core/design';
 import type { Mesh } from '../../render/car/mesh';
 import type { LiveRenderer } from '../../render/live/renderer';
@@ -72,7 +73,13 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
   const L = (): LiveRenderer | null => ctx.stage.L;
   const drop = () => { const R = L(); if (R && g && M) { try { freeGpu(R.gl, g); R.forget(M); } catch { /* gone with the context */ } } g = null; };
   /** the car on the floor: its close-up model (and the race one under it), its hinges, its data */
-  function useCar(c: ViewerCar) { car = c; D = c.design(trim); drop(); try { M = designMesh(D, 0, 0, 0, 1); } catch (e) { console.warn('viewer car', e); M = null; }
+  function useCar(c: ViewerCar) { car = c; D = c.design(trim); drop(); M = null;
+    if (c.pkg) { const id = c.pkg; setMeta(c, '불러오는 중'); loadPkg(id, { paint: D.body.paint }).then(m => { if (car !== c) return; setMeta(c, m ? '블렌더 시험' : '아직 없음'); if (m) { M = m; useMesh(c); } }); }
+    else { try { M = designMesh(D, 0, 0, 0, 1); } catch (e) { console.warn('viewer car', e); M = null; } }
+    useMesh(c); }
+  /** a list button's second line (a package car: whether its files are there) */
+  const setMeta = (c: ViewerCar, t: string) => { const s = listEl.querySelector(`.gh-vcar[data-id="${c.id}"] small`); if (s) s.textContent = t; };
+  function useMesh(c: ViewerCar) {
     rig = M?.hinges?.length ? hingeRig(M.hinges) : null; pan = rig ? panelState(rig) : null; if (preset === 'cabin' && !M?.dials?.cabin) setPreset('three');
     for (const b of Array.from(listEl.querySelectorAll<HTMLElement>('.gh-vcar'))) b.setAttribute('aria-pressed', String(b.dataset.id === c.id));
     trimBox.textContent = ''; if (c.trims) trimBox.append(chips('트림', c.trims, trim, v => { trim = v; useCar(c); }));
@@ -82,7 +89,7 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
     infoEl.textContent = ''; const box = M ? meshBox(M) : null;
     const rows = D ? carInfo(D, box ? { l: box[1][0] - box[0][0], w: box[1][1] - box[0][1], h: box[1][2] - box[0][2] } : undefined) : [];
     infoEl.append(el('h2', 'gk-head', c.name), el('dl', '', ...rows.flatMap(([k, v]) => [el('dt', '', k), el('dd', '', v)])),
-      el('p', 'gh-vdev', M ? `개발: 삼각형 주행 ${M.n.toLocaleString()} · 근접 ${(M.close?.n ?? M.n).toLocaleString()}${M.close ? '' : ' (근접 모델 없음: 주행 모델)'}` : '이 차를 그릴 수 없습니다'));
+      el('p', 'gh-vdev', M ? `개발: 삼각형 주행 ${M.n.toLocaleString()} · 근접 ${(M.close?.n ?? M.n).toLocaleString()}${M.close ? '' : ' (근접 모델 없음: 주행 모델)'}${c.pkg ? ' · 블렌더 패키지' : ''}` : c.pkg ? '블렌더 패키지: 아직 없음 (또는 불러오는 중)' : '이 차를 그릴 수 없습니다'));
     dirty = true; }
   function setPreset(p: Preset) { preset = p; if (p !== 'cabin') { const v = VIEW_PRESETS[p]; cam.ang = v.ang; cam.pitch = v.pitch; cam.zoom = v.zoom; } else { cam.head = 0; cam.headPitch = 0; }
     presetChips?.set(p); dirty = true; }
@@ -102,9 +109,9 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
     const up = (e: PointerEvent) => { pts.delete(e.pointerId); pinch = spread(); }; s.addEventListener('pointerup', up); s.addEventListener('pointercancel', up);
     s.addEventListener('wheel', e => { e.preventDefault(); if (preset !== 'cabin') zoomBy(e.deltaY > 0 ? 1 / 1.1 : 1.1); }, { passive: false });
     s.addEventListener('dblclick', e => { if (!(e.target as HTMLElement).closest('.gh-vtools')) reset(); }); }
-  function build() { root.textContent = ''; cars = viewerCars(ctx.store);
+  function build() { root.textContent = ''; const pk = typeof location === 'undefined' ? null : pkgFlag(location.search); cars = viewerCars(ctx.store, { pkg: pk });
     listEl = el('nav', 'gh-vlist'); listEl.setAttribute('aria-label', '차 목록');
-    for (const c of cars) { const b = el('button', 'gh-vcar', el('span', '', c.name, el('small', '', c.kind === 'stock' ? '순정 모델' : '내 설계'))); b.type = 'button'; b.dataset.id = c.id; b.addEventListener('click', () => useCar(c)); listEl.append(b); }
+    for (const c of cars) { const b = el('button', 'gh-vcar', el('span', '', c.name, el('small', '', c.pkg ? '블렌더 시험' : c.kind === 'stock' ? '순정 모델' : '내 설계'))); b.type = 'button'; b.dataset.id = c.id; b.addEventListener('click', () => useCar(c)); listEl.append(b); }
     panelBtns = el('div', 'gh-vpanels'); trimBox = el('div', 'gh-vtrim');
     presetChips = chips<Preset>('시점', PRESET_NAME, preset, setPreset);
     const tools = el('div', 'gh-vtools gk-panel', presetChips, toggle('자동 회전', spin, v => { spin = v; dirty = true; }), toggle('라이트', lamps, v => { lamps = v; dirty = true; }),
@@ -112,7 +119,8 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
     picEl = el('div', 'gh-vpic'); stageEl = el('div', 'gh-vstage', el('p', 'gh-vhint', '끌어서 돌리기 · 휠/두 손가락으로 확대 · 두 번 눌러 처음 시점'), picEl, tools); wire(stageEl);
     infoEl = el('div', 'gh-vinfobody'); const info = el('aside', 'gh-vinfo gk-panel', infoEl, trimBox);
     root.append(topbar('차량 둘러보기', () => ctx.router.back()), el('div', 'gh-vwrap', listEl, stageEl, info));
-    listEl.querySelector<HTMLElement>('.gh-vcar')?.setAttribute('data-first', ''); }
+    listEl.querySelector<HTMLElement>('.gh-vcar')?.setAttribute('data-first', '');
+    for (const c of cars) if (c.pkg) void pkgIndex(c.pkg).then(at => { if (!at) setMeta(c, '아직 없음'); }); }
   // ---- the frame: the camera round the car, the car framed in the picture's free part (between the list and the data) ----
   function frame(now: number) { raf = requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); last = now; const R = L(), cv = ctx.stage.canvas; if (!R || !M) return;
     if (spin && preset !== 'cabin' && !pts.size) { cam.ang += dt * 0.25; dirty = true; }

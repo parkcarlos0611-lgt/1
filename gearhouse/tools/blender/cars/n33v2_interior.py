@@ -7,8 +7,9 @@
 #     x 2075, z 1313; belt ~940; roof 1362 outside; door x 1560..2740 at its foot, its bottom z 336; B-pillar x 2790;
 #     rear axle 3670 (arch radius 373: the tubs' front x ~3300), rear window foot x 4034, z 1026
 #   - docs/reference/bnr33/interior/ (same-angle reading, no pixels): a dash with a hooded cluster in front of the driver,
-#     the centre stack standing out of the dash face with its vents high, the three auxiliary gauges on top of the centre
-#     of the dash turned to the driver (the kit's dash3 pod), sport seats, a four-spoke wheel, short lever, lever handbrake
+#     the centre stack standing out of the dash face with its vents high, the three auxiliary gauges in a row on the
+#     stack between its vents and the radio, turned to the driver (the kit's dash3 pod set into the stack), sport seats,
+#     a four-spoke wheel, short lever, lever handbrake
 #   - the seat, wheel and pedal points are the class's (the E46 cabin's, moved with the windscreen's foot), checked
 #     against the cage: the H-point ~1.06 m behind the windscreen foot, 230 above the floor
 import os, sys
@@ -22,7 +23,7 @@ CAB = {
     'hipL': (2480.0, 370.0, 500.0), 'hipR': (2480.0, -370.0, 500.0), 'eye': (2395.0, -370.0, 1112.0),
     'wheel': (2085.0, -370.0, 856.0), 'wheel_tilt': 24.0,
     'shifter': (2145.0, 0.0, 535.0), 'handbrake': (2345.0, 0.0, 520.0),
-    'pillar': [(1640.0, -640.0, 985.0), (2075.0, -515.0, 1290.0)], 'dash_top': (1835.0, -30.0, 990.0),
+    'pillar': [(1640.0, -640.0, 985.0), (2075.0, -515.0, 1290.0)], 'dash_top': (1958.0, -15.0, 778.0),
     'floor_z': FLOOR, 'roof_z': 1330.0, 'half_w_floor': 700.0, 'half_w_roof': 520.0, 'b_x': 2790.0, 'a_foot_x': 1720.0,
     'dash_z': 980.0, 'a_top': (2070.0, 1295.0), 'stay': (3420.0, 520.0, 880.0), 'belt_z': 940.0, 'harness_z': 1040.0,
     'dash': {
@@ -32,6 +33,7 @@ CAB = {
                  (530.0, _d([(1350, 946), (1488, 969), (1638, 971), (1702, 944), (1730, 870), (1720, 665), (1662, 580), (1450, 580)])),
                  (565.0, _d([(1372, 948), (1495, 967), (1562, 965), (1592, 944), (1602, 880), (1598, 700), (1585, 612), (1450, 612)])),
                  (640.0, _d([(1425, 952), (1490, 961), (1530, 959), (1552, 941), (1560, 880), (1556, 720), (1545, 650), (1455, 650)]))],
+        'profile': _d([(1272, 940), (1480, 972), (1640, 976), (1708, 948), (1738, 870), (1730, 650), (1672, 560), (1450, 560)]),
         'upper': 3,
         'cluster': {'y': 370.0, 'w': 400.0, 'x': 1905.0, 'z': 860.0, 'h': 125.0, 'cowls': 2, 'dip': 14.0},
         'stack': {'x0': 1904.0, 'z0': 962.0, 'x1': 2055.0, 'z1': 545.0, 'w': 280.0},

@@ -95,7 +95,7 @@ def look(M, parts, which, out, W=1100, H=700, lod='race'):
     try: sc.render.engine = 'CYCLES'
     except TypeError:
         import addon_utils; addon_utils.enable('cycles'); sc.render.engine = 'CYCLES'
-    sc.cycles.device = 'CPU'; sc.cycles.samples = 4; sc.cycles.use_denoising = False; sc.cycles.max_bounces = 0; sc.view_settings.view_transform = 'Standard'
+    sc.cycles.device = 'CPU'; sc.cycles.samples = 4; sc.cycles.use_denoising = False; sc.cycles.max_bounces = 0; sc.cycles.transparent_max_bounces = 8; sc.view_settings.view_transform = 'Standard'
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, 100
     w = sc.world or bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.75, 0.76, 0.78, 1)
     sun = Vector((-0.35, 0.5, 0.8)).normalized(); paint = (0.62, 0.64, 0.68)
@@ -114,7 +114,11 @@ def look(M, parts, which, out, W=1100, H=700, lod='race'):
         ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.interpolation = 'CONSTANT'; el = ramp.color_ramp.elements
         el[0].position = 0.0; el[0].color = (0.78, 0.78, 0.78, 1); el[1].position = 0.3; el[1].color = (0.86, 0.86, 0.86, 1); e2 = el.new(0.62); e2.color = (1, 1, 1, 1)
         nt.links.new(mx.outputs[0], ramp.inputs[0]); mul = nt.nodes.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'; mul.inputs['Factor'].default_value = 1.0
-        mul.inputs[6].default_value = col + (1,); nt.links.new(ramp.outputs['Color'], mul.inputs[7]); em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(mul.outputs[2], em.inputs['Color']); nt.links.new(em.outputs[0], o.inputs['Surface'])
+        mul.inputs[6].default_value = col + (1,); nt.links.new(ramp.outputs['Color'], mul.inputs[7]); em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(mul.outputs[2], em.inputs['Color'])
+        if m.name in ('lens', 'glass'):          # clear: the painted insides show through
+            tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx2 = nt.nodes.new('ShaderNodeMixShader'); mx2.inputs[0].default_value = 0.8 if m.name == 'lens' else 0.35
+            nt.links.new(em.outputs[0], mx2.inputs[1]); nt.links.new(tr.outputs[0], mx2.inputs[2]); nt.links.new(mx2.outputs[0], o.inputs['Surface'])
+        else: nt.links.new(em.outputs[0], o.inputs['Surface'])
     eye, at = EYES[which]; cd = bpy.data.cameras.new('cam'); co = bpy.data.objects.new('cam', cd); sc.collection.objects.link(co); sc.camera = co; cd.lens = 50 if which in ('f34', 'r34', 'r34l', 'f34l') else 85 if which not in ('nose', 'tail') else 60
     cd.clip_start = 100; cd.clip_end = 90000
     if which == 'top': cd.type = 'ORTHO'; cd.ortho_scale = 5200

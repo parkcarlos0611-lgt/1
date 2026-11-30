@@ -110,9 +110,9 @@ def paint(out):
     # bowls by the recipe (walls dim at the rim to bright at the floor, the floors brighter than the paint's middle tone; the
     # reflector a plain bright floor with a soft lighter streak, the projector a darker lens boss with a small bright spot), the
     # corner lamp clear with a soft amber mass and a crisp divide. No rings, bulbs or prisms
-    out = HL['out']; Ls = lambda y, z: (lamp_s(y), 790 - z); OUT = [Ls(q[1], q[2]) for q in out]
+    hout = HL['out']; Ls = lambda y, z: (lamp_s(y), 790 - z); OUT = [Ls(q[1], q[2]) for q in hout]
     big = _inset2(OUT, -10.0); soft(LAMP, big, (40, 42, 47), [(*Ls(560, 650), 200, 22, (54, 57, 63))], 9)
-    top = [(q[1], q[2]) for q in out[2:8]]
+    top = [(q[1], q[2]) for q in hout[2:8]]
     brow = [Ls(a, b - 4) for a, b in top] + [Ls(a, b - 16) for a, b in reversed(top)]; poly(LAMP, brow, (128, 132, 138)); line(LAMP, [Ls(a, b - 16) for a, b in top], (18, 19, 21), 2.0)
     poly(LAMP, [Ls(300, 780), Ls(HL_SMOKE, 780), Ls(HL_SMOKE, 600), Ls(300, 600)], (62, 58, 52))          # the smoked inner end (warm dark tint)
     for kind, (yc, zc, ry, rz, deep) in HL_BOWLS.items():

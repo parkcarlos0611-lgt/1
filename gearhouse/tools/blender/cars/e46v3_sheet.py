@@ -30,7 +30,7 @@ ROWS = [('3/4 front', P('photo_front34_base_darkblue.jpg'), None, 'f34_z', (0.0,
         ('front straight (photo: stock M3 bumper)', P('photo_front_base_yellow.webp'), (0.2, 0.3, 1.0, 0.9), 'front', (0.22, 0.1, 0.78, 0.95)),
         ('3/4 rear', P('photo_rear34_base_yellow.webp'), None, 'r34', (0.1, 0.1, 0.9, 0.95)),
         ('rear', P('photo_rear_m3_straight.jpg'), (0.0, 0.25, 1.0, 0.9), 'rear_z', (0.0, 0.0, 1.0, 1.0)),
-        ('side (game: FR Legends proportions)', P('photo_side_base_yellow.jpg'), (0.05, 0.25, 0.95, 0.8), 'side', (0.24, 0.36, 0.76, 0.74))]
+        ('side (game: FR Legends proportions)', P('photo_side_base_yellow.jpg'), (0.05, 0.25, 0.95, 0.8), 'side', (0.12, 0.22, 0.88, 0.85))]
 rows = []
 for la, ph, pc, sh, gc in ROWS:
     r = [('photo: ' + la, cell(ph, pc))]

@@ -5,7 +5,7 @@ import { TURN_NAME, isAmber } from '../car/lamps';
 import { hingeRig, panelBones, type HingeRig } from '../car/hinge';
 import { KINDS, SKIN_CUT, wheelsOf, type Mesh, type Decal, type V, type SkinTex, decalPicture } from '../car/mesh';
 import { surfaceNormals, hullNormals, hardEdgeLines } from '../car/edges';
-import { outlineShare, autoAtlasUV } from './style';
+import { outlineShare, autoAtlasUV, CHAR_KINDS } from './style';
 import { lineFrames } from './grooves';
 import { boneAt, type SuspRig } from '../car/suspension';
 import type { EngineRig } from '../car/powertrain/internals';
@@ -196,7 +196,9 @@ function linePart(gl: WebGL2RenderingContext, lines: LineIn[]): LinePart | null 
  *  folds (60 degrees, 12 cm at least) and the edges where paint meets trim, glass or a lamp; the folds drawn thinner,
  *  so a package's every hard edge does not become a thick ink line (the silhouette is the hull's) */
 function foundLines(M: Parameters<typeof hardEdgeLines>[0], tris?: number[]): ReturnType<typeof hardEdgeLines> {
-  return hardEdgeLines(M, { ...(tris ? { tris } : {}), crease: 60, minLen: 60 }).map(l => l.kind === 'crease' ? { ...l, w: (l.w ?? 1) * 0.7 } : l); }
+  /* a character's facets are not lines (docs/systems/149 §4-3): its triangles are left out */
+  const own = (tris ?? Array.from({ length: M.n }, (_, t) => t)).filter(t => !CHAR_KINDS.has(M.kind[t]!));
+  return hardEdgeLines(M, { tris: own, crease: 60, minLen: 60 }).map(l => l.kind === 'crease' ? { ...l, w: (l.w ?? 1) * 0.7 } : l); }
 /** a mesh's drawn lines on the GPU (made once): its own (Mesh.lines) or, without them, those found at its body's hard
  *  edges; a line on a suspension part on that part's bone (the wheels carry none) */
 export function styleLines(gl: WebGL2RenderingContext, g: GpuMesh): { body: LinePart | null; susp: LinePart | null; cabin?: LinePart | null; panel?: LinePart | null } {

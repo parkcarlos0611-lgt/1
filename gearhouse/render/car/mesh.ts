@@ -20,7 +20,10 @@ export const KINDS = ['plain', 'paint', 'metal', 'glass', 'shine', 'tyre', 'wood
   /* real chrome (docs/systems/127 §2): a mirror of the world drawn as a chrome ball is, sky over a dark horizon over the ground, hard edged, with the sun's star; a part opts in with Build.mat(colour, gloss, 'chrome') */
   'chrome',
   /* the instruments' night glow (docs/systems/127 §5): a dial's face, its needle, a tell-tale, a lit switch; lit as plain by day, glowing in the car's glow colour at night */
-  'glow'] as const;
+  'glow',
+  /* the characters (docs/systems/149 §4-2): 'facet' one normal a triangle, its light in five steps inside the cars' tone range
+     (0.78..1); 'skin' the face's skin, smooth normals in two tones; both outlined at half the cars' width, no drawn lines */
+  'facet', 'skin'] as const;
 export type Kind = typeof KINDS[number];
 /** the chrome material (docs/systems/127 §2) as Build.mat's arguments: a grille's bars, a bumper's blade, a lamp's bezel, a trim strip, an exhaust's tip */
 export const CHROME: readonly [string, number, Kind] = ['#d4d8dc', 0.95, 'chrome'];

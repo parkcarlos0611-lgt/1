@@ -373,6 +373,17 @@ vec3 bandLight(vec3 c, vec3 n, vec3 l, float sh, vec3 p) { float s = clamp(dot(n
   float tone = 0.78 + 0.08 * smoothstep(0.3 - w, 0.3 + w, k) + 0.14 * smoothstep(0.62 - w, 0.62 + w, k);
   vec3 sunT = mix(vec3(1., 0.62, 0.42), vec3(1., 0.985, 0.95), smoothstep(0.2, 0.8, uDay));
   return c * sunT * (0.2 + 0.8 * uDay) * (0.97 + 0.03 * uLightK) * tone + c * min(vec3(1.), lampsAt(p, n) * 0.12); }
+/* ---- the characters (docs/systems/149 §4-2, decision 2026-11-30): 'facet' (kind 22) takes the triangle's own normal (from
+   the screen derivatives: one normal a triangle whatever the file brings) and its light in five steps from 0.78 to 1, the
+   cars' tone range, so a face turned down or away takes the cars' shade tone and nothing goes darker; 'skin' (kind 23, the
+   face) the smooth normal in two tones, 1 and 0.86 (no third: a face's 0.78 looks dirty, docs/systems/148 §2-3) ---- */
+float charK(vec3 n, vec3 l, float sh) { return 0.6 * clamp(dot(n, l), 0., 1.) * sh + 0.4 * (0.5 + 0.5 * n.z); }
+vec3 charLit(vec3 c, float tone, vec3 n, vec3 p) { vec3 sunT = mix(vec3(1., 0.62, 0.42), vec3(1., 0.985, 0.95), smoothstep(0.2, 0.8, uDay));
+  return c * sunT * (0.2 + 0.8 * uDay) * (0.97 + 0.03 * uLightK) * tone + c * min(vec3(1.), lampsAt(p, n) * 0.12); }
+vec3 facetLight(vec3 c, vec3 eye, vec3 l, float sh, vec3 p) { vec3 n = normalize(cross(dFdx(p), dFdy(p))); if (dot(n, eye) < 0.) n = -n;
+  float step5 = clamp(floor(charK(n, l, sh) * 5.), 0., 4.); return charLit(c, 0.78 + 0.055 * step5, n, p); }
+vec3 skinLight(vec3 c, vec3 n, vec3 l, float sh, vec3 p) { float k = charK(n, l, sh), w = max(fwidth(k), 1e-4);
+  return charLit(c, 0.86 + 0.14 * smoothstep(0.42 - w, 0.42 + w, k), n, p); }
 /** the band shading's one highlight: a narrow white line where the sun mirrors on a rounded edge (the normal turning fast
  *  across the pixel), none on a flat panel; no sky band, no shoulder band, no long streak */
 float bandGloss(vec3 n, vec3 v, vec3 l, float sh) { float nh = dot(n, normalize(l + v)), cv = smoothstep(0.01, 0.04, length(fwidth(n))), w = clamp(fwidth(nh), 0.001, 0.02);
@@ -508,6 +519,8 @@ void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
       if (kind == 9 && vLamp.z > 2.5) col = turnLamp(vLamp.xy);   /* a turn signal (docs/systems/127 §4) */
       else if (kind == 9 && vLamp.z > 0.5) col = at.a > 0.5 ? frLampArt(at.rgb, vLamp.z) : frLamp(vLamp.xy, vLamp.z);   /* a lens with its own picture (render/car/lampart.ts), else the lamp drawn by rule */
       else if ((kind == 20 || metal > 0.5) && at.a < 0.5) { vec3 cn = normalize(vSN); if (dot(cn, n) < 0.) cn = -cn; col = chromeBall(base, dot(cn, uEye) > 0.02 ? cn : fs, uEye, uSun, sh, vWorld, uEyeD, 1.); }   /* chrome and all bright metal (docs/systems/127 §2): the rounded shading normal, so a bar's cross-section shows its bands */
+      else if (kind == 22) col = facetLight(base, uEye, uSun, sh, vWorld);   /* a character's facets (docs/systems/149 §4-2) */
+      else if (kind == 23) col = skinLight(base, fs, uSun, sh, vWorld);   /* a character's face: smooth, two tones */
       else if (uSoft == 2) { col = bandLight(base, fs, uSun, sh, vWorld); if (kind == 1) col = mix(col, vec3(1.), bandGloss(fs, uEye, uSun, sh) * min(1., coat * 1.4)); }   /* the band body shading (docs/systems/141 finish gap): no occlusion, no gloss but the edge line */
       else if (uSoft == 1) { col = softLight(base, fs, uSun, sh, ao, vWorld, (vObj.z + uObjZ) / 1000. / max(0.8, uCarH)); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : kind == 0 ? 0.15 : 0.; if (g > 0.05) col += softGloss(base, fs, uEye, uSun, sh, g); }   /* the soft body shading (docs/systems/130) */
       else { col = kind == 0 || kind == 21 ? frLight3(base, fs, uSun, uEye, sh, ao, vWorld) : frLight(base, fs, uSun, sh, ao, vWorld); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : 0.; if (g > 0.05) col = mix(col, vec3(1.), frGloss(fs, uEye, uSun, sh, g)); }

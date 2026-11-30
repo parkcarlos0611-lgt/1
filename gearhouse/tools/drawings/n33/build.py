@@ -396,8 +396,12 @@ if __name__ == '__main__':
             return 'BP + photo'
         cnt = {}; det = {}
         for e in M.values(): cnt[kind(e['src'])] = cnt.get(kind(e['src']), 0) + 1; det[e['src']] = det.get(e['src'], 0) + 1
+        # MISSING rows keep their tag; a generic fallback measured on a reference coupe (docs/drawings/generic_coupe.json) is attached
+        try: GEN = json.load(open('docs/drawings/generic_coupe.json'))
+        except OSError: GEN = dict(values={}, n33_fallback={})
+        def gen(k): return {g: GEN['values'][g] for g in GEN['n33_fallback'].get(k, []) if g in GEN['values']}
         json.dump(dict(frame='mm; x from the nose back (front wheel centre 950), y from the centre line (+y = the car\'s left), z up', sources='see tools/drawings/n33/data.py', counts=cnt, counts_by_tag=det,
-                       sheets=SHEETS, measures={k: {a: b for a, b in e.items() if b not in ('', None) or a == 'v'} for k, e in M.items()},
+                       sheets=SHEETS, measures={k: dict({a: b for a, b in e.items() if b not in ('', None) or a == 'v'}, **({'generic': gen(k)} if gen(k) else {})) for k, e in M.items()},
                        conflicts={k: dict(what=a, values=b, rule=c) for k, (a, b, c) in data.C.items()}, missing=[dict(photo=a, fills=b, ids=c) for a, b, c in data.MISSING]), open(OUT + 'dims.json', 'w'), ensure_ascii=False, indent=1)
         th = [Image.open(OUT + s['file']).resize((600, 425), Image.LANCZOS) for s in SHEETS]; c = Image.new('RGB', (4 * 610 + 10, 4 * 435 + 10), (120, 124, 130))
         for i, t in enumerate(th): c.paste(t, (10 + (i % 4) * 610, 10 + (i // 4) * 435))

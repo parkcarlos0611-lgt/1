@@ -42,6 +42,7 @@ def place(part, mat, n, c, co):
     x, y, z = co; ay = abs(y)
     if part in ('door_L', 'door_R') and mat == 'paint' and HCELL[0] - 1 <= c[0] <= HCELL[1] + 1 and HCELL[2] - 1 <= c[2] <= HCELL[3] + 1 and abs(c[1]) > 700: return px(HANDLE, x - HCELL[0], HCELL[3] - z)
     if mat == 'painted' and c[0] < 520 and c[2] > 632 and abs(c[1]) > 300: return px(LAMP, unroll(x, ay), 775 - z)
+    if mat == 'painted' and c[0] > 4380: return px(REAR, ay, 1190 - z)           # a tail lamp's bowl: the rear view's picture whichever way its wall faces
     if part == 'body' and mat == 'paint' and c[1] < -690 and 3700 < c[0] < 4250 and c[2] > 700 and n[2] > -0.3 and n[1] < 0.2: return px(FUEL, x - 3600, 660 - (z - ay / 2))
     if n[2] > 0.55: return px(TOP, x, ay)
     if n[2] < -0.6: return BLANK

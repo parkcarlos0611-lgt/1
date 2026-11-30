@@ -5,8 +5,8 @@ export const FEATURES = {
    *  (road cars are bought and tuned, docs/systems/135-137); saved designs still open, drive and race */
   newBuilder: false,
   /** the number plates on every car (the race, the viewer, the garage, the title, the field): off since 2026-11-30. The
-   *  switch is read where a design's mesh is built (render/car/bodies.ts, render/car/kit/assemble.ts); a design's own
-   *  plateF/plateR and plate text are kept, and the body's plate recess stays (it is the body's shape). Off, the
+   *  switch is read where a design's mesh is built (render/car/bodies.ts; the old kit bodies, not in the
+   *  game, keep theirs); a design's own plateF/plateR and plate text are kept, and the body's plate recess stays (it is the body's shape). Off, the
    *  builder's plate controls are hidden (ui/builder3d.ts) */
   plates: false,
 };

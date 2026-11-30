@@ -92,6 +92,7 @@ export function carEyes(M: Mesh): CarEyes {
     for (let i = 0; i < n * 9; i += 3) { const x = P[i]!, y = P[i + 1]!, z = P[i + 2]!; if (Math.abs(x - sx) < 250 && Math.abs(y - sy) < 200 && z > z0 + 500) roof = Math.min(roof, z); }
     if (roof < Infinity) sz = Math.min(sz, roof - 90); seat = [sx, sy, sz]; }
   const rig = M.dials?.cabin?.driver.eye; if (rig) seat = [rig[0], rig[1], rig[2]];   /* a cabin with a driver: his eye (docs/systems/118 D1) */
+  else if (M.eye) seat = [M.eye[0], M.eye[1], M.eye[2]];   /* a Blender package: its interior's eye anchor (docs/systems/139 §2-3b) */
   return { len, height: top, hood: [hx, hz + 170], seat }; }
 
 // ---- the camera rig ----

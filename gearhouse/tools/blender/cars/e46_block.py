@@ -312,10 +312,10 @@ def tail_lamp(name, outline, bands_, hinge=None):
     return p
 
 def kidney(p):
-    """a kidney grille (front_face.kidney_outer / kidney_opening): the surround (painted silver, no chrome reflections: doc 141) standing 6 mm proud, the opening 13 mm inside
-    it sunk 35 mm, its eleven slats painted on the floor (e46_atlas: silver-grey bars on black, the top shaded)"""
+    """a kidney grille (front_face.kidney_outer / kidney_opening): the surround (painted silver, no chrome reflections: doc 141) standing 6 mm proud, the opening inside it
+    (e46_atlas.kidney_open: the photo's surround, wider at the sides) sunk 35 mm, its eleven slats painted on the floor (e46_atlas: silver-grey bars on black, the top shaded)"""
     O = AT.KIDNEY
-    I = K.inset(O, 13.0); base = [(q[0] + 7, q[1], q[2]) for q in O]; O2 = [(q[0] - 1, q[1], q[2]) for q in O]; I2 = [(q[0] - 1, q[1], q[2]) for q in I]; F = [(q[0] + 36, q[1], q[2]) for q in K.inset(I, 2.0)]; C = mid(O)
+    I = AT.kidney_open(O, inset=K.inset); base = [(q[0] + 7, q[1], q[2]) for q in O]; O2 = [(q[0] - 1, q[1], q[2]) for q in O]; I2 = [(q[0] - 1, q[1], q[2]) for q in I]; F = [(q[0] + 36, q[1], q[2]) for q in K.inset(I, 2.0)]; C = mid(O)
     K.bands(p, [base, O2], ['painted.silver'], lambda m: tuple(Vector(m) - Vector(C))); K.bands(p, [O2, I2], ['painted.silver'], lambda m: (-1, 0, 0)); K.bands(p, [I2, F], ['dark'], lambda m: tuple(Vector(C) - Vector(m)))
     p.face(F, 'painted.slats', (-1, 0, 0))
     return O
@@ -367,10 +367,13 @@ def build(close=False):
             t = cell(i, j)
             if not t: continue
             q = [P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]]; parts[t[0]].face(q, t[1]); ref.face(q, 'paint')          # the whole skin in one piece too: where the shading normals come from
-    # ---- the headliner: the roof's skin again 14 mm under it, dark, looking down (from the 운전석 view the roof's inside was body colour)
-    body.bm.normal_update()
-    for f in list(body.bm.faces):
-        if f[body.L] == b'paint' and f.normal.z > 0.8 and all(v.co.z > 1250 for v in f.verts): body.face([(v.co.x, v.co.y, v.co.z - 14) for v in f.verts], 'dark', (0, 0, -1))
+    # ---- the headliner: the roof's cage again 14 mm under it, looking down, the interior photos' mid grey (from the 운전석 view the
+    # roof's inside was body colour). Seen only from inside, so every other column and row of the roof's cells (st..q2, rows 0..4):
+    # the roof is convex, so the coarser chords only sink a few mm further under it
+    hl = lambda i, j: (P[i][j][0], P[i][j][1], P[i][j][2] - 14)
+    for i0, i1 in ((CI['st'], CI['r1']), (CI['r1'], CI['qf']), (CI['qf'], CI['q2'])):
+        for j0, j1 in ((0, 2), (2, 4)): body.face([hl(i0, j0), hl(i1, j0), hl(i1, j1), hl(i0, j1)], 'painted.liner', (0, 0, -1))
+    body.face([hl(CI['q2'], 0), hl(CI['q2'] + 1, 0), hl(CI['q2'] + 1, 3), hl(CI['q2'], 3)], 'painted.liner', (0, 0, -1))
     # ---- the bonnet: its own grid, the wedge between kidney and lamp, the kidneys (they open with it)
     bon = parts['bonnet']; BG = bonnet_grid(); bon.grid(BG, 'paint', (0, 0, 1)); ref.grid(BG, 'paint', (0, 0, 1))
     gr = parts['grille']; gr.hinge = 'bonnet'; KO = kidney(gr)
@@ -471,7 +474,7 @@ def build(close=False):
         a = parts.pop(n); a.name = n + '_L'; a.mirror = False; parts[a.name] = a; parts[n + '_R'] = a.copy(n + '_R', True)
     parts['_ref'] = ref
     return parts
-def decal(part, pts2, to3, ray, mat, lift=1.5, rings=(1.0, 0.55, 0.0), half=False):
+def decal(part, pts2, to3, ray, mat, lift=1.5, rings=(1.0, 0.0), half=False):
     """a thin painted plate lying on a part's skin (badges, the gill): its outline (2D, in the chart's own numbers) scaled
     toward its middle in rings, each point dropped onto the skin along `ray` (car numbers) and lifted `lift` mm off it along
     the skin's normal; quads between the rings, a fan at the middle. half: the outline's first and last points lie on
@@ -504,7 +507,7 @@ def decals(parts):
     decal(parts['bonnet'], [(y, 190 + a) for y, a in half(41)], lambda q: (q[1], q[0], 1200), (0, 0, -1), 'painted.badge', half=True)
     decal(parts['boot'], [(y, 935 + a) for y, a in half(36)], lambda q: (4300, q[0], q[1]), (-1, 0, 0), 'painted.badge', half=True)
     gill = [(1150, 734), (1260, 736), (1372, 738), (1386, 724), (1378, 694), (1260, 691), (1150, 688), (1134, 698), (1130, 712), (1134, 726)]
-    decal(parts['fender'], gill, lambda q: (q[0], 900, q[1]), (0, -1, 0), 'painted.gill')
+    decal(parts['fender'], gill, lambda q: (q[0], 900, q[1]), (0, -1, 0), 'painted.gill', lift=2.5)          # one fan over the wing's curve: lifted clear of the chord's sag
     strip = [(1222, 533), (1280, 533), (1338, 533), (1338, 521), (1280, 521), (1222, 521)]
     decal(parts['fender'], strip, lambda q: (q[0], 900, q[1]), (0, -1, 0), 'painted.strip')
 

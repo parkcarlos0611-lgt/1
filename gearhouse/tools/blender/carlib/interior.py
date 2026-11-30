@@ -712,14 +712,22 @@ def paint(out=None, K=3):
     for k in ('dial_speed', 'dial_tach', 'dial_small', 'dial_white'): put(k, _dial_img(CELLS[k][2] * K, k).convert('RGBA'))
     for k in CUT_CELLS: put(k, _spokes_img(CELLS[k][2] * K, k))
     S = 256 * K
-    # the centre stack: two vents, a radio blank, three climate knobs, a hazard switch
+    # the centre stack: two vents, the radio, three climate knobs, a hazard switch. Bold shapes and wide tone steps so they still
+    # read on a phone, where the stack is some 40 px tall: light frames on the black, few thick slats, a bright screen, big knobs
     st = Image.new('RGB', (S, S), SW_COL['black']); d2 = ImageDraw.Draw(st); f = S / 256
-    for x0 in (22, 136):
-        d2.rectangle([x0 * f, 14 * f, (x0 + 98) * f, 74 * f], fill=(58, 59, 63))
-        for k in range(6): y = (20 + k * 9) * f; d2.rectangle([(x0 + 4) * f, y, (x0 + 94) * f, y + 4 * f], fill=(18, 18, 20))
-    d2.rectangle([22 * f, 98 * f, 234 * f, 146 * f], fill=(30, 30, 33)); d2.rectangle([60 * f, 112 * f, 196 * f, 128 * f], fill=(70, 120, 60))
-    for k, x in enumerate((58, 128, 198)): d2.ellipse([(x - 22) * f, 172 * f, (x + 22) * f, 216 * f], fill=(70, 72, 76)); d2.ellipse([(x - 4) * f, 176 * f, (x + 4) * f, 192 * f], fill=(200, 200, 200) if k != 1 else (210, 60, 40))
-    d2.rectangle([116 * f, 228 * f, 140 * f, 246 * f], fill=(176, 40, 30)); put('stack', st.convert('RGBA'))
+    R = lambda x0, y0, x1, y1, c: d2.rectangle([x0 * f, y0 * f, x1 * f, y1 * f], fill=c)
+    for x0 in (16, 134):          # the vents: a light frame, four thick dark slats, the thumbwheel's lit stub
+        R(x0, 10, x0 + 106, 80, (112, 114, 120)); R(x0 + 7, 17, x0 + 99, 73, (26, 26, 29))
+        for k in range(4): y = 24 + k * 13; R(x0 + 7, y, x0 + 99, y + 5, (84, 86, 92))
+    R(16, 92, 240, 156, (88, 90, 96)); R(24, 99, 232, 149, (16, 16, 18))          # the radio: a light bezel round a black face
+    R(66, 104, 190, 144, (64, 110, 170))          # its screen, a bright blue
+    for x0 in (30, 200):
+        for k in range(3): R(x0, 104 + k * 14, x0 + 26, 113 + k * 14, (150, 152, 158))          # the buttons either side, light blocks
+    R(16, 164, 240, 226, (88, 90, 96)); R(24, 170, 232, 220, (22, 22, 25))          # the climate panel
+    for k, x in enumerate((60, 128, 196)):
+        d2.ellipse([(x - 25) * f, 170 * f, (x + 25) * f, 220 * f], fill=(176, 178, 184)); d2.ellipse([(x - 19) * f, 176 * f, (x + 19) * f, 214 * f], fill=(46, 47, 51))
+        R(x - 4, 177, x + 4, 197, (240, 240, 240) if k != 1 else (225, 60, 40))          # the pointer (the middle one the temperature's red)
+    d2.polygon([(128 * f, 230 * f), (110 * f, 252 * f), (146 * f, 252 * f)], fill=(220, 44, 34)); put('stack', st.convert('RGBA'))          # the hazard switch
     # seat cloth: pleated insert; the bucket's pad with its harness slots and a stripe
     pl = Image.new('RGB', (S, S), (54, 55, 59)); d3 = ImageDraw.Draw(pl)
     for k in range(9): d3.rectangle([0, (k * 28 + 10) * f, S, (k * 28 + 13) * f], fill=(32, 32, 35))

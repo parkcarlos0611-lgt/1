@@ -18,7 +18,7 @@ import { studioFloor } from '../../render/live/studio';
 import { freeGpu, type GpuMesh } from '../../render/live/gpu';
 import { hingeRig, panelState, stepPanels, togglePanel, type HingeRig, type PanelState, type PanelKind } from '../../render/car/hinge';
 import { restPose, poseCabin } from '../../render/car/interior/rig';
-import { meshToWorld, CABIN_FOV, CABIN_TILT, CABIN_NEAR } from '../drivecam';
+import { meshToWorld, fovTan, CABIN_FOV, CABIN_TILT, CABIN_NEAR } from '../drivecam';
 import { meshBox } from '../builder_thumbs';
 import { bareMesh, bounce } from '../../render/car/suspension/view';
 
@@ -60,7 +60,15 @@ const CSS = `
   .gh-vtools .gk-btn { min-height: 34px; padding: 2px 8px; font-size: 0.85rem; }
   .gh-vinfo { margin: 8px 12px 12px; max-height: 30vh; }
   .gh-vinfo dl { grid-template-columns: auto 1fr; font-size: 0.84rem; }
-}`;
+  /* the driver's seat on a phone: the picture is the whole screen (the dash and the wheel sit in its lower half), the
+     list and the data put away, the tools folded behind one small button over the picture */
+  .gh-viewer.gh-vcab .gh-vlist, .gh-viewer.gh-vcab .gh-vinfo, .gh-viewer.gh-vcab .gh-vhint { display: none; }
+  .gh-viewer.gh-vcab .gh-vwrap { grid-template-rows: 1fr; }
+  .gh-viewer.gh-vcab .gh-vtools { display: none; position: absolute; top: 50px; bottom: auto; margin: 0; }
+  .gh-viewer.gh-vcab.gh-vopen .gh-vtools { display: flex; }
+  .gh-viewer.gh-vcab .gh-vtog { display: block; }
+}
+.gh-viewer .gh-vtog { display: none; position: absolute; top: 8px; right: 8px; z-index: 2; min-height: 36px; padding: 4px 12px; }`;
 
 /** the wheels' pose the viewer holds (pictures: each wheel's travel in m, the front wheels' steer and the wheels' turn in rad); null: the slow bounce when its switch is on, else the resting steer */
 export interface WheelPose { travel: number[]; steerL: number; steerR: number; spin: number }
@@ -97,14 +105,14 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
       el('p', 'gh-vdev', M ? `개발: 삼각형 주행 ${M.n.toLocaleString()} · 근접 ${(M.close?.n ?? M.n).toLocaleString()}${M.close ? '' : ' (근접 모델 없음: 주행 모델)'}${c.pkg ? ' · 블렌더 패키지' : ''}` : c.pkg ? '블렌더 패키지: 아직 없음 (또는 불러오는 중)' : '이 차를 그릴 수 없습니다'));
     dirty = true; }
   function setPreset(p: Preset) { preset = p; if (p !== 'cabin') { const v = VIEW_PRESETS[p]; cam.ang = v.ang; cam.pitch = v.pitch; cam.zoom = v.zoom; } else { cam.head = 0; cam.headPitch = 0; }
-    presetChips?.set(p); dirty = true; }
+    root.classList.toggle('gh-vcab', p === 'cabin'); root.classList.remove('gh-vopen'); presetChips?.set(p); dirty = true; }
   const reset = () => { setPreset('three'); };
   // ---- the hand on the picture: drag turns, two fingers pinch, the wheel zooms, a double tap resets ----
   const pts = new Map<number, [number, number]>(); let pinch = 0, tapAt = 0;
   const spread = () => { const [a, b] = [...pts.values()]; return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0; };
   const zoomBy = (k: number) => { cam.zoom = Math.max(0.45, Math.min(3.2, cam.zoom * k)); dirty = true; };
   function wire(s: HTMLElement) {
-    s.addEventListener('pointerdown', e => { if ((e.target as HTMLElement).closest('.gh-vtools')) return; s.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); pinch = spread();
+    s.addEventListener('pointerdown', e => { if ((e.target as HTMLElement).closest('.gh-vtools, .gh-vtog')) return; s.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); pinch = spread();
       if (e.pointerType !== 'mouse' && pts.size === 1) { const now = performance.now(); if (now - tapAt < 320) reset(); tapAt = now; } });
     s.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY;
       if (pts.size >= 2) { const d = spread(); if (pinch > 0 && d > 0) zoomBy(d / pinch); pinch = d; return; }
@@ -113,7 +121,7 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
       if (Math.abs(dx) + Math.abs(dy) > 2) tapAt = 0; dirty = true; });
     const up = (e: PointerEvent) => { pts.delete(e.pointerId); pinch = spread(); }; s.addEventListener('pointerup', up); s.addEventListener('pointercancel', up);
     s.addEventListener('wheel', e => { e.preventDefault(); if (preset !== 'cabin') zoomBy(e.deltaY > 0 ? 1 / 1.1 : 1.1); }, { passive: false });
-    s.addEventListener('dblclick', e => { if (!(e.target as HTMLElement).closest('.gh-vtools')) reset(); }); }
+    s.addEventListener('dblclick', e => { if (!(e.target as HTMLElement).closest('.gh-vtools, .gh-vtog')) reset(); }); }
   function build() { root.textContent = ''; const pk = typeof location === 'undefined' ? null : pkgFlag(location.search); cars = viewerCars(ctx.store, { pkg: pk });
     listEl = el('nav', 'gh-vlist'); listEl.setAttribute('aria-label', '차 목록');
     for (const c of cars) { const b = el('button', 'gh-vcar', el('span', '', c.name, el('small', '', c.pkg ? '블렌더 시험' : c.kind === 'stock' ? '순정 모델' : '내 설계'))); b.type = 'button'; b.dataset.id = c.id; b.addEventListener('click', () => useCar(c)); listEl.append(b); }
@@ -122,7 +130,8 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
     const bareT = toggle('차체 끄기', bare, v => { bare = v; drop(); dirty = true; }); bareT.dataset.bare = '';
     const tools = el('div', 'gh-vtools gk-panel', presetChips, toggle('자동 회전', spin, v => { spin = v; dirty = true; }), toggle('라이트', lamps, v => { lamps = v; dirty = true; }), toggle('서스펜션 움직임', motion, v => { motion = v; dirty = true; }), bareT,
       chips('시간', DAYS, day, v => { day = v; dirty = true; }), panelBtns);
-    picEl = el('div', 'gh-vpic'); stageEl = el('div', 'gh-vstage', el('p', 'gh-vhint', '끌어서 돌리기 · 휠/두 손가락으로 확대 · 두 번 눌러 처음 시점'), picEl, tools); wire(stageEl);
+    const tog = button('보기 설정', () => { const o = root.classList.toggle('gh-vopen'); tog.setAttribute('aria-expanded', String(o)); tog.textContent = o ? '설정 접기' : '보기 설정'; }, { kind: 'ghost', title: '시점·조명·패널 단추를 펼치거나 접습니다' }); tog.classList.add('gh-vtog');
+    picEl = el('div', 'gh-vpic'); stageEl = el('div', 'gh-vstage', el('p', 'gh-vhint', '끌어서 돌리기 · 휠/두 손가락으로 확대 · 두 번 눌러 처음 시점'), picEl, tools, tog); wire(stageEl);
     infoEl = el('div', 'gh-vinfobody'); const info = el('aside', 'gh-vinfo gk-panel', infoEl, trimBox);
     root.append(topbar('차량 둘러보기', () => ctx.router.back()), el('div', 'gh-vwrap', listEl, stageEl, info));
     listEl.querySelector<HTMLElement>('.gh-vcar')?.setAttribute('data-first', '');
@@ -145,8 +154,9 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
     const eye: [number, number, number] = [-Math.cos(a) * cp * dist - rx * ox * mpp + ux * oy * mpp, -Math.sin(a) * cp * dist - ry * ox * mpp + uy * oy * mpp, tz + sp * dist + uz * oy * mpp];
     // the driver's seat: the cabin posed at rest, the head left out, the eye where the driver's is
     let cabin: Float32Array | null = null, cock: { eye: [number, number, number]; fov: number; near: number } | null = null; const C = M.dials?.cabin;
-    if (preset === 'cabin' && C) { const P = restPose(C); P.hideHead = true; cabin = poseCabin(M.dials!, undefined, P); if (P.eye) cock = { eye: meshToWorld({ x: 0, y: 0, z: -0.015, yaw: 0, vx: 0, vy: 0, speed: 0, r: 0, pitch: 0, roll: 0 }, M.length, P.eye), fov: CABIN_FOV.def, near: CABIN_NEAR }; }
-    else if (preset === 'cabin' && M.eye) cock = { eye: meshToWorld({ x: 0, y: 0, z: -0.015, yaw: 0, vx: 0, vy: 0, speed: 0, r: 0, pitch: 0, roll: 0 }, M.length, M.eye), fov: CABIN_FOV.def, near: CABIN_NEAR };   // a package car: no driver, the eye from its interior anchors
+    const cabFov = Math.atan(fovTan(W / H, CABIN_FOV.def)) * 360 / Math.PI;   /* the race's cockpit lens: a phone held upright still sees 62 degrees across (the dash and the wheel whole) */
+    if (preset === 'cabin' && C) { const P = restPose(C); P.hideHead = true; cabin = poseCabin(M.dials!, undefined, P); if (P.eye) cock = { eye: meshToWorld({ x: 0, y: 0, z: -0.015, yaw: 0, vx: 0, vy: 0, speed: 0, r: 0, pitch: 0, roll: 0 }, M.length, P.eye), fov: cabFov, near: CABIN_NEAR }; }
+    else if (preset === 'cabin' && M.eye) cock = { eye: meshToWorld({ x: 0, y: 0, z: -0.015, yaw: 0, vx: 0, vy: 0, speed: 0, r: 0, pitch: 0, roll: 0 }, M.length, M.eye), fov: cabFov, near: CABIN_NEAR };   // a package car: no driver, the eye from its interior anchors
     const wp = held ?? (motion ? bounce(now / 1000) : null);
     const base = backdropOpts(ctx.backdrop.look, k, ctx.backdrop.glassRefl), el_ = 40 * Math.PI / 180, az = 70 * Math.PI / 180;
     R.render(cock ? { x: 0, y: 0, z: tz, ang: cam.head * Math.PI / 180, pitch: CABIN_TILT + cam.headPitch, mm: len * 1300 / W, W, H, cy: 0.5, ...cock, inkNear: 2.2 }

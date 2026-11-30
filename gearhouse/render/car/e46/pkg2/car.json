@@ -100,7 +100,13 @@
    "name": "body_dark",
    "file": "race_body_dark.json",
    "mat": "dark",
-   "tris": 302
+   "tris": 194
+  },
+  {
+   "name": "body_painted",
+   "file": "race_body_painted.json",
+   "mat": "painted",
+   "tris": 28
   },
   {
    "name": "bonnet",
@@ -122,7 +128,7 @@
    "name": "bonnet_painted",
    "file": "race_bonnet_painted.json",
    "mat": "painted",
-   "tris": 48,
+   "tris": 16,
    "hinge": "bonnet",
    "socket": "bonnet"
   },
@@ -146,7 +152,7 @@
    "name": "boot_painted",
    "file": "race_boot_painted.json",
    "mat": "painted",
-   "tris": 48,
+   "tris": 16,
    "hinge": "boot",
    "socket": "boot"
   },
@@ -216,7 +222,7 @@
    "name": "fender_L_painted",
    "file": "race_fender_L_painted.json",
    "mat": "painted",
-   "tris": 48,
+   "tris": 16,
    "socket": "fenderL"
   },
   {
@@ -237,7 +243,7 @@
    "name": "fender_R_painted",
    "file": "race_fender_R_painted.json",
    "mat": "painted",
-   "tris": 48,
+   "tris": 16,
    "socket": "fenderR"
   },
   {
@@ -838,7 +844,13 @@
     "name": "body_dark",
     "file": "close_body_dark.json",
     "mat": "dark",
-    "tris": 304
+    "tris": 196
+   },
+   {
+    "name": "body_painted",
+    "file": "close_body_painted.json",
+    "mat": "painted",
+    "tris": 28
    },
    {
     "name": "bonnet",
@@ -860,7 +872,7 @@
     "name": "bonnet_painted",
     "file": "close_bonnet_painted.json",
     "mat": "painted",
-    "tris": 66,
+    "tris": 22,
     "hinge": "bonnet",
     "socket": "bonnet"
    },
@@ -884,7 +896,7 @@
     "name": "boot_painted",
     "file": "close_boot_painted.json",
     "mat": "painted",
-    "tris": 66,
+    "tris": 22,
     "hinge": "boot",
     "socket": "boot"
    },
@@ -954,7 +966,7 @@
     "name": "fender_L_painted",
     "file": "close_fender_L_painted.json",
     "mat": "painted",
-    "tris": 48,
+    "tris": 16,
     "socket": "fenderL"
    },
    {
@@ -975,7 +987,7 @@
     "name": "fender_R_painted",
     "file": "close_fender_R_painted.json",
     "mat": "painted",
-    "tris": 48,
+    "tris": 16,
     "socket": "fenderR"
    },
    {
@@ -1885,13 +1897,13 @@
  },
  "budget": {
   "race": {
-   "body": 1126,
-   "bonnet": 470,
-   "boot": 288,
+   "body": 1046,
+   "bonnet": 438,
+   "boot": 256,
    "door_L": 236,
    "door_R": 236,
-   "fender_L": 240,
-   "fender_R": 240,
+   "fender_L": 208,
+   "fender_R": 208,
    "skirt_L": 116,
    "skirt_R": 116,
    "bumperF": 488,
@@ -1906,18 +1918,18 @@
    "wing": 40,
    "mirror_L": 100,
    "mirror_R": 100,
-   "total": 5206,
+   "total": 4998,
    "wheels": 2032,
    "interior": 2054
   },
   "close": {
-   "body": 1396,
-   "bonnet": 556,
-   "boot": 420,
+   "body": 1316,
+   "bonnet": 512,
+   "boot": 376,
    "door_L": 300,
    "door_R": 300,
-   "fender_L": 344,
-   "fender_R": 344,
+   "fender_L": 312,
+   "fender_R": 312,
    "skirt_L": 202,
    "skirt_R": 202,
    "bumperF": 650,
@@ -1932,7 +1944,7 @@
    "wing": 60,
    "mirror_L": 182,
    "mirror_R": 182,
-   "total": 6842,
+   "total": 6610,
    "wheels": 4144,
    "interior": 2902
   }

@@ -17,9 +17,10 @@ REAR = (8, 1180, 0.95)       # u = |y|, v = 1090 - z: the tail lamps, the boot l
 BLANK = (950, 1500)          # a white place: every face with nothing painted on it
 WHEEL_RECT = (1024, 1024, 1024)          # left, top, size: the wheel library's picture (wheels.paint()), as it is
 # flat swatches (a face's whole colour)
-SWATCHES = ['mesh', 'duct', 'bowlwall', 'bowl', 'corner', 'red', 'clear', 'slats', 'amber', 'lens', 'silver', 'hlcase', 'mirror', 'badge', 'gill', 'strip']
+SWATCHES = ['mesh', 'duct', 'bowlwall', 'bowl', 'corner', 'red', 'clear', 'slats', 'amber', 'lens', 'silver', 'hlcase', 'mirror', 'badge', 'gill', 'strip', 'liner']
 RGB = {'mesh': (34, 35, 38), 'duct': (44, 45, 48), 'bowlwall': (190, 194, 200), 'bowl': (226, 229, 233), 'corner': (214, 214, 208), 'red': (168, 22, 26),
-       'clear': (214, 214, 218), 'slats': (22, 22, 24), 'amber': (214, 132, 36), 'lens': (200, 205, 210), 'silver': (222, 224, 228), 'hlcase': (38, 40, 45), 'mirror': (120, 130, 142), 'badge': (196, 200, 206), 'gill': (40, 42, 46), 'strip': (196, 200, 206)}
+       'clear': (214, 214, 218), 'slats': (22, 22, 24), 'amber': (214, 132, 36), 'lens': (200, 205, 210), 'silver': (222, 224, 228), 'hlcase': (38, 40, 45), 'mirror': (120, 130, 142), 'badge': (196, 200, 206), 'gill': (40, 42, 46), 'strip': (196, 200, 206),
+       'liner': (118, 120, 124)}          # the headliner: the interior photos' mid grey (anthracite cloth), lighter than the dark slot
 CELL = 26; PITCH = 34
 def cell_px(name): k = SWATCHES.index(name); return (895 + PITCH * (k % 3), 1200 + PITCH * (k // 3))          # in the free column beside REAR
 
@@ -41,6 +42,13 @@ TL_LID = [(518, 829), (410, 825), (398, 821), (385, 808), (363, 764), (351, 732)
 TL_BODY_BANDS = [(None, 815, 'red'), (815, None, 'clear')]
 TL_LID_BANDS = [(None, 768, 'red'), (768, 807, 'clear'), (807, None, 'red')]
 KIDNEY = [(103, 236, 703), (95, 114, 709), (92, 52, 707), (84, 24, 697), (81, 13, 684), (67, 5, 602), (64, 12, 562), (68, 62, 541), (72, 122, 541), (77, 192, 545), (84, 245, 565), (91, 275, 626), (95, 281, 666), (98, 273, 686)]
+# the surround's width (photo_front_m3_straight, scaled by the outer edge: about 23 mm at the sides, 16 at the top, 19 below): the
+# outline moved in KIDNEY_RIM mm, then pulled in across the car by KIDNEY_RIM_Y about its middle
+KIDNEY_RIM = 18.0; KIDNEY_RIM_Y = 0.96
+def kidney_open(loop, rim=KIDNEY_RIM, inset=None):
+    """the opening inside the surround of a kidney outline (points whose numbers 1, 2 are y, z; `inset` the polygon inset to use)"""
+    I = inset(loop, rim); ys = [q[-2] for q in loop]; yc = (min(ys) + max(ys)) / 2
+    return [tuple(q[:-2]) + (yc + (q[-2] - yc) * KIDNEY_RIM_Y, q[-1]) for q in I]
 FOG_C = (170.0, 628.0, 349.0); FOG_D = (1.0, -0.6)          # the fog lamp's centre and its axis in plan (into the car)
 
 def place(part, mat, swatch, n, c, co):
@@ -115,7 +123,7 @@ def paint(out):
 
     # ---- the kidneys (FRONT): the opening's floor black, eleven vertical slats painted silver-grey with a lit and a shaded side,
     # the top under the surround's lip shaded (depth); the surround itself is the flat bright silver swatch
-    KO = [(q[1], q[2]) for q in KIDNEY]; KF = _inset2(KO, 12.0); F = lambda y, z: (y, 790 - z)
+    KO = [(q[1], q[2]) for q in KIDNEY]; KF = kidney_open(KO, KIDNEY_RIM - 1, _inset2); F = lambda y, z: (y, 790 - z)
     kf = [F(a, b) for a, b in KF]; poly(FRONT, kf, (12, 12, 14))
     ys = [a for a, b in KF]; y0, y1 = min(ys) + 6, max(ys) - 6; nb = 11; pitch = (y1 - y0) / (nb - 1)
     lay = Image.new('RGB', (W, W), (12, 12, 14)); d = ImageDraw.Draw(lay)

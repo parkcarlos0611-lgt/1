@@ -118,7 +118,7 @@ COLS = [('lead', {4: 305, 8: 371}), ('af', {4: 430, 8: 418}), ('ab', {4: 1030, 7
         ('bl', {0: 4030, 1: 4020, 2: 3985, 3: 3880, 4: 3840}), ('dk', {0: 4200, 2: 4190, 3: 4100}), ('te', {0: 4388})]
 CI = {n: i for i, (n, _) in enumerate(COLS)}
 TE = {0: (4388, 0, 985), 1: (4386, 288, 982), 2: (4372, 440, 975), 3: (4348, 525, 969), 4: (4340, 574, 968), 5: (4330, 612, 952), 6: (4312, 652, 925), 7: (4223, 715, 824), 8: (4289, 720, 628)}
-LEAD = {4: (305, 672, 714), 5: (322, 726, 689), 6: (340, 748, 660), 7: (357, 771, 590), 8: LEAD8}          # the wing's leading edge round the lamp's outer end to the bumper's top
+LEAD = {4: (305, 672, 714), 5: (320, 726, 689), 6: (337, 745, 666), 7: (357, 771, 584), 8: LEAD8}          # the wing's leading edge: on the lamp's outer end (HL_OUT 6, 7, 9), to the bumper's top
 def colx(c, r):
     d = COLS[CI[c]][1]; ks = sorted(d)
     if r <= ks[0]: return float(d[ks[0]])
@@ -148,8 +148,8 @@ def segpt(cA, cB, r, s):
         A, rear = (RING_F, False) if cA == 'af' else (RING_R, True); d0 = ring_deg(A, colpt(cA, 8)[0]); d1 = ring_deg(A, colpt(cB, 8)[0])
         return ringpt(A, d0 + (d1 - d0) * s, rear)
     a, b = colpt(cA, r), colpt(cB, r); x = a[0] + (b[0] - a[0]) * s; q = pt(r, x)
-    if r in (5, 6, 7) and cA == 'lead' and s < 0.35:          # the leading edge's own curve blends into the row
-        w = s / 0.35; return lerp(lerp(a, b, s), q, w)
+    if r in (5, 6, 7) and cA == 'lead':          # the wing's tip beside the lamp: ruled from the lamp's edge, easing into the row
+        w = s * s; return lerp(lerp(a, b, s), q, w)
     return q
 
 def stations(cA, cB, rows, step=170.0, turn=11.0):
@@ -289,10 +289,10 @@ def tail_panel(body, st):
     E = [TE[r] for r in range(9)]; T = tp; rear = (1, 0, 0.1)
     body.face([E[4], E[5], T(666, 891), T(552, 897)], 'paint', rear); body.face([E[5], E[6], T(691, 870), T(666, 891)], 'paint', (1, 0.5, 0.2)); body.face([E[6], E[7], T(691, 870)], 'paint', (1, 0.8, 0.2))
     body.face([T(0, 633), T(430, 633), T(430, 659), T(0, 659)], 'paint', rear); body.face([T(430, 633), E[8], T(738, 699), T(467, 700), T(462, 699), T(430, 659)], 'paint', rear)
-    body.face([E[4], T(552, 897), T(535, 880), T(518, 829), T(518, 862)], 'paint', rear)          # the panel between the lid's edge and the body lamp's inner top
     D8 = colpt('dk', 8); D7 = colpt('dk', 7); Dm = lambda z: lerp(D7, D8, (D7[2] - z) / (D7[2] - D8[2]))
     LE = [E[7], T(743, 744), T(747, 714), T(738, 699)]; DE = [D7, Dm(744), Dm(714), Dm(699)]
-    for k in range(3): body.face([DE[k], LE[k], LE[k + 1], DE[k + 1]], 'paint')
+    body.face([Dm(744)] + G_line(7, 'dk', 'te') + [LE[1]], 'paint')          # under the row's own stations (no T-junction)
+    for k in range(1, 3): body.face([DE[k], LE[k], LE[k + 1], DE[k + 1]], 'paint')
     body.face([DE[3], LE[3], E[8], D8], 'paint')
     # the lamp buckets: a dark tray 40 mm behind each lamp's outline (what is seen with the lamp off)
     for O in (TL_BODY, TL_LID):
@@ -328,9 +328,9 @@ def structure(body):
     # ---- the engine bay: a closed dark box (floor, walls); its sides are the inner fenders (body colour above the rail)
     b.face([(380, 0, 200), (1240, 0, 200), (1240, 640, 200), (380, 640, 200)], 'dark', (0, 0, 1))                    # the bay's floor (the undertray's top)
     b.face([(380, 640, 200), (1240, 640, 200), (1240, 640, 440), (380, 640, 440)], 'dark', (0, -1, 0))              # the inner fender's low wall (wheel side behind the liner)
-    apron = [(380, 640, 440), (1240, 640, 440), (1240, 700, 860), (980, 700, 800), (760, 700, 770), (420, 690, 700)]           # the inner fender's upper wall (paint), up to the apron rail
+    apron = [(380, 640, 440), (1240, 640, 440), (1240, 690, 850), (980, 680, 790), (760, 670, 760), (470, 650, 690)]           # the inner fender's upper wall (paint), up to the apron rail
     b.face(apron, 'paint', (0, -1, 0.3))
-    box(b, 400, 1300, 690, 740, 690, 760, 'paint')                                      # the apron rail the wing bolts to (EST section)
+    box(b, 470, 1300, 630, 690, 680, 740, 'paint')                                      # the apron rail the wing bolts to (EST section)
     # the strut tower top: a raised dome on the inner fender over the front wheel (EST height)
     st = [(690, 560, 790), (830, 560, 790), (850, 640, 780), (850, 700, 700), (670, 700, 700), (670, 640, 780)]
     b.face(st, 'paint', (0, 0, 1)); b.face([(670, 640, 440), (850, 640, 440), (850, 640, 780), (670, 640, 780)], 'paint', (0, -1, 0))
@@ -339,7 +339,7 @@ def structure(body):
     b.face([(1240, 0, 200), (1240, 700, 200), (1240, 720, 880), (1240, 0, 940)], 'dark', (-1, 0, 0))
     box(b, 1215, 1300, 0, 640, 860, 900, 'dark', skip=('z1', 'y0'))
     # the headlamp buckets' backs (the support's lamp walls) and the shelf's under side
-    b.face([(380, 300, 560), (380, 780, 560), (380, 780, 700), (380, 300, 700)], 'painted.plastic', (-1, 0, 0))
+    b.face([(400, 300, 560), (400, 700, 560), (400, 700, 690), (400, 300, 690)], 'painted.plastic', (-1, 0, 0))
     # the front wheel well: the liner's inner wall (beside the engine bay) and its top, dark
     xc, zc, r0 = RING_F; r = (r0 - LIP - 3) * 0.96
     arc = [(xc - r * math.cos(math.radians(a)), zc + r * math.sin(math.radians(a))) for a in range(0, 181, 15)]
@@ -382,19 +382,22 @@ def structure(body):
     for a, c in zip(gl, gl[1:]):
         b.face([(a[0], a[1] - 4, a[2] - 2), (c[0], c[1] - 4, c[2] - 2), (c[0], c[1] - 4, c[2] - 34), (a[0], a[1] - 4, a[2] - 34)], 'paint', (0, 1, 0))
         b.face([(a[0], a[1] - 4, a[2] - 34), (c[0], c[1] - 4, c[2] - 34), (c[0], c[1] - 30, c[2] - 34), (a[0], a[1] - 30, a[2] - 34)], 'paint', (0, 0, 1))
-    b.face([(3900, 0, 480), (4330, 0, 480), (4330, 600, 480), (3900, 600, 480)], 'painted.carpet', (0, 0, 1))         # the boot floor (EST height)
-    b.face([(3900, 600, 480), (4330, 600, 480), (4300, 600, 960), (3900, 600, 960)], 'painted.carpet', (0, -1, 0))
-    b.face([(4330, 0, 480), (4330, 600, 480), (4330, 520, 650), (4330, 0, 650)], 'paint', (-1, 0, 0))               # the rear panel's inside
+    b.face([(3900, 0, 480), (4270, 0, 480), (4270, 520, 480), (3900, 560, 480)], 'painted.carpet', (0, 0, 1))         # the boot floor (EST height)
+    b.face([(3900, 560, 480), (4270, 520, 480), (4250, 520, 950), (3900, 560, 980)], 'painted.carpet', (0, -1, 0))
+    b.face([(4270, 0, 480), (4270, 520, 480), (4270, 520, 650), (4270, 0, 650)], 'paint', (-1, 0, 0))               # the rear panel's inside
+    b.face([(3900, 0, 480), (3900, 560, 480), (3900, 560, 980), (3900, 0, 1004)], 'painted.carpet', (1, 0, 0))     # the boot's front wall (behind the rear seat's back)
     # ---- rear: the beam (1:1 model frame: x 4300..4424, z 470..567) on the rails, the rear panel down to the floor
-    box(b, 4330, 4380, 0, 480, 470, 560, 'painted.alu')
-    box(b, 3700, 4330, 380, 470, 300, 430, 'paint', skip=('x0',))                       # the rear frame rail's end
-    b.face([(4386, 0, 633), (4360, 430, 633), (4360, 430, 300), (4386, 0, 300)], 'paint', (1, 0, 0))                # the rear panel below the bumper's top (seen with the bumper off)
-    b.face([(4360, 430, 633), (4300, 700, 625), (4300, 700, 300), (4360, 430, 300)], 'paint', (1, 0.5, 0))
-    b.face([(4386, 0, 300), (4360, 430, 300), (4300, 700, 300), (3900, 700, 300), (3900, 0, 300)], 'dark', (0, 0, -1))
+    box(b, 4320, 4375, 0, 480, 470, 560, 'painted.alu')
+    box(b, 3700, 4320, 380, 470, 300, 430, 'paint', skip=('x0',))                       # the rear frame rail's end (EST section)
+    TL = [tp(0, 633), tp(430, 633)]
+    b.face([TL[0], TL[1], (4280, 430, 625), (4300, 0, 625)], 'paint', (0, 0, 1))                                      # the ledge under the bumper's top line
+    b.face([(4300, 0, 625), (4280, 430, 625), (4280, 430, 300), (4300, 0, 300)], 'paint', (1, 0, 0))                # the rear panel (seen with the bumper off)
+    b.face([(4280, 430, 625), (4230, 700, 625), (4230, 700, 300), (4280, 430, 300)], 'paint', (1, 0.5, 0))
+    b.face([(4300, 0, 300), (4280, 430, 300), (4230, 700, 300), (3900, 700, 300), (3900, 0, 300)], 'dark', (0, 0, -1))
     # the quarter's lower rear corner behind the bumper's side (the arch's back to the panel): body colour
-    b.face([(3718, 875, 613), (4289, 720, 628), (4300, 700, 300), (3880, 830, 300)], 'paint', (0.2, 1, 0))
+    b.face([(3725, 860, 605), (4280, 712, 620), (4230, 700, 300), (3880, 820, 300)], 'paint', (0.2, 1, 0))
     # ---- the front corner behind the bumper's side: the wing's foot to the arch (dark splash shield)
-    b.face([(371, 760, 541), (418, 820, 541), (372, 820, 182), (300, 700, 230)], 'dark', (-0.3, 1, 0))
+    b.face([(380, 700, 530), (440, 760, 530), (440, 760, 200), (380, 700, 200)], 'dark', (-0.3, 1, 0))
 _G = {}
 def G_line(r, c0, c1):
     if 'g' not in _G: _G['g'] = Grid(['br', 'sb', 'sa', 'st', 'dg', 'qf', 'q2', 'q3', 'qt', 'b2', 'gb', 'bl', 'dk', 'te'], [0, 3, 4, 5])
@@ -405,6 +408,7 @@ def fender():
     """the front wing (left): bands 4..7 from its leading edge round the lamp to the door, over the arch; bands 8..12 behind the arch"""
     p = Part('fender_L', mirror=False); G = Grid(['lead', 'af', 'ab', 'br', 'sb'], [4, 7, 8], step=150)
     G.fill(p, 4, 5, 'lead', 'br', 'paint'); G.fill(p, 5, 8, 'lead', 'sb', 'paint'); G.fill(p, 8, 13, 'ab', 'sb', 'paint')
+    p.face([LEAD[4], HL_OUT[5], HL_OUT[6]], 'paint', (-1, 0.3, 0.6))          # the wing's tip over the lamp's top corner
     return p
 def door():
     """the door (left): the outer skin from the belt to the sill, the frameless glass above it (its front corner the mirror's
@@ -623,7 +627,7 @@ def _near_poly(v, line, tol, closed=True):
         if (a + d * t - q).length < tol: return True
     return False
 LAMP_LINES = [HL_OUT, KIDNEY, [tp(y, z) for y, z in TL_BODY], [tp(y, z) for y, z in TL_LID]]
-def on_lamp(e): return any(_near_poly(e.verts[0], L, 3.5) and _near_poly(e.verts[1], L, 3.5) for L in LAMP_LINES)
+def on_lamp(e, tol=3.5): return any(_near_poly(e.verts[0], L, tol) and _near_poly(e.verts[1], L, tol) for L in LAMP_LINES)
 def on_ring(v):
     return abs(v.co.y) > 600 and v.co.z < 760 and any(abs(math.hypot(v.co.x - A[0], v.co.z - A[1]) - A[2]) < 4.0 for A in (RING_F, RING_R))
 def centre(e): return abs(e.verts[0].co.y) < 0.05 and abs(e.verts[1].co.y) < 0.05
@@ -634,7 +638,7 @@ def gap_and_flange(part, gap=GAP, flange=FLANGE, jamb=None):
     E = [e for e in bm.edges if len(e.link_faces) == 1 and not centre(e) and not (on_ring(e.verts[0]) and on_ring(e.verts[1]))]
     paint = [e for e in E if e.link_faces[0][L] in (b'paint',)]
     CB.shrink(bm, list(bm.faces), gap, lambda e: e in set(paint))
-    deep = [e for e in paint if jamb and jamb(e)]; free = [e for e in paint if e not in deep and not on_lamp(e)]
+    deep = [e for e in paint if jamb and jamb(e)]; free = [e for e in paint if e not in deep and not on_lamp(e, 16.0)]          # 16 mm: the panels' corners at a lamp's end too
     if deep: K.set_mat(_flange(bm, JAMB, lambda e: e in set(deep)), L, 'paint')
     if free: K.set_mat(_flange(bm, flange, lambda e: e in set(free)), L, 'paint')
 def _flange(bm, depth, pred):
@@ -662,6 +666,26 @@ def arch_lip(part):
         nf1, ne1 = CB.extrude_boundary(bm, ne0, lambda v: inw(v) * 16 + rad(v) * 3); K.set_mat(nf1, L, 'paint')
         nf2, _ = CB.extrude_boundary(bm, ne1, lambda v: inw(v) * 230 + Vector(((A[0] - v.co.x) * 0.04, 0, (A[1] - v.co.z) * 0.04))); K.set_mat(nf2, L, 'dark')
 
+def consistent(part):
+    """147 §6 / G5: one winding over each connected piece (neighbours agree), each piece turned the way most of its area
+    already looked (the faces were laid looking along their hints)"""
+    bm = part.bm; bm.normal_update(); old = {f: f.normal.copy() for f in bm.faces}
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces)); bm.normal_update()
+    seen = set()
+    for f0 in bm.faces:
+        if f0 in seen: continue
+        isl = []; st = [f0]; seen.add(f0)
+        while st:
+            f = st.pop(); isl.append(f)
+            for e in f.edges:
+                if len(e.link_faces) != 2: continue
+                for g in e.link_faces:
+                    if g not in seen: seen.add(g); st.append(g)
+        vote = sum(f.calc_area() * (1 if f.normal.dot(old[f]) > 0 else -1) for f in isl)
+        if vote < 0:
+            for f in isl: f.normal_flip()
+    bm.normal_update()
+
 # ================================================================================================ the whole car
 def build(close=False):
     ROUND.update({'lamp': 18, 'pipe': 12, 'fog': 12, 'mirror': 10} if close else {'lamp': 12, 'pipe': 8, 'fog': 8, 'mirror': 8})
@@ -674,6 +698,7 @@ def build(close=False):
         gap_and_flange(P[n], GAP_BUMPER if n.startswith('bumper') else GAP, jamb=door_open if n == 'body' else None)
     for n in ('body', 'fender_L', 'skirt_L', 'bumperF', 'bumperR'): arch_lip(P[n])
     CB.join(body.bm, struct.bm)          # the structure behind the parts: no gap, no flange (it is not a panel edge)
+    for p in P.values(): consistent(p)
     for n in ('fender', 'door', 'skirt', 'headlamp', 'mirror', 'exhaust', 'taillamp', 'taillampLid'):
         a = P[n + '_L']; h = {'door': 'doorR', 'mirror': 'doorR'}.get(n); P[n + '_R'] = a.copy(n + '_R', True, h)
     return P
@@ -701,7 +726,7 @@ CAR = {'car': 'e46', 'order': ORDER, 'sockets': SOCKETS, 'hinges': HINGES, 'cage
        'slots': {'plateF': {'at': [0, 0, 465], 'n': [-1, 0, 0], 'w': 520, 'h': 110}, 'plateR': {'at': [4370, 0, 772], 'n': [1, 0, 0], 'w': 520, 'h': 110}}}
 # the named character lines kept as creases whatever their angle (147 §6): the shoulder crease, the low band's three lines, the wing's crest
 def _cline(r, x0, x1, n=60): return [pt(r, x0 + (x1 - x0) * k / n) for k in range(n + 1)]
-CREASES = [_cline(7, 430, 4100), _cline(9, 1100, 3200), _cline(10, 1100, 3200), _cline(11, 1100, 3200), _cline(5, 360, 1500)]
+CREASES = [_cline(7, 430, 4100), _cline(9, 1100, 3200), _cline(10, 1100, 3200), _cline(11, 1100, 3200), _cline(5, 600, 1500)]
 def crease(e): return any(_near_poly(e.verts[0], L, 3.0, False) and _near_poly(e.verts[1], L, 3.0, False) for L in CREASES)
 CAR['crease'] = crease
 def objects(parts, lod='race', pose=None): return K.objects(parts, CAR, lod, pose)

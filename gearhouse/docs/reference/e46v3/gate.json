@@ -1,0 +1,384 @@
+{
+ "plan_halfwidth_mm": {
+  "mean": 3.6,
+  "worst": 25.0,
+  "worst_at_x": 4350,
+  "per_x": [
+   [
+    150,
+    -10.0,
+    -15.0
+   ],
+   [
+    250,
+    -15.0,
+    -20.0
+   ],
+   [
+    350,
+    5.0,
+    5.0
+   ],
+   [
+    450,
+    5.0,
+    0.0
+   ],
+   [
+    550,
+    5.0,
+    5.0
+   ],
+   [
+    650,
+    0.0,
+    0.0
+   ],
+   [
+    750,
+    0.0,
+    0.0
+   ],
+   [
+    850,
+    0.0,
+    0.0
+   ],
+   [
+    950,
+    0.0,
+    0.0
+   ],
+   [
+    1050,
+    -5.0,
+    -5.0
+   ],
+   [
+    1150,
+    0.0,
+    0.0
+   ],
+   [
+    1250,
+    5.0,
+    5.0
+   ],
+   [
+    1350,
+    0.0,
+    0.0
+   ],
+   [
+    1450,
+    5.0,
+    5.0
+   ],
+   [
+    1850,
+    -5.0,
+    -5.0
+   ],
+   [
+    1950,
+    0.0,
+    0.0
+   ],
+   [
+    2050,
+    0.0,
+    0.0
+   ],
+   [
+    2150,
+    0.0,
+    0.0
+   ],
+   [
+    2250,
+    0.0,
+    0.0
+   ],
+   [
+    2350,
+    0.0,
+    0.0
+   ],
+   [
+    2450,
+    0.0,
+    0.0
+   ],
+   [
+    2550,
+    0.0,
+    0.0
+   ],
+   [
+    2650,
+    0.0,
+    0.0
+   ],
+   [
+    2750,
+    0.0,
+    0.0
+   ],
+   [
+    2850,
+    0.0,
+    -5.0
+   ],
+   [
+    2950,
+    0.0,
+    0.0
+   ],
+   [
+    3050,
+    0.0,
+    0.0
+   ],
+   [
+    3150,
+    -5.0,
+    -5.0
+   ],
+   [
+    3250,
+    -5.0,
+    -10.0
+   ],
+   [
+    3350,
+    0.0,
+    0.0
+   ],
+   [
+    3450,
+    0.0,
+    0.0
+   ],
+   [
+    3550,
+    0.0,
+    0.0
+   ],
+   [
+    3650,
+    -5.0,
+    -5.0
+   ],
+   [
+    3750,
+    -5.0,
+    -5.0
+   ],
+   [
+    3850,
+    5.0,
+    0.0
+   ],
+   [
+    3950,
+    0.0,
+    -5.0
+   ],
+   [
+    4050,
+    -5.0,
+    -5.0
+   ],
+   [
+    4150,
+    -10.0,
+    -10.0
+   ],
+   [
+    4250,
+    -10.0,
+    -10.0
+   ],
+   [
+    4350,
+    -25.0,
+    -25.0
+   ]
+  ],
+  "note": "model minus drawing (+ = model wider), left and right outermost lines at 5 mm/px; mirrors excluded"
+ },
+ "side_top_mm": {
+  "mean": 28.3,
+  "worst": 60.0,
+  "worst_at_x": 2200,
+  "per_x": [
+   [
+    2200,
+    60.0
+   ],
+   [
+    2250,
+    52.0
+   ],
+   [
+    2300,
+    48.0
+   ],
+   [
+    2350,
+    48.0
+   ],
+   [
+    2400,
+    40.0
+   ],
+   [
+    2450,
+    40.0
+   ],
+   [
+    2500,
+    36.0
+   ],
+   [
+    2550,
+    36.0
+   ],
+   [
+    2600,
+    36.0
+   ],
+   [
+    2650,
+    32.0
+   ],
+   [
+    2700,
+    32.0
+   ],
+   [
+    2750,
+    28.0
+   ],
+   [
+    2800,
+    28.0
+   ],
+   [
+    2850,
+    24.0
+   ],
+   [
+    2900,
+    20.0
+   ],
+   [
+    2950,
+    16.0
+   ],
+   [
+    3000,
+    16.0
+   ],
+   [
+    3050,
+    16.0
+   ],
+   [
+    3100,
+    12.0
+   ],
+   [
+    3150,
+    8.0
+   ],
+   [
+    3200,
+    8.0
+   ],
+   [
+    3250,
+    12.0
+   ],
+   [
+    3300,
+    4.0
+   ]
+  ],
+  "note": "model minus photograph (+ = model higher), the roof x 2200..3300 at 50 mm (ahead of it the photo top is the near edge of the bonnet or the A-pillar, not comparable); plates.json: this photograph roof reads 1344 against the measured 1379, 4 mm/px; the photographed car is lowered ~10-30 mm and seen from a little below the roof"
+ },
+ "face_features_mm": {
+  "hl": {
+   "mean": 13.7,
+   "p95": 32.6
+  },
+  "kid": {
+   "mean": 3.1,
+   "p95": 11.6
+  },
+  "tlb": {
+   "mean": 19.7,
+   "p95": 63.1
+  },
+  "tll": {
+   "mean": 7.8,
+   "p95": 26.2
+  },
+  "note": "model lens / kidney surround outer outline vs measured.json outlines (photo-crosschecked ~10 mm), both through the photo camera onto the plate plane; hl = head lamp, kid = kidney, tlb / tll = tail lamp on the quarter / on the lid"
+ },
+ "hygiene": "clean",
+ "tris_race": {
+  "body": 3304,
+  "bonnet": 562,
+  "grille": 192,
+  "boot": 288,
+  "wing": 52,
+  "door_L": 404,
+  "door_R": 404,
+  "fender_L": 431,
+  "fender_R": 431,
+  "skirt_L": 96,
+  "skirt_R": 96,
+  "bumperF": 696,
+  "bumperR": 492,
+  "headlamp_L": 336,
+  "headlamp_R": 336,
+  "taillamp_L": 126,
+  "taillamp_R": 126,
+  "taillampLid_L": 115,
+  "taillampLid_R": 115,
+  "mirror_L": 100,
+  "mirror_R": 100,
+  "exhaust_L": 108,
+  "exhaust_R": 108,
+  "total": 9018,
+  "body_structure_approx": 892,
+  "body_skin_approx": 2412
+ },
+ "tris_close": {
+  "body": 4380,
+  "bonnet": 722,
+  "grille": 192,
+  "boot": 386,
+  "wing": 74,
+  "door_L": 494,
+  "door_R": 494,
+  "fender_L": 607,
+  "fender_R": 607,
+  "skirt_L": 138,
+  "skirt_R": 138,
+  "bumperF": 980,
+  "bumperR": 694,
+  "headlamp_L": 384,
+  "headlamp_R": 384,
+  "taillamp_L": 126,
+  "taillamp_R": 126,
+  "taillampLid_L": 115,
+  "taillampLid_R": 115,
+  "mirror_L": 182,
+  "mirror_R": 182,
+  "exhaust_L": 164,
+  "exhaust_R": 164,
+  "total": 11848
+ }
+}

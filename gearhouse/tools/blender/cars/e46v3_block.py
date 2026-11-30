@@ -106,7 +106,7 @@ def pt(r, x):
 # each named column is an x per row (linear between the rows given, clamped beyond); a part's grid runs between named
 # columns and puts its own stations between them (EDGE), so a part and the chassis follow the same line on their own grids
 COLS = [('lead', {4: 305, 8: 371}), ('af', {4: 430, 8: 418}), ('ab', {4: 1030, 7: 1030, 8: 1014}),
-        ('br', {0: 1215, 1: 1222, 2: 1252, 3: 1335, 4: 1376, 5: 1420, 6: 1462, 7: 1300, 8: 1290}),
+        ('br', {0: 1240, 1: 1252, 2: 1298, 3: 1412, 4: 1440, 5: 1420, 6: 1462, 7: 1300, 8: 1290}),          # rows 0..4: the bonnet's rear edge = the cowl's front, ~20 mm ahead of the windscreen's base (sb)
         ('sb', {0: 1260, 1: 1270, 2: 1318, 3: 1440, 4: 1473, 5: 1507, 6: 1510, 7: 1420, 8: 1400, 9: 1391, 11: 1392, 12: 1404, 13: 1416}),
         ('sa', {0: 1480, 3: 1590, 4: 1645, 5: 1700}), ('st', {0: 1939, 1: 1945, 2: 1958, 3: 1965, 4: 2028, 5: 2090}),
         ('dg', {4: 2750, 5: 2769, 6: 2700, 7: 2727, 8: 2722, 9: 2700, 11: 2692, 12: 2648, 13: 2610}),
@@ -482,19 +482,25 @@ def inner(part, loop, off, rim0, front=None):
         part.face(q, 'dark', tuple(m[i] - c[i] - off[i] * 0.5 for i in range(3)))
 
 # ---- the bonnet (with the nose round the kidneys: on this car the kidneys and the nose panel lift with it)
-ZC = pl([(93, 712), (135, 738), (300, 800), (500, 852), (754, 901), (1000, 940), (1215, 972)])
-_B4 = pl([(93, 305), (250, 430), (380, 522), (560, 649), (740, 789), (890, 912), (1040, 1030), (1215, 1376)])
+ZC = pl([(93, 712), (135, 738), (300, 800), (500, 852), (754, 901), (1000, 940), (1215, 972), (1240, 975)])
+_B4 = pl([(93, 305), (250, 430), (380, 522), (560, 649), (740, 789), (890, 912), (1040, 1030), (1240, 1440)])
+# the bonnet's rear edge (photos: it runs up to the windscreen's base, only the seal and a thin dark cowl line between):
+# the cowl's front line in plan, ~20 mm ahead of the windscreen's base on rows 0..3 (sb), ~30 mm at the A-pillar's foot;
+# the chassis's 'br' column is the same line (2026-11-30: a wide black cowl strip and a black wedge at the A-pillar's foot
+# showed between the old bonnet edge at x 1215 and the glass)
+BON_REAR = 1240.0
+COWL = pl([(0, 1240), (220, 1252), (465, 1298), (655, 1412), (715, 1440)])
 def bon_col(x0):
     """the bonnet's section at x0 (on the centre line): centre, the power dome's edge and foot, a line midway, the shut line (row 4 at _B4(x0))"""
-    s = pt(4, _B4(x0)) if x0 > 93 else LEAD[4]; h = pl([(93, 0), (300, 9), (754, 16), (1215, 18)])(x0); yd = pl([(93, 205), (600, 250), (1215, 330)])(x0); z0 = ZC(x0)
-    X = lambda y: x0 + (s[0] - x0) * (y / s[1]) ** 2.2
+    s = pt(4, _B4(x0)) if x0 > 93 else LEAD[4]; h = pl([(93, 0), (300, 9), (754, 16), (1240, 18)])(x0); yd = pl([(93, 205), (600, 250), (1240, 335)])(x0); z0 = ZC(x0)
+    X = (lambda y: COWL(y)) if x0 >= BON_REAR else (lambda y: x0 + (s[0] - x0) * (y / s[1]) ** 2.2)
     yf = yd + 48; ym = (yf + s[1]) / 2; zf = z0 - h - (2 if x0 > 93 else 0)
     if x0 <= 93: return [(93, 0, 712), (97, 205, 712), (104, 290, 706), (190, 463, 705), s]
     return [(x0, 0.0, z0), (X(yd), yd, z0 - 1), (X(yf), yf, zf), (X(ym), ym, (zf + s[2]) / 2 + 13), s]
 def bonnet():
     """its own grid (147 §5-5: one smooth group, no creases): across it the centre line, the power dome's edge and foot, a line
     midway, the shut line (row 4); its stations its own. Its leading edge runs over the kidneys and the lamps"""
-    p = Part('bonnet', hinge='bonnet'); xs = [93, 170, 250, 330, 420, 540, 660, 780, 900, 1020, 1120, 1215]; BG = [bon_col(x0) for x0 in xs]          # dense where the nose curves down, ~120 mm over the flat crown
+    p = Part('bonnet', hinge='bonnet'); xs = [93, 170, 250, 330, 420, 540, 660, 780, 900, 1020, 1130, BON_REAR]; BG = [bon_col(x0) for x0 in xs]          # dense where the nose curves down, ~120 mm over the flat crown
     p.grid(BG, 'paint', (0, 0, 1))
     KO = KIDNEY; HO = HL_OUT
     # the nose: body colour round the kidney's outline, down to the bumper's top line (front photo); its faces near-flat
@@ -837,7 +843,7 @@ def shading_ref():
         return 'paint'
     G.fill(p, 0, 4, 'br', 'te', top); G.fill(p, 4, 7, 'lead', 'te', side); G.fill(p, 7, 8, 'lead', 'dk', 'paint'); G.fill(p, 8, 14, 'ab', 'q2', 'paint')
     # the bonnet: its sections at the loft's own row-4 stations (welded on the shut line), dense along the car
-    X4 = [q[0] for q in G.line(4, 'lead', 'br')]; BG = [bon_col(93)] + [bon_col(_inv(_B4, X, 93.0, 1215.0)) for X in X4[1:]]
+    X4 = [q[0] for q in G.line(4, 'lead', 'br')]; BG = [bon_col(93)] + [bon_col(_inv(_B4, X, 93.0, BON_REAR)) for X in X4[1:]]
     p.grid(BG, 'paint', (0, 0, 1))
     for n in ('bumperF', 'bumperR'):
         if n in _RAW: p.grid(_RAW[n], 'paint', lambda i, j, g=_RAW[n], n=n: tuple(x - q for x, q in zip(g[i][j], (700, g[i][j][1] * 0.45, 400) if n == 'bumperF' else (4000, -g[i][j][1] * 0.5, 420))))
@@ -910,6 +916,41 @@ def consistent(part):
             for f in isl: f.normal_flip()
     bm.normal_update()
 
+# ================================================================================================ painted plates (147 §8-1)
+def decal(part, pts2, to3, ray, mat, lift=1.5, rings=(1.0, 0.0), half=False):
+    """a thin painted plate lying on a part's skin (badges, the gill): its outline (2D, in the chart's own numbers) scaled
+    toward its middle in rings, each point dropped onto the skin along `ray` (car numbers) and lifted `lift` mm off it along
+    the skin's normal; quads between the rings, a fan at the middle. half: the outline's first and last points lie on the
+    centre line (a mirrored part's half badge)"""
+    from mathutils.bvhtree import BVHTree
+    part.bm.normal_update(); tree = BVHTree.FromBMesh(part.bm); c2 = tuple(sum(q[k] for q in pts2) / len(pts2) for k in range(2))
+    if half: c2 = (0.0, c2[1])
+    def drop(q):
+        p3 = Vector(K.B(to3(q))); d = Vector(K.B(ray)).normalized(); hit = tree.ray_cast(p3 - d * 600, d, 1500)
+        if hit[0] is None: return None, None
+        nrm = hit[1] if hit[1].dot(d) < 0 else -hit[1]; w = hit[0] + nrm * lift; return (w.x, -w.y, w.z), (nrm.x, -nrm.y, nrm.z)
+    loops = []
+    for k in rings:
+        L_ = [drop((c2[0] + (q[0] - c2[0]) * k, c2[1] + (q[1] - c2[1]) * k)) for q in (pts2 if k > 0 else [c2])]
+        if any(a is None for a, _ in L_): print('decal missed its part:', part.name, mat); return
+        loops.append(L_)
+    for A, Bq in zip(loops, loops[1:]):
+        n = len(A)
+        for i in range(n if not half else n - 1):
+            j = (i + 1) % n
+            if len(Bq) == 1: part.face([A[i][0], A[j][0], Bq[0][0]], mat, A[i][1])
+            else: part.face([A[i][0], A[j][0], Bq[j][0], Bq[i][0]], mat, A[i][1])
+def decals(P):
+    """the painted plates on the skin (e46v3_atlas paints them, from the same numbers): the bonnet's and the boot lid's
+    roundels (plain discs, no mark), the M gill behind the front wheel and the side strip under it on the wing"""
+    m = ROUND['lamp'] // 2 + 2
+    half = lambda r: [(r * math.cos(a), r * math.sin(a)) for a in [math.pi * (k / m - 0.5) for k in range(m + 1)]]          # (y, along) from the centre line round and back
+    xn, rn = AT.NOSE_ROUNDEL; zb, rb = AT.BOOT_ROUNDEL
+    decal(P['bonnet'], [(y, xn + a) for y, a in half(rn)], lambda q: (q[1], q[0], 1200), (0, 0, -1), 'painted.badge', half=True)
+    decal(P['boot'], [(y, zb + a) for y, a in half(rb)], lambda q: (4300, q[0], q[1]), (-1, 0, 0), 'painted.badge', half=True)
+    decal(P['fender_L'], AT.GILL, lambda q: (q[0], 900, q[1]), (0, -1, 0), 'painted.gill', lift=2.5)          # lifted clear of the chord's sag over the wing's curve
+    decal(P['fender_L'], AT.STRIP, lambda q: (q[0], 900, q[1]), (0, -1, 0), 'painted.strip')
+
 # ================================================================================================ the whole car
 def build(close=False):
     ROUND.update({'lamp': 18, 'pipe': 12, 'fog': 12, 'mirror': 10, 'lens': (1.0, 0.72, 0.42, 0.16)} if close else {'lamp': 12, 'pipe': 8, 'fog': 8, 'mirror': 8, 'lens': (1.0, 0.6, 0.24)})
@@ -923,6 +964,7 @@ def build(close=False):
     for n in ('body', 'fender_L', 'skirt_L', 'bumperF', 'bumperR'): arch_lip(P[n])
     CB.join(body.bm, struct.bm)          # the structure behind the parts: no gap, no flange (it is not a panel edge)
     for p in P.values(): consistent(p)
+    decals(P)
     for n in ('fender', 'door', 'skirt', 'headlamp', 'mirror', 'exhaust', 'taillamp', 'taillampLid'):
         a = P[n + '_L']; h = {'door': 'doorR', 'mirror': 'doorR'}.get(n); P[n + '_R'] = a.copy(n + '_R', True, h)
     if not os.environ.get('E46V3_NOREF'): P['_ref'] = shading_ref()
@@ -930,7 +972,7 @@ def build(close=False):
 
 HINGES = [{'name': 'doorL', 'kind': 'door', 'a': [1428, 812, 340], 'b': [1442, 790, 860], 'open': 62},
           {'name': 'doorR', 'kind': 'door', 'a': [1428, -812, 340], 'b': [1442, -790, 860], 'open': -62},
-          {'name': 'bonnet', 'kind': 'bonnet', 'a': [1330, -600, 925], 'b': [1330, 600, 925], 'open': 48},
+          {'name': 'bonnet', 'kind': 'bonnet', 'a': [1440, -600, 945], 'b': [1440, 600, 945], 'open': 48},
           {'name': 'boot', 'kind': 'boot', 'a': [3890, 600, 1030], 'b': [3890, -600, 1030], 'open': 62}]
 ORDER = ['body', 'bonnet', 'grille', 'boot', 'wing', 'door_L', 'door_R', 'fender_L', 'fender_R', 'skirt_L', 'skirt_R', 'bumperF', 'bumperR', 'headlamp_L', 'headlamp_R',
          'taillamp_L', 'taillamp_R', 'taillampLid_L', 'taillampLid_R', 'mirror_L', 'mirror_R', 'exhaust_L', 'exhaust_R']
@@ -980,7 +1022,7 @@ def normal_fix(n, me):
 CAR['normal_fix'] = normal_fix
 def objects(parts, lod='race', pose=None): return K.objects(parts, CAR, lod, pose)
 def export(out_dir, style=STYLE):
-    AT.paint(os.path.join(out_dir, 'atlas.png')); IC.paste(os.path.join(out_dir, 'atlas.png'))
+    AT.paint(os.path.join(out_dir, 'atlas.png'), sys.modules[__name__]); IC.paste(os.path.join(out_dir, 'atlas.png'))
     wheels = lambda d, hubs: WH.car_parts(d, hubs, WSPEC, AT.WHEEL_RECT, AT.N, anchor='mount')
     interior = lambda d, xf: IC.parts(d, xf, AT.N)
     return K.export(out_dir, CAR, build, AT.uv, 'atlas.png', style, wheels, interior)

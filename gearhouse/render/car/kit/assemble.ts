@@ -31,6 +31,7 @@ import { mirror } from './parts/mirror';
 import { wiper } from './parts/wiper';
 import { exhaust } from './parts/exhaust';
 import { plate } from './parts/small';
+import { FEATURES } from '../../../ui/features';
 import { engine } from './parts/engine';
 import { diffuser } from './parts/diffuser';
 import { suspension } from './parts/suspension';
@@ -55,7 +56,8 @@ export function assemble(k: CarKit, o: AssembleOpts = {}): Assembled {
   // what is laid on it: shut lines, lamps, small fittings
   run('part', 'trim', () => { bonnetTrim(x); noseTrim(x); noseFittings(x); popupTrim(x); doorTrim(x); deckTrim(x); quarterTrim(x); archVent(x); flankPatch(x, 'repeater', c.amber, 0.7, k.repeater); });
   run('part', 'lampCluster', () => lampCluster(x, k.tail.kind === 'roundLamps' ? 'round' : k.tail.kind === 'ducktail' ? 'sunk' : k.tail.kind === 'capsule' ? 'capsule' : 'band'));
-  run('part', 'plate', () => plate(x, k.plate)); run('part', 'exhaust', () => exhaust(x, k.exhaust));
+  if (FEATURES.plates) run('part', 'plate', () => plate(x, k.plate));   // the plates' switch (ui/features.ts)
+  run('part', 'exhaust', () => exhaust(x, k.exhaust));
   // inside
   run('inside', 'cabin', () => cabin(x)); run('inside', 'engineBay', () => engineBay(x)); run('inside', 'engine', () => engine(x, k.engine.spec, k.engine.at, k.engine.opts));
   // the fittings and the wheels

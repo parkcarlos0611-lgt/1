@@ -274,13 +274,6 @@
    "socket": "bumperR"
   },
   {
-   "name": "bumperR_chrome",
-   "file": "race_bumperR_chrome.json",
-   "mat": "chrome",
-   "tris": 128,
-   "socket": "bumperR"
-  },
-  {
    "name": "bumperR_dark",
    "file": "race_bumperR_dark.json",
    "mat": "dark",
@@ -288,12 +281,11 @@
    "socket": "bumperR"
   },
   {
-   "name": "grille_chrome",
-   "file": "race_grille_chrome.json",
-   "mat": "chrome",
-   "tris": 112,
-   "hinge": "bonnet",
-   "socket": "grille"
+   "name": "bumperR_painted",
+   "file": "race_bumperR_painted.json",
+   "mat": "painted",
+   "tris": 128,
+   "socket": "bumperR"
   },
   {
    "name": "grille_dark",
@@ -307,7 +299,7 @@
    "name": "grille_painted",
    "file": "race_grille_painted.json",
    "mat": "painted",
-   "tris": 24,
+   "tris": 136,
    "hinge": "bonnet",
    "socket": "grille"
   },
@@ -852,13 +844,6 @@
     "socket": "bumperR"
    },
    {
-    "name": "bumperR_chrome",
-    "file": "close_bumperR_chrome.json",
-    "mat": "chrome",
-    "tris": 192,
-    "socket": "bumperR"
-   },
-   {
     "name": "bumperR_dark",
     "file": "close_bumperR_dark.json",
     "mat": "dark",
@@ -866,12 +851,11 @@
     "socket": "bumperR"
    },
    {
-    "name": "grille_chrome",
-    "file": "close_grille_chrome.json",
-    "mat": "chrome",
-    "tris": 112,
-    "hinge": "bonnet",
-    "socket": "grille"
+    "name": "bumperR_painted",
+    "file": "close_bumperR_painted.json",
+    "mat": "painted",
+    "tris": 192,
+    "socket": "bumperR"
    },
    {
     "name": "grille_dark",
@@ -885,7 +869,7 @@
     "name": "grille_painted",
     "file": "close_grille_painted.json",
     "mat": "painted",
-    "tris": 24,
+    "tris": 136,
     "hinge": "bonnet",
     "socket": "grille"
    },
@@ -1357,14 +1341,13 @@
    "object": "bumperR",
    "parts": [
     "bumperR",
-    "bumperR_chrome",
-    "bumperR_dark"
+    "bumperR_dark",
+    "bumperR_painted"
    ]
   },
   "grille": {
    "object": "grille",
    "parts": [
-    "grille_chrome",
     "grille_dark",
     "grille_painted"
    ]

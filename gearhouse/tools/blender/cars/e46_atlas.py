@@ -5,10 +5,10 @@
 #   python tools/blender/cars/e46_atlas.py [out.png]        (e46_block.py --export paints it too)
 import os, sys
 N = 2048
-SWATCHES = ['mesh', 'duct', 'bowlwall', 'bowl', 'corner', 'red', 'clear', 'slats', 'amber', 'lens']
+SWATCHES = ['mesh', 'duct', 'bowlwall', 'bowl', 'corner', 'red', 'clear', 'slats', 'amber', 'lens', 'silver']
 # the bowls one step brighter than the paint's middle tone (docs/systems/141 lamp rule): a bright disc in a dark rim at phone size
 RGB = {'mesh': (34, 35, 38), 'duct': (44, 45, 48), 'bowlwall': (206, 209, 214), 'bowl': (232, 234, 238), 'corner': (214, 214, 208), 'red': (168, 22, 26),
-       'clear': (214, 214, 218), 'slats': (22, 22, 24), 'amber': (214, 132, 36), 'lens': (200, 205, 210)}
+       'clear': (214, 214, 218), 'slats': (22, 22, 24), 'amber': (214, 132, 36), 'lens': (200, 205, 210), 'silver': (206, 209, 214)}
 CELL = 64; PITCH = 80
 def cell_px(name): k = SWATCHES.index(name); return (40 + PITCH * (k % 12), 40 + PITCH * (k // 12))
 BLANK = (40 + PITCH * 11, 40 + PITCH * 3)          # a white place: every face with nothing painted on it

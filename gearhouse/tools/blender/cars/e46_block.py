@@ -239,7 +239,7 @@ def rear_bumper():
     H = p.pocket(G, 1, 4, 6, 7, [(118, 0.03, 'dark')], (-1, 0, 0), 'dark')
     for yc, zc in ((252, 271), (329, 270)):          # the tips: outer diameter 70, their ends at x 4415
         m_ = ROUND['pipe']; r0 = K.ring((4300, yc, zc), 'x', 35, m_); r1 = K.ring((4415, yc, zc), 'x', 35, m_); r2 = K.ring((4415, yc, zc), 'x', 29, m_); r3 = K.ring((4340, yc, zc), 'x', 29, m_)
-        K.bands(p, [r0, r1], ['chrome'], lambda c: (0, c[1] - yc, c[2] - zc)); K.bands(p, [r1, r2], ['chrome'], lambda c: (1, 0, 0)); K.bands(p, [r2, r3], ['dark'], lambda c: (0, yc - c[1], zc - c[2])); p.face(r3, 'dark', (1, 0, 0))
+        K.bands(p, [r0, r1], ['painted.silver'], lambda c: (0, c[1] - yc, c[2] - zc)); K.bands(p, [r1, r2], ['painted.silver'], lambda c: (1, 0, 0)); K.bands(p, [r2, r3], ['dark'], lambda c: (0, yc - c[1], zc - c[2])); p.face(r3, 'dark', (1, 0, 0))
     return p
 
 # ------------------------------------------------------------------------------------------------ lamps (docs/systems/141 "등화류 만드는 법")
@@ -306,11 +306,11 @@ def tail_lamp(name, outline, bands_, hinge=None):
     return p
 
 def kidney(p):
-    """a kidney grille (front_face.kidney_outer / kidney_opening): the chrome surround standing 6 mm proud, the opening 13 mm inside
+    """a kidney grille (front_face.kidney_outer / kidney_opening): the surround (painted silver, no chrome reflections: doc 141) standing 6 mm proud, the opening 13 mm inside
     it sunk 35 mm, its slats painted on the floor"""
     O = [(103, 236, 703), (95, 114, 709), (92, 52, 707), (84, 24, 697), (81, 13, 684), (67, 5, 602), (64, 12, 562), (68, 62, 541), (72, 122, 541), (77, 192, 545), (84, 245, 565), (91, 275, 626), (95, 281, 666), (98, 273, 686)]
     I = K.inset(O, 13.0); base = [(q[0] + 7, q[1], q[2]) for q in O]; O2 = [(q[0] - 1, q[1], q[2]) for q in O]; I2 = [(q[0] - 1, q[1], q[2]) for q in I]; F = [(q[0] + 36, q[1], q[2]) for q in K.inset(I, 2.0)]; C = mid(O)
-    K.bands(p, [base, O2], ['chrome'], lambda m: tuple(Vector(m) - Vector(C))); K.bands(p, [O2, I2], ['chrome'], lambda m: (-1, 0, 0)); K.bands(p, [I2, F], ['dark'], lambda m: tuple(Vector(C) - Vector(m)))
+    K.bands(p, [base, O2], ['painted.silver'], lambda m: tuple(Vector(m) - Vector(C))); K.bands(p, [O2, I2], ['painted.silver'], lambda m: (-1, 0, 0)); K.bands(p, [I2, F], ['dark'], lambda m: tuple(Vector(C) - Vector(m)))
     p.face(F, 'painted.slats', (-1, 0, 0))
     return O
 

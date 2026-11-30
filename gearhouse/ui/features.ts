@@ -4,6 +4,11 @@ export const FEATURES = {
   /** a new car designed from nothing (the class, then the body lump): off since the direction decision of 2026-11-29
    *  (road cars are bought and tuned, docs/systems/135-137); saved designs still open, drive and race */
   newBuilder: false,
+  /** the number plates on every car (the race, the viewer, the garage, the title, the field): off since 2026-11-30. The
+   *  switch is read where a design's mesh is built (render/car/bodies.ts, render/car/kit/assemble.ts); a design's own
+   *  plateF/plateR and plate text are kept, and the body's plate recess stays (it is the body's shape). Off, the
+   *  builder's plate controls are hidden (ui/builder3d.ts) */
+  plates: false,
 };
 /** what shows where the new-car button was while it is off */
 export const NEW_BUILDER_OFF = '새 차 제작은 준비 중입니다';

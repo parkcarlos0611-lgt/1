@@ -14,10 +14,11 @@ EMB = (1720, 560, 2.0)       # u = |y|, v = 740 - z: the grille's emblem
 REAR = (8, 1100, 0.9)        # u = |y|, v = 1000 - z: the tail lamps, the strip, the boot lid's roundel
 BLANK = (960, 960)           # a white place: every face with nothing painted on it
 WHEEL_RECT = (1024, 1024, 1024)          # left, top, size: the wheel library's picture (wheels.paint()), as it is
-SWATCHES = ['duct', 'mesh', 'fogpocket', 'fogwall', 'fog', 'grille', 'emblem', 'bowlwall', 'bowl', 'proj', 'hlcase', 'corner', 'tlwall', 'tlred', 'strip', 'silver', 'mirror', 'badge', 'marker', 'liner']
+SWATCHES = ['duct', 'mesh', 'fogpocket', 'fogwall', 'fog', 'grille', 'emblem', 'bowlwall', 'bowl', 'proj', 'hlcase', 'corner', 'tlwall', 'tlred', 'strip', 'silver', 'mirror', 'badge', 'marker', 'liner', 'tone', 'shade', 'hstop']
 RGB = {'duct': (30, 31, 34), 'mesh': (34, 35, 38), 'fogpocket': (26, 27, 30), 'fogwall': (200, 170, 90), 'fog': (236, 178, 52), 'grille': (24, 25, 28), 'emblem': (200, 204, 210),
        'bowlwall': (190, 194, 200), 'bowl': (228, 231, 235), 'proj': (214, 218, 224), 'hlcase': (44, 46, 51), 'corner': (214, 214, 208), 'tlwall': (150, 24, 28), 'tlred': (176, 26, 30),
-       'strip': (70, 34, 34), 'silver': (214, 216, 220), 'mirror': (120, 130, 142), 'badge': (196, 200, 206), 'marker': (230, 140, 36), 'liner': (112, 114, 118)}
+       'strip': (70, 34, 34), 'silver': (214, 216, 220), 'mirror': (120, 130, 142), 'badge': (196, 200, 206), 'marker': (230, 140, 36), 'liner': (112, 114, 118),
+       'tone': (150, 153, 160), 'shade': (196, 198, 204), 'hstop': (196, 30, 34)}          # tone, shade: on paint faces (the paint times these): the wing stays' oval recess, the fuel lid's line; the plate recess's floor
 CELL = 26; PITCH = 34
 def cell_px(name): k = SWATCHES.index(name); return (735 + PITCH * (k % 4), 1110 + PITCH * (k // 4))          # beside REAR
 
@@ -47,6 +48,7 @@ def place(part, mat, swatch, n, c, co):
         if part.startswith('taillamp') and swatch in ('tlred', 'tlwall', 'strip'): return P(REAR, ay, 1000 - z)
         if swatch == 'badge' and part == 'boot': return P(REAR, ay, 1000 - z)
         return cell_px(swatch) if swatch in RGB else BLANK
+    if mat == 'paint' and swatch in ('tone', 'shade'): return cell_px(swatch)
     if mat != 'paint' or part.startswith(('mirror', 'headlamp', 'wing', 'wheel', 'grille', 'taillamp')): return BLANK
     if part.startswith(('body', 'door', 'fender', 'skirt', 'bumper')) and abs(n[1]) > 0.55 and n[1] * c[1] > 0 and abs(c[1]) > 600: return P(SIDE, x, 1400 - z)
     return BLANK
@@ -94,11 +96,11 @@ def paint(out):
     F = lambda y, z: (y, 790 - z)
     # ---- the grille (FRONT): a dark honeycomb-like diamond mesh, wide enough to read at phone size, its top shaded under the bonnet's lip
     G = [F(-10, 752), F(300, 752), F(287, 720), F(274, 690), F(264, 673), F(250, 662), F(232, 658), F(-10, 658)]
-    mesh(FRONT, G, (14, 15, 17), (70, 73, 79), 20, 4.0, hexa=True); shade_band(FRONT, G, 30, 0.7)
+    mesh(FRONT, G, (14, 15, 17), (88, 92, 98), 20, 4.5, hexa=True); shade_band(FRONT, G, 30, 0.7)
     # ---- the main intake, the fog pocket's inner half and the upper ducts (FRONT): the same mesh; the pocket's outer half black
-    intake = [F(-10, 494), F(352, 494), F(360, 338), F(-10, 338)]; mesh(FRONT, intake, (13, 14, 16), (66, 69, 75), 22, 4.5); shade_band(FRONT, intake, 40, 0.6)
+    intake = [F(-10, 494), F(352, 494), F(360, 338), F(-10, 338)]; mesh(FRONT, intake, (16, 17, 19), (98, 102, 108), 24, 5.5); shade_band(FRONT, intake, 40, 0.6)
     pocket = [F(548, 466), F(728, 466), F(740, 352), F(548, 352)]; poly(FRONT, pocket, (16, 17, 19))
-    inner = [F(548, 466), F(626, 466), F(626, 352), F(548, 352)]; mesh(FRONT, inner, (13, 14, 16), (66, 69, 75), 22, 4.5); shade_band(FRONT, pocket, 30, 0.6)
+    inner = [F(548, 466), F(626, 466), F(626, 352), F(548, 352)]; mesh(FRONT, inner, (16, 17, 19), (98, 102, 108), 24, 5.5); shade_band(FRONT, pocket, 30, 0.6)
     duct = [F(200, 575), F(390, 575), F(390, 518), F(200, 518)]; poly(FRONT, duct, (22, 23, 26)); shade_band(FRONT, duct, 20, 0.7)
     for k in range(3): line(FRONT, [F(220, 528 + 12 * k), F(372, 528 + 12 * k)], (52, 54, 58), 3.0)          # the duct's inner vanes, as dark bars
     # ---- the emblem (EMB): a plain shield, no lettering: a silver rim, a dark upper field, a red lower field
@@ -111,14 +113,16 @@ def paint(out):
     # reflector a plain bright floor with a soft lighter streak, the projector a darker lens boss with a small bright spot), the
     # corner lamp clear with a soft amber mass and a crisp divide. No rings, bulbs or prisms
     hout = HL['out']; Ls = lambda y, z: (lamp_s(y), 790 - z); OUT = [Ls(q[1], q[2]) for q in hout]
-    big = _inset2(OUT, -10.0); soft(LAMP, big, (40, 42, 47), [(*Ls(560, 650), 200, 22, (54, 57, 63))], 9)
+    # (photo_front_straight_white_stock: a smoked dark case, the bowls mid grey chrome with one bright streak each, the corner
+    # a dim amber; nothing in it near white but the streaks)
+    big = _inset2(OUT, -10.0); soft(LAMP, big, (30, 31, 35), [(*Ls(560, 650), 200, 22, (42, 44, 50))], 9)
     top = [(q[1], q[2]) for q in hout[2:8]]
-    brow = [Ls(a, b - 4) for a, b in top] + [Ls(a, b - 16) for a, b in reversed(top)]; poly(LAMP, brow, (128, 132, 138)); line(LAMP, [Ls(a, b - 16) for a, b in top], (18, 19, 21), 2.0)
+    brow = [Ls(a, b - 4) for a, b in top] + [Ls(a, b - 12) for a, b in reversed(top)]; poly(LAMP, brow, (92, 96, 102)); line(LAMP, [Ls(a, b - 12) for a, b in top], (14, 15, 17), 2.0)
     poly(LAMP, [Ls(300, 780), Ls(HL_SMOKE, 780), Ls(HL_SMOKE, 600), Ls(300, 600)], (62, 58, 52))          # the smoked inner end (warm dark tint)
     for kind, (yc, zc, ry, rz, deep) in HL_BOWLS.items():
         dx, dy = hl_din(yc); sq = kind == 'reflector'
         for k in range(16):          # the wall: the hole (30 back, full size) to the floor (deep, 0.58), dim to bright
-            t = k / 15.0; off = 30 + (deep - 30) * t; sc = 1 - 0.42 * t; col = tuple(round(a + (b - a) * t ** 0.8) for a, b in zip((104, 108, 114), (206, 210, 216)))
+            t = k / 15.0; off = 30 + (deep - 30) * t; sc = 1 - 0.42 * t; col = tuple(round(a + (b - a) * t ** 0.8) for a, b in zip((52, 55, 60), (150, 155, 162) if sq else (120, 125, 132)))
             cy = yc + dy * off; a0, b0 = Ls(cy, zc); rx = S(LAMP, ry * sc) / LAMP[2] / K + (2.5 if k == 0 else 0); rz_ = rz * sc + (2.5 if k == 0 else 0)
             if sq: rrect(LAMP, a0 - rx, b0 - rz_, a0 + rx, b0 + rz_, min(rx, rz_) * 0.55, col)
             else: ell(LAMP, a0, b0, rx, rz_, col)
@@ -126,20 +130,23 @@ def paint(out):
         floor = [(fa + (fr + 1.5) * math.cos(a), fb + (fz + 1.5) * math.sin(a)) for a in [2 * math.pi * k / 48 for k in range(48)]]
         if sq:
             floor = [(fa - fr - 1.5, fb - fz - 1.5), (fa + fr + 1.5, fb - fz - 1.5), (fa + fr + 1.5, fb + fz + 1.5), (fa - fr - 1.5, fb + fz + 1.5)]
-            soft(LAMP, floor, (230, 233, 237), [(fa - 8, fb - 6, 14, 10, (246, 248, 250)), (fa + 10, fb + 8, 18, 8, (210, 214, 220)), (fa, fb, 4, 4, (156, 160, 166))], 3.5)
+            soft(LAMP, floor, (176, 180, 186), [(fa + 10, fb + 8, 18, 8, (150, 154, 160)), (fa, fb, 7, 7, (70, 74, 80))], 3.5)
+            line(LAMP, [(fa - fr * 0.8, fb - 3), (fa + fr * 0.8, fb - 3)], (238, 240, 242), 3.0)          # the bright streak across it
         else:
-            soft(LAMP, floor, (218, 222, 226), [(fa, fb + 8, 20, 10, (200, 204, 210))], 4)
-            boss = [(fa + 17 * math.cos(a), fb + 17 * math.sin(a)) for a in [2 * math.pi * k / 40 for k in range(40)]]
-            soft(LAMP, boss, (84, 92, 104), [(fa - 5, fb - 6, 7, 6, (170, 180, 194)), (fa + 4, fb + 8, 14, 6, (58, 64, 74))], 2.5)
+            soft(LAMP, floor, (150, 155, 162), [(fa, fb + 8, 20, 10, (128, 132, 140))], 4)
+            boss = [(fa + 19 * math.cos(a), fb + 19 * math.sin(a)) for a in [2 * math.pi * k / 40 for k in range(40)]]
+            soft(LAMP, boss, (52, 58, 68), [(fa - 6, fb - 7, 6, 5, (214, 220, 228)), (fa + 4, fb + 8, 14, 6, (38, 42, 50))], 2.0)
     poly(LAMP, [Ls(522, 780), Ls(548, 780), Ls(548, 600), Ls(522, 600)], (34, 36, 40))          # the divider between the bowls
     corner = [Ls(HL_SPLIT - 4, 790), Ls(830, 790), Ls(830, 620), Ls(HL_SPLIT - 4, 620)]
-    soft(LAMP, corner, (210, 210, 206), [(*Ls(700, 690), 26, 30, (232, 152, 50)), (*Ls(702, 694), 10, 14, (246, 192, 98)), (*Ls(780, 700), 40, 22, (196, 198, 200))], 7)
+    soft(LAMP, corner, (96, 90, 76), [(*Ls(700, 690), 28, 30, (196, 128, 48)), (*Ls(702, 694), 10, 14, (226, 168, 84)), (*Ls(780, 700), 40, 22, (110, 108, 102))], 7)
     line(LAMP, [Ls(HL_SPLIT, 790), Ls(HL_SPLIT, 620)], (50, 52, 56), 2.5)
     # ---- the tail lamps (REAR): each round cup red, its floor a lighter red middle fading to a darker rim (soft, no rings); the
     # smoked strip a dark red-brown, its outer part (from y 540) a warmer amber-brown, a crisp line between
     R = lambda y, z: (y, 1000 - z)
     for yc, zc in ((432.0, 817.0), (600.0, 817.0)):
         disc = [R(yc + 74 * math.cos(a), zc + 74 * math.sin(a)) for a in [2 * math.pi * k / 48 for k in range(48)]]
+        ell(REAR, *R(yc, zc), 76, 76, (30, 22, 24))          # the dark rim: the wall's outer part (radius 70 .. 64)
+        disc = [R(yc + 64 * math.cos(a), zc + 64 * math.sin(a)) for a in [2 * math.pi * k / 48 for k in range(48)]]
         soft(REAR, disc, (128, 14, 18), [(*R(yc, zc), 44, 44, (196, 34, 36)), (*R(yc - 6, zc + 8), 22, 18, (222, 62, 58))], 9)
     strip = [R(290, 745), R(750, 745), R(750, 690), R(290, 690)]; soft(REAR, strip, (66, 30, 30), [(*R(420, 720), 80, 10, (84, 40, 38))], 6)
     soft(REAR, [R(560, 745), R(750, 745), R(750, 690), R(560, 690)], (96, 52, 30), [(*R(650, 720), 50, 10, (120, 70, 36))], 6); line(REAR, [R(560, 745), R(560, 690)], (40, 20, 20), 1.6)

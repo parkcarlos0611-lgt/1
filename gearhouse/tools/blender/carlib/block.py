@@ -205,7 +205,7 @@ def objects(parts, C, lod='race', pose=None):
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.02); bm.normal_update()
         for f in bm.faces:
             m = (f[L].decode() or 'paint').split('.'); f.material_index = SLOTS.index(m[0]); f.smooth = True; f[sw] = SW.index(m[1]) + 1 if len(m) > 1 else 0
-        for e in bm.edges: e.smooth = not _hard(e, crease if n in C['cage_parts'] else None)
+        for e in bm.edges: e.smooth = not _hard(e, crease if n in C['cage_parts'] or n in C.get('crease_parts', ()) else None)          # C['crease_parts']: other parts whose named lines are creases too
         if lod == 'close': bevel(bm, (lambda e, n=n: C['no_bevel'](n, e)) if C.get('no_bevel') else None); bm.normal_update()          # C['no_bevel'](part, edge): creases left sharp (short faces a bevel would fold)
         me = bpy.data.meshes.new(n); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new(n, me); bpy.context.scene.collection.objects.link(ob)
         for m in SLOTS: me.materials.append(material(m))

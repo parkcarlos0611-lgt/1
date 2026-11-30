@@ -119,6 +119,7 @@ def paint(out):
     top = [(q[1], q[2]) for q in hout[2:8]]
     brow = [Ls(a, b - 4) for a, b in top] + [Ls(a, b - 12) for a, b in reversed(top)]; poly(LAMP, brow, (92, 96, 102)); line(LAMP, [Ls(a, b - 12) for a, b in top], (14, 15, 17), 2.0)
     poly(LAMP, [Ls(300, 780), Ls(HL_SMOKE, 780), Ls(HL_SMOKE, 600), Ls(300, 600)], (62, 58, 52))          # the smoked inner end (warm dark tint)
+    poly(LAMP, [Ls(522, 780), Ls(548, 780), Ls(548, 600), Ls(522, 600)], (24, 25, 28))          # the divider between the bowls (under them: a deep bowl's floor reaches over its y)
     for kind, (yc, zc, ry, rz, deep) in HL_BOWLS.items():
         dx, dy = hl_din(yc); sq = kind == 'reflector'
         for k in range(16):          # the wall: the hole (30 back, full size) to the floor (deep, 0.58), dim to bright
@@ -136,7 +137,6 @@ def paint(out):
             soft(LAMP, floor, (150, 155, 162), [(fa, fb + 8, 20, 10, (128, 132, 140))], 4)
             boss = [(fa + 19 * math.cos(a), fb + 19 * math.sin(a)) for a in [2 * math.pi * k / 40 for k in range(40)]]
             soft(LAMP, boss, (52, 58, 68), [(fa - 6, fb - 7, 6, 5, (214, 220, 228)), (fa + 4, fb + 8, 14, 6, (38, 42, 50))], 2.0)
-    poly(LAMP, [Ls(522, 780), Ls(548, 780), Ls(548, 600), Ls(522, 600)], (34, 36, 40))          # the divider between the bowls
     corner = [Ls(HL_SPLIT - 4, 790), Ls(830, 790), Ls(830, 620), Ls(HL_SPLIT - 4, 620)]
     soft(LAMP, corner, (96, 90, 76), [(*Ls(700, 690), 28, 30, (196, 128, 48)), (*Ls(702, 694), 10, 14, (226, 168, 84)), (*Ls(780, 700), 40, 22, (110, 108, 102))], 7)
     line(LAMP, [Ls(HL_SPLIT, 790), Ls(HL_SPLIT, 620)], (50, 52, 56), 2.5)

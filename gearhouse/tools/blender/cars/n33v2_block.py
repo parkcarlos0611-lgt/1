@@ -166,7 +166,7 @@ def cell(i, j):
 
 # the named character lines kept as creases whatever their angle: the waist crease, the lower character line
 def _polyline(r, c0, c1): return [P[c][r] for c in range(CI[c0], CI[c1] + 1) if P[c][r]]
-CREASES = [_polyline(7, 'n1', 'te'), _polyline(10, 'a6', 'qt'), _polyline(5, 'sf', 'qt'), _polyline(6, 'sf', 'te')]          # row 6, the shoulder over the waist: a crease the whole way (on the door it was one by its angle, over the rear wing not: a tone patch)
+CREASES = [_polyline(7, 'n1', 'te'), _polyline(10, 'a6', 'qt'), _polyline(5, 'sf', 'qt'), _polyline(6, 'sf', 'te'), _polyline(4, 'qt', 'bs')]          # behind the quarter glass row 4 (the rear wing's deck line, where the deck rolls down to the side): a crease, so the sail above it shades as one tone          # row 6, the shoulder over the waist: a crease the whole way (on the door it was one by its angle, over the rear wing not: a tone patch)
 def _near(v, line, tol=3.0):
     x, y, z = v.co.x, abs(v.co.y), v.co.z
     for a, b in zip(line, line[1:]):
@@ -513,7 +513,7 @@ def rear_bumper():
             p.face(Bk, 'dark', (1, 0, 0))
             for yc in (333.0, 449.0):          # the tips: diameter 76, their ends at x 4592
                 m_ = ROUND['pipe']; zc = 305.0; r0 = K.ring((4470, yc, zc), 'x', 38, m_); r1 = K.ring((4592, yc, zc), 'x', 38, m_); r2 = K.ring((4592, yc, zc), 'x', 31, m_); r3 = K.ring((4510, yc, zc), 'x', 31, m_)
-                K.bands(p, [r0, r1], ['painted.silver'], lambda c, yc=yc: (0, c[1] - yc, c[2] - zc)); K.bands(p, [r1, r2], ['painted.silver'], lambda c: (1, 0, 0)); K.bands(p, [r2, r3], ['dark'], lambda c, yc=yc: (0, yc - c[1], zc - c[2])); p.face(r3, 'dark', (1, 0, 0))
+                K.bands(p, [r0, r1], ['painted.silver'], lambda c, yc=yc: (0, c[1] - yc, c[2] - zc)); K.bands(p, [r1, r2], ['painted.silver'], lambda c: (1, 0, 0)); p.face(r2, 'dark', (1, 0, 0))          # the bore: a dark disc at the tip's end
     return p
 
 # ------------------------------------------------------------------------------------------------ the rear wing (GT-R)
@@ -538,7 +538,7 @@ def wing_part():
         # the outer face: its outline round an oval recess (where the real one carries its lettering; left plain)
         oy = lambda z: pl([(pz(0, 4200), WSTAY[0][4])] + [(w[0], w[4]) for w in WSTAY[1:]])(z)
         rim = [(WSTAY[k][1], pz(k, WSTAY[k][1])) for k in range(len(WSTAY))] + [(WSTAY[k][2], pz(k, WSTAY[k][2])) for k in range(len(WSTAY) - 1, -1, -1)]
-        no = 10; ov = [(4360 + 105 * math.cos(math.radians(180 - 360 * k / no)), 1114 + 34 * math.sin(math.radians(180 - 360 * k / no))) for k in range(no)]
+        no = 8; ov = [(4360 + 105 * math.cos(math.radians(180 - 360 * k / no)), 1114 + 34 * math.sin(math.radians(180 - 360 * k / no))) for k in range(no)]
         # 9 mm deep, its walls closing in 10 %, its floor a shade of the paint (paint.tone): it reads in the band shading
         oc = (4360.0, 1114.0); R3d = [Y((x, oy(z), z)) for x, z in rim]; O3 = [Y((x, oy(z), z)) for x, z in ov]; I3 = [Y((oc[0] + (x - oc[0]) * 0.9, oy(z) - 9, oc[1] + (z - oc[1]) * 0.86)) for x, z in ov]
         zip_band(p, R3d, O3, 'paint', (0, side, 0), True)
@@ -655,8 +655,7 @@ def build(close=False):
             if not E_: continue
             inw = lambda v: Vector((0, 1 if v.co.y < 0 else -1, 0)); rad = lambda v: Vector((A[0] - v.co.x, 0, A[1] - v.co.z)).normalized()
             nf0, ne0 = CB.extrude_boundary(bm, E_, lambda v: inw(v) * 10 + rad(v) * 8); K.set_mat(nf0, L, 'paint')            # the lip rolled in
-            nf1, ne1 = CB.extrude_boundary(bm, ne0, lambda v: inw(v) * 18); K.set_mat(nf1, L, 'paint')
-            nf2, _ = CB.extrude_boundary(bm, ne1, lambda v: inw(v) * 230 + Vector(((A[0] - v.co.x) * 0.04, 0, (A[1] - v.co.z) * 0.04))); K.set_mat(nf2, L, 'dark')
+            nf2, _ = CB.extrude_boundary(bm, ne0, lambda v: inw(v) * 248 + Vector(((A[0] - v.co.x) * 0.04, 0, (A[1] - v.co.z) * 0.04))); K.set_mat(nf2, L, 'dark')          # the liner straight from the rolled lip
     rear_tub(body)
     parts['wing'] = wing_part(); parts['mirror_L'] = mirror_part(1); parts['mirror_R'] = mirror_part(-1)
     for n in ('ws', 'rs', 'qg'): del parts[n]
@@ -699,7 +698,7 @@ def decals(parts):
     decal_half(parts['boot'], [(0.0, 4372.0), (194.0, 4372.0), (200.0, 4377.0), (200.0, 4387.0), (194.0, 4392.0), (0.0, 4392.0)], lambda q: (q[1], q[0], 1300.0), (0, 0, -1), 'painted.hstop', hint=(0, 0, 1))
     # the fuel lid (the car's right only, photo_rear34_blue): its line painted on the rear wing over the arch's front half, from
     # under the shoulder down to the waist crease; a ring dropped on the body's (left) skin, then turned over to the right
-    lid = rrect(3390, 3530, 798, 938, (34, 22, 22, 22), 3, slant=0.12); fuel = Part('fuellid', mirror=False)
+    lid = rrect(3390, 3530, 798, 938, (34, 22, 22, 22), 2, slant=0.12); fuel = Part('fuellid', mirror=False)
     decal(fuel, lid, lambda q: (q[0], 900, q[1]), (0, -1, 0), 'paint.tone', lift=1.5, rings=(1.0, 0.95), onto=parts['body'], flip=True)
     parts['fuellid'] = fuel
 def decal_half(part, pts2, to3, ray, mat, lift=1.5, hint=(1, 0, 0.4)):

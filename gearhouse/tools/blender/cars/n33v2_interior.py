@@ -51,9 +51,10 @@ CAB = {
              'shelf': (3700.0, 4010.0, 1004.0, 1026.0, 560.0)},
     'hinges': {'L': 'doorL', 'R': 'doorR'},
 }
-# stock: sport seats in dark grey cloth, the four-spoke wheel, the short lever and the lever handbrake, the three auxiliary
-# gauges on the dash's middle (the car's signature), no cage
-CHOICE = {'seatL': 'sport', 'seatR': 'sport', 'wheel': 'stock4', 'shifter': 'stock', 'handbrake': 'stock', 'gauges': 'dash3', 'cage': None}
+# stock: sport seats in dark grey cloth, the four-spoke wheel, the short lever and the lever handbrake, no cage; the centre
+# stack the shared console's 'stack3' (vents, switches, the three auxiliary gauges: the car's signature, climate, radio), so
+# no separate gauge set
+CHOICE = {'seatL': 'sport', 'seatR': 'sport', 'wheel': 'stock4', 'shifter': 'stock', 'handbrake': 'stock', 'gauges': None, 'cage': None, 'console': 'stack3'}
 COL = {'seat': 'charcoal', 'trim': 'charcoal', 'trim2': 'black', 'carpet': 'carpet', 'knob': 'black', 'accent': 'charcoal'}
 RECT = (8, 1576, 464)          # left, top, size: the kit's picture on the car's (free bottom-left corner of the 2048 picture)
 

@@ -203,3 +203,5 @@ Each decision is listed with its date. The newest come first.
 
 ## Older entries
 2026-11-19 to 2026-11-21 (the 1930s 2D game, the first 3D cars): `docs/archive/decisions_2026-11-19_to_21.md`.
+
+- 2026-11-30 (사용자): N33 표시 이름을 실제 차대 코드 **BCNR33**으로 바꾼다(R33B 대신). 실제 코드명만 쓰고 로고는 넣지 않는다.

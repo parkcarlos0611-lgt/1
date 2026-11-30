@@ -1,6 +1,6 @@
 // The car look's A/B trial (docs/systems/143 §8, the user's "option 1"): the same WebGL engine, a cleaner drift-game
-// look on the E46 only, switchable so the two can be compared. 'base' is the look as it is (the default until the user
-// approves); 'frl' the trial: the body in two flat tones per lighting with a hard-edged reflection band on the shoulder
+// look on the E46 only, switchable so the two can be compared. 'frl' is the default since the user approved it (2026-11-30, docs/decisions.md); 'base' the old look, kept for
+// comparison; 'frl': the body in two flat tones per lighting with a hard-edged reflection band on the shoulder
 // and a soft darkening toward the sill, its panel lines one lighter crisp ink line and no seam pass on the trial car, multisampled edges, a higher floor for the dynamic resolution, no motion blur, lighter speed effects.
 // Chosen by the setting (graphics.carStyle) or the address (?style=frl / ?style=base), read when a car is loaded.
 export type CarStyle = 'base' | 'frl';
@@ -9,7 +9,7 @@ export const CAR_STYLES: readonly CarStyle[] = ['base', 'frl'];
 /** the style from a setting, the address's ?style= first */
 export function resolveCarStyle(setting: unknown, search = typeof location === 'undefined' ? '' : location.search): CarStyle {
   const q = new URLSearchParams(search).get('style'); if (q === 'frl' || q === 'base') return q;
-  return setting === 'frl' ? 'frl' : 'base'; }
+  return setting === 'base' ? 'base' : 'frl'; }
 
 /** the style in force: from the address at first (any page, the tools' too), then the game's setting (setCarStyle) */
 export const carStyle: { mode: CarStyle } = { mode: resolveCarStyle(undefined) };

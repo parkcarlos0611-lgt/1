@@ -223,7 +223,7 @@ function devPane(ctx: ShellCtx, set: (f: (s: Settings) => void) => void): HTMLEl
     group('화풍', 'spray', toggle('실시간 렌더러', S.graphics.live, v => set(s => { s.graphics.live = v; })),
       chips('조명·재질', [['drift', '드리프트'], ['toon', '툰'], ['baked', '단계 조명']], S.graphics.look, v => set(s => { s.graphics.look = v; })),
       chips('차체 음영', [['band', '세 톤'], ['soft', '부드럽게'], ['toon', '툰 두 톤']], S.graphics.paintShade, v => set(s => { s.graphics.paintShade = v; })),
-      chips('차 화풍 (시험, E46)', [['base', '지금'], ['frl', 'FRL 시험']], S.graphics.carStyle, v => set(s => { s.graphics.carStyle = v; })),   /* docs/systems/143 §8; takes effect when the car is next loaded */
+      chips('차 화풍', [['frl', 'FRL'], ['base', '이전']], S.graphics.carLook, v => set(s => { s.graphics.carLook = v; })),   /* docs/systems/143 §8; takes effect when the car is next loaded */
       chips('안쪽선', [['tone', '명암'], ['ink', '잉크']], S.graphics.innerLines, v => set(s => { s.graphics.innerLines = v; })),
       chips('유리 반사', [['off', '끔'], ['weak', '약함'], ['mid', '보통']], S.graphics.glassRefl, v => set(s => { s.graphics.glassRefl = v; })),
       chips('연기 품질', [...SMOKE_SETTINGS], S.graphics.smoke, v => set(s => { s.graphics.smoke = v; })),

@@ -2,6 +2,11 @@
 
 Each decision is listed with its date. The newest come first.
 
+## 2026-11-30 — 차 기본 화풍을 FRL로, 앞으로 모든 차의 기본 규칙 (사용자 결정)
+- `style=frl` 시험(E46: 판 한 톤 + 반사 띠, 1 px 이음새 선, 선 출처 정리, 앞유리 검은 테두리 띠·아래 강조선 없음, 맑은 유리, MSAA)을 기본값으로 했다. 설정 칸 이름은 `graphics.carLook`(기본 'frl'; 옛 저장의 'base'가 막지 않게 새 이름).
+- 유리는 조금 더 투명하게(안이 더 잘 보이게).
+- 앞으로 새 차·다시 만드는 차는 문서 147 §9-1·§9-2를 처음부터 따른다. BCNR33은 다음에 옮긴다.
+
 ## 2026-11-30 — 주인공 캐릭터는 사용자가 직접 제작, 에이전트 제작분(S1·S1b·S2)은 시도로 보존 (사용자 결정)
 - 에이전트가 만든 머리(S1 거절, S1b)와 몸(S2, 뼈대 19개)은 시도 기록으로 남긴다: `tools/blender/chars/protag_head.py`·`protag_body.py`, `render/char/protag/`, 시트 `docs/reference/protagonist/s1b_head.jpg`·`s2_body.jpg`, 문서 149 §8-2·§8-3.
 - 주인공 모델은 사용자가 만든다. 셰이더 분기(면 5단 facet·얼굴 2톤 skin·hair, 캐릭터 절반 외곽선 최소 1px)와 로더 `render/char/charpkg.ts`는 사용자 모델을 받아들이는 쪽으로 유지한다.

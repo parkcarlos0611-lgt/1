@@ -8,12 +8,12 @@ import { join } from 'node:path';
 
 describe('car look trial (render/live/carstyle.ts)', () => {
   afterEach(() => { setCarStyle('base', ''); });
-  it('defaults to the look as it is; the address wins over the setting', () => {
-    expect(resolveCarStyle(undefined, '')).toBe('base');
+  it('defaults to the FRL look; the address wins over the setting', () => {
+    expect(resolveCarStyle(undefined, '')).toBe('frl');
     expect(resolveCarStyle('frl', '')).toBe('frl');
     expect(resolveCarStyle('frl', '?style=base')).toBe('base');
     expect(resolveCarStyle('base', '?style=frl')).toBe('frl');
-    expect(resolveCarStyle('nonsense', '?style=x')).toBe('base');
+    expect(resolveCarStyle('nonsense', '?style=x')).toBe('frl');
   });
   it('applies to the E46 alone, and only while the trial is on', () => {
     setCarStyle('base', ''); expect(trialFor('e46')).toBe(false);

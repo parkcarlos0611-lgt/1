@@ -34,14 +34,16 @@ float crowns(float u, float sp, float H, float s, out float ci, out float cx) { 
     if (abs(d) > r) continue; if (h1(i, s + 3.) < 0.3) t = hh - abs(d) * 2.1; else t = hh - r * 0.6 + sqrt(r * r - d * d) * 0.6;
     if (t > top) { top = t; ci = i; cx = d / r; } }
   return top; }
+/** the hills' line: swells of a few hundred metres with smaller ones on them */
+float hill(float u) { return uH * (0.22 + 0.78 * (wnoise(u, 300., uSeed, true) * 0.62 + wnoise(u, 110., uSeed + 3., true) * 0.38)); }
 void main() { float u = vU, z = vW.z, side = dot(normalize(uSun.xy + 1e-4), vT); vec3 col; float ci, cx;
   if (uKind == 0) {   /* the tree line: a front row on a gently rolling foot, a taller back row behind it, paler */
     float fc, fx, base = uH * 0.25 * wnoise(u, 90., uSeed, true), f = base + crowns(u, 9., uH, uSeed, fc, fx), b = base + uH * 0.35 + crowns(u + 4.5, 12., uH, uSeed + 7., ci, cx);
     if (z > f) { if (z > b) discard; col = uC[3]; }
     else { bool lit = fx * side < -0.15; col = z > f - uH * 0.3 ? (lit ? uC[0] : uC[1]) : uC[1] * mix(0.72, 1., smoothstep(0., uH * 0.6, z)); if (z < uH * 0.18) col = uC[2]; } }
   else if (uKind == 1) {   /* the hills: long smooth swells, a forest fringe on top, a paler ridge behind */
-    float hl = uH * (0.3 + 0.7 * (wnoise(u, 520., uSeed, true) * 0.7 + wnoise(u, 170., uSeed + 3., true) * 0.3)), slope = (uH * (0.7 * (wnoise(u + 8., 520., uSeed, true) - wnoise(u - 8., 520., uSeed, true)) + 0.3 * (wnoise(u + 8., 170., uSeed + 3., true) - wnoise(u - 8., 170., uSeed + 3., true)))) / 16.;
-    float fr = crowns(u, 16., 7., uSeed + 5., ci, cx), top = hl + max(0., fr), back = uH * (0.55 + 0.45 * wnoise(u + 300., 700., uSeed + 9., true)) * 1.25;
+    float hl = hill(u), slope = (hill(u + 6.) - hill(u - 6.)) / 12.;
+    float fr = crowns(u, 22., 12., uSeed + 5., ci, cx), top = hl + max(0., fr), back = uH * (0.45 + 0.4 * wnoise(u + 300., 380., uSeed + 9., true) + 0.35 * wnoise(u, 130., uSeed + 11., false)) * 1.15;   /* a straighter, peakier ridge behind */
     if (z > top) { if (z > back) discard; col = uC[3]; }
     else { bool lit = slope * side < 0.; col = lit ? uC[0] : uC[1]; if (z > hl - 2. && z <= top) col = lit ? mix(uC[0], uC[1], 0.5) : uC[2]; col *= mix(0.86, 1., smoothstep(0., uH * 0.5, z)); } }
   else {   /* the far range: faceted peaks (straight between cells), a lower range before it, snow on the highest */

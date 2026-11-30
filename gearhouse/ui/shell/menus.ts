@@ -1,28 +1,27 @@
-// The game page's menu screens (docs/systems/101 part 4): the title with its menu, the garage of saved designs, the
-// test track's and the race's choices, the settings and the about screen. Each is built afresh when it comes on (what
-// it shows is read from the storage then), over the backdrop's turning car.
+// The game page's menu screens (docs/systems/101 part 4, laid out anew in the "kanban" language: docs/systems/145
+// §4-5): the title with its sign board and three menu bars, the garage (one car full screen in its 3D room, the arrows
+// and a swipe from car to car), the test track's and the race's choices, the settings (a rail of icons, a row an icon
+// and a control, the names on a long press; the detailed fields in the developers' tab), the about screen and the
+// parts' sample sheet. Each is built afresh when it comes on (what it shows is read from the storage then).
 import type { Screen } from './router';
 import type { ShellCtx } from './ctx';
-import { el, button, card, chips, toggle, slider, tabs, row, dialog, toast, download, pickFile, topbar, carPic, focusables, slotsChip, group, secHead } from './ui';
-import { slideIn, stagger, statBar, badge } from '../kit/parts';
-import { STATS } from '../kit/logic';
-import { PALETTES, PALETTE_IDS } from '../kit/tokens';
-import { buildSheet } from '../kit/sheet';
+import { el, button, card, chips, toggle, slider, dialog, toast, download, pickFile, noren, focusables, slotsFig, group, tile, goPlate, menuBar, tate, hanko, rail, srow, steps3, cells10, maru, statCells, dots, confirmStamp, blip } from './ui';
+import { silEl, type SilName } from '../kit/sil';
+import { STATS, statShare } from '../kit/logic';
 import { CAM_VIEWS, CABIN_FOV, type CamView } from '../drivecam';
-import { saveSettings, exportAll, importAll, resetAll, loadSettings, DEFAULTS, type Settings } from './settings';
-import { VERSION_NAME, CHANGES } from '../../core/version';
-import type { BodyBase, Design } from '../../core/design';
-import { ENABLED_BODIES, enabledDesign, stockP959, stockN33, stockN33Pkg, stockE46 } from '../../core/bodies';
+import { saveSettings, exportAll, importAll, resetAll, loadSettings, DEFAULTS, qualityStep, setQuality, assistStep, setAssist, toCells, fromCells, type Settings } from './settings';
+import { ALPHA, VERSION_NAME } from '../../core/version';
+import type { Design } from '../../core/design';
+import { enabledDesign, stockP959, stockN33, stockN33Pkg, stockE46 } from '../../core/bodies';
 import { BODY_NAME, CAR_599, CAR_N33 } from '../../core/names';
-import { savedDesigns, saveDesign, deleteDesign, currentDesign, keepCurrent, newDesign, newId, designJson, parseDesign, measured, designSig } from '../../core/designstore';
+import { savedDesigns, saveDesign, deleteDesign, currentDesign, keepCurrent, designJson, parseDesign } from '../../core/designstore';
 import { designFigures } from '../../race/design';
-import { tierOf, tierLabel } from '../../race/tiers';
 import { TRACKS } from '../../race/tracks';
 import { SMOKE_SETTINGS } from '../../race/smoke';
 import { titleCar } from './titleset';
-import { carThumbs } from './carthumbs';
-import { FEATURES, NEW_BUILDER_OFF } from '../features';
-import { FRAMES } from '../../core/frames';
+import { viewerCars, pkgFlag, type ViewerCar } from './viewercars';
+import { Showroom } from './showroom';
+import { isDev, setDev, tapCounter } from './dev';
 import pbrMeta from '../../assets/textures/pbr/pbr.json';
 import groundMeta from '../../assets/textures/ground/ground.json';
 import buildMeta from '../../assets/textures/buildings/buildings.json';
@@ -30,81 +29,117 @@ import skyMeta from '../../assets/textures/sky/sky.json';
 import modelMeta from '../../assets/models/models.json';
 
 export const BASE_NAME: Record<string, string> = { ...BODY_NAME };
-/** what a card says the car is built on: an enabled body's design its body lump ("차체 A"), not the model it came from */
-const frameName = (d: Design): string => FRAMES[d.body.frame?.id ?? 'A959']?.name ?? FRAMES.A959.name;
-const SCREEN_NAME: Record<string, string> = { garage: '차고', builder: '차 빌더', drive: '시험 주행' };
-const fmtLap = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 
-/** a screen's parts slide in (docs/systems/110 G2): the bar from the top, the body up, the title's menu buttons one by one */
-function arrive(root: HTMLElement): void { const bar = root.querySelector<HTMLElement>(':scope > .gh-bar'), body = root.querySelector<HTMLElement>(':scope > .gh-body'), nav = root.querySelector<HTMLElement>(':scope > .gh-menu');
-  if (bar) slideIn(bar, 'd'); if (body) slideIn(body, 'u'); if (nav) stagger(nav, 'l'); }
+const CSS = `
+.gh-title{background:linear-gradient(90deg,rgba(18,18,18,.78) 0%,rgba(18,18,18,.35) 34%,rgba(18,18,18,0) 52%);overflow:hidden}
+.gh-sign{position:absolute;left:24px;top:0;display:flex;align-items:flex-start;gap:14px}
+.gh-board{width:62px;padding:14px 0 16px;background:var(--kb-sumi);display:grid;justify-items:center;gap:4px;border-bottom:6px solid var(--kb-shu)}
+.gh-board b{font:38px/1 var(--kb-kan);color:var(--kb-washi);font-weight:400}
+.gh-latin{padding-top:22px;display:grid;gap:8px}
+.gh-latin h1{font:600 46px/.9 var(--kb-num);letter-spacing:.08em;color:var(--kb-washi);margin:0}
+.gh-latin div{display:flex;align-items:center;gap:10px}
+.gh-ver{font:600 13px/1 var(--kb-num);letter-spacing:.2em;color:var(--kb-kiiro)}
+.gh-tnav{position:absolute;left:24px;bottom:22px;display:grid;gap:6px;justify-items:start}
+.gh-tcorner{position:absolute;top:14px;right:14px;display:flex;gap:6px}
+@media (max-height:430px){.gh-board{padding:10px 0 12px}.gh-board b{font-size:30px}.gh-latin{padding-top:16px}.gh-latin h1{font-size:40px}.gh-tnav{bottom:16px;gap:5px}.gh-tnav .kb-mi{height:44px}.gh-tnav .kb-mi.kb-main{height:52px}}
+@media (max-width:560px){.gh-latin h1{font-size:34px}.gh-tnav{left:16px;right:16px}}
+.gh-garage{background:linear-gradient(180deg,rgba(18,18,18,.4) 0%,rgba(18,18,18,0) 22%,rgba(18,18,18,0) 72%,rgba(18,18,18,.55) 100%);overflow:hidden}
+.gh-garage .kb-noren{position:absolute;left:0;right:0;top:0}
+.gh-gfree{position:absolute;left:70px;right:200px;top:60px;bottom:76px;touch-action:pan-y}
+.gh-gprev,.gh-gnext{position:absolute;top:50%;margin-top:-26px}.gh-gprev{left:8px}.gh-gnext{right:186px}
+.gh-gstats{position:absolute;right:16px;top:66px;display:grid;gap:9px;padding:12px 12px 12px 10px;background:var(--kb-veil)}
+.gh-gtools{position:absolute;left:16px;bottom:14px;display:flex;gap:6px}
+.gh-garage>.kb-dots{position:absolute;left:50%;bottom:24px;transform:translateX(-50%)}
+.gh-garage>.kb-go{position:absolute;right:0;bottom:14px}
+.gh-gplus{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.gh-gmenu{position:fixed;display:flex;gap:6px;z-index:5;transform:translate(-50%,-50%)}
+@media (max-width:600px){.gh-gfree{right:16px}.gh-gstats{top:auto;bottom:84px;right:8px}.gh-gnext{right:8px}}
+.gh-pick .gh-body{position:absolute;left:0;right:0;top:50px;bottom:0;overflow-y:auto;padding:12px 16px 90px;display:grid;gap:12px;align-content:start}
+.gh-tracks{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px}
+.gh-pick .kb-go{position:fixed;right:0;bottom:14px;z-index:3}
+.gh-settings{display:flex;background:none}
+.gh-spanel{width:min(440px,calc(100% - 64px));background:rgba(18,18,18,.86);color:var(--kb-washi);padding:12px 20px 24px;overflow-y:auto;display:grid;align-content:start;gap:4px}
+.gh-shead{display:flex;align-items:center;gap:10px;margin:0 0 4px;height:34px}.gh-shead b{font:22px/1 var(--kb-ko);font-weight:400}.gh-shead .kb-tate{font-size:12px;letter-spacing:.3em}
+.gh-picks{display:flex;gap:4px}.gh-picks .kb-tile{background:var(--kb-sumi2)}.gh-picks .kb-tile[aria-pressed="true"]{background:var(--kb-washi)}
+.gh-mirror .kb-ic{transform:scaleX(-1)}
+.gh-spanel.gh-wide{width:min(760px,calc(100% - 64px))}
+.gh-devgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.gh-about .gh-body{position:absolute;left:0;right:0;top:50px;bottom:0;overflow-y:auto;padding:16px;display:grid;gap:12px;align-content:start;max-width:760px;margin:0 auto;font:14px/1.6 var(--kb-body);color:var(--kb-washi)}
+.gh-about ul{margin:4px 0 0;padding-left:1.2em;font-size:12px}.gh-about a{color:var(--kb-kiiro);overflow-wrap:anywhere}.gh-about summary{cursor:pointer;font-weight:700}
+.gh-kit .gh-body{position:absolute;left:0;right:0;top:50px;bottom:0;overflow-y:auto;padding:16px;display:grid;gap:14px;align-content:start}
+.gh-kit .gh-krow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gh-kit .gh-icons{display:grid;grid-template-columns:repeat(auto-fill,52px);gap:4px}`;
+const css = () => { if (document.getElementById('gh-menus-css')) return; const s = el('style'); s.id = 'gh-menus-css'; s.textContent = CSS; document.head.append(s); };
+
 /** a menu screen: its root built on entering (the backdrop behind, dimmed except on the title), focus on its first item */
-function menu(ctx: ShellCtx, id: string, build: (root: HTMLElement) => void, o: { dim?: boolean; car?: () => Design; leave?: () => void } = {}): Screen<never> & { root: HTMLElement } {
-  const root = el('section', `gh-screen gh-${id}${o.dim === false ? '' : ' gh-dim'}`); root.dataset.screen = id;
-  return { root, enter() { root.textContent = ''; build(root); ctx.layer.append(root); ctx.backdrop.setDesign((o.car ?? ctx.recent)()); ctx.backdrop.start(); arrive(root);
+function menu(ctx: ShellCtx, id: string, build: (root: HTMLElement) => void, o: { car?: () => Design; leave?: () => void; own?: boolean } = {}): Screen<never> & { root: HTMLElement } {
+  const root = el('section', `gh-screen gh-${id}`); root.dataset.screen = id;
+  return { root, enter() { css(); root.textContent = ''; build(root); ctx.layer.append(root); if (!o.own) { ctx.backdrop.setDesign((o.car ?? ctx.recent)()); ctx.backdrop.start(); }
+      const kid = root.querySelector<HTMLElement>(':scope > *:not(.kb-noren)'); kid?.classList.add('kb-in-u');
       requestAnimationFrame(() => { if (!root.contains(document.activeElement)) (root.querySelector<HTMLElement>('[data-first]') ?? focusables(root)[0])?.focus({ preventScroll: true }); }); },
     leave() { o.leave?.(); root.remove(); } }; }
 
-// ---- the title (docs/systems/110 G4): the big tilted logo, the tilted yellow menu stacked at the bottom left, the
-// settings' gear (and the about screen) at the top right; behind, the stock car without its plates on a piece of
-// circuit, its wheels turned (ui/shell/titleset.ts) ----
+// ---- the title (docs/systems/145 §4-5 (1)): the sign board 歯車屋 and the Latin name, the stamp 峠 and the version;
+// three menu bars at the bottom left (continue on top, in vermilion, only when there is something to go on with; else
+// the race is the vermilion one); about and the settings at the top right. Behind, the stock car on a piece of track ----
 export function titleScreen(ctx: ShellCtx): Screen<never> {
   return menu(ctx, 'title', root => { const r = ctx.router, last = ctx.last(), c0 = currentDesign(ctx.store), cur = c0 && enabledDesign(c0) ? c0 : null, d = ctx.recent();
     const go = (screen: string, p?: unknown) => () => void r.go(screen, p);
     const cont = () => { const l = ctx.last(), c1 = currentDesign(ctx.store), des = c1 && enabledDesign(c1) ? c1 : d; void (async () => { await r.go('garage');
       if (l?.screen === 'builder' || l?.screen === 'drive') await r.go('builder', { design: des });
       if (l?.screen === 'drive') await r.go('drive', { design: des, track: l.track, from: 'builder' }); })(); };
-    const nav = el('nav', 'gh-menu gh-tmenu', button('이어하기', cont, { kind: 'menu', tilt: true, icon: 'play', sub: last ? `${SCREEN_NAME[last.screen] ?? ''} · ${cur?.name ?? d.name}` : cur ? `차 빌더 · ${cur.name}` : '아직 이어 할 것이 없습니다', disabled: !last && !cur }),
-      button('자유 설계', go('garage'), { kind: 'menu', tilt: true, icon: 'wrench', sub: FEATURES.newBuilder ? '차고: 설계 목록, 새 차 설계, 엔진 공방' : '차고: 설계 목록, 엔진 공방' }),
-      button('차량 둘러보기', go('viewer'), { kind: 'menu', tilt: true, icon: 'body', sub: '차를 돌려 보고, 문을 열고, 제원을 봅니다' }), button('시험장', go('pick', { mode: 'test' }), { kind: 'menu', tilt: true, icon: 'flag', sub: '트랙을 골라 시험 주행' }),
-      button('레이스', go('pick', { mode: 'race' }), { kind: 'menu', tilt: true, icon: 'trophy', sub: 'RR959 원메이크: 상대, 바퀴 수' }));
-    nav.setAttribute('aria-label', '메인 메뉴'); (nav.querySelector('button:not([disabled])') as HTMLElement | null)?.setAttribute('data-first', '');
-    const corner = el('div', 'gh-tcorner', button('정보', go('about'), { kind: 'ghost', icon: 'info', square: true, title: `정보: ${VERSION_NAME}, 바뀐 점, 출처` }),
-      button('설정', go('settings'), { kind: 'ghost', icon: 'settings', square: true, title: '설정: 그래픽, 소리, 조작, 화면, 저장' }));
-    root.append(el('div', 'gh-brand', el('h1', 'gh-logo gk-logo', 'GEARHOUSE'), el('i', 'gh-logoband gk-stripes'), el('div', 'gh-brandrow', el('span', 'gh-ver', VERSION_NAME), el('span', 'gh-tagline', '설계하고, 만들고, 시험하는 자동차'))), nav, corner,
-      el('p', 'gh-foot', '↑↓ 이동 · Enter 선택 · Esc 뒤로')); }, { dim: false, car: titleCar }); }
+    const goOn = !!(last && last.screen !== 'garage') || !!(last && cur);
+    const nav = el('nav', 'gh-tnav', goOn ? menuBar('play', '이어하기', '続', cont, { main: true, id: 'continue' }) : null,
+      menuBar(goOn ? 'flag' : 'play', '레이스', '競', go('pick', { mode: 'race' }), { main: !goOn, id: 'race' }),
+      menuBar('garage', '차고', '車庫', go('garage'), { id: 'garage' }), menuBar('eye', '전시', '見', go('viewer'), { id: 'viewer' }));
+    nav.setAttribute('aria-label', '메인 메뉴'); nav.querySelector('button')?.setAttribute('data-first', '');
+    const corner = el('div', 'gh-tcorner', tile('info', '정보', go('about'), { id: 'about' }), tile('settings', '설정', go('settings'), { id: 'settings' }));
+    const board = el('div', 'gh-board', ...'歯車屋'.split('').map(k => el('b', '', k))); board.setAttribute('aria-hidden', 'true');
+    root.append(el('div', 'gh-sign', board, el('div', 'gh-latin', el('h1', '', 'GEARHOUSE'), el('div', '', hanko('峠'), el('span', 'gh-ver', `ALPHA ${ALPHA}`)))), nav, corner); }, { car: titleCar }); }
 
-// ---- the garage: the saved designs as cards (docs/systems/110 G4: cut-corner kit cards with the car's picture, its
-// stat bars, the working design green, an old body's design grey and locked) ----
+// ---- the garage (docs/systems/145 §4-5 (2)): one car at a time, the whole screen, in the garage's 3D room
+// (ui/shell/garageroom.ts); the arrows and a swipe go from car to car (the stock cars, the package cars, the saved
+// designs), the last page an empty floor with "+" (bring a design in from a file). Top: the band with the car's name.
+// Right: the car's stats as ten cells. Bottom: the tools (the engine workshop, the builder for a design, the showcase),
+// the page dots, the main action 走 (the test track with this car). A long press on a saved design: delete, export ----
+const ZERO = { min: 2, max: 12, low: true };
 export function garageScreen(ctx: ShellCtx): Screen<never> {
-  const s = ctx.store; let root: HTMLElement;
-  const open = (d: Design) => { keepCurrent(s, d); void ctx.router.go('builder', { design: d }); };
-  // a new design goes straight to the builder: its class first, then the body lump (docs/systems/115 C1, F1); no body asked here
-  const fresh = () => { if (!FEATURES.newBuilder) return; const d = newDesign(ENABLED_BODIES[0] as BodyBase); saveDesign(s, d); open(d); };
-  const thumbs = carThumbs();
-  /** the design's figures as the kit's bars (power, weight, top speed; grip has no figure of the design's yet), its engine and class line, its runs */
-  const lines = (d: Design): (string | HTMLElement)[] => { const out: (string | HTMLElement)[] = [], m = measured(s, d.id), meas = m && m.sig === designSig(d) ? m : null;
-    try { const f = designFigures(d); out.push(el('p', 'gh-card-l gh-spec', `${d.engine.layout} ${(d.engine.cc / 1000).toFixed(1)} L · ${tierLabel(tierOf(f))} · 0-100 ${f.zeroTo100} s`));
-      out.push(el('div', 'gh-stats', statBar(STATS.power, f.hp), statBar(STATS.weight, f.mass), statBar(STATS.top, meas?.topKmh || f.topKmh))); }
-    catch { out.push(el('p', 'gh-card-l gh-spec', `${d.engine.layout} ${(d.engine.cc / 1000).toFixed(1)} L`)); }
-    if (meas) { const laps = Object.values(meas.laps).map(l => `${l.track.replace(/\s*\(.*$/, '')} ${fmtLap(l.t)}`); out.push(el('p', 'gh-card-l gh-meas', `측정: 최고 ${meas.topKmh || '-'} km/h${laps.length ? ` · ${laps.join(' · ')}` : ''}`)); }
-    else out.push(el('p', 'gh-card-l gh-soft', '측정 없음 (시험 주행을 하면 기록됩니다)')); return out; };
-  const del = (d: Design) => button('삭제', () => { void dialog('설계 삭제', [`"${d.name}" 설계를 지울까요? 되돌릴 수 없습니다.`], [['del', '삭제', { kind: 'danger' }], ['', '취소', { kind: 'ghost' }]]).then(v => { if (v) { deleteDesign(s, d.id); if (currentDesign(s)?.id === d.id) try { s?.removeItem('gearhouse.builder.current.v1'); } catch { /* not kept */ } toast('지웠습니다'); fill(); } }); }, { kind: 'danger' });
-  const exp = (d: Design) => button('내보내기', () => download(`${d.name.replace(/[^\w가-힣-]+/g, '_') || 'design'}.json`, designJson(d)), { kind: 'ghost' });
-  /** a card's badge pinned on its picture */
-  const pin = (c: HTMLElement, b: HTMLElement) => { c.querySelector('.gh-card-pic')?.append(b); };
-  const fill = () => { root.textContent = ''; thumbs.clear(); ctx.backdrop.pre = (L, cv) => thumbs.pump(L, cv); const all = savedDesigns(s), cur = currentDesign(s), list = cur && !all.some(d => d.id === cur.id) ? [cur, ...all] : all;
-    const grid = el('div', 'gh-grid gh-designs'); let old = 0;
-    for (const d of list) { const saved = all.some(x => x.id === d.id);
-      // an old body's design (docs/systems/113 V0): a grey card, kept in the storage; it can only be deleted or exported
-      if (!enabledDesign(d)) { old++; const c = card({ pic: carPic(d.body.paint, d.body.base), title: d.name, lines: [el('p', 'gh-card-l gh-spec', BASE_NAME[d.body.base] ?? d.body.base), el('p', 'gh-card-l gh-soft', '이 차체는 지금 게임에서 꺼져 있습니다. 주행·레이스·편집은 할 수 없고, 설계는 그대로 남아 있습니다.')],
-          actions: [del(d), exp(d)] }); c.classList.add('gh-old'); pin(c, badge('lock', '옛 방식 · 비활성', true)); grid.append(c); continue; }
-      const working = cur?.id === d.id, c = card({ pic: carPic(d.body.paint, d.body.base), title: d.name, selected: working, lines: [el('p', 'gh-card-l gh-base', frameName(d)), ...lines(d)],
-        actions: [button('열기', () => open(d), { kind: 'main', icon: 'wrench' }), button('복제', () => { saveDesign(s, { ...structuredClone(d), id: newId(), name: `${d.name} 사본`.slice(0, 40) }); toast(`복제했습니다: ${d.name} 사본`); fill(); }),
-          del(d), exp(d)] });
-      thumbs.want(c.querySelector<HTMLElement>('.gh-card-pic')!, d);
-      if (!saved) pin(c, badge('hot', '저장 안 됨', true)); else if (working) pin(c, badge('beta', '작업 중', true));
-      grid.append(c); }
-    if (!list.length) grid.append(el('p', 'gh-empty', FEATURES.newBuilder ? '아직 설계가 없습니다. "새 차 설계"로 시작하세요.' : `아직 설계가 없습니다. ${NEW_BUILDER_OFF}.`));
-    // the new-car builder held back (ui/features.ts): a short note where its button was
-    const acts = el('div', 'gh-gacts', FEATURES.newBuilder ? button('새 차 설계', fresh, { kind: 'main', icon: 'body', big: true, tilt: true, sub: '차급을 고르고 차체 덩어리부터' }) : el('p', 'gh-note gh-offnote', NEW_BUILDER_OFF),
-      button('차량 둘러보기', () => void ctx.router.go('viewer'), { id: 'gh-viewerbtn', kind: 'main', icon: 'body', big: true, tilt: true, sub: '순정 차와 내 설계를 돌려 봅니다' }),
-      button('엔진 공방', () => void ctx.router.go('engine', {}), { id: 'gh-engineshop', title: '엔진 설계와 엔진 보관함', icon: 'engine', kind: 'watch', big: true, tilt: true, sub: '엔진 설계와 보관함' }),
-      button('가져오기', () => void pickFile().then(t => { if (t === null) return; const d = parseDesign(t); if (!d) { toast('설계 파일이 아닙니다'); return; } saveDesign(s, d); toast(`가져왔습니다: ${d.name}`); fill(); }), { kind: 'alt', title: '설계 파일(.json) 가져오기' }));
-    root.append(topbar('차고', () => ctx.router.back(), slotsChip(all.length)), el('div', 'gh-body', acts,
-      secHead('내 설계', 'body', el('span', 'gh-note', `설계 ${all.length}개${old ? ` · 옛 방식 ${old}개` : ''} · 이 브라우저에 저장`)), grid));
-    (root.querySelector('.gh-gacts .gh-main') ?? root.querySelector('.gh-gacts button'))?.setAttribute('data-first', ''); };
-  const m = menu(ctx, 'garage', r => { root = r; fill(); }, { leave: () => { thumbs.clear(); ctx.backdrop.pre = null; } }); return m; }
+  const s = ctx.store; let root: HTMLElement, free: HTMLElement, cars: ViewerCar[] = [], at = 0, menuEl: HTMLElement | null = null;
+  const room = new Showroom(ctx, 'garage', () => free);
+  const pick = () => cars[at] ?? null;
+  const designOf = (c: ViewerCar) => c.design();
+  function draw() { menuEl?.remove(); menuEl = null; for (const x of Array.from(root.children)) if (x !== free) x.remove(); const c = pick(), n = cars.length + 1;
+    const title = c?.name ?? '';
+    root.append(noren(title, () => ctx.router.back(), { kanji: '車庫', right: [slotsFig(savedDesigns(s).length)] }));
+    root.append(Object.assign(tile('left', '이전', () => show(at - 1), { id: 'prev' }), { className: 'kb-press kb-tile kb-chev gh-gprev' }), Object.assign(tile('right', '다음', () => show(at + 1), { id: 'next' }), { className: 'kb-press kb-tile kb-chev gh-gnext' }));
+    root.append(dots(n, at));
+    if (!c) { root.append(Object.assign(tile('plus', '가져오기', importOne, { id: 'import', size: 'l' }), { className: 'kb-press kb-tile kb-l gh-gplus' })); root.querySelector('#import')?.setAttribute('data-first', ''); return; }
+    const D = designOf(c), stats = el('div', 'gh-gstats');
+    try { const f = designFigures(D); stats.append(statCells('power', STATS.power.name, statShare(f.hp, STATS.power), `${Math.round(f.hp)} hp`), statCells('weight', STATS.weight.name, 1 - statShare(f.mass, STATS.weight), `${Math.round(f.mass)} kg`),
+      statCells('speed', STATS.top.name, statShare(f.topKmh, STATS.top), `${f.topKmh} km/h`), statCells('time', '0-100', statShare(f.zeroTo100, ZERO), `${f.zeroTo100} s`)); } catch { /* a car the race's tables do not hold: no stats */ }
+    if (stats.childElementCount) root.append(stats);
+    const saved = c.kind === 'saved';
+    root.append(el('div', 'gh-gtools', tile('engine', '엔진', () => void ctx.router.go('engine', {}), { id: 'engine' }),
+      saved ? tile('wrench', '빌더', () => { keepCurrent(s, D); void ctx.router.go('builder', { design: D }); }, { id: 'builder' }) : null,
+      tile('eye', '전시', () => void ctx.router.go('viewer', { car: c.id }), { id: 'showcase' })));
+    const go = goPlate('play', '走', '주행', () => { if (saved) keepCurrent(s, D); void ctx.router.go('pick', { mode: 'test', design: D }); }, { id: 'drive' }); go.setAttribute('data-first', ''); root.append(go); }
+  function show(i: number) { const n = cars.length + 1; at = ((i % n) + n) % n; const c = pick(); if (c) room.use(c); else room.clear(); draw(); }
+  const importOne = () => void pickFile().then(t => { if (t === null) return; const d = parseDesign(t); if (!d) { toast('', { stamp: '✕' }); return; } saveDesign(s, d); toast(d.name, { stamp: '確' }); load(d.id); });
+  function load(want?: string) { const pk = typeof location === 'undefined' ? null : pkgFlag(location.search); cars = viewerCars(s, { pkg: pk });
+    const id = want ?? ctx.recent().id, i = cars.findIndex(c => c.id === id || c.design().id === id); show(i >= 0 ? i : 0); }
+  /** the long press on a saved design: a pair of tiles under the finger (delete, export) */
+  function longMenu(x: number, y: number) { const c = pick(); if (!c || c.kind !== 'saved') return; const D = c.design(); menuEl?.remove();
+    menuEl = el('div', 'gh-gmenu', tile('trash', '지우기', () => void confirmStamp('trash', '지우기', { hold: true }).then(ok => { if (!ok) return; deleteDesign(s, D.id); if (currentDesign(s)?.id === D.id) try { s?.removeItem('gearhouse.builder.current.v1'); } catch { /* not kept */ } toast(D.name, { stamp: '消' }); load(); }), { id: 'delete' }),
+      tile('export', '내보내기', () => { download(`${D.name.replace(/[^\w가-힣-]+/g, '_') || 'design'}.json`, designJson(D)); menuEl?.remove(); menuEl = null; }, { id: 'export' }));
+    menuEl.style.left = `${x}px`; menuEl.style.top = `${y}px`; root.append(menuEl); }
+  function wire(f: HTMLElement) { let x0 = 0, y0 = 0, t = 0, on = false;
+    f.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; on = true; room.touching = true; clearTimeout(t); t = setTimeout(() => { if (on) { on = false; longMenu(x0, y0); } }, 600) as unknown as number; menuEl?.remove(); menuEl = null; });
+    f.addEventListener('pointermove', e => { if (!on) return; const dx = e.clientX - x0; if (Math.abs(dx) > 10 || Math.abs(e.clientY - y0) > 10) clearTimeout(t);
+      if (Math.abs(dx) > 60) { on = false; clearTimeout(t); blip('move'); show(at + (dx < 0 ? 1 : -1)); } });
+    const up = () => { on = false; clearTimeout(t); room.touching = false; }; f.addEventListener('pointerup', up); f.addEventListener('pointercancel', up); }
+  const m = menu(ctx, 'garage', r => { root = r; free = el('div', 'gh-gfree'); wire(free); root.append(free); room.view('garage'); room.spin = !(ctx.settings.screen.calm || matchMedia('(prefers-reduced-motion: reduce)').matches); room.start(); load(); },
+    { own: true, leave: () => { room.stop(); } });
+  return m; }
 
 // ---- the test track's and the race's choices ----
 /** the 959 as it left the works (its own design, one id: its runs are kept under it), for the test track and the race without a design of one's own */
@@ -116,97 +151,114 @@ const n33Stock = (): Design => (n33Own ??= stockN33());
 /** the Blender package cars (docs/systems/139 §2-3e): the N33's package on its stock machinery, the E46 M3 on its own */
 const PKG_PICK = { n33pkg: stockN33Pkg, e46: stockE46 } as const, pkgOwn = new Map<string, Design>();
 const pkgStock = (k: keyof typeof PKG_PICK): Design => { let d = pkgOwn.get(k); if (!d) pkgOwn.set(k, d = PKG_PICK[k]()); return d; };
-export interface PickParams { mode: 'test' | 'race' }
+/** the mode; the car brought from the garage (else the one last worked on) */
+export interface PickParams { mode: 'test' | 'race'; design?: Design }
 const TRACK_KEY = 'gearhouse.drive.track';
 export function pickScreen(ctx: ShellCtx): Screen<never> {
-  let mode: PickParams['mode'] = 'test';
-  const m = menu(ctx, 'pick', root => { const s = ctx.store, d = ctx.recent(); let track = (() => { try { return s?.getItem(TRACK_KEY) ?? 'millbrook'; } catch { return 'millbrook'; } })();
+  let mode: PickParams['mode'] = 'test', brought: Design | undefined;
+  const m = menu(ctx, 'pick', root => { const s = ctx.store, d = brought ?? ctx.recent(); let track = (() => { try { return s?.getItem(TRACK_KEY) ?? 'millbrook'; } catch { return 'millbrook'; } })();
     const race = { opp: 3, lineup: 'p959', laps: 2 }; let car: 'design' | 'p959' | 'n33' | keyof typeof PKG_PICK = d.id === 'n33pkg' ? 'n33pkg' : d.id === 'e46stock' ? 'e46' : enabledDesign(d) && d.id !== 'p959stock' && d.id !== 'n33stock' ? 'design' : d.id === 'n33stock' ? 'n33' : 'p959';
-    const cards = el('div', 'gh-grid gh-tracks'), drawTracks = () => { cards.textContent = ''; for (const t of TRACKS) cards.append(card({ title: t.title, lines: [t.label], selected: t.id === track, onPick: () => { track = t.id; drawTracks(); (cards.querySelector('.gh-on') as HTMLElement | null)?.focus(); } })); }; drawTracks();
-    const opts = el('div', 'gh-opts gk-panel', chips('차', [...(car === 'design' ? [['design', `설계: ${d.name}`] as ['design', string]] : []), ['p959', `${CAR_599} (순정)`], ['n33', `${CAR_N33} (순정)`], ['n33pkg', pkgStock('n33pkg').name], ['e46', pkgStock('e46').name]], car, v => { car = v; }));   // enabled bodies only (docs/systems/113 V0)
-    if (mode === 'race') opts.append(slider('상대 차 수', [1, 7, 1], race.opp, v => { race.opp = v; }, v => `${v}대`),
+    const cards = el('div', 'gh-tracks'), drawTracks = () => { cards.textContent = ''; for (const t of TRACKS) { const c = card({ title: t.title, lines: [t.label], selected: t.id === track, onPick: () => { track = t.id; drawTracks(); (cards.querySelector('[aria-pressed="true"]') as HTMLElement | null)?.focus(); } }); c.dataset.id = `track-${t.id}`; cards.append(c); } }; drawTracks();
+    const opts = el('div', 'kb-panel kb-group', chips('차', [...(car === 'design' ? [['design', d.name] as ['design', string]] : []), ['p959', CAR_599], ['n33', CAR_N33], ['n33pkg', pkgStock('n33pkg').name], ['e46', pkgStock('e46').name]], car, v => { car = v; }));   // enabled bodies only (docs/systems/113 V0)
+    if (mode === 'race') opts.append(slider('상대', [1, 7, 1], race.opp, v => { race.opp = v; }, v => `${v}`),
       // the field is the 599's one-make whatever the player drives (docs/systems/117 R4: the N33 is the player's, not an opponent): nothing to choose
-      chips('바퀴 수', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], race.laps, v => { race.laps = v; }));
-    const start = button(mode === 'race' ? '레이스 시작' : '주행 시작', () => { try { s?.setItem(TRACK_KEY, track); } catch { /* not kept */ }
-      void ctx.router.go('drive', { design: car === 'design' ? d : car === 'n33' ? n33Stock() : car === 'n33pkg' || car === 'e46' ? pkgStock(car) : p959Stock(), track, race: mode === 'race' ? { ...race } : undefined, from: 'pick' }); }, { kind: 'main', icon: 'play' });
-    root.append(topbar(mode === 'race' ? '레이스' : '시험장', () => ctx.router.back(), start), el('div', 'gh-body', el('h2', 'gh-h2', '트랙'), cards, el('h2', 'gh-h2', mode === 'race' ? '차와 상대' : '차'), opts));
-    (cards.querySelector('.gh-on') as HTMLElement | null)?.setAttribute('data-first', ''); });
-  return { ...m, enter(p: PickParams, how) { if (how !== 'back') mode = p?.mode ?? 'test'; return m.enter(p as never, how); } }; }
+      chips('바퀴', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], race.laps, v => { race.laps = v; }));
+    const start = goPlate('play', '走', mode === 'race' ? '레이스 시작' : '주행 시작', () => { try { s?.setItem(TRACK_KEY, track); } catch { /* not kept */ }
+      void ctx.router.go('drive', { design: car === 'design' ? d : car === 'n33' ? n33Stock() : car === 'n33pkg' || car === 'e46' ? pkgStock(car) : p959Stock(), track, race: mode === 'race' ? { ...race } : undefined, from: 'pick' }); }, { id: 'start' });
+    root.append(noren(mode === 'race' ? '레이스' : '시험장', () => ctx.router.back(), { kanji: mode === 'race' ? '競' : '走' }), el('div', 'gh-body', cards, opts), start);
+    (cards.querySelector('[aria-pressed="true"]') as HTMLElement | null)?.setAttribute('data-first', ''); });
+  return { ...m, enter(p: PickParams, how) { if (how !== 'back') { mode = p?.mode ?? 'test'; brought = p?.design; } return m.enter(p as never, how); } }; }
 
-// ---- the settings (docs/systems/110 G4: each tab's fields gathered into named kit panels, two columns on a wide window) ----
-/** the screen's own fields, written to the settings as they change */
+// ---- the settings (docs/systems/145 §5): the rail of icons (screen, sound, controls, camera, save; the developers'
+// wrench in the developers' mode), the panel over the left of the screen, the scene to its right showing what a
+// change does. A row: an icon and its control (three steps, ten cells, maru/batsu, pictures to pick); the row's name
+// on a long press. The 47 detailed fields gather under two bundles (quality, assists) and the developers' tab ----
+/** picture tiles, one pressed */
+function picks<T extends string>(name: string, opts: [T, SilName, string, string?][], value: T, onChange: (v: T) => void): HTMLElement {
+  const box = el('div', 'gh-picks'); box.setAttribute('role', 'radiogroup'); box.setAttribute('aria-label', name);
+  const set = (v: T) => { for (const b of Array.from(box.children) as HTMLElement[]) b.setAttribute('aria-pressed', String(b.dataset.v === v)); };
+  for (const [v, ic, n, cls] of opts) { const b = tile(ic, n, () => { set(v); onChange(v); }, { size: 's' }); b.dataset.v = v; if (cls) b.classList.add(cls); box.append(b); } set(value); return box; }
+const CAM_ICON: Record<CamView, [SilName, string]> = { far: ['car', '멀리'], near: ['rear', '가까이'], hood: ['bonnet', '보닛'], cabin: ['steering', '운전석'], cine: ['camera', '중계'], top: ['top', '위'] };
 export function settingsScreen(ctx: ShellCtx): Screen<never> {
   return menu(ctx, 'settings', root => { const S = (): Settings => ctx.settings, set = (f: (s: Settings) => void) => { f(ctx.settings); ctx.changed(); };
-    const pane = (...kids: HTMLElement[]) => el('div', 'gh-groups', ...kids);
-    const gfx = pane(
-      group('화풍', 'spray', toggle('실시간 렌더러 (WebGL2)', S().graphics.live, v => set(s => { s.graphics.live = v; }), '끄면 구운 그림으로 그립니다 (느린 기기)'),
-        chips('조명·재질', [['drift', '드리프트 (화풍 4)'], ['toon', '툰'], ['baked', '단계 조명']], S().graphics.look, v => set(s => { s.graphics.look = v; })),
-        chips('선 굵기', [['thin', '얇게'], ['normal', '보통 (기본)'], ['bold', '굵게']], S().graphics.lineWeight, v => set(s => { s.graphics.lineWeight = v; })),
-        chips('차체 음영 (드리프트)', [['band', '평평한 세 톤 (기본)'], ['soft', '부드러운 마감'], ['toon', '툰 두 톤']], S().graphics.paintShade, v => set(s => { s.graphics.paintShade = v; })),
-        chips('안쪽선 스타일 (드리프트)', [['tone', '명암만 (기본)'], ['ink', '잉크']], S().graphics.innerLines, v => set(s => { s.graphics.innerLines = v; })),
-        chips('유리 반사 (툰)', [['off', '끔'], ['weak', '약함'], ['mid', '보통']], S().graphics.glassRefl, v => set(s => { s.graphics.glassRefl = v; }))),
-      group('연기와 효과', 'turbo', chips('연기 품질', [...SMOKE_SETTINGS], S().graphics.smoke, v => set(s => { s.graphics.smoke = v; })),
-        chips('연기 크기', [['normal', '보통'], ['big', '크게']], S().graphics.smokeSize, v => set(s => { s.graphics.smokeSize = v; })),
-        chips('속도 효과 (공기 줄기·미등 빛줄기·화면 가장자리 속도선)', [['off', '끔'], ['weak', '약하게'], ['mid', '보통']], S().graphics.speedFx, v => set(s => { s.graphics.speedFx = v; })),
-        chips('모션 블러', [['off', '끔'], ['weak', '약하게 (기본)'], ['mid', '보통']], S().graphics.blur, v => set(s => { s.graphics.blur = v; })),
-        toggle('계기판 야간 조명', S().graphics.dashGlow, v => set(s => { s.graphics.dashGlow = v; }), '밤에 계기와 대시보드 표시등이 차마다 정한 색으로 빛납니다'),
-        toggle('가장자리 부드럽게', S().graphics.fxaa, v => set(s => { s.graphics.fxaa = v; }), '그림의 계단진 가장자리를 한 번 더 부드럽게 다듬습니다 (FXAA)')),
-      group('배경과 풍경', 'flag', toggle('사진 콘크리트 (Poly Haven 텍스처)', S().graphics.photoGround, v => set(s => { s.graphics.photoGround = v; })),
-        toggle('HDRI 하늘 (사진 하늘의 반사와 빛)', S().graphics.hdri, v => set(s => { s.graphics.hdri = v; })),
-        chips('풍경 밀도 (나무 수)', [['low', '낮음'], ['mid', '보통'], ['high', '높음']], S().graphics.scenery, v => set(s => { s.graphics.scenery = v; })),
-        el('p', 'gh-note', '빛 세기, 반사, 블룸, 선, 시대감 같은 세부 효과는 주행 화면의 ⚙ 서랍 "개발자" 탭에 있습니다.')));
-    const snd = pane(group('소리', 'play', toggle('주행 소리 (엔진, 타이어, 바람, 주변음)', S().sound.on, v => set(s => { s.sound.on = v; })),
-      slider('음량', [0, 1, 0.05], S().sound.volume, v => set(s => { s.sound.volume = v; }), v => `${Math.round(v * 100)} %`),
-      slider('효과음 (노면, 연석, 바람, 타이어, 브레이크)', [0, 1, 0.05], S().sound.fx, v => set(s => { s.sound.fx = v; }), v => `${Math.round(v * 100)} %`),
-      toggle('메뉴 소리 (버튼, 이동)', S().sound.ui, v => set(s => { s.sound.ui = v; }))));
-    const ctl = pane(
-      // docs/systems/110 G3: the driving HUD's touch controls
-      group('화면 버튼', 'steering', chips('화면 버튼 (핸들, 페달)', [['auto', '자동 (터치 화면)'], ['on', '항상'], ['off', '끄기']], S().controls.touch, v => set(s => { s.controls.touch = v; })),
-        slider('화면 버튼 크기', [0.7, 1.4, 0.05], S().controls.hudSize, v => set(s => { s.controls.hudSize = v; }), v => `${Math.round(v * 100)}%`), slider('화면 버튼 불투명도', [0.35, 1, 0.05], S().controls.hudAlpha, v => set(s => { s.controls.hudAlpha = v; }), v => `${Math.round(v * 100)}%`),
-        toggle('왼손 배치 (핸들 오른쪽, 페달 왼쪽)', S().controls.leftHand, v => set(s => { s.controls.leftHand = v; })), chips('수동 변속 조작', [['lever', '기어 레버 (F1은 패들)'], ['buttons', '+ / − 버튼']], S().controls.shifter, v => set(s => { s.controls.shifter = v; }))),
-      group('주행 보조', 'wheel', toggle('자동 변속', S().controls.auto, v => set(s => { s.controls.auto = v; })), toggle('트랙션 보조 (키보드용)', S().controls.tcs, v => set(s => { s.controls.tcs = v; })),
-        toggle('진행 방향 기준 조향 (미끄럼 수습)', S().controls.pathSteer, v => set(s => { s.controls.pathSteer = v; })), toggle('카운터스티어 보조', S().controls.assist, v => set(s => { s.controls.assist = v; })), toggle('가속 게이지 모드 (오래 누를수록 차오름)', S().controls.progressive, v => set(s => { s.controls.progressive = v; })),
-        chips('주행 가이드라인', [['auto', '난이도에 따라'], ['off', '끔'], ['markers', '제동점만'], ['full', '전체 라인']], S().controls.guide, v => set(s => { s.controls.guide = v; }))),
-      group('시동과 카메라', 'engine', chips('시동', [['direct', '직접 시동 (I/Enter 길게)'], ['auto', '자동 시동']], S().controls.ignition, v => set(s => { s.controls.ignition = v; })), toggle('시동 꺼짐 (수동 변속, 직접 시동)', S().controls.stall, v => set(s => { s.controls.stall = v; })),
-        chips('주행 카메라 (주행 중 C로 바꿈)', CAM_VIEWS.map(c => [c.id, c.name] as [CamView, string]), S().camera.view, v => set(s => { s.camera.view = v; })),
-        chips('카메라 흔들림', [['off', '끔'], ['weak', '약하게'], ['mid', '보통']], S().camera.shake, v => set(s => { s.camera.shake = v; })),
-        toggle('진동 (충돌, 연석, 변속)', S().controls.vibrate, v => set(s => { s.controls.vibrate = v; }), '휴대폰이 진동을 지원할 때만 (안드로이드 브라우저). 아이폰에서는 울리지 않습니다'),
-        // docs/systems/118 D1: the cockpit's view
-        slider('운전석 시야 (세로 각도)', [CABIN_FOV.min, CABIN_FOV.max, 1], S().camera.fov, v => set(s => { s.camera.fov = v; }), v => `${Math.round(v)}°`),
-        chips('머리 움직임 (운전석 시점)', [['off', '끔'], ['subtle', '아주 약하게'], ['weak', '약하게'], ['normal', '보통']], S().camera.head, v => set(s => { s.camera.head = v; })),
-        toggle('운전석 시점에서도 화면 핸들 그림 보이기', S().camera.hudWheel, v => set(s => { s.camera.hudWheel = v; }), '끄면 실제 핸들이 보이므로 핸들 그림을 숨깁니다 (터치 핸들은 그대로)')),
-      group('키와 패드', 'info', el('p', 'gh-note', '주행: ↑/W 가속 · ↓/S 브레이크 · ←→/A D 조향 · Space 핸드브레이크 · Q/E 기어 · M 자동/수동 · R 복귀 · C 카메라 바꾸기 · Esc 일시정지. 메뉴: 화살표, Enter, Esc (게임패드의 십자키, A, B도 됩니다).')));
-    const scr = pane(
-      group('색과 밝기', 'spray', chips('화면 색 (팔레트)', PALETTE_IDS.map(id => [id, PALETTES[id].name] as [typeof id, string]), S().screen.palette, v => set(s => { s.screen.palette = v; })),
-        chips('화면 밝기 (빌더·주행 화면)', [['auto', '기기 설정대로'], ['light', '밝게'], ['dark', '어둡게']], S().screen.theme, v => set(s => { s.screen.theme = v; }))),
-      group('움직임과 전체화면', 'settings', toggle('움직임 줄이기 (전환 효과, 턴테이블)', S().screen.calm, v => set(s => { s.screen.calm = v; })),
-        row('전체화면', button('전체화면 켜기·끄기', () => { const e = document.documentElement; if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); else void e.requestFullscreen?.().catch(() => toast('이 브라우저는 전체화면을 허락하지 않습니다')); }))));
-    const game = pane(group('샌드박스 규칙', 'wrench', toggle('연도 제한 (기술의 등장 연도)', S().sandbox.eraLimit, v => set(s => { s.sandbox.eraLimit = v; }), '켜면 엔진 공방이 설계한 해보다 늦게 나온 기술을 표시합니다. 0.12에서는 정보로만 보여 주고 막지는 않습니다(0.20 연구 체계와 함께 적용).'),
-        toggle('시대 잠금 풀기 (하이퍼 H1~H3)', S().sandbox.eraOpen, v => set(s => { s.sandbox.eraOpen = v; }), '빌더의 차급에서 2000년대 이후의 하이퍼 칸(800 hp 넘게)을 엽니다. 이렇게 고른 설계에는 "시대 밖" 표시가 붙습니다.')),
-      group('개발자', 'suspension', chips('개발자 · 주행 물리', [['kinematic', '기구학 물리'], ['old', '옛 물리']], S().sandbox.physics, v => set(s => { s.sandbox.physics = v; })),
-        el('p', 'gh-note', '기구학 물리: 키트 바탕 차(1990년대)는 서스펜션 장착점에서 계산한 캠버·토·롤 센터로 달립니다. 옛 물리: 0.12까지의 근사식(비교용). 다음 주행부터 적용됩니다.')));
-    const save = pane(group('저장 관리', 'money', el('p', 'gh-note', '설계, 측정 기록, 최고 랩, 설정은 이 브라우저에만 저장됩니다. 다른 기기로 옮기려면 전체를 파일로 내보내고 그 기기에서 가져오세요.'),
-      el('div', 'gh-actions', button('전체 내보내기', () => { const t = exportAll(ctx.store); if (t === null) { toast('이 브라우저는 저장소를 읽게 하지 않습니다'); return; } download(`gearhouse_save_${new Date().toISOString().slice(0, 10)}.json`, t); toast('저장 파일을 내보냈습니다'); }, { kind: 'main' }),
-        button('가져오기', () => void pickFile().then(t => { if (t === null) return; const n = importAll(ctx.store, t); if (n === null) { toast('GEARHOUSE 저장 파일이 아닙니다'); return; } Object.assign(ctx.settings, loadSettings(ctx.store)); ctx.changed(); toast(`가져왔습니다 (${n}개 항목)`); })),
-        button('초기화', () => void dialog('저장 초기화', ['이 브라우저에 저장된 설계, 측정 기록, 최고 랩, 설정을 모두 지웁니다. 되돌릴 수 없습니다. 먼저 내보내기를 해 두세요.'], [['reset', '모두 지우기', { kind: 'danger' }], ['', '취소', { kind: 'ghost' }]]).then(v => {
-          if (!v) return; const n = resetAll(ctx.store); Object.assign(ctx.settings, structuredClone(DEFAULTS)); saveSettings(ctx.store, ctx.settings); ctx.changed(); toast(`초기화했습니다 (${n}개 항목)`); }), { kind: 'danger' }))));
-    const t = tabs([['gfx', '그래픽', gfx, 'spray'], ['sound', '소리', snd, 'play'], ['controls', '조작', ctl, 'steering'], ['screen', '화면', scr, 'settings'], ['game', '샌드박스', game, 'wrench'], ['save', '저장 관리', save, 'money']]);
-    root.append(topbar('설정', () => ctx.router.back()), el('div', 'gh-body gh-wide', t.el)); root.querySelector('.gh-tab')?.setAttribute('data-first', ''); }); }
+    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, dev = isDev(ctx.store);
+    const panel = el('section', 'gh-spanel'), head = (word: string, kan: string) => el('div', 'gh-shead', el('b', '', word), tate(kan));
+    const panes: Record<string, () => HTMLElement[]> = {
+      screen: () => [srow('sparkle', '품질', steps3('품질', qualityStep(S()), v => set(s => setQuality(s, v)))),
+        srow('pen', '선 굵기', steps3('선 굵기', ['thin', 'normal', 'bold'].indexOf(S().graphics.lineWeight), v => set(s => { s.graphics.lineWeight = (['thin', 'normal', 'bold'] as const)[v]!; }))),
+        srow('cloud', '연기', steps3('연기', S().graphics.smoke === 'off' ? 0 : S().graphics.smokeSize === 'big' ? 2 : 1, v => set(s => { if (v === 0) s.graphics.smoke = 'off'; else { s.graphics.smoke = qualityStep(s) === 0 ? 'low' : 'normal'; s.graphics.smokeSize = v === 2 ? 'big' : 'normal'; } }))),
+        srow('wind', '속도 효과', maru('속도 효과', S().graphics.speedFx !== 'off', v => set(s => { s.graphics.speedFx = v ? 'mid' : 'off'; })))],
+      sound: () => [srow('engine', '주행 소리', cells10('주행 소리', S().sound.on ? Math.round(S().sound.volume * 10) : 0, v => set(s => { s.sound.on = v > 0; if (v > 0) s.sound.volume = v / 10; }))),
+        srow('wheel', '효과음', cells10('효과음', Math.round(S().sound.fx * 10), v => set(s => { s.sound.fx = v / 10; }))),
+        srow('note', '메뉴 소리', maru('메뉴 소리', S().sound.ui, v => set(s => { s.sound.ui = v; })))],
+      controls: () => [srow('pad', '화면 버튼', picks('화면 버튼', [['on', 'pad', '화면 버튼'], ['off', 'keys', '키보드']], S().controls.touch === 'auto' ? (coarse ? 'on' : 'off') : S().controls.touch, v => set(s => { s.controls.touch = v; }))),
+        srow('expand', '버튼 크기', cells10('버튼 크기', toCells(S().controls.hudSize, 0.7, 1.4), v => set(s => { s.controls.hudSize = Math.round(fromCells(v, 0.7, 1.4) * 100) / 100; }), String)),
+        srow('contrast', '불투명도', cells10('불투명도', toCells(S().controls.hudAlpha, 0.35, 1), v => set(s => { s.controls.hudAlpha = Math.round(fromCells(v, 0.35, 1) * 100) / 100; }), String)),
+        srow('hand', '왼손', picks('왼손', [['r', 'hand', '오른손'], ['l', 'hand', '왼손', 'gh-mirror']], S().controls.leftHand ? 'l' : 'r', v => set(s => { s.controls.leftHand = v === 'l'; }))),
+        srow('gearbox', '변속', picks('변속', [['lever', 'gearbox', '레버'], ['buttons', 'plus', '버튼']], S().controls.shifter, v => set(s => { s.controls.shifter = v; }))),
+        srow('shield', '보조', steps3('보조', assistStep(S()) === null ? null : 2 - assistStep(S())!, v => set(s => setAssist(s, 2 - v)))),
+        srow('vibrate', '진동', maru('진동', S().controls.vibrate, v => set(s => { s.controls.vibrate = v; })))],
+      camera: () => [srow('camera', '시점', picks('시점', CAM_VIEWS.map(c => [c.id, ...CAM_ICON[c.id]] as [CamView, SilName, string]), S().camera.view, v => set(s => { s.camera.view = v; }))),
+        srow('vibrate', '흔들림', steps3('흔들림', ['off', 'weak', 'mid'].indexOf(S().camera.shake), v => set(s => { s.camera.shake = (['off', 'weak', 'mid'] as const)[v]!; }))),
+        srow('fov', '시야', cells10('시야', toCells(S().camera.fov, CABIN_FOV.min, CABIN_FOV.max), v => set(s => { s.camera.fov = Math.round(fromCells(v, CABIN_FOV.min, CABIN_FOV.max)); }), v => `${Math.round(fromCells(v, CABIN_FOV.min, CABIN_FOV.max))}°`))],
+      save: () => [srow('export', '내보내기', tile('export', '내보내기', () => { const t = exportAll(ctx.store); if (t === null) { toast('', { stamp: '✕' }); return; } download(`gearhouse_save_${new Date().toISOString().slice(0, 10)}.json`, t); toast('', { stamp: '保' }); }, { id: 'export' })),
+        srow('import', '가져오기', tile('import', '가져오기', () => void pickFile().then(t => { if (t === null) return; const n = importAll(ctx.store, t); if (n === null) { toast('', { stamp: '✕' }); return; } Object.assign(ctx.settings, loadSettings(ctx.store)); ctx.changed(); toast(String(n), { stamp: '確' }); show('save'); }), { id: 'import' })),
+        srow('trash', '초기화', tile('trash', '초기화', () => void confirmStamp('trash', '초기화', { hold: true }).then(ok => { if (!ok) return; const n = resetAll(ctx.store); Object.assign(ctx.settings, structuredClone(DEFAULTS)); saveSettings(ctx.store, ctx.settings); ctx.changed(); toast(String(n), { stamp: '消' }); show('save'); }), { id: 'reset' }))],
+      dev: () => devPane(ctx, set) };
+    const NAMES: Record<string, [string, string]> = { screen: ['화면', '視'], sound: ['소리', '音'], controls: ['조작', '操作'], camera: ['카메라', '視点'], save: ['저장', '保存'], dev: ['개발', '開発'] };
+    const show = (id: string) => { panel.textContent = ''; panel.classList.toggle('gh-wide', id === 'dev'); const [w, k] = NAMES[id]!; panel.append(head(w, k), ...panes[id]!()); r.select(id); };
+    const r = rail([{ id: 'screen', icon: 'monitor', name: '화면' }, { id: 'sound', icon: 'speaker', name: '소리' }, { id: 'controls', icon: 'hand', name: '조작' }, { id: 'camera', icon: 'camera', name: '카메라' }, { id: 'save', icon: 'disk', name: '저장' },
+      ...(dev ? [{ id: 'dev', icon: 'wrench' as SilName, name: '개발' }] : [])], show, { back: () => ctx.router.back() });
+    root.append(r.el, panel); show('screen'); r.el.querySelector('[role="tab"]')?.setAttribute('data-first', ''); }); }
 
-// ---- about: the version, what changed, where the pictures come from ----
+/** the developers' tab: every detailed field as before, as a plain form (docs/systems/145 §5: not made to look like the rest) */
+function devPane(ctx: ShellCtx, set: (f: (s: Settings) => void) => void): HTMLElement[] { const S = ctx.settings;
+  return [el('div', 'gh-devgrid',
+    group('화풍', 'spray', toggle('실시간 렌더러', S.graphics.live, v => set(s => { s.graphics.live = v; })),
+      chips('조명·재질', [['drift', '드리프트'], ['toon', '툰'], ['baked', '단계 조명']], S.graphics.look, v => set(s => { s.graphics.look = v; })),
+      chips('차체 음영', [['band', '세 톤'], ['soft', '부드럽게'], ['toon', '툰 두 톤']], S.graphics.paintShade, v => set(s => { s.graphics.paintShade = v; })),
+      chips('안쪽선', [['tone', '명암'], ['ink', '잉크']], S.graphics.innerLines, v => set(s => { s.graphics.innerLines = v; })),
+      chips('유리 반사', [['off', '끔'], ['weak', '약함'], ['mid', '보통']], S.graphics.glassRefl, v => set(s => { s.graphics.glassRefl = v; })),
+      chips('연기 품질', [...SMOKE_SETTINGS], S.graphics.smoke, v => set(s => { s.graphics.smoke = v; })),
+      chips('속도 효과', [['off', '끔'], ['weak', '약하게'], ['mid', '보통']], S.graphics.speedFx, v => set(s => { s.graphics.speedFx = v; })),
+      chips('모션 블러', [['off', '끔'], ['weak', '약하게'], ['mid', '보통']], S.graphics.blur, v => set(s => { s.graphics.blur = v; })),
+      toggle('계기판 야간 조명', S.graphics.dashGlow, v => set(s => { s.graphics.dashGlow = v; })), toggle('FXAA', S.graphics.fxaa, v => set(s => { s.graphics.fxaa = v; })),
+      toggle('사진 콘크리트', S.graphics.photoGround, v => set(s => { s.graphics.photoGround = v; })), toggle('HDRI 하늘', S.graphics.hdri, v => set(s => { s.graphics.hdri = v; })),
+      chips('풍경 밀도', [['low', '낮음'], ['mid', '보통'], ['high', '높음']], S.graphics.scenery, v => set(s => { s.graphics.scenery = v; }))),
+    group('조작', 'steering', chips('화면 버튼', [['auto', '자동'], ['on', '항상'], ['off', '끄기']], S.controls.touch, v => set(s => { s.controls.touch = v; })),
+      toggle('자동 변속', S.controls.auto, v => set(s => { s.controls.auto = v; })), toggle('트랙션 보조', S.controls.tcs, v => set(s => { s.controls.tcs = v; })),
+      toggle('진행 방향 조향', S.controls.pathSteer, v => set(s => { s.controls.pathSteer = v; })), toggle('카운터스티어 보조', S.controls.assist, v => set(s => { s.controls.assist = v; })), toggle('가속 게이지', S.controls.progressive, v => set(s => { s.controls.progressive = v; })),
+      chips('가이드라인', [['auto', '난이도'], ['off', '끔'], ['markers', '제동점'], ['full', '전체']], S.controls.guide, v => set(s => { s.controls.guide = v; })),
+      chips('시동', [['direct', '직접'], ['auto', '자동']], S.controls.ignition, v => set(s => { s.controls.ignition = v; })), toggle('시동 꺼짐', S.controls.stall, v => set(s => { s.controls.stall = v; }))),
+    group('카메라·화면', 'camera', chips('머리 움직임', [['off', '끔'], ['subtle', '아주 약하게'], ['weak', '약하게'], ['normal', '보통']], S.camera.head, v => set(s => { s.camera.head = v; })),
+      toggle('운전석 핸들 그림', S.camera.hudWheel, v => set(s => { s.camera.hudWheel = v; })), slider('운전석 시야', [CABIN_FOV.min, CABIN_FOV.max, 1], S.camera.fov, v => set(s => { s.camera.fov = v; }), v => `${Math.round(v)}°`),
+      chips('빌더·주행 밝기', [['auto', '기기'], ['light', '밝게'], ['dark', '어둡게']], S.screen.theme, v => set(s => { s.screen.theme = v; })), toggle('움직임 줄이기', S.screen.calm, v => set(s => { s.screen.calm = v; })),
+      button('전체화면', () => { const e = document.documentElement; if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); else void e.requestFullscreen?.().catch(() => {}); }, { icon: 'expand' })),
+    group('샌드박스', 'wrench', toggle('연도 제한', S.sandbox.eraLimit, v => set(s => { s.sandbox.eraLimit = v; })), toggle('시대 잠금 풀기', S.sandbox.eraOpen, v => set(s => { s.sandbox.eraOpen = v; })),
+      chips('주행 물리', [['kinematic', '기구학'], ['old', '옛 물리']], S.sandbox.physics, v => set(s => { s.sandbox.physics = v; })),
+      button('디자인 견본', () => void ctx.router.go('kit'), { icon: 'spray', id: 'kit' }), button('개발 모드 끄기', () => { setDev(ctx.store, false); void ctx.router.back(); }, { icon: 'close' })))]; }
+
+// ---- about: the sign, the version stamp (tapped seven times: the developers' mode), where the fonts and pictures come from ----
 type Src = { source?: string; authors?: string[]; license?: string; name?: string; layer?: string; id?: string };
 export function aboutScreen(ctx: ShellCtx): Screen<never> {
-  return menu(ctx, 'about', root => { const ul = (items: (string | HTMLElement)[]) => el('ul', 'gh-list', ...items.map(i => el('li', '', i)));
-    const src = (title: string, list: Src[]) => el('details', 'gh-src', el('summary', '', `${title} (${list.length})`), ul(list.map(x => { const a = el('a', '', (x.source ?? '').replace('https://polyhaven.com/a/', '')); a.href = x.source ?? '#'; a.target = '_blank'; a.rel = 'noopener';
+  return menu(ctx, 'about', root => { const ul = (items: (string | HTMLElement)[]) => el('ul', '', ...items.map(i => el('li', '', i)));
+    const src = (title: string, list: Src[]) => el('details', '', el('summary', '', `${title} (${list.length})`), ul(list.map(x => { const a = el('a', '', (x.source ?? '').replace('https://polyhaven.com/a/', '')); a.href = x.source ?? '#'; a.target = '_blank'; a.rel = 'noopener';
       return el('span', '', a, ` — ${(x.authors ?? []).join(', ')}${x.license ? ` · ${x.license}` : ''}`); })));
     const P = pbrMeta as { layers: Src[] }, G = groundMeta as { layers: Src[] }, B = buildMeta as { layers: Src[] }, K = skyMeta as Src, M = modelMeta as { models: Src[] };
-    root.append(topbar('정보', () => ctx.router.back(), button('디자인 견본', () => void ctx.router.go('kit'), { kind: 'alt', icon: 'spray', title: '인터페이스 디자인 체계 견본 (문서 110 G2)' })), el('div', 'gh-body gh-narrow',
-      el('div', 'gh-panel gk-panel', el('h2', 'gh-logo gk-logo gh-small', 'GEARHOUSE'), el('p', 'gh-ver', VERSION_NAME), el('p', 'gh-note', '1930년대부터 이어지는 자동차 회사를 꿈꾸는 게임의 설계·시험 샌드박스입니다. 차를 설계하고, 시험장에서 측정하고, 레이스를 합니다. 회사 경영은 알파 0.20부터 들어옵니다.')),
-      el('div', 'gh-panel gk-panel', el('h2', 'gh-h2', '바뀐 점'), ul([...CHANGES])),
-      el('div', 'gh-panel gk-panel', el('h2', 'gh-h2', '만든 이와 자료 출처'), el('p', 'gh-note', '사진 재질, 하늘, 소품 모델은 모두 Poly Haven(polyhaven.com)의 CC0 자료입니다. 글꼴: Oswald, Noto Sans KR (SIL Open Font License, Google Fonts). 차의 모양과 물리, 트랙, 소리는 이 게임에서 만들었습니다.'),
-        src('차 재질 텍스처', P.layers), src('트랙 노면 재질', G.layers), src('건물 재질', B.layers), src('하늘 (HDRI)', [K]), src('소품 모델', M.models))));
-    root.querySelector('.gh-bar .gh-btn')?.setAttribute('data-first', ''); }); }
+    const taps = tapCounter(), ver = el('button', 'kb-press gh-verbtn', hanko('峠'), el('span', 'gh-ver', `ALPHA ${ALPHA}`)); ver.type = 'button'; ver.dataset.id = 'version'; ver.setAttribute('aria-label', VERSION_NAME); ver.style.cssText = 'display:inline-flex;gap:10px;align-items:center;background:none;justify-self:start';
+    ver.addEventListener('click', () => { if (!taps()) return; const on = !isDev(ctx.store); setDev(ctx.store, on); toast(on ? '開発' : '', { stamp: on ? '開' : '止' }); });
+    root.append(noren('정보', () => ctx.router.back()), el('div', 'gh-body', el('div', '', el('h2', 'kb-num', 'GEARHOUSE'), ver),
+      el('p', '', '글꼴: Dela Gothic One, Black Han Sans, Oswald, Shippori Mincho B1, Noto Sans KR (SIL Open Font License 1.1, Google Fonts). 사진 재질, 하늘, 소품 모델: Poly Haven (CC0).'),
+      src('차 재질 텍스처', P.layers), src('트랙 노면 재질', G.layers), src('건물 재질', B.layers), src('하늘 (HDRI)', [K]), src('소품 모델', M.models))); }); }
 
-// ---- the design system's style sheet (docs/systems/110 G2), from the about screen ----
+// ---- the parts' sample sheet (docs/systems/145 §4-4; the developers' mode, from the settings) ----
 export function kitScreen(ctx: ShellCtx): Screen<never> {
-  return menu(ctx, 'kit', root => { const d = el('div'); root.append(d); buildSheet(d, { onBack: () => ctx.router.back() }); root.querySelector<HTMLElement>('.gk-top .gk-btn')?.setAttribute('data-first', ''); }); }
+  return menu(ctx, 'kit', root => { const row = (...k: HTMLElement[]) => el('div', 'gh-krow', ...k);
+    const icons = el('div', 'gh-icons'); import('../kit/sil').then(({ SIL_NAMES }) => { for (const n of SIL_NAMES) icons.append(tile(n, n, () => {}, {})); });
+    root.append(noren('견본', () => ctx.router.back()), el('div', 'gh-body',
+      row(goPlate('play', '走', '주행', () => {}), menuBar('play', '레이스', '競', () => {}, { main: true }), menuBar('garage', '차고', '車庫', () => {})),
+      row(tile('settings', '설정', () => {}), tile('eye', '전시', () => {}, { on: true }), tile('lock', '잠김', () => {}, { disabled: true }), hanko('優'), hanko('勝', true)),
+      row(steps3('품질', 1, () => {}), cells10('음량', 6, () => {}), maru('켜기', true, () => {}), maru('끄기', false, () => {})),
+      row(statCells('power', '출력', 0.62, '442 hp', 0.1), statCells('weight', '무게', 0.45), dots(5, 1)),
+      row(button('토스트', () => toast('1:02.10 −0.42', { stamp: '速' })), button('확인', () => void confirmStamp('trash', '지우기', { hold: true })), button('대화', () => void dialog('대화', ['개발용 대화 상자'], [['ok', '확인', { kind: 'main' }]]))),
+      icons, el('p', 'kb-note', '길게 누르면 이름표', silEl('info')))); }); }

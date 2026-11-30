@@ -4,12 +4,12 @@
 // pause menu (Esc, or its pause button on a phone) with the adjustments made while driving (the camera, the dampers,
 // the assists); its drawer keeps the rest, the developers' effects folded under "개발자". A race's end goes to its
 // results (a first version: U2 makes them a screen of their own with the car's picture).
-import type { GuideSetting } from '../guideline';
 import type { Screen, Move } from './router';
 import type { ShellCtx } from './ctx';
 import { PageScreen } from './stage';
-import { el, button, chips, toggle, toast, group, cardHead } from './ui';
-import { slideIn } from '../kit/parts';
+import { el, button, toast, tile, menuBar, goPlate, hanko, steps3, chips, toggle } from './ui';
+import { silEl, type SilName } from '../kit/sil';
+import { isDev } from './dev';
 import { mountBuilder, type BuilderApi } from '../builder3d';
 import { mountDrive, type DriveApi } from '../drive';
 import builderPage from '../builder3d.page.html';
@@ -42,7 +42,7 @@ export function builderScreen(ctx: ShellCtx): Screen<BuilderParams> & { readonly
           // step ②: the engine designer with this car's engine, handed back to the car here
           onEngineShop: d => void ctx.router.go('engine', { design: d, onApply: (e: Design['engine']) => { if (api) api.use(withEngine(api.design, e)); } }) });
         // the way back to the garage, at the bar's start
-        page.root.querySelector('.top')?.prepend(button('◀ 차고', () => ctx.router.back(), { title: '차고로 (Esc)' })); }
+        page.root.querySelector('.top')?.prepend(button('차고', () => ctx.router.back(), { icon: 'back' })); }
       else api.enter(how === 'back' ? undefined : p?.design);
       setField(page.root, 'look', LOOK_B[ctx.settings.graphics.look]); document.title = `GEARHOUSE · 차 빌더 · ${api.design.name}`; ctx.keepLast({ screen: 'builder', design: api.design.id }); },
     leave() { if (api) { api.leave(); const d = api.design; if (savedDesigns(ctx.store).some(x => x.id === d.id)) saveDesign(ctx.store, d); }   // a saved design kept as it was left (자동 저장)
@@ -60,43 +60,34 @@ export function driveScreen(ctx: ShellCtx): Screen<DriveParams> & { readonly api
     setField(r, 'touch', s.controls.touch === 'auto' ? matchMedia('(pointer: coarse)').matches : s.controls.touch === 'on'); setField(r, 'auto', s.controls.auto); setField(r, 'tcs', s.controls.tcs); setField(r, 'assist', s.controls.assist); setField(r, 'pathSteer', s.controls.pathSteer); setField(r, 'progressive', s.controls.progressive); setField(r, 'ignition', s.controls.ignition); setField(r, 'stall', s.controls.stall); setField(r, 'guide', s.controls.guide);
     setField(r, 'hudSize', s.controls.hudSize); setField(r, 'hudAlpha', s.controls.hudAlpha); setField(r, 'hudLeft', s.controls.leftHand); setField(r, 'shifter', s.controls.shifter);   // docs/systems/110 G3
     setField(r, 'vol', s.sound.volume); setField(r, 'fxvol', s.sound.fx); setField(r, 'sound', s.sound.on); if (api) { api.camera = s.camera.view; api.speedFx = SPEED_FX[s.graphics.speedFx]; api.cabinFov = s.camera.fov; api.headMove = s.camera.head; api.cabinHudWheel = s.camera.hudWheel; api.motionBlur = MOTION_BLUR[s.graphics.blur]; api.shake = s.camera.shake; api.vibrate = s.controls.vibrate; } };
-  /** the drive's drawer for the game: what the pause menu and the settings now hold taken out of it, the effects folded under 개발자 */
-  const shellize = (r: HTMLElement) => { const hide = (id: string) => { const f = r.querySelector(`#${id}`); const box = f?.closest<HTMLElement>('.row, label.check'); if (box) box.style.display = 'none'; };
-    for (const id of ['auto', 'assist', 'pathSteer', 'ignition', 'stall', 'tcs', 'pilot', 'progressive', 'touch', 'hudSize', 'hudAlpha', 'hudLeft', 'shifter', 'damper', 'chase', 'cine', 'live', 'look', 'photoGround', 'hdri', 'blur', 'sound', 'vol', 'fxvol', 'smokeQ', 'smokeSize']) hide(id);
-    const tabBar = r.querySelector('.tabs')!, dials = r.querySelector('.dials')!, dev = el('section'); dev.dataset.tab = 'dev'; dev.append(el('p', 'note', '개발자용 세부 효과입니다. 게임 설정은 타이틀의 "설정"에 있습니다.'));
-    for (const [tab, name] of [['gfx', '빛과 재질, 선'], ['fx', '효과와 시대감'], ['wear', '차 상태 (녹, 바램, 먼지)']] as const) { const sec = r.querySelector<HTMLElement>(`.dials section[data-tab="${tab}"]`), b = r.querySelector<HTMLElement>(`.tabs button[data-tab="${tab}"]`); if (!sec) continue;
-      const d = el('details', 'gh-dev', el('summary', '', name)); d.append(...Array.from(sec.childNodes)); dev.append(d); sec.remove(); b?.remove(); }
-    r.querySelector(`.tabs button[data-tab="sound"]`)?.remove();
-    // the sound's section kept, out of sight: its fields are how apply() turns the drive's sound on (removing them left the drive silent)
-    const sndSec = r.querySelector<HTMLElement>(`.dials section[data-tab="sound"]`); if (sndSec) { sndSec.hidden = true; sndSec.dataset.tab = 'shell-sound'; } dials.append(dev);
-    const tb = el('button', '', '개발자'); tb.type = 'button'; tb.setAttribute('role', 'tab'); tb.dataset.tab = 'dev'; tb.setAttribute('aria-selected', 'false'); tabBar.append(tb);
-    tb.addEventListener('click', () => { r.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === tb))); r.querySelectorAll<HTMLElement>('.dials section').forEach(s => s.classList.toggle('on', s.dataset.tab === 'dev')); });
-    // the pause button (a phone has no Esc): beside the drawer's
-    const pb = el('button', 'fsbtn gh-pausebtn', '❚❚'); pb.type = 'button'; pb.id = 'gh-pausebtn'; pb.setAttribute('aria-label', '일시정지'); pb.addEventListener('click', () => openPause()); r.querySelector('.screen')?.append(pb); };
+  /** the drive's page in the game (docs/systems/145 U4 first step): its old drawer, its gear, full-screen and camera
+   *  buttons and its hint lines are hidden by the page (ui/shell/game.page.html); the drawer's fields stay as the drive's
+   *  state, set from the game's settings (apply). The developers' mode shows the drawer and its gear again. A pause tile
+   *  takes the buttons' place */
+  const shellize = (r: HTMLElement) => { r.toggleAttribute('data-dev', isDev(ctx.store));
+    const pb = tile('pause', '일시정지', () => openPause(), { id: 'gh-pausebtn' }); pb.classList.add('gh-pausebtn'); r.querySelector('.screen')?.append(pb);
+    // Tab opened the drawer on the page of its own: in the game only with the developers' mode
+    r.addEventListener('keydown', e => { if (e.key === 'Tab' && !r.hasAttribute('data-dev')) e.stopPropagation(); }, true); };
   // ---- the pause menu ----
   const toDesign = () => { if (!ctx.router.backTo('builder')) void ctx.router.go('builder', { design: params.design ?? undefined }); };
-  const openPause = () => { if (!api || menuOn) return; api.pause(); api.drawer(false); menuOn = true; buildPause(); };
+  const openPause = () => { if (!api || menuOn) return; css(); api.pause(); api.drawer(false); menuOn = true; buildPause(); };
   const closePause = () => { if (!menuOn) return; menuOn = false; pause?.remove(); pause = null; api?.resume(); (document.activeElement as HTMLElement | null)?.blur(); };
+  const CAMS: Record<CamView, [SilName, string]> = { far: ['car', '멀리'], near: ['rear', '가까이'], hood: ['bonnet', '보닛'], cabin: ['steering', '운전석'], cine: ['camera', '중계'], top: ['top', '위'] };
   const buildPause = () => { pause?.remove(); const r = R(), f = (id: string) => r.querySelector<HTMLInputElement & HTMLSelectElement>(`#${id}`)!;
-    const keepCtl = (k: 'auto' | 'tcs' | 'assist' | 'pathSteer', v: boolean) => { ctx.settings.controls[k] = v; ctx.changed(); };
-    // docs/systems/110 G4: a big card, its head band; the tilted menu (계속 green, the others yellow, the settings blue, the title dark) beside the adjustments' panel
-    const nav = el('nav', 'gh-menu gh-pausemenu', button('계속', closePause, { kind: 'ok', big: true, tilt: true, icon: 'play', id: 'gh-resume' }), button('다시 시작', () => { closePause(); api!.restart(); }, { kind: 'menu', tilt: true, icon: 'flag' }),
-      params.design ? button('설계로 돌아가기', toDesign, { kind: 'menu', tilt: true, icon: 'wrench', sub: params.design.name }) : null, button('설정', () => void ctx.router.go('settings'), { kind: 'alt', big: true, tilt: true, icon: 'settings' }),
-      button('타이틀로', () => void ctx.router.reset('title'), { kind: 'ghost', big: true, tilt: true, icon: 'back' }));
-    const quick = group('주행 중 조절', 'steering',
-      chips('카메라 (C)', CAM_VIEWS.filter(c => api!.cameras.includes(c.id)).map(c => [c.id, c.name] as [CamView, string]), api!.camera, v => { api!.camera = v; }),
-      chips('댐퍼 (가변 댐퍼가 있는 차)', [['sport', '스포츠'], ['comfort', '컴포트']], f('damper').value, v => setField(r, 'damper', v)),
-      toggle('자동 변속 (M)', f('auto').checked, v => { setField(r, 'auto', v); keepCtl('auto', v); }), toggle('트랙션 보조', f('tcs').checked, v => { setField(r, 'tcs', v); keepCtl('tcs', v); }),
-      toggle('진행 방향 기준 조향', f('pathSteer').checked, v => { setField(r, 'pathSteer', v); keepCtl('pathSteer', v); }), toggle('카운터스티어 보조', f('assist').checked, v => { setField(r, 'assist', v); keepCtl('assist', v); }), toggle('시험 운전자에게 맡기기', f('pilot').checked, v => setField(r, 'pilot', v)),
-      chips('주행 가이드라인', [['auto', '난이도에 따라'], ['off', '끔'], ['markers', '제동점만'], ['full', '전체 라인']], f('guide').value as GuideSetting, v => { setField(r, 'guide', v); ctx.settings.controls.guide = v; ctx.changed(); }));
-    quick.classList.add('gh-quick'); quick.querySelector('.gh-form')?.append(el('p', 'gh-note', `엔진: ${api!.engine}`));   // docs/systems/110 G1
-    pause = el('div', 'gh-pause', el('div', 'gh-panel gk-panel gh-pausebox', cardHead('일시정지', 'flag', `${trackDef(api!.track).title}${api!.raceNow ? ' · 레이스' : ' · 시험 주행'}`), el('div', 'gh-pausecols', nav, quick)));
-    pause.setAttribute('role', 'dialog'); pause.setAttribute('aria-label', '일시정지'); pause.addEventListener('click', e => { if (e.target === pause) closePause(); });
-    ctx.over.append(pause); slideIn(pause.firstElementChild as HTMLElement, 'pop'); requestAnimationFrame(() => pause?.querySelector<HTMLElement>('#gh-resume')?.focus()); };
+    // docs/systems/145 §4-5 (6): the scene stays in sight under a veil; the menu bars at the left, the views at the right
+    const nav = el('nav', 'gh-pmenu', menuBar('play', '계속', '続', closePause, { main: true, id: 'gh-resume' }), menuBar('retry', '다시', '再', () => { closePause(); api!.restart(); }, { id: 'restart' }),
+      menuBar('garage', '차고', '車庫', () => void ctx.router.reset('title').then(() => ctx.router.go('garage')), { id: 'garage' }),
+      menuBar('settings', '설정', '設定', () => void ctx.router.go('settings'), { id: 'settings' }), menuBar('home', '타이틀', '歯車屋', () => void ctx.router.reset('title'), { id: 'title' }));
+    const cams = el('div', 'gh-pcams'); for (const c of CAM_VIEWS.filter(c => api!.cameras.includes(c.id))) { const [ic, name] = CAMS[c.id], b = tile(ic, name, () => { api!.camera = c.id; for (const x of Array.from(cams.children)) x.setAttribute('aria-pressed', String(x === b)); }, { on: api!.camera === c.id, size: 's' }); cams.append(b); }
+    const side = el('div', 'gh-pside', cams);
+    if (isDev(ctx.store)) side.append(chips('댐퍼', [['sport', '스포츠'], ['comfort', '컴포트']], f('damper').value, v => setField(r, 'damper', v)), toggle('시험 운전자', f('pilot').checked, v => setField(r, 'pilot', v)), el('p', 'kb-note', api!.engine));
+    else side.append(steps3('댐퍼', f('damper').value === 'comfort' ? 0 : 2, v => setField(r, 'damper', v === 0 ? 'comfort' : 'sport')));
+    pause = el('div', 'gh-pause', nav, side); pause.setAttribute('role', 'dialog'); pause.setAttribute('aria-label', '일시정지'); pause.addEventListener('click', e => { if (e.target === pause) closePause(); });
+    ctx.over.append(pause); requestAnimationFrame(() => pause?.querySelector<HTMLElement>('#gh-resume')?.focus()); };
   /** a race's end: its results shown on their own screen */
   const watch = () => { clearInterval(poll); poll = setInterval(() => { const race = api?.raceNow; if (!race?.done || race === raceSeen || menuOn) return; raceSeen = race;
     const ord = race.order(), rows: ResultRow[] = ord.map((e, i) => { const laps = lapTimes(e); return { pos: i + 1, name: e.name, best: laps.length ? Math.min(...laps) : 0, total: e.finish ? e.finish - e.start : 0, me: e === race.player }; });
-    toast('레이스 끝: 결과를 봅니다'); setTimeout(() => void ctx.router.go('results', { rows, track: trackDef(api!.track).title, laps: race.laps }), 1200); }, 400) as unknown as number; };
+    toast('', { stamp: '止' }); setTimeout(() => void ctx.router.go('results', { rows, track: trackDef(api!.track).title, laps: race.laps }), 1200); }, 400) as unknown as number; };
   return { get api() { return api; }, apply() { if (api) apply(); },
     async enter(p, how: Move) { ctx.backdrop.stop(); page ??= new PageScreen('drive', drivePage); ctx.stage.use('drive', false); page.show(ctx.pages); if (how !== 'back') params = p ?? {};
       if (!params.design || !enabledDesign(params.design)) params = { ...params, design: stockP959() };   // an old body is never driven (docs/systems/113 V0)
@@ -116,22 +107,41 @@ export function driveScreen(ctx: ShellCtx): Screen<DriveParams> & { readonly api
     /** Esc and the phone's back: the drawer closed first, else the pause menu on and off */
     back() { if (!api) return false; if (api.drawerOpen) { api.drawer(false); return true; } if (menuOn) closePause(); else openPause(); return true; } }; }
 
-// ---- the race's results (docs/systems/110 G4): one big card, my place in big figures, the order and the lap times in a
-// bold table (the podium's places in gold, silver and bronze plates, my row green, the fastest lap marked) ----
+// ---- the race's results (docs/systems/145 §4-5 (7)): the stamp 優勝 for a win, my place in big figures, the best lap
+// and the total with their icons; the order in rows 32 px high (all of it inside a phone's 390 px), my row in washi,
+// the fastest lap in kiiro; the garage and the title as tiles, again as the main action ----
 export interface ResultParams { rows: ResultRow[]; track: string; laps: number }
 const fmt = (t: number) => t > 0 ? `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}` : '-';
 /** a row's gap to the winner: the winner's own a dash, one not finished a dash */
 export const gapText = (r: ResultRow, win: ResultRow | undefined): string => !win || !(r.total > 0) || !(win.total > 0) ? '-' : r === win ? '—' : `+${(r.total - win.total).toFixed(2)}`;
 export function resultsScreen(ctx: ShellCtx): Screen<ResultParams> {
-  const root = el('section', 'gh-screen gh-dim gh-results');
-  return { enter(p) { root.textContent = ''; const win = p.rows[0], me = p.rows.find(r => r.me), fast = Math.min(...p.rows.map(r => r.best > 0 ? r.best : Infinity));
-      const tb = el('table', 'gh-table gh-restable'); tb.innerHTML = '<colgroup><col class="gh-c-pos"><col><col class="gh-c-t"><col class="gh-c-t"><col class="gh-c-gap"></colgroup><thead><tr><th>순위</th><th>차</th><th>최고 랩</th><th>기록</th><th class="gh-gapc">차이</th></tr></thead>';
-      const body = el('tbody'); for (const r of p.rows) { const tr = el('tr', `${r.me ? 'gh-me ' : ''}gh-p${Math.min(r.pos, 4)}`);
-        tr.append(el('td', 'gh-posc', el('span', 'gh-posb', String(r.pos))), el('td', 'gh-name', r.name), el('td', `gh-tc${r.best > 0 && r.best === fast ? ' gh-fast' : ''}`, fmt(r.best)), el('td', 'gh-tc', fmt(r.total)), el('td', 'gh-tc gh-gapc', gapText(r, win))); body.append(tr); } tb.append(body);
-      const hero = me ? el('div', 'gh-reshero', el('span', 'gh-respos', `P${me.pos}`), el('span', 'gh-resof gk-num', `/ ${p.rows.length}`),
-        el('div', 'gh-resline', el('b', 'gk-head', me.pos === 1 ? '우승!' : me.pos <= 3 ? '시상대!' : me.total > 0 ? '완주' : '레이스 끝'), el('span', '', `최고 랩 ${fmt(me.best)} · 기록 ${fmt(me.total)}${me.best > 0 && me.best === fast ? ' · 가장 빠른 랩' : ''}`))) : null;
-      const again = button('다시 하기', () => { restartAsked = true; ctx.router.back(); }, { kind: 'menu', tilt: true, icon: 'flag' });
-      root.append(el('div', 'gh-body gh-narrow gh-resbody', el('div', 'gh-panel gk-panel gh-resbox', cardHead('레이스 결과', 'trophy', `${p.track} · ${p.laps}바퀴`), hero, el('div', 'gh-reswrap', tb)),
-        el('div', 'gh-actions gh-resacts', again, button('차고로', () => void ctx.router.reset('title').then(() => ctx.router.go('garage')), { kind: 'alt', big: true, tilt: true, icon: 'wrench' }), button('타이틀로', () => void ctx.router.reset('title'), { kind: 'ghost', big: true, tilt: true, icon: 'back' }))));
-      ctx.layer.append(root); slideIn(root.querySelector('.gh-resbox') as HTMLElement, 'pop'); ctx.backdrop.setDesign(ctx.recent()); ctx.backdrop.start(); requestAnimationFrame(() => again.focus()); },
+  const root = el('section', 'gh-screen gh-results');
+  return { enter(p) { css(); root.textContent = ''; const win = p.rows[0], me = p.rows.find(r => r.me), fast = Math.min(...p.rows.map(r => r.best > 0 ? r.best : Infinity));
+      const fig = (ic: SilName, name: string, t: string) => { const f = el('span', 'kb-fig kb-num', silEl(ic), el('b', '', t)); f.dataset.name = name; return f; };
+      const head = el('header', 'gh-reshead', me?.pos === 1 ? hanko('優', true) : null, el('b', 'gh-respos kb-num', me ? String(me.pos) : '-'), el('span', 'gh-resof kb-num', `/${p.rows.length}`), el('span', 'kb-grow'),
+        me ? fig('time', '최고 랩', fmt(me.best)) : null, me ? fig('sum', '기록', fmt(me.total)) : null);
+      const list = el('div', 'gh-reslist'); for (const r of p.rows) list.append(el('div', `gh-resrow${r.me ? ' gh-me' : ''}`, el('b', 'kb-num', String(r.pos)), el('span', '', r.name), el('span', `kb-num${r.best > 0 && r.best === fast ? ' gh-fast' : ''}`, fmt(r.best)), el('span', 'kb-num', fmt(r.total)), el('span', 'kb-num gh-gapc', gapText(r, win))));
+      const again = goPlate('retry', '再', '다시', () => { restartAsked = true; ctx.router.back(); }, { id: 'again' });
+      root.append(el('div', 'gh-resbox kb-in-u', head, list), el('div', 'gh-resacts', tile('garage', '차고', () => void ctx.router.reset('title').then(() => ctx.router.go('garage')), { id: 'garage' }), tile('home', '타이틀', () => void ctx.router.reset('title'), { id: 'title' })), again);
+      ctx.layer.append(root); ctx.backdrop.setDesign(ctx.recent()); ctx.backdrop.start(); requestAnimationFrame(() => again.focus()); },
     leave() { root.remove(); } }; }
+
+const CSS = `
+.gh-pause{position:absolute;inset:0;background:rgba(18,18,18,.5);display:flex;justify-content:space-between;align-items:center;padding:16px 24px;gap:16px}
+.gh-pmenu{display:grid;gap:6px;justify-items:start}
+.gh-pside{display:grid;gap:10px;justify-items:end;align-content:center}
+.gh-pcams{display:grid;grid-template-columns:repeat(3,44px);gap:4px}
+.gh-pausebtn{position:absolute!important;top:4px;right:6px;z-index:6;width:44px!important;height:40px!important}.gh-page[data-dev] .gh-pausebtn{right:132px}
+.gh-results{background:rgba(18,18,18,.55);overflow:hidden}
+.gh-resbox{position:absolute;left:24px;right:24px;top:14px;bottom:86px;display:grid;grid-template-rows:auto 1fr;gap:8px;min-height:0}
+.gh-reshead{display:flex;align-items:center;gap:10px;height:62px;border-bottom:1px solid rgba(243,238,228,.2)}
+.gh-respos{font-size:56px;color:var(--kb-washi)}.gh-resof{font-size:24px;color:var(--kb-hai);align-self:flex-end;padding-bottom:8px}
+.gh-reshead .kb-fig{margin-left:14px;font-size:22px}
+.gh-reslist{overflow-y:auto;display:grid;align-content:start;gap:2px}
+.gh-resrow{display:grid;grid-template-columns:36px minmax(0,1fr) 84px 84px 70px;align-items:center;height:32px;padding:0 10px;background:var(--kb-veil);color:var(--kb-washi);font:14px/1 var(--kb-body);font-weight:700}
+.gh-resrow>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gh-resrow>.kb-num{font-size:16px;text-align:right}.gh-resrow>b{text-align:left!important}
+.gh-resrow.gh-me{background:var(--kb-washi);color:var(--kb-sumi)}.gh-resrow .gh-fast{color:var(--kb-kiiro)}.gh-resrow.gh-me .gh-fast{color:var(--kb-shu)}
+.gh-resacts{position:absolute;left:24px;bottom:14px;display:flex;gap:6px}
+.gh-results>.kb-go{position:absolute;right:0;bottom:14px}
+@media (max-width:600px){.gh-resrow{grid-template-columns:30px minmax(0,1fr) 72px 72px}.gh-gapc{display:none}.gh-resbox{left:10px;right:10px}}`;
+const css = () => { if (document.getElementById('gh-play-css')) return; const s = el('style'); s.id = 'gh-play-css'; s.textContent = CSS; document.head.append(s); };

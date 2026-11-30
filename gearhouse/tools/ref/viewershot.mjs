@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
 const req = createRequire(process.cwd() + '/package.json'), { chromium } = req('playwright');
-const [dir, out, shotsFile] = process.argv.slice(2), ID = process.env.PKG_ID ?? 'n33', SEL = `.gh-vcar[data-id="pkg-${ID}"]`, T = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.css': 'text/css' };
+const [dir, out, shotsFile] = process.argv.slice(2), ID = process.env.PKG_ID ?? 'n33', T = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.css': 'text/css' };
 const srv = createServer((q, r) => { const p = join(dir, decodeURIComponent(q.url.split('?')[0])); if (!existsSync(p)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', T[extname(p)] ?? 'application/octet-stream'); r.end(readFileSync(p)); }).listen(8731);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ ...(process.env.WIDE ? { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 } : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }) });
@@ -15,16 +15,16 @@ page.on('pageerror', e => console.error('page error', String(e))); page.on('cons
 await page.goto('http://127.0.0.1:8731/game.html?pkg=' + ID, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => globalThis.__shell?.router, null, { timeout: 240000 });
 await page.waitForTimeout(20000); await page.evaluate(() => { const r = globalThis.__shell.router, f = r.onChange; r.onChange = x => { console.warn('screen ' + x.id); f?.(x); }; r.go('viewer'); });
-await page.waitForFunction(sel => document.querySelector(sel), SEL, { timeout: 60000 });
+await page.waitForFunction(() => globalThis.__shell.router.current?.id === 'viewer', null, { timeout: 60000 });
 await page.evaluate(id => { const v = globalThis.__shell.viewer; v.select('pkg-' + id); }, ID);
-await page.waitForFunction(sel => /블렌더 시험|아직 없음/.test(document.querySelector(sel + ' small')?.textContent ?? '') && !/불러오는/.test(document.querySelector(sel + ' small').textContent), SEL, { timeout: 400000, polling: 2000 }).catch(async e => { console.log('state', await page.evaluate(sel => document.querySelector(sel)?.textContent + ' | ' + document.querySelector('.gh-vdev')?.textContent, SEL)); throw e; });
-await page.evaluate(shut => { const v = globalThis.__shell.viewer; document.querySelector('.gh-vtools input[type=checkbox]')?.click(); v.view('three'); if (!shut) v.panel('door'); }, !!process.env.NO_DOOR);
+await page.waitForFunction(() => ['ready', 'missing', 'none'].includes(globalThis.__shell.viewer.state), null, { timeout: 400000, polling: 2000 }).catch(async () => console.log('state', await page.evaluate(() => globalThis.__shell.viewer.state)));
+await page.evaluate(shut => { const v = globalThis.__shell.viewer; v.spin = false; v.view('three'); if (!shut) v.panel('door'); }, !!process.env.NO_DOOR);
 await page.waitForTimeout(8000); const f0 = await page.evaluate(() => globalThis.__shell.viewer.frames);
-console.log(await page.evaluate(sel => ({ meta: document.querySelector(sel + ' small').textContent, dev: document.querySelector('.gh-vdev')?.textContent, door: document.querySelector('[data-panel="door"]')?.textContent, spin: globalThis.__shell.viewer.spin }), SEL), 'frames', f0);
+console.log(await page.evaluate(() => ({ state: globalThis.__shell.viewer.state, door: document.querySelector('[data-panel="door"]')?.getAttribute('aria-pressed'), spin: globalThis.__shell.viewer.spin })), 'frames', f0);
 if (out !== '-') await page.screenshot({ path: out, timeout: 180000 });
 if (shotsFile) for (const s of JSON.parse(readFileSync(shotsFile, 'utf8'))) {
   await page.evaluate(([view, panel, pose, bare]) => { const v = globalThis.__shell.viewer; v.view(view); if (panel) v.panel(panel); if (pose) v.pose(pose); if (bare !== null) v.bare = bare; }, [s.view ?? 'three', s.panel ?? null, s.pose ?? null, s.bare ?? null]);
-  const c = await page.evaluate(() => { const r = document.querySelector('.gh-vtools').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top - 130 }; });   /* a place on the picture, above the tools */
+  const c = await page.evaluate(() => { const r = document.querySelector('.gh-vpic').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });   /* the picture's middle */
   if (s.dx || s.dy) { await page.mouse.move(c.x, c.y); await page.mouse.down(); await page.mouse.move(c.x + (s.dx ?? 0), c.y + (s.dy ?? 0), { steps: 8 }); await page.mouse.up(); }
   await page.mouse.move(c.x, c.y); for (let i = 0; i < Math.abs(s.wheel ?? 0); i++) await page.mouse.wheel(0, s.wheel > 0 ? -100 : 100);
   await page.waitForTimeout(s.wait ?? 9000); await page.screenshot({ path: s.out, timeout: 180000 }); console.log('shot', s.out); }

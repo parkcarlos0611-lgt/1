@@ -19,7 +19,7 @@
 import type { Screen, Move } from './router';
 import type { ShellCtx } from './ctx';
 import { GLASS_REFL } from './settings';
-import { el, button, chips, slider, toggle, tabs, dialog, toast } from './ui';
+import { el, button, chips, slider, toggle, tabs, dialog, toast, noren } from './ui';
 import { studioFloor } from '../../render/live/studio';
 import type { LiveRenderer } from '../../render/live/renderer';
 import type { Mesh } from '../../render/car/mesh';
@@ -86,7 +86,7 @@ function style() { if (styled) return; styled = true; installPick(); const s = d
   /* the workshop's layout and its own pieces (docs/systems/110 G4); the buttons, panels, bars and chips are the kit's
      (ui/kit), only sized here (gk-sm), never repainted */
   .gh-eng { display: grid; grid-template-columns: minmax(300px, 340px) minmax(0, 1fr) minmax(330px, 400px); grid-template-rows: auto minmax(0, 1fr); overflow: hidden; background: transparent; }
-  .gh-eng > .gh-bar { grid-column: 1 / -1; }
+  .gh-eng > .kb-noren { grid-column: 1 / -1; }
   .gh-eng-side, .gh-eng-info { overflow-y: auto; background: linear-gradient(90deg, var(--gk-p0), var(--gk-p1)); padding: 14px 14px 20px; display: grid; gap: 14px; align-content: start; min-height: 0; color: var(--gk-ptext); --gh-ink: var(--gk-ptext); --gh-soft: var(--gk-psoft); }
   .gh-eng-side { border-right: var(--gk-bw) solid var(--gk-ink); } .gh-eng-info { border-left: var(--gk-bw) solid var(--gk-ink); }
   .gh-eng-view { position: relative; min-width: 0; min-height: 0; touch-action: none; cursor: grab; }
@@ -121,7 +121,7 @@ function style() { if (styled) return; styled = true; installPick(); const s = d
   .gh-elist li.gh-me { background: linear-gradient(var(--gk-g1) 0 82%, #17702f 82%); } .gh-elist li.gh-me .gh-note { color: #e9fbe9; }
   .gh-elist .gh-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .gh-name { font: inherit; font-size: 0.95rem; font-weight: 700; padding: 7px 10px; border: var(--gk-bw) solid var(--gk-ink); border-radius: 4px; background: var(--gk-well); color: var(--gk-text); width: 100%; box-sizing: border-box; }
-  .gh-eng .gh-chip:disabled { background: linear-gradient(var(--gk-grey0) 0 66%, var(--gk-grey1) 66%); color: #f2f3f4; cursor: not-allowed; }
+  .gh-eng .kb-chips > button:disabled { background: linear-gradient(var(--gk-grey0) 0 66%, var(--gk-grey1) 66%); color: #f2f3f4; cursor: not-allowed; }
   .gh-eng-cut { position: absolute; left: 8px; right: 8px; bottom: 8px; display: grid; gap: 6px; padding: 8px 10px; border: var(--gk-bw) solid var(--gk-ink); border-radius: 4px; background: color-mix(in srgb, var(--gk-well) 90%, transparent); font-size: 0.8rem; color: var(--gk-text); }
   .gh-eng-cut[hidden] { display: none; }
   .gh-eng-cut .gh-row2 { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -154,7 +154,7 @@ export function engineScreen(ctx: ShellCtx): Screen<EngineParams> & { readonly a
   // ---- the controls (each reads the engine and writes it back; all synced after any change) ----
   /** a choice with its locked values greyed out, the reason written under it */
   function pick<T extends string | number>(label: string, opts: [T, string][], get: () => T, set: (v: T) => void, lock?: (v: T) => string | null): HTMLElement {
-    const c = chips(label, opts, get(), v => { if (lock?.(v)) { c.set(get()); return; } set(v); changed(); }), why = el('p', 'gh-lock'), bs = Array.from(c.querySelectorAll<HTMLButtonElement>('.gh-chip'));
+    const c = chips(label, opts, get(), v => { if (lock?.(v)) { c.set(get()); return; } set(v); changed(); }), why = el('p', 'gh-lock'), bs = Array.from(c.querySelectorAll<HTMLButtonElement>('button[role="radio"]'));
     syncs.push(() => { c.set(get()); const locked: string[] = []; opts.forEach(([v, t], i) => { const L = lock?.(v) ?? null; bs[i]!.disabled = !!L; bs[i]!.title = L ?? ''; if (L) locked.push(`${t.replace(/ · \d+$/, '')}: ${L}`); }); why.textContent = locked.join(' · '); });
     c.append(why); return c; }
   function range_(label: string, lim: () => readonly [number, number], step: number, get: () => number, set: (v: number) => void, show: (v: number) => string, disabled?: () => boolean): HTMLElement {
@@ -244,7 +244,7 @@ export function engineScreen(ctx: ShellCtx): Screen<EngineParams> & { readonly a
   const viewBox = el('div', 'gh-eng-view', glint, el('div', 'gh-eng-tools', exBtn, cutBtn, homeBtn), tip, el('span', 'gh-eng-hint', '끌어서 돌리기 · 휠·두 손가락으로 확대 · 부품을 눌러 이름 보기'), cutBar);
   const side = el('div', 'gh-eng-side', tb.el);
   const applyBtn = button('빌더에 적용 ◀', () => apply(), { kind: 'main', id: 'gh-eng-apply' });
-  const bar = el('header', 'gh-bar', button('뒤로', () => ctx.router.back(), { kind: 'ghost', title: '뒤로 (Esc)', icon: 'back' }), el('h1', 'gh-bar-t gk-head', '엔진 공방'), el('span', 'gh-grow'), applyBtn);
+  const bar = noren('엔진', () => ctx.router.back(), { right: [applyBtn] });
   root.append(bar, side, viewBox, info);
   // a phone: the view on top, the panels scrolling under it
   const scroll = el('div', 'gh-eng-scroll'); scroll.append(side, info); root.append(scroll);

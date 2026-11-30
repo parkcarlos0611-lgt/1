@@ -101,3 +101,25 @@ export function importAll(st: KeyStore | null, text: string): number | null { le
   let n = 0; for (const [k, v] of keys) { try { st?.setItem(k, v); n++; } catch { /* storage full or refused: the rest tried */ } } return n; }
 /** everything of the game's cleared: how many keys went */
 export function resetAll(st: ListStore | null): number { try { if (!st) return 0; const ks = keysOf(st); for (const k of ks) st.removeItem(k); return ks.length; } catch { return 0; } }
+
+// ---- the bundles (docs/systems/145 §5): the players' settings screen shows one three-step choice where the detailed
+// fields were; each step sets a few fields at once. A step is lit only when every field it sets holds its value (set by
+// hand in the developers' tab otherwise: no step lit). The middle steps are the defaults ----
+/** 품질: the renderer's costly finishes (the smoke's quality follows, unless the smoke is off) */
+export const QUALITY: readonly Partial<Settings['graphics']>[] = [
+  { blur: 'off', fxaa: false, photoGround: false, hdri: false, scenery: 'low', glassRefl: 'off', dashGlow: false },
+  { blur: 'weak', fxaa: true, photoGround: true, hdri: true, scenery: 'mid', glassRefl: 'mid', dashGlow: true },
+  { blur: 'mid', fxaa: true, photoGround: true, hdri: true, scenery: 'high', glassRefl: 'mid', dashGlow: true } ];
+/** 보조: easy, normal, hard (the gearbox, the traction aid, the steering aids, the line, the ignition and stalling) */
+export const ASSIST: readonly Partial<Settings['controls']>[] = [
+  { auto: true, tcs: true, pathSteer: true, assist: true, progressive: true, guide: 'full', ignition: 'auto', stall: false },
+  { auto: true, tcs: true, pathSteer: true, assist: false, progressive: false, guide: 'auto', ignition: 'direct', stall: true },
+  { auto: false, tcs: false, pathSteer: false, assist: false, progressive: false, guide: 'markers', ignition: 'direct', stall: true } ];
+const stepIn = <T extends object>(ps: readonly Partial<T>[], now: T): number | null => { for (let i = 0; i < ps.length; i++) if (Object.entries(ps[i]!).every(([k, v]) => (now as Record<string, unknown>)[k] === v)) return i; return null; };
+export const qualityStep = (s: Settings): number | null => stepIn(QUALITY, s.graphics);
+export const assistStep = (s: Settings): number | null => stepIn(ASSIST, s.controls);
+export function setQuality(s: Settings, i: number): void { const p = QUALITY[Math.max(0, Math.min(2, i))]!; Object.assign(s.graphics, p); if (s.graphics.smoke !== 'off') s.graphics.smoke = i === 0 ? 'low' : 'normal'; }
+export function setAssist(s: Settings, i: number): void { Object.assign(s.controls, ASSIST[Math.max(0, Math.min(2, i))]!); }
+/** a value within lo..hi as ten cells (1..10) and back */
+export const toCells = (v: number, lo: number, hi: number): number => Math.max(1, Math.min(10, Math.round(1 + (v - lo) / (hi - lo) * 9)));
+export const fromCells = (n: number, lo: number, hi: number): number => lo + (Math.max(1, Math.min(10, n)) - 1) / 9 * (hi - lo);

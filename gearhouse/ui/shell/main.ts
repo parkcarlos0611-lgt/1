@@ -19,17 +19,17 @@ import { setSceneryDensity } from '../../race/scenery';
 import type { ShellCtx, Last } from './ctx';
 import { titleScreen, garageScreen, pickScreen, settingsScreen, aboutScreen, kitScreen } from './menus';
 import { installKit, setPalette } from '../kit/style';
+import { installKanban, hideNameTag } from '../kit/kanban';
 import { builderScreen, driveScreen, resultsScreen } from './play';
 import { engineScreen } from './engine';
 import { viewerScreen } from './viewer';
 import { closeDialog, dialogBox, navKey, padKeys, uiSounds, blip } from './ui';
-import { TIPS } from './tips';
-import { VERSION_NAME } from '../../core/version';
 import { recentEnabled } from '../../core/bodies';
 import { PHYSICS } from '../../race/kin';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-installKit();   // the design system's tokens and parts (docs/systems/110 G2, ui/kit)
+installKit();   // the old cartoon kit (docs/systems/110 G2): only for the screens not moved yet (the builder, the engine workshop, the driving HUD)
+installKanban();   // the kanban design language (docs/systems/145): the shell's parts, fonts and name tags
 const store: ListStore | null = (() => { try { return localStorage; } catch { return null; } })();
 const settings = loadSettings(store);
 const canvas = $<HTMLCanvasElement>('gh-gl');
@@ -37,13 +37,9 @@ let L: LiveRenderer | null = null;
 try { L = new LiveRenderer(canvas); } catch (e) { console.warn('live renderer unavailable', e); }
 const stage = new Stage(L, canvas), backdrop = new Backdrop(stage);
 
-// ---- the loading cover: a bar, what is loading, a tip that changes every few seconds ----
-let tipAt = Math.floor(Math.random() * TIPS.length), tipT = 0;
-const showTip = () => { const t = $('gh-tip'); t.textContent = ''; const b = document.createElement('b'); b.textContent = '알고 계셨나요'; t.append(b, TIPS[tipAt++ % TIPS.length]!); };
-function loading(on: boolean, text = '불러오는 중', done = 0) { const c = $('gh-loading'); $('gh-loadver').textContent = VERSION_NAME;
-  if (!on) { c.hidden = true; clearInterval(tipT); tipT = 0; return; }
-  if (c.hidden || !tipT) { c.hidden = false; showTip(); clearInterval(tipT); tipT = setInterval(showTip, 3600) as unknown as number; }
-  $('gh-loadtext').textContent = text; $('gh-loadbar').style.width = `${Math.round(Math.max(0, Math.min(1, done)) * 100)}%`; }
+// ---- the loading cover: the sign board and one vermilion bar (docs/systems/145 §4-5 (10): no status lines, no tips) ----
+function loading(on: boolean, _text = '', done = 0) { const c = $('gh-loading'); if (!on) { c.hidden = true; return; } c.hidden = false; c.setAttribute('aria-valuenow', String(Math.round(done * 100)));
+  $('gh-loadbar').style.width = `${Math.round(Math.max(0, Math.min(1, done)) * 100)}%`; }
 
 // ---- the screens' way, with a short fade between ----
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -71,7 +67,7 @@ function applySettings() { const t = settings.screen.theme; if (t === 'auto') de
 
 const drive = driveScreen(ctx), builder = builderScreen(ctx), engine = engineScreen(ctx), viewer = viewerScreen(ctx);
 Object.assign(screens, { title: titleScreen(ctx), garage: garageScreen(ctx), pick: pickScreen(ctx), settings: settingsScreen(ctx), about: aboutScreen(ctx), kit: kitScreen(ctx), builder, drive, engine, viewer, results: resultsScreen(ctx) });
-router.onChange = s => { if (s.id !== 'builder' && s.id !== 'drive' && s.id !== 'engine') document.title = s.id === 'title' ? 'GEARHOUSE' : `GEARHOUSE · ${({ garage: '차고', pick: '시험장', settings: '설정', about: '정보', kit: '디자인 견본', results: '레이스 결과', viewer: '차량 둘러보기' } as Record<string, string>)[s.id] ?? ''}`;
+router.onChange = s => { hideNameTag(); if (s.id !== 'builder' && s.id !== 'drive' && s.id !== 'engine') document.title = s.id === 'title' ? 'GEARHOUSE' : `GEARHOUSE · ${({ garage: '차고', pick: '시험장', settings: '설정', about: '정보', kit: '견본', results: '결과', viewer: '전시' } as Record<string, string>)[s.id] ?? ''}`;
   if (s.id === 'garage') ctx.keepLast({ screen: 'garage' }); };
 
 // ---- keys: Esc back (a dialog first, a text field let go of), the arrows through the menus; a pad's cross the same ----
@@ -97,7 +93,7 @@ async function boot() { loading(true, '불러오는 중', 0.02); applySettings()
       await Promise.all(im.map(i => i.decode())); L.setTextures(im[0]!, im[1]!, im[2]!, (texMeta as { layers: { size_m: number; luma_mean: number; rough_mean: number }[] }).layers); })().catch(e => console.warn('textures', e)).then(() => step('재질 텍스처를 불러왔습니다')),
     (document.fonts?.ready ?? Promise.resolve()).catch(() => {}).then(() => step('글꼴 준비')),
     (async () => { await wait(0); backdrop.setDesign(ctx.recent()); })().catch(e => console.warn('title car', e)).then(() => step('차를 턴테이블에 올렸습니다')) ];
-  await Promise.all(jobs); const left = 900 - (performance.now() - t0); if (left > 0) await wait(left);   // the cover long enough to read its tip
+  await Promise.all(jobs); const left = 400 - (performance.now() - t0); if (left > 0) await wait(left);
   await router.reset('title'); loading(false); }
 void boot();
 (globalThis as { __shell?: unknown }).__shell = { router, stage, backdrop, ctx, get builder() { return builder.api; }, get drive() { return drive.api; }, get engine() { return engine.api; }, get viewer() { return viewer.api; } };   // for the page tests (tools)

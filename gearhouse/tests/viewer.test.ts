@@ -21,16 +21,14 @@ describe('the new-car builder switch', () => {
   it('is off, with a note in its place', () => { expect(FEATURES.newBuilder).toBe(false); expect(NEW_BUILDER_OFF).toContain('준비 중'); });
   it('guards every entry point that starts a new design', () => {
     const menus = readFileSync('ui/shell/menus.ts', 'utf8'), builder = readFileSync('ui/builder3d.ts', 'utf8');
-    expect(menus).toMatch(/const fresh = \(\) => \{ if \(!FEATURES\.newBuilder\) return;/);
-    expect(menus).toMatch(/FEATURES\.newBuilder \? button\('새 차 설계'/);
-    expect(menus).toMatch(/sub: FEATURES\.newBuilder \? '차고: 설계 목록, 새 차 설계/);
+    expect(menus).not.toMatch(/newDesign\(/);   // the garage (docs/systems/145) has no new-car entry while the builder is held back
     expect(builder).toMatch(/FEATURES\.newBuilder \? btn\('새 설계 \(차급부터\)'/);
-    // the garage's open and the engine workshop stay
-    expect(menus).toContain("button('열기', () => open(d)"); expect(menus).toContain("ctx.router.go('engine'");
+    // the garage's builder (a saved design) and the engine workshop stay
+    expect(menus).toContain("tile('wrench', '빌더'"); expect(menus).toContain("ctx.router.go('engine'");
   });
   it('the viewer is on the router and reachable from the title and the garage', () => {
     expect(readFileSync('ui/shell/main.ts', 'utf8')).toMatch(/viewer = viewerScreen\(ctx\)/);
-    expect(readFileSync('ui/shell/menus.ts', 'utf8').match(/go\('viewer'\)/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(readFileSync('ui/shell/menus.ts', 'utf8').match(/go\('viewer'/g)?.length).toBeGreaterThanOrEqual(2);
   });
 });
 
@@ -55,7 +53,7 @@ describe('the viewer cars', () => {
 
 describe('the viewer\'s body off (차체 끄기)', () => {
   it('has the switch beside the suspension motion, and draws the bared mesh', () => { const v = readFileSync('ui/shell/viewer.ts', 'utf8');
-    expect(v).toMatch(/const bareT = toggle\('차체 끄기', bare,/); expect(v).toMatch(/bare \? bareMesh\(M\) : M/); });
+    expect(v).toMatch(/tile\('bare', '차체 끄기'/); expect(readFileSync('ui/shell/showroom.ts', 'utf8')).toMatch(/this\.bare_ \? bareMesh\(M\) : M/); });
   it('leaves a package car its wheels, brakes and linkage, in both models, the per-triangle extras kept in step', () => {
     const dir = join(__dirname, '..', 'render', 'car', 'n33', 'pkg2'), pkg = JSON.parse(readFileSync(join(dir, 'car.json'), 'utf8')) as CarPkg, files: Record<string, PkgFile> = {};
     for (const p of [...pkg.parts, ...(pkg.close?.parts ?? [])]) files[p.file] = JSON.parse(readFileSync(join(dir, p.file), 'utf8')) as PkgFile;

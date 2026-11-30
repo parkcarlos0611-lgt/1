@@ -1,6 +1,6 @@
 {
  "plan_halfwidth_mm": {
-  "mean": 3.2,
+  "mean": 3.4,
   "worst": 25.0,
   "worst_at_x": 4350,
   "per_x": [
@@ -66,8 +66,8 @@
    ],
    [
     1350,
-    0.0,
-    0.0
+    5.0,
+    5.0
    ],
    [
     1450,
@@ -387,17 +387,17 @@
   "note": "model lens / kidney surround outer outline vs measured.json outlines (photo-crosschecked ~10 mm), both through the photo camera onto the plate plane; hl = head lamp, kid = kidney, tlb / tll = tail lamp on the quarter / on the lid"
  },
  "gap_continuity": {
-  "corner_pairs": 286,
-  "angle_deg_mean": 2.14,
-  "angle_deg_p95": 9.11,
+  "corner_pairs": 288,
+  "angle_deg_mean": 2.26,
+  "angle_deg_p95": 9.61,
   "angle_deg_max": 38.7,
-  "tone_differs_pairs": 8,
+  "tone_differs_pairs": 10,
   "per_pair_p95": {
    "body|boot": 14.2,
    "body|door_L": 2.1,
    "body|door_R": 2.1,
-   "body|fender_L": 2.9,
-   "body|fender_R": 2.9,
+   "body|fender_L": 15.5,
+   "body|fender_R": 15.5,
    "body|skirt_L": 3.1,
    "body|skirt_R": 3.0,
    "bonnet|fender_L": 3.0,
@@ -405,11 +405,11 @@
    "door_L|skirt_L": 0.2,
    "door_R|skirt_R": 0.2,
    "fender_L|bumperF": 31.2,
-   "fender_L|door_L": 1.4,
-   "fender_L|skirt_L": 3.1,
+   "fender_L|door_L": 1.2,
+   "fender_L|skirt_L": 3.2,
    "fender_R|bumperF": 31.2,
-   "fender_R|door_R": 1.5,
-   "fender_R|skirt_R": 3.1
+   "fender_R|door_R": 1.2,
+   "fender_R|skirt_R": 3.2
   }
  },
  "tone_islands_G4": {
@@ -479,7 +479,7 @@
   "bonnet": {
    "zero_area": 0,
    "winding_mismatch_edges": 0,
-   "paint_slivers_under_5deg": 35
+   "paint_slivers_under_5deg": 39
   },
   "boot": {
    "zero_area": 0,
@@ -499,12 +499,12 @@
   "fender_L": {
    "zero_area": 0,
    "winding_mismatch_edges": 0,
-   "paint_slivers_under_5deg": 5
+   "paint_slivers_under_5deg": 7
   },
   "fender_R": {
    "zero_area": 0,
    "winding_mismatch_edges": 0,
-   "paint_slivers_under_5deg": 5
+   "paint_slivers_under_5deg": 7
   },
   "skirt_L": {
    "zero_area": 0,
@@ -538,15 +538,15 @@
   }
  },
  "tris_race": {
-  "body": 2582,
-  "bonnet": 478,
+  "body": 2558,
+  "bonnet": 494,
   "grille": 192,
-  "boot": 260,
+  "boot": 276,
   "wing": 52,
   "door_L": 276,
   "door_R": 276,
-  "fender_L": 365,
-  "fender_R": 365,
+  "fender_L": 425,
+  "fender_R": 425,
   "skirt_L": 96,
   "skirt_R": 96,
   "bumperF": 864,
@@ -561,20 +561,20 @@
   "mirror_R": 100,
   "exhaust_L": 108,
   "exhaust_R": 108,
-  "total": 7670,
+  "total": 7798,
   "body_structure_approx": 792,
-  "body_skin_approx": 1790
+  "body_skin_approx": 1766
  },
  "tris_close": {
-  "body": 3452,
-  "bonnet": 626,
+  "body": 3424,
+  "bonnet": 648,
   "grille": 192,
-  "boot": 354,
+  "boot": 376,
   "wing": 74,
   "door_L": 346,
   "door_R": 346,
-  "fender_L": 529,
-  "fender_R": 529,
+  "fender_L": 599,
+  "fender_R": 599,
   "skirt_L": 138,
   "skirt_R": 138,
   "bumperF": 1116,
@@ -589,6 +589,6 @@
   "mirror_R": 182,
   "exhaust_L": 164,
   "exhaust_R": 164,
-  "total": 10336
+  "total": 10492
  }
 }

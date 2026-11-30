@@ -34,9 +34,11 @@ ROWS = [('3/4 front', P('photo_front34_base_darkblue.jpg'), None, 'f34_z', (0.0,
 rows = []
 for la, ph, pc, sh, gc in ROWS:
     r = [('photo: ' + la, cell(ph, pc))]
-    if B: r.append(('GAME before (block, 11-30 noon)', cell(G(B, sh), gc)))
-    r.append(('GAME after (shared shading reference, lamps refit, round openings)', cell(G(A, sh), gc))); rows.append(r)
-sheet(rows, 'E46 v3 block, finish pass: in-game viewer pictures (CLEAN, phone landscape) beside the photographs, before and after. Flat colours only: detail painting waits for the user check.', os.path.join(OUT, 'block_sheet.jpg'))
+    if B: r.append(('GAME before', cell(G(B, sh), gc)))
+    r.append(('GAME (painted, stage 4)' if not B else 'GAME after', cell(G(A, sh), gc))); rows.append(r)
+if not B and os.path.exists(G(A, 'door_open')):          # the interior check (doors open) and the side's painted details close
+    rows.append([('GAME: doors open, the cabin kit (interior check)', cell(G(A, 'door_open'), (0.1, 0.05, 0.9, 0.95))), ('GAME: side close: handle and lock, M gill, strip, belt seal', cell(G(A, 'side_z'), (0.05, 0.15, 0.95, 0.85)))])
+sheet(rows, 'E46 v3: in-game viewer pictures (CLEAN, phone landscape) beside the photographs' + (', before and after' if B else ', painted (doc 147 stage 4); the game\'s E46 (render/car/e46/pkg2)'), os.path.join(OUT, 'block_sheet.jpg'))
 C = lambda n, c=(0.1, 0.05, 0.9, 0.95): cell(G(RM, n), c, 760, 352)
 sheet([[('GAME: bumperF + bonnet + kidneys (grille) off, 3/4', C('hf_f34')), ('GAME: bumperF + bonnet off, front', C('hf_front', (0.22, 0.05, 0.78, 0.95)))],
        [('GAME: bumperR + boot + its lid lamps and lip off, 3/4 rear', C('hr_r34')), ('GAME: bumperR + boot off, rear', C('hr_rear', (0.22, 0.05, 0.78, 0.95)))],

@@ -293,7 +293,8 @@ function drawLive(el: number) { const L = live!; cabinAtlas(L);
   if (car.speed > 30) { const v = Math.min(1, (car.speed - 30) / 30) * 0.35, g = main.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VW * 0.62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${v})`); main.fillStyle = g; main.fillRect(0, 0, VW, VH); }
   // the speed lines at the picture's edge (docs/systems/142 item 3), toward where the chase looks (not on the trackside cameras)
   if (speedFxK > 0 && S && camView !== 'cine') { const ls = speedLines(car.speed * 3.6, VW, VH, VW / 2, VH * 0.45, clock, speedFxK); if (ls.length) { main.strokeStyle = '#fff'; main.lineCap = 'round';
-    for (const l of ls) { main.globalAlpha = Math.min(1, l.a); main.lineWidth = l.w; main.beginPath(); main.moveTo(l.x0, l.y0); main.lineTo(l.x1, l.y1); main.stroke(); } main.globalAlpha = 1; } } }
+    for (const pass of [0, 1]) { main.strokeStyle = pass ? '#fff' : 'rgba(20,22,26,0.55)'; for (const l of ls) { main.globalAlpha = Math.min(1, l.a); main.lineWidth = pass ? l.w : l.w + 2; main.beginPath(); main.moveTo(l.x0, l.y0); main.lineTo(l.x1, l.y1); main.stroke(); } }   /* white on a thin dark edge: seen on the pale concrete and on the sky alike */
+    main.globalAlpha = 1; } } }
 
 function choose(id: string) { carId = id; dcam.reset(); propSprites.clear(); broken.clear(); debris.length = 0; debris3.pieces.length = 0; fenceGpu.clear(); const spec = raceSpec(id), m = MESH_CARS.find(c => c.id === id)!;
   car = COL.equip(new Vehicle(spec, T)); car.auto = st.auto; car.place(START + 30, 0, 0); manualGear = 1; ignite(false);

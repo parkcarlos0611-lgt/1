@@ -20,5 +20,5 @@ export function speedLines(kmh: number, W: number, H: number, cx: number, cy: nu
     const tx = dx > 0 ? (W - cx) / dx : dx < 0 ? -cx / dx : Infinity, ty = dy > 0 ? (H - cy) / dy : dy < 0 ? -cy / dy : Infinity, edge = Math.min(tx, ty);
     const rim = 0.6 / Math.hypot(dx / ax, dy / ay); if (!(edge > rim * 1.05)) continue;
     const r0 = rim + (edge - rim) * (0.25 + 0.6 * h2 * (1 - 0.5 * f)), r1 = edge + 4;
-    out.push({ x0: cx + dx * r0, y0: cy + dy * r0, x1: cx + dx * r1, y1: cy + dy * r1, a: (0.18 + 0.4 * f * (0.5 + 0.5 * h3)) * (1 + 0.4 * push), w: (0.8 + 1.8 * h3 * f) * (1 + 0.5 * push) * Math.max(1, H / 480) }); }
+    out.push({ x0: cx + dx * r0, y0: cy + dy * r0, x1: cx + dx * r1, y1: cy + dy * r1, a: (0.4 + 0.5 * f * (0.5 + 0.5 * h3)) * (1 + 0.4 * push), w: (1.2 + 2.4 * h3 * (0.4 + 0.6 * f)) * (1 + 0.5 * push) * Math.max(1, H / 480) }); }
   return out; }

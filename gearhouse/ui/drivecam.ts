@@ -228,13 +228,15 @@ export class TrackShot {
   /** the shot for this frame and whether it is a cut (the renderer then leaves the last frame's motion out) */
   step(cams: readonly TrackCam[], c: CamCar, carS: number, gap: (a: number, b: number) => number, aspect: number, dt: number): { shot: CamShot; cut: boolean } | null {
     const i = pickTrackCam(cams, carS, this.cam, gap, c.speed); if (i < 0) return null; const cut = i !== this.cam; this.cam = i; const K = cams[i]!;
-    const tx = c.x + c.vx * 0.12, ty = c.y + c.vy * 0.12, tz = c.z + 0.6, dx = tx - K.x, dy = ty - K.y, dh = Math.max(1, Math.hypot(dx, dy)), d = Math.hypot(dh, K.z - tz);
+    const tx = c.x + c.vx * 0.05, ty = c.y + c.vy * 0.05, tz = c.z + 0.6, dx = tx - K.x, dy = ty - K.y, dh = Math.max(1, Math.hypot(dx, dy)), d = Math.hypot(dh, K.z - tz);
     const yaw = Math.atan2(dy, dx), tilt = Math.atan2(K.z - tz, dh) * 180 / Math.PI;
     const tanH = 4.6 / (0.68 * d), fov = Math.max(5, Math.min(55, Math.atan(tanH / Math.max(0.3, aspect)) * 360 / Math.PI));   // the car's length about a third of the width
     // the pan leads its target by the target's own turning (2/w of it): a critically damped head on a steady pan then has no lag
     const rate = cut || !(dt > 0) ? 0 : Math.atan2(Math.sin(yaw - this.aim), Math.cos(yaw - this.aim)) / dt; this.aim = yaw;
     this.rate += (Math.max(-6, Math.min(6, rate)) - this.rate) * Math.min(1, dt * 12);
     if (cut) { this.yaw = yaw; this.yawV = 0; this.tilt = tilt; this.tiltV = 0; this.fov = fov; this.fovV = 0; this.rate = 0; }
-    else { [this.yaw, this.yawV] = angSpring(this.yaw, this.yawV, yaw + this.rate * 2 / 8, 8, dt); [this.tilt, this.tiltV] = spring(this.tilt, this.tiltV, tilt, 7, dt); [this.fov, this.fovV] = spring(this.fov, this.fovV, fov, 3.2, dt); }
+    else { [this.yaw, this.yawV] = angSpring(this.yaw, this.yawV, yaw + this.rate * 2 / 10, 10, dt);
+      // a long frame (a slow phone): never let the car drift past half of the half-width off the middle
+      const half = Math.atan(Math.tan(this.fov * Math.PI / 360) * Math.max(0.3, aspect)) * 0.4, off = Math.atan2(Math.sin(this.yaw - yaw), Math.cos(this.yaw - yaw)); if (Math.abs(off) > half) { this.yaw = yaw + Math.sign(off) * half; this.yawV = 0; } [this.tilt, this.tiltV] = spring(this.tilt, this.tiltV, tilt, 7, dt); [this.fov, this.fovV] = spring(this.fov, this.fovV, fov, 3.2, dt); }
     return { cut, shot: { eye: [K.x, K.y, K.z], ang: this.yaw, pitch: this.tilt, fov: Math.atan(fovTan(aspect, this.fov, 0)) * 360 / Math.PI, near: 0.5, at: [c.x, c.y, c.z] } }; }
 }

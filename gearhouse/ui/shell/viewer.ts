@@ -85,7 +85,7 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
   /** a list button's second line (a package car: whether its files are there) */
   const setMeta = (c: ViewerCar, t: string) => { const s = listEl.querySelector(`.gh-vcar[data-id="${c.id}"] small`); if (s) s.textContent = t; };
   function useMesh(c: ViewerCar) {
-    rig = M?.hinges?.length ? hingeRig(M.hinges) : null; pan = rig ? panelState(rig) : null; if (preset === 'cabin' && !M?.dials?.cabin) setPreset('three');
+    rig = M?.hinges?.length ? hingeRig(M.hinges) : null; pan = rig ? panelState(rig) : null; if (preset === 'cabin' && !M?.dials?.cabin && !M?.eye) setPreset('three');
     for (const b of Array.from(listEl.querySelectorAll<HTMLElement>('.gh-vcar'))) b.setAttribute('aria-pressed', String(b.dataset.id === c.id));
     trimBox.textContent = ''; if (c.trims) trimBox.append(chips('트림', c.trims, trim, v => { trim = v; useCar(c); }));
     panelBtns.textContent = ''; for (const k of ['door', 'bonnet', 'boot', 'hatch'] as PanelKind[]) { const has = !!rig?.hinges.some(h => h.kind === k); if (!has && k === 'hatch') continue;
@@ -146,6 +146,7 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
     // the driver's seat: the cabin posed at rest, the head left out, the eye where the driver's is
     let cabin: Float32Array | null = null, cock: { eye: [number, number, number]; fov: number; near: number } | null = null; const C = M.dials?.cabin;
     if (preset === 'cabin' && C) { const P = restPose(C); P.hideHead = true; cabin = poseCabin(M.dials!, undefined, P); if (P.eye) cock = { eye: meshToWorld({ x: 0, y: 0, z: -0.015, yaw: 0, vx: 0, vy: 0, speed: 0, r: 0, pitch: 0, roll: 0 }, M.length, P.eye), fov: CABIN_FOV.def, near: CABIN_NEAR }; }
+    else if (preset === 'cabin' && M.eye) cock = { eye: meshToWorld({ x: 0, y: 0, z: -0.015, yaw: 0, vx: 0, vy: 0, speed: 0, r: 0, pitch: 0, roll: 0 }, M.length, M.eye), fov: CABIN_FOV.def, near: CABIN_NEAR };   // a package car: no driver, the eye from its interior anchors
     const wp = held ?? (motion ? bounce(now / 1000) : null);
     const base = backdropOpts(ctx.backdrop.look, k, ctx.backdrop.glassRefl), el_ = 40 * Math.PI / 180, az = 70 * Math.PI / 180;
     R.render(cock ? { x: 0, y: 0, z: tz, ang: cam.head * Math.PI / 180, pitch: CABIN_TILT + cam.headPitch, mm: len * 1300 / W, W, H, cy: 0.5, ...cock, inkNear: 2.2 }

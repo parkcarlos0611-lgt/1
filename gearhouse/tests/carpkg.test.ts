@@ -60,6 +60,13 @@ describe('a car package', () => {
     const M = pkgMesh(pkg, files); expect(M.n).toBeGreaterThan(4000); expect(M.hinges?.map(h => h.id).sort()).toEqual(['bonnet', 'boot', 'doorL', 'doorR']);
     expect(pkg.stylize).toBeTruthy(); expect(Object.keys(pkg.sockets ?? {})).toContain('bumperF'); expect(M.close?.n).toBeGreaterThan(M.n);
   });
+  it('carries the E46\'s stock cabin from the interior kit: door trims on the doors, its steering wheel not a road wheel, the eye for the 운전석 view', () => {
+    const dir = join(__dirname, '..', 'render', 'car', 'e46', 'pkg2'), pkg = JSON.parse(readFileSync(join(dir, 'car.json'), 'utf8')) as CarPkg & { budget: Record<string, Record<string, number>> };
+    const files: Record<string, PkgFile> = {}; for (const p of [...pkg.parts, ...(pkg.close?.parts ?? [])]) files[p.file] = JSON.parse(readFileSync(join(dir, p.file), 'utf8')) as PkgFile;
+    const rows = pkg.parts.filter(p => p.interior); expect(new Set(rows.map(p => p.socket))).toEqual(new Set(['dash', 'doorTrimL', 'doorTrimR', 'floor', 'console', 'rear', 'seatL', 'seatR', 'wheel', 'shifter', 'handbrake']));
+    expect(rows.filter(p => p.socket === 'doorTrimR').every(p => p.hinge === 'doorR')).toBe(true); expect(pkg.budget.race!.interior).toBeLessThanOrEqual(4000);
+    const M = pkgMesh(pkg, files); expect(wheelsOfMesh(M)).toHaveLength(4); expect(M.eye).toEqual(pkg.interior?.anchors?.eye); expect(M.names).toContain('wheel_rubber');
+  });
   // docs/systems/139 §2-3c: the TS cars' solved suspension under a package's own wheels
   const readPkg = (id: string) => { const dir = join(__dirname, '..', 'render', 'car', id, 'pkg2'), pkg = JSON.parse(readFileSync(join(dir, 'car.json'), 'utf8')) as CarPkg;
     const files: Record<string, PkgFile> = {}; for (const p of [...pkg.parts, ...(pkg.close?.parts ?? [])]) files[p.file] = JSON.parse(readFileSync(join(dir, p.file), 'utf8')) as PkgFile; return { pkg, files }; };

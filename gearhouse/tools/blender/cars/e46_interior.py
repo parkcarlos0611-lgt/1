@@ -60,7 +60,7 @@ CAB = {
 # stock M3: sport seats, the 3-spoke wheel, the short lever and the lever handbrake; no gauges, no cage
 CHOICE = {'seatL': 'sport', 'seatR': 'sport', 'wheel': 'sport3', 'shifter': 'stock', 'handbrake': 'stock', 'gauges': None, 'cage': None}
 # the red leather of the reference photos (plain: one colour, no cloth pleats), a charcoal dash and black lower trim
-COL = {'seat': 'red', 'plain': True, 'trim': 'charcoal', 'trim2': 'black', 'carpet': 'carpet', 'knob': 'black', 'accent': 'red'}
+COL = {'seat': 'red', 'plain': True, 'trim': 'charcoal', 'trim2': 'black', 'carpet': 'carpet', 'knob': 'black', 'accent': 'charcoal'}
 RECT = (8, 1576, 464)          # left, top, size: the kit's picture on the car's (free bottom-left corner of the 2048 picture)
 
 def paste(atlas_path):
@@ -71,5 +71,6 @@ def paste(atlas_path):
 def parts(out_dir, xf, atlas=2048):
     """block.export's `interior` hook: the part files and their rows, the points through the body's stylize transform"""
     rows = IN.car_parts(out_dir, CAB, CHOICE, RECT, atlas, COL, xf)
-    A = {k: (list(xf(CAB[k])) if isinstance(CAB[k], tuple) and len(CAB[k]) == 3 else CAB[k]) for k in ('hipL', 'hipR', 'eye', 'wheel', 'wheel_tilt', 'shifter', 'handbrake', 'floor_z')}
+    A = {k: (list(xf(CAB[k])) if isinstance(CAB[k], tuple) and len(CAB[k]) == 3 else CAB[k]) for k in ('hipL', 'hipR', 'eye', 'wheel', 'wheel_tilt', 'shifter', 'handbrake')}
+    A['floor_z'] = xf((CAB['hipL'][0], 0.0, CAB['floor_z']))[2]
     return rows, {'choice': CHOICE, 'anchors': A, 'rect': list(RECT)}

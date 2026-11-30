@@ -31,6 +31,7 @@ export interface PkgSocket { object: string; parts: string[] }
 export interface PkgHinge { name: string; a: V; b: V; open: number; kind?: PanelKind; shut?: number }
 export interface PkgLod { parts: PkgPart[]; hinges?: PkgHinge[] }
 export interface CarPkg extends PkgLod { car?: string; close?: PkgLod; /** each wheel's centre (the export's anchor: docs/systems/139 §2-2b) */ hubs?: Partial<Record<Corner, V>>; suspension?: PkgSusp; /** the car's picture beside car.json (its parts' uvs on it) */ texture?: string; length?: number; sockets?: Record<string, PkgSocket>;
+  /** the interior kit's (docs/systems/139 §2-2c): the stock choice, the anchors in the package's numbers (after stylize), its picture's place */ interior?: { choice?: Record<string, string | null>; anchors?: { eye?: V; [k: string]: unknown }; rect?: number[] };
   /** the stylized proportions already put on the package's numbers (factors of the real car; drop: mm lower on its wheels) */ stylize?: { length: number; wheelbase: number; height: number; width: number; drop?: number } | null }
 export interface PkgGeom { positions: number[]; normals?: number[]; uvs?: number[]; indices?: number[] }
 export type PkgFile = PkgGeom | ExtPart;
@@ -158,6 +159,7 @@ export function pkgMesh(pkg: CarPkg, files: Record<string, PkgFile>, o: { paint?
     if (C.hinges) C.hinges.sort((a, b) => (order.indexOf(a.id) + 1 || 99) - (order.indexOf(b.id) + 1 || 99)); if (!M.hinges && C.hinges) M.hinges = C.hinges.map(h => ({ ...h, parts: [] }));
     M.close = C; }
   if (pkg.texture) { const s = { url: (o.base ?? '') + pkg.texture }; M.skin = s; if (M.close) M.close.skin = s; }
+  const eye = pkg.interior?.anchors?.eye; if (eye) { M.eye = eye; if (M.close) M.close.eye = eye; }   /* the viewer's 운전석 view */
   M.flushHull = true; if (M.close) M.close.flushHull = true;   /* its bolt-on panels' edges are seams, not silhouettes (docs/systems/139 §2-3a) */
   return M; }
 

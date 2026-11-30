@@ -1,0 +1,62 @@
+{
+ "version": 2,
+ "car": "seat_bucket",
+ "kind": "interior",
+ "units": "mm",
+ "axes": "x back, y to the car's left, z up",
+ "materials": [
+  "painted",
+  "cutout",
+  "dark",
+  "rubber",
+  "glass"
+ ],
+ "texture": "../atlas.png",
+ "parts": [
+  {
+   "name": "seat",
+   "file": "race_seat.json",
+   "mat": "painted",
+   "tris": 284,
+   "socket": "seat",
+   "interior": true
+  },
+  {
+   "name": "seat_dark",
+   "file": "race_seat_dark.json",
+   "mat": "dark",
+   "tris": 48,
+   "socket": "seat",
+   "interior": true
+  }
+ ],
+ "close": {
+  "parts": [
+   {
+    "name": "seat",
+    "file": "close_seat.json",
+    "mat": "painted",
+    "tris": 412,
+    "socket": "seat",
+    "interior": true
+   },
+   {
+    "name": "seat_dark",
+    "file": "close_seat_dark.json",
+    "mat": "dark",
+    "tris": 48,
+    "socket": "seat",
+    "interior": true
+   }
+  ]
+ },
+ "budget": {
+  "race": {
+   "total": 332
+  },
+  "close": {
+   "total": 460
+  }
+ },
+ "origin": "the H-point"
+}

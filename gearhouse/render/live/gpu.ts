@@ -45,12 +45,12 @@ function upload(gl: WebGL2RenderingContext, M: Mesh, tris: number[], about?: [nu
     let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     for (let k = 0; k < 3; k++) { const v = j * 3 + k; P[v * 3] = p[q + k * 3]! - (about?.[0] ?? 0); P[v * 3 + 1] = p[q + k * 3 + 1]! - (about?.[1] ?? 0); P[v * 3 + 2] = p[q + k * 3 + 2]! - (about?.[2] ?? 0);
       N[v * 3] = nx; N[v * 3 + 1] = ny; N[v * 3 + 2] = nz; C[v * 3] = M.col[t * 3]!; C[v * 3 + 1] = M.col[t * 3 + 1]!; C[v * 3 + 2] = M.col[t * 3 + 2]!; G[v] = M.gloss[t]!; K[v] = M.kind[t]!; Q[v] = M.part[t]!; } });
-  const S = shadeOver(smoothNormals(P, N, K, Q), M, tris), LP = lampFaces(P, N, K, Q, C, M.names);
+  const SK = skinCorners(M, tris), S = shadeOver(smoothNormals(P, N, K, Q), M, tris), LP = lampFaces(P, N, K, Q, C, M.names, SK);
   const vao = gl.createVertexArray()!; gl.bindVertexArray(vao); const bufs: WebGLBuffer[] = [];
   const buf = (loc: number, data: ArrayBufferView, size: number, type: number, normalized = false) => { const b = gl.createBuffer()!; bufs.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, type, normalized, 0, 0); };
   buf(ATTR.pos, P, 3, gl.FLOAT); buf(ATTR.nor, N, 3, gl.FLOAT); buf(ATTR.col, C, 3, gl.UNSIGNED_BYTE, true); buf(ATTR.gloss, G, 1, gl.FLOAT); buf(ATTR.kind, K, 1, gl.FLOAT); buf(ATTR.part, Q, 1, gl.FLOAT); buf(ATTR.smooth, S, 3, gl.FLOAT); buf(ATTR.lamp, LP.uv, 4, gl.FLOAT); buf(ATTR.lampAx, LP.ax, 3, gl.FLOAT); buf(ATTR.lampRt, LP.rt, 3, gl.FLOAT);
   if (bone) { const B = new Float32Array(n); bone.forEach((b, j) => { B[j * 3] = B[j * 3 + 1] = B[j * 3 + 2] = b; }); buf(ATTR.bone, B, 1, gl.FLOAT); }
-  const SK = skinCorners(M, tris); if (SK) buf(ATTR.skin, SK, 3, gl.FLOAT);
+  if (SK) buf(ATTR.skin, SK, 3, gl.FLOAT);
   gl.bindVertexArray(null); return { vao, n, lamps: LP.lamps, bufs, src: { M, tris } }; }
 /** the corners' coordinates on the car's own picture (u, v flipped to the picture's rows from the top, 1; 2 on a cutout
  *  triangle, its u back to 0..1: docs/systems/139 §2-2a), zero where a triangle has none; null when none has */
@@ -76,9 +76,13 @@ export const skinReady: { fn?: () => void } = {};
  *  lens; each lamp found as such faces that touch; for each corner the lamp's own flat coordinates (u, v across its face,
  *  -1..1 to its rim), which lamp (1 head, 2 tail: a red lens or a part called tail), its axis and its 'right', so the
  *  shader draws the lamp's insides (bowl, bulb, fluted glass) at their depth whatever the mesh holds behind the glass */
-function lampFaces(P: Float32Array, N: Float32Array, K: Float32Array, Q: Float32Array, C: Uint8Array, names?: string[]): { uv: Float32Array; ax: Float32Array; rt: Float32Array; lamps: LampAt[] } {
+function lampFaces(P: Float32Array, N: Float32Array, K: Float32Array, Q: Float32Array, C: Uint8Array, names?: string[], SK?: Float32Array | null): { uv: Float32Array; ax: Float32Array; rt: Float32Array; lamps: LampAt[] } {
   const n = P.length / 3, uv = new Float32Array(n * 4), ax = new Float32Array(n * 3), rt = new Float32Array(n * 3), lamps: LampAt[] = [];
-  const flagOf = (v: number) => { const nm = names?.[Q[v]!] ?? '', k = K[v]!, red = C[v * 3]! > 140 && C[v * 3 + 1]! < 110;
+  /* a part on the car's own picture (a Blender package's lamp: docs/systems/141): its painted lens is never drawn over by rule;
+     its painted faces (the white 'painted' material, not its clear cover or its housing) only marked -1 head, -2 tail, so the shader lights them in their picture's colour */
+  const painted = (v: number) => !!SK && SK[v * 3 + 2]! > 0.5;
+  for (let v = 0; v < n; v++) if (painted(v) && K[v] === PLAIN && C[v * 3]! > 250 && C[v * 3 + 1]! > 250 && C[v * 3 + 2]! > 250) { const nm = names?.[Q[v]!] ?? ''; uv[v * 4 + 2] = /tail/i.test(nm) ? -2 : /head/i.test(nm) ? -1 : 0; }
+  const flagOf = (v: number) => { if (painted(v)) return 0; const nm = names?.[Q[v]!] ?? '', k = K[v]!, red = C[v * 3]! > 140 && C[v * 3 + 1]! < 110;
     if (k === GLASS) return /tail/i.test(nm) ? 2 : /^(lens|lamps?|lampCover|headlamps?|headLamp)$/i.test(nm) ? 1 : 0;
     if (k === LENS) return TURN_NAME.test(nm) || isAmber(C[v * 3]!, C[v * 3 + 1]!, C[v * 3 + 2]!) ? 3 : red || /tail|stop/i.test(nm) ? 2 : 1; return 0; };   /* 3: a turn signal (render/car/lamps.ts), blinking on its own */
   const fl = new Uint8Array(n / 3); for (let t = 0; t < n / 3; t++) fl[t] = flagOf(t * 3);
@@ -131,7 +135,7 @@ function splitTyres(M: Mesh, tris: number[], hub: [number, number, number]): Mes
 /** a mesh on the GPU: the body, each road wheel apart (to steer and turn it about its hub), the glass apart (drawn last),
  *  and its decals as pictures */
 export interface GpuMesh { /** the car's own picture (Mesh.skin) and the close-up model (Mesh.close), docs/systems/132 §3 */ skinTex?: { tex: WebGLTexture; ready: boolean }; close?: GpuMesh; len: number; body: Part; glass: Part; /** the opening panels (docs/systems/127 §6): their triangles on their hinges' bones, the glass apart, and the rig */ panels?: { part: Part; glass: Part | null; rig: HingeRig }; wheels: { part: Part; glass: Part | null; hub: [number, number, number]; front: boolean; /** the tyre's outer and inner radius (mm) */ R: number; rim: number }[]; decals: Decal[]; decalTex: WebGLTexture | null; /** the suspension's moving parts apart, each corner with its bone, and the rig that poses them (render/car/suspension) */ susp?: { part: Part; rig: SuspRig }; /** an engine's moving insides (the workshop's cutaway), each part on its bone */ inner?: { part: Part; rig: EngineRig }; /** a cabin's needles and steering wheel (render/car/interior), each on its bone, and the rig that poses them from the drive's state */ dials?: { part: Part; rig: DialRig }; radius: number; height: number; width: number; /** its lamps (review 117) */ lamps: LampAt[]; /** the drift-game style's drawn lines, made when first drawn (styleLines) */ lines?: { body: LinePart | null; susp: LinePart | null; cabin?: LinePart | null; panel?: LinePart | null } }
-const CHROME_K = KINDS.indexOf('chrome'), GLASS = KINDS.indexOf('glass'), SHINE = KINDS.indexOf('shine'), TYRE = KINDS.indexOf('tyre'), LENS = KINDS.indexOf('lens');
+const CHROME_K = KINDS.indexOf('chrome'), GLASS = KINDS.indexOf('glass'), SHINE = KINDS.indexOf('shine'), TYRE = KINDS.indexOf('tyre'), LENS = KINDS.indexOf('lens'), PLAIN = KINDS.indexOf('plain');
 export function gpuMesh(gl: WebGL2RenderingContext, M: Mesh, wheels = true): GpuMesh {
   const W = wheels ? wheelsOf(M) : [], inWheel = new Int32Array(M.n).fill(-1); W.forEach((w, k) => { for (const t of w.tris) inWheel[t] = k; });
   const isGlass = (t: number) => M.kind[t] === GLASS || M.kind[t] === SHINE, body: number[] = [], glass: number[] = [];

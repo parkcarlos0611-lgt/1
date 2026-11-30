@@ -24,7 +24,7 @@
 #   pillar         the driver's A-pillar inner line [[x, y, z] low, [x, y, z] high] (the pillar pods sit on it)
 #   dash_top       a point on the dash top for the dash-row pod
 #   cage box       floor_z, roof_z (headliner at the main hoop), half_w_floor, half_w_roof, b_x (main hoop), a_foot_x,
-#                  dash_z, a_top [x, z] (the windscreen header inside), rear [x, y, z] (rear stays' feet), belt_z
+#                  dash_z, a_top [x, z] (the windscreen header inside), stay [x, y, z] (rear stays' feet), belt_z
 import json, math, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
@@ -83,7 +83,7 @@ def _newell(pts):
     for k in range(len(pts)):
         a, b = pts[k], pts[(k + 1) % len(pts)]
         n[0] += (a[1] - b[1]) * (a[2] + b[2]); n[1] += (a[2] - b[2]) * (a[0] + b[0]); n[2] += (a[0] - b[0]) * (a[1] + b[1])
-    return (-n[0], -n[1], -n[2])          # the same side as cross(b - a, c - a) for a counter-clockwise run
+    return (n[0], n[1], n[2])          # the same side as cross(b - a, c - a)
 
 class M:
     """faces: (points, mat, uv spec, smooth). uv spec: a swatch name, an (u, v) px pair, a list of px pairs (one a corner)
@@ -169,7 +169,7 @@ def pfn(f): f.point_fn = True; return f
 def box(m, fr, xs, ys, zs, mat='painted', uv='black', ch=0.0, smooth=False):
     """a box in a frame (xs, ys, zs: the two limits on each axis), its long edges along x chamfered by ch (and the
     ends' edges too, as a shrunk ring)"""
-    y0, y1 = ys; z0, z1 = zs; x0, x1 = xs
+    y0, y1 = ys; z0, z1 = zs; x0, x1 = xs; ch = min(ch, 0.45 * min(abs(x1 - x0), abs(y1 - y0), abs(z1 - z0)))
     def ring(x, c):
         if c <= 0: P = [(y0, z0), (y1, z0), (y1, z1), (y0, z1)]
         else: P = [(y0 + c, z0), (y1 - c, z0), (y1, z0 + c), (y1, z1 - c), (y1 - c, z1), (y0 + c, z1), (y0, z1 - c), (y0, z0 + c)]
@@ -279,8 +279,8 @@ def seat(variant, lod, col=None, floor=280.0):
         st = [0.0, 0.12, 0.35, 0.65, 1.0] if close else [0.0, 0.18, 1.0]
         if close: st = [0.0, 0.06, 0.16, 0.40, 0.70, 1.0]
         def cush(t):
-            x = lerpf(-470, 70, t); roll = max(0.0, 1.0 - t / 0.16); top = -95 - 40 * roll ** 1.5 + 8 * t; bh = 42 * (1 - roll * 0.6); W = 255 - 14 * roll; Wi = 165
-            H = [(W - 22, -150), (W, -128), (W, top + bh - 20), (W - 24, top + bh), (W - 58, top + bh - 8), (Wi, top + 2)]
+            x = lerpf(-470, 70, t); roll = max(0.0, 1.0 - t / 0.16); top = -95 - 30 * roll ** 1.5 + 8 * t; bh = 42 * (1 - roll * 0.6); W = 255 - 14 * roll; Wi = 165
+            H = [(W - 22, -172), (W, -152), (W, top + bh - 20), (W - 24, top + bh), (W - 58, top + bh - 8), (Wi, top + 2)]
             return (x, 0, 0), H
         rows = []; us = []
         for t in st:
@@ -303,9 +303,8 @@ def seat(variant, lod, col=None, floor=280.0):
         loft(m, rows, 'painted', buv, cap_uv=c['seat'])
         # the head restraint on two posts
         ht = add(o, mul(U, 640)); hf = Fr(add(ht, mul(U, 120)), Nf, (0, 1, 0), U)
-        box(m, Fr(hf.o, (0, 0, 1), (0, 1, 0), mul(Nf, -1)) if False else Fr(add(hf.o, mul(Nf, 10)), U, (0, 1, 0), Nf), (-95, 95), (-128, 128), (-12, 78), 'painted', c['seat'], ch=(22 if close else 14))
-        if close:
-            for y in (-70, 70): box(m, Fr(add(ht, (0, y, 0)), U, (0, 1, 0), Nf), (-10, 40), (-6, 6), (34, 46), 'painted', 'silver')
+        box(m, Fr(add(hf.o, mul(Nf, 10)), U, (0, 1, 0), Nf), (-95, 95), (-128, 128), (-12, 78), 'painted', c['seat'], ch=(22 if close else 14))
+        for y in (-70, 70): box(m, Fr(add(ht, (0, y, 0)), U, (0, 1, 0), Nf), (-10, 40), (-6, 6), (34, 46), 'painted', 'silver')
     else:
         # the bucket: one thick shell along an L path (cushion, then up the back to the head), wings hugging hips,
         # ribs and shoulders, a waist at the harness slots, a fabric pad laid in it
@@ -337,7 +336,7 @@ def wheel(variant, lod, col=None):
     c = dict(COL, **(col or {})); close = lod == 'close'; m = M()
     R, r, dish, cell = {'stock4': (190.0, 17.0, 34.0, 'spokes4'), 'sport3': (175.0, 15.0, 24.0, 'spokes3'), 'dish': (175.0, 15.0, 82.0, 'spokes_dish')}[variant]
     nR, nr = (24, 8) if close else (16, 6); rows = []
-    for i in range(nR + 1 if False else nR):
+    for i in range(nR):
         a = 2 * math.pi * i / nR; u = (0, math.cos(a), math.sin(a)); C = mul(u, R)
         rows.append([add(C, add(mul(u, r * math.cos(2 * math.pi * q / nr)), mul((1, 0, 0), r * 1.05 * math.sin(2 * math.pi * q / nr)))) for q in range(nr)])
     k0 = m.mark()
@@ -352,7 +351,7 @@ def wheel(variant, lod, col=None):
         for i in range(ns):
             a0, a1 = 2 * math.pi * i / ns, 2 * math.pi * (i + 1) / ns
             P = lambda rr, x, a: (x, rr * math.cos(a), rr * math.sin(a))
-            m.poly([P(ra, xa, a0), P(rb, xb, a0), P(rb, xb, a1), P(ra, xa, a1)], 'cutout', [polar_px(cell, qa, a0), polar_px(cell, qb, a0), polar_px(cell, qb, a1), polar_px(cell, qa, a1)], True, face=(1, 0, 0))
+            m.poly([P(ra, xa, a0), P(rb, xb, a0), P(rb, xb, a1), P(ra, xa, a1)], 'cutout', [polar_px(cell, qa, math.pi - a0), polar_px(cell, qb, math.pi - a0), polar_px(cell, qb, math.pi - a1), polar_px(cell, qa, math.pi - a1)], True, face=(1, 0, 0))
     # the hub, its horn button, the boss behind (and the deep dish's spacer)
     hf = Fr((-dish, 0, 0), (0, 1, 0), (0, 0, 1), (1, 0, 0)); nh = 12 if close else 8
     if variant == 'stock4':
@@ -368,7 +367,6 @@ def shifter(variant, lod, col=None):
     if variant == 'stock':
         # a leather gaiter (square, pinched), a short lever, a round knob
         rings = [(78, 0), (70, 26), (34, 62), (14, 82)]
-        rows = [[(-s, -s, z), (s, -s, z), (s, s, z), (-s, s, z)] if True else None for s, z in [(a, b) for a, b in rings]]
         rows = [[(x * s, y * s, z) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for s, z in rings]
         loft(m, rows, 'painted', c['trim2'], caps=True)
         box(m, Fr((0, 0, 0)), (-92, 92), (-92, 92), (-4, 6), 'painted', 'silver', ch=6)
@@ -441,7 +439,7 @@ def cage(variant, lod, A, col=None):
     T([(bx, wf, fz), (bx, wr, rz), (bx, -wr, rz), (bx, -wf, fz)])                                   # the main hoop
     T([(bx, wf, fz + 30), (bx, -wr + 60, rz - 40)])                                                # its diagonal
     zh = A.get('harness_z', fz + 560); T([(bx, yat(zh), zh), (bx, -yat(zh), zh)])                  # the harness bar
-    rx, ry, rzz = A['rear']
+    rx, ry, rzz = A['stay']
     for s in (1, -1): T([(bx + 5, s * (wr - 50), rz - 25), (rx, s * ry, rzz)])                      # the rear stays
     if variant == 'full':
         ax, dz, (tx, tz) = A['a_foot_x'], A['dash_z'], A['a_top']; tz -= r + 14; wa = lerpf(wf, wr, 0.7)
@@ -468,7 +466,6 @@ def cabin_parts(cab, lod, col=None):
     for f in ys:
         e = max(0.0, (abs(f) - 0.6) / 0.4) ** 2; k = 1.0 - f * f
         rows.append([(x + dx * e * (0 if i == 0 else 1), f * hw, z + crown * k * (1 if i in (1, 2) else 0) + dz * e * (0 if i == 0 else 1)) for i, (x, z) in enumerate(D['profile'])])
-    m = M(); loft(m, [list(rr) for rr in zip(*rows)][0:0] or [[r_[i] for r_ in rows] for i in range(len(D['profile']))], 'painted', c['trim'], closed=False, caps=False, solid=False)
     m = M(); prof = D['profile']; npf = len(prof); k0 = m.mark()
     for a in range(len(rows) - 1):
         for i in range(npf):
@@ -478,33 +475,26 @@ def cabin_parts(cab, lod, col=None):
         cc = mul(tuple(map(sum, zip(*R))), 1.0 / len(R))
         for i in range(npf): q = [cc, R[i], R[(i + 1) % npf]]; m.poly(q[::-1] if rev else q, 'painted', c['trim2'], True)
     m.solid(k0)
-    # the cluster hood over the driver's dials, the dial plate under it
+    # the cluster: a dial plate standing on the dash's leading edge in front of the driver, a visor over it
     K = D['cluster']; cy, cw, cx, cz, ch = drv * K['y'], K['w'], K['x'], K['z'], K['h']
-    hood = [(cx - 120, cz - 6), (cx - 60, cz + ch), (cx + 10, cz + ch - 8), (cx + 34, cz + ch - 40), (cx + 10, cz - 10)]
-    hr = [[(x, cy + s * cw / 2 * (1 if i else 0.92), z) for x, z in hood] for i, s in ((0, -1), (1, -1), (1, 1), (0, 1))]
-    hrows = [hr[1], hr[2]]; caps = M(); loft(m, hrows, 'painted', c['trim2'], cap_uv=c['trim2'])
-    pl = Fr((cx - 4, cy, cz + ch * 0.45), (0, -drv, 0) if False else (0, -1, 0), (0, 0, 1), (1, 0, 0))
-    box(m, Fr((cx - 30, cy, cz)), (-40, 2), (-cw / 2 + 12, cw / 2 - 12), (-8, ch - 20), 'painted', 'black')
-    for dyy, rr, nm in ((-0.24, 62, 'dial_speed'), (0.24, 62, 'dial_tach'), (-0.44, 30, 'dial_small'), (0.44, 30, 'dial_small')):
-        fr = Fr((cx + 3, cy + dyy * cw * (1 if drv > 0 else -1) * (-1), cz + ch * 0.42 + (0 if rr > 40 else -14)), (0, -1, 0), (0, 0, 1), (1, 0, 0))
-        disc(m, fr, rr, 16 if close else 12, 'painted', _dial(nm))
-    # the centre stack: a panel standing off the dash face, painted with vents, a radio and the climate knobs
+    box(m, Fr((cx, cy, cz)), (-44, 0), (-cw / 2 + 12, cw / 2 - 12), (0, ch), 'painted', 'black')
+    vis = [(cx - 84, cz + ch - 6), (cx - 44, cz + ch + 22), (cx + 10, cz + ch + 20), (cx + 50, cz + ch - 14), (cx + 42, cz + ch - 20), (cx + 6, cz + ch + 5), (cx - 44, cz + ch + 6)]
+    loft(m, [[(x, cy - cw / 2, z) for x, z in vis], [(x, cy + cw / 2, z) for x, z in vis]], 'painted', c['trim2'], cap_uv=c['trim2'])
+    for dyy, rr, dzz, nm in ((-0.17, 56, 0, 'dial_speed'), (0.17, 56, 0, 'dial_tach'), (-0.39, 26, -22, 'dial_small'), (0.39, 26, -22, 'dial_small')):
+        disc(m, Fr((cx + 1.5, cy + dyy * cw, cz + ch * 0.5 + dzz), (0, -1, 0), (0, 0, 1), (1, 0, 0)), rr, 16 if close else 12, 'painted', _dial(nm))
+    # the centre stack: a slab standing off the dash face, its face painted with vents, a radio and the climate knobs
     S = D['stack']; sx0, sz0, sx1, sz1, sw = S['x0'], S['z0'], S['x1'], S['z1'], S['w']
-    a0, a1 = (sx0, -sw / 2, sz0), (sx0, sw / 2, sz0); b0, b1 = (sx1, -sw / 2, sz1), (sx1, sw / 2, sz1)
-    stk = M(); k1 = stk.mark()
-    q = [(a0, (sx0 - 30, -sw / 2, sz0 - 10)), (a1, (sx0 - 30, sw / 2, sz0 - 10)), (b1, (sx1 - 40, sw / 2, sz1)), (b0, (sx1 - 40, -sw / 2, sz1))]
-    stk.poly([a1, a0, b0, b1][::-1], 'painted', [cell_px('stack', 0, 0), cell_px('stack', 0, 1), cell_px('stack', 1, 1), cell_px('stack', 1, 0)][::-1] if False else
-             [cell_px('stack', 1, 0), cell_px('stack', 1, 1), cell_px('stack', 0, 1), cell_px('stack', 0, 0)], False)
-    for (p, pb), (p2, pb2) in zip(q, q[1:] + q[:1]): stk.poly([p, p2, pb2, pb], 'painted', c['trim2'], False)
-    stk.poly([pb for _, pb in q], 'painted', c['trim2'], False); stk.solid(k1)
-    m.extend(stk)
+    front = [(sx0, sw / 2, sz0), (sx0, -sw / 2, sz0), (sx1, -sw / 2, sz1), (sx1, sw / 2, sz1)]
+    loft(m, [[(x - 60, y, z) for x, y, z in front], front], 'painted', c['trim2'], smooth=False)
+    m.poly([(x + 1.5, y, z) for x, y, z in front], 'painted', [cell_px('stack', 0, 0), cell_px('stack', 1, 0), cell_px('stack', 1, 1), cell_px('stack', 0, 1)], False, face=(1, 0, 0))
     # side vents at the dash's ends, painted
     for s in (-1, 1):
-        vy = s * (hw - 110); x0 = prof[3][0] + dx * 0.4 + 2; zc = prof[3][1] - 40
+        vy = s * (hw - 110); zc = prof[3][1] - 40; f_ = abs(vy) / hw; e_ = max(0.0, (f_ - 0.6) / 0.4) ** 2
+        x0 = next(lerpf(a[0], b[0], (zc - a[1]) / (b[1] - a[1])) for a, b in zip(prof, prof[1:]) if (a[1] - zc) * (b[1] - zc) <= 0 and a[0] > prof[1][0]) + dx * e_ + 2
         m.poly([(x0, vy - 60, zc - 32), (x0, vy + 60, zc - 32), (x0, vy + 60, zc + 32), (x0, vy - 60, zc + 32)], 'painted', [cell_px('vent', 0, 1), cell_px('vent', 1, 1), cell_px('vent', 1, 0), cell_px('vent', 0, 0)], False, face=(1, 0, 0))
     # the column shroud from the dash face to the wheel's boss
     W = cab['wheel']; th = math.radians(cab['wheel_tilt']); ax = (math.cos(th), 0, math.sin(th)); up = (-math.sin(th), 0, math.cos(th))
-    box(m, Fr(sub(W, mul(ax, 40)), mul(ax, -1), (0, 1, 0), up), (60, 300), (-48, 48), (-70, 40), 'painted', c['trim2'], ch=(14 if close else 10))
+    box(m, Fr(sub(W, mul(ax, 40)), mul(ax, -1), (0, 1, 0), up), (40, 300), (-48, 48), (-70, 40), 'painted', c['trim2'], ch=(14 if close else 10))
     out['dash'] = m
     # ---- the door trims: a card from the sill up to the window sill, an armrest, a pocket; the upper part in the trim tone
     for side, s in (('L', 1), ('R', -1)):
@@ -539,7 +529,7 @@ def cabin_parts(cab, lod, col=None):
     yst = [-1, -0.75, -0.53, -0.3, 0, 0.3, 0.53, 0.75, 1] if close else [-1, -0.55, 0, 0.55, 1]
     def dip(y): d = min(abs(abs(y) * hr - Rr['seat_y']), 220) / 220.0; return -24 * (1 - d * d)
     for prof, key in ((Rr['cushion'], 'c'), (Rr['back'], 'b')):
-        rows = [[(x + (0 if key == 'c' else -dip(f) * 0.6), f * hr, z + (dip(f) if key == 'c' and i in (1, 2) else 0)) for i, (x, z) in enumerate(prof)] for f in yst]
+        rows = [[(x + (0 if key == 'c' else -dip(f) * 0.6), f * hr, z + (dip(f) if key == 'c' and i in (2, 3) else 0)) for i, (x, z) in enumerate(prof)] for f in yst]
         k = m.mark(); npf = len(prof)
         for a in range(len(rows) - 1):
             for i in range(npf): i1 = (i + 1) % npf; m.poly([rows[a][i], rows[a][i1], rows[a + 1][i1], rows[a + 1][i]], 'painted', c['seat'], True)
@@ -565,18 +555,19 @@ DEMO_CAB = {
     'shifter': (2060.0, 0.0, 545.0), 'handbrake': (2280.0, 0.0, 492.0),
     'pillar': [(1330.0, 640.0, 955.0), (1925.0, 590.0, 1278.0)], 'dash_top': (1520.0, 120.0, 990.0),
     'floor_z': 220.0, 'roof_z': 1318.0, 'half_w_floor': 690.0, 'half_w_roof': 595.0, 'b_x': 2800.0, 'a_foot_x': 1560.0,
-    'dash_z': 930.0, 'a_top': (1935.0, 1285.0), 'rear': (3620.0, 540.0, 830.0), 'belt_z': 915.0, 'harness_z': 1020.0,
+    'dash_z': 930.0, 'a_top': (1935.0, 1285.0), 'stay': (3620.0, 540.0, 830.0), 'belt_z': 915.0, 'harness_z': 1020.0,
     'dash': {'half_w': 700.0, 'profile': [(1262.0, 942.0), (1460.0, 985.0), (1650.0, 978.0), (1712.0, 935.0), (1745.0, 835.0), (1730.0, 650.0), (1672.0, 540.0), (1330.0, 560.0)],
              'upper': 3, 'ends': (60.0, -10.0), 'crown': 8.0,
-             'cluster': {'y': 365.0, 'w': 330.0, 'x': 1660.0, 'z': 940.0, 'h': 110.0},
+             'cluster': {'y': 365.0, 'w': 360.0, 'x': 1748.0, 'z': 850.0, 'h': 120.0},
              'stack': {'x0': 1752.0, 'z0': 880.0, 'x1': 1880.0, 'z1': 560.0, 'w': 270.0}},
     'door': {'x0': 1700.0, 'x1': 2760.0, 'z0': 330.0, 'zm': 600.0, 'z1': 915.0, 'y': 712.0, 'lean': 9.0, 'arm': (2020.0, 2500.0), 'handle': (1960.0, 780.0)},
     'floor': {'half_w': 700.0, 'stations': [(1340.0, 590.0, 0.0, 0.0, 0.0), (1600.0, 240.0, 250.0, 170.0, 110.0), (2300.0, 220.0, 220.0, 150.0, 100.0), (3000.0, 220.0, 150.0, 130.0, 90.0)]},
     'console': {'x0': 1870.0, 'x1': 2560.0, 'w': 115.0, 'z_front': 545.0, 'z_rear': 490.0, 'z_base': 380.0},
-    'rear': {'half_w': 620.0, 'seat_y': 360.0, 'cushion': [(2990.0, 300.0), (2995.0, 440.0), (3060.0, 470.0), (3330.0, 455.0), (3360.0, 300.0)],
+    'rear': {'half_w': 620.0, 'seat_y': 360.0, 'cushion': [(2990.0, 222.0), (2995.0, 440.0), (3060.0, 470.0), (3330.0, 455.0), (3360.0, 222.0)],
              'back': [(3330.0, 450.0), (3330.0 + 60.0, 470.0), (3520.0, 965.0), (3600.0, 980.0), (3560.0, 440.0)], 'shelf': (3600.0, 3930.0, 985.0, 1000.0, 600.0)},
     'hinges': {'L': 'doorL', 'R': 'doorR'},
 }
+DEMO_COL = {'shell': 'blue', 'cage': 'purple'}          # the demo's colours (the kit's defaults are black shells)
 DEMO_CHOICE = {'seatL': 'bucket', 'seatR': 'bucket', 'wheel': 'dish', 'shifter': 'tall', 'handbrake': 'hydro', 'gauges': 'pillar3', 'cage': 'full'}
 
 # ------------------------------------------------------------------------------------------------ assembly
@@ -596,7 +587,7 @@ def assemble(cab, choice, lod, col=None, percar=True):
     for s in ('L', 'R'):
         v = choice.get('seat' + s)
         if v: out['seat' + s] = (seat(v, lod, col, floor=cab['hip' + s][2] - cab['floor_z'])['seat'].moved(_place(cab['hip' + s])), 'seat' + s, None)
-    if choice.get('wheel'): out['wheel'] = (wheel(choice['wheel'], lod, col)['wheel'].moved(_place(cab['wheel'], -cab['wheel_tilt'])), 'wheel', None)
+    if choice.get('wheel'): out['wheel'] = (wheel(choice['wheel'], lod, col)['wheel'].moved(_place(cab['wheel'], cab['wheel_tilt'])), 'wheel', None)
     if choice.get('shifter'): out['shifter'] = (shifter(choice['shifter'], lod, col)['shifter'].moved(_place(cab['shifter'])), 'shifter', None)
     if choice.get('handbrake'):
         hb = cab['handbrake']; y = hb[1] + (36 if cab['drive'] == 'L' else -36) * (1 if choice['handbrake'] == 'hydro' else 0)
@@ -747,11 +738,11 @@ def export(out_dir=PKG):
     dd = os.path.join(out_dir, 'demo'); os.makedirs(dd, exist_ok=True)
     for fn in os.listdir(dd):
         if fn.endswith('.json'): os.remove(os.path.join(dd, fn))
-    rows = car_parts(dd, DEMO_CAB, DEMO_CHOICE)
+    rows = car_parts(dd, DEMO_CAB, DEMO_CHOICE, col=DEMO_COL)
     socks = {}
     for r in rows['race']: socks.setdefault(r['socket'], {'object': r['socket'], 'parts': []})['parts'].append(r['name'])
     demo = {'version': 2, 'car': 'interior_demo', 'kind': 'interior', 'units': 'mm', 'axes': axes, 'materials': SLOTS, 'texture': '../atlas.png', 'choice': DEMO_CHOICE,
-            'anchors': {k: DEMO_CAB[k] for k in ('hipL', 'hipR', 'eye', 'wheel', 'wheel_tilt', 'shifter', 'handbrake', 'pillar', 'dash_top', 'floor_z', 'roof_z', 'half_w_floor', 'half_w_roof', 'b_x', 'a_foot_x', 'dash_z', 'a_top', 'rear', 'belt_z')},
+            'anchors': {k: DEMO_CAB[k] for k in ('hipL', 'hipR', 'eye', 'wheel', 'wheel_tilt', 'shifter', 'handbrake', 'pillar', 'dash_top', 'floor_z', 'roof_z', 'half_w_floor', 'half_w_roof', 'b_x', 'a_foot_x', 'dash_z', 'a_top', 'stay', 'belt_z')},
             'parts': rows['race'], 'close': {'parts': rows['close']}, 'sockets': socks, 'budget': {l: budget(rows[l]) for l in ('race', 'close')}}
     json.dump(demo, open(os.path.join(dd, 'car.json'), 'w'), indent=1)
     index['demo'] = {'dir': 'demo/', 'choice': DEMO_CHOICE, 'budget': {l: demo['budget'][l]['total'] for l in ('race', 'close')}}
@@ -831,11 +822,11 @@ def sheet(out, tmp):
     gx = 640.0
     for row, lod in enumerate(('race', 'close')):
         for i, (kind, v) in enumerate(small):
-            mm, _ = kit_item(kind, v, lod); z = 0.0 if row == 0 else -1150.0
-            if kind == 'wheel': mm = mm.moved(_place((0, 0, 0), -24.0)); z += 520
-            if kind in ('shifter', 'handbrake'): z += 250
-            put(mm, '%s_%s_%s' % (kind, v, lod), (0.0, (i - 4) * gx, z + 350), yaw=0.0)
-    cam((-3600, -3000, 2400), (0, 0, -200), ortho=6400); sun((0.4, 0.6, 0.8)); A = render('kit_a.png', 1600, 760)
+            mm, _ = kit_item(kind, v, lod); z = 600.0 if row == 0 else -900.0
+            if kind == 'wheel': mm = mm.moved(_place((0, 0, 0), 24.0, 180.0)); z += 250
+            if kind in ('shifter', 'handbrake'): z -= 280
+            put(mm, '%s_%s_%s' % (kind, v, lod), (0.0, (4 - i) * gx, z), yaw=0.0)
+    cam((-6000, -2600, 1700), (0, 0, 0), ortho=6400); sun((-0.6, -0.4, 0.8)); A = render('kit_a.png', 1600, 760)
     # ---- panel B: the cages and pods on the demo cabin (shown with its floor and dash for scale)
     clear()
     for k, (vv, dy) in enumerate((('half', 1100.0), ('full', -1100.0))):
@@ -844,16 +835,16 @@ def sheet(out, tmp):
     cam((5200, 4200, 3600), (2300, 0, 600), ortho=5600); sun((-0.3, 0.5, 0.8)); B = render('kit_b.png', 1000, 760)
     # ---- panel C: the assembled demo cabin (close model) from behind and above the seats
     clear()
-    for part, (mm, sock, hinge) in assemble(DEMO_CAB, DEMO_CHOICE, 'close').items(): _objects(mm, part, pic, cache)
-    cam((3250, -40, 1330), (1700, 60, 820), lens=17.0); sun((0.5, 0.3, 0.9), 2.2); C = render('kit_c.png', 1200, 1000)
-    S = Image.new('RGB', (2800, 1520), (205, 207, 210)); S.paste(A, (0, 0)); S.paste(B, (0, 760)); S.paste(C.resize((1200, 1000)), (1600, 0))
+    for part, (mm, sock, hinge) in assemble(DEMO_CAB, DEMO_CHOICE, 'close', DEMO_COL).items(): _objects(mm, part, pic, cache)
+    cam((2720, 0, 1170), (1760, 90, 640), lens=13.0); sun((0.5, 0.3, 0.9), 2.2); C = render('kit_c.png', 1200, 1520)
+    S = Image.new('RGB', (2800, 1520), (205, 207, 210)); S.paste(A, (0, 0)); S.paste(B, (0, 760)); S.paste(C, (1600, 0))
     d = ImageDraw.Draw(S); tab = report()
     d.text((12, 8), 'shared parts, own frames (race above, close below): ' + ', '.join('%s_%s' % kv for kv in small), fill=(20, 20, 20))
     d.text((12, 770), 'cages on the demo cabin box (half / full, race model) with its floor and dash', fill=(20, 20, 20))
-    d.text((1612, 8), 'demo cabin, close model: bucket seats, deep-dish wheel, tall lever, hydraulic handbrake, A-pillar pod x3, full cage', fill=(240, 240, 240))
+    d.text((1612, 8), 'demo cabin, close model: bucket seats, deep-dish wheel, tall lever, hydraulic handbrake, A-pillar pod x3, full cage', fill=(20, 20, 20))
     y = 1020
     for i, (k, a, b) in enumerate(tab):
-        d.text((1020 + (i // 25) * 300, 780 + (i % 25) * 18), '%-18s race %5d  close %5d' % (k, a, b), fill=(20, 20, 20))
+        d.text((1030, 800 + i * 22), '%-18s race %5d  close %5d' % (k, a, b), fill=(20, 20, 20))
     os.makedirs(os.path.dirname(out), exist_ok=True); S.save(out, quality=88); return tab
 
 if __name__ == '__main__':

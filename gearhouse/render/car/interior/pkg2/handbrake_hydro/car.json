@@ -1,0 +1,62 @@
+{
+ "version": 2,
+ "car": "handbrake_hydro",
+ "kind": "interior",
+ "units": "mm",
+ "axes": "x back, y to the car's left, z up",
+ "materials": [
+  "painted",
+  "cutout",
+  "dark",
+  "rubber",
+  "glass"
+ ],
+ "texture": "../atlas.png",
+ "parts": [
+  {
+   "name": "handbrake",
+   "file": "race_handbrake.json",
+   "mat": "painted",
+   "tris": 128,
+   "socket": "handbrake",
+   "interior": true
+  },
+  {
+   "name": "handbrake_rubber",
+   "file": "race_handbrake_rubber.json",
+   "mat": "rubber",
+   "tris": 12,
+   "socket": "handbrake",
+   "interior": true
+  }
+ ],
+ "close": {
+  "parts": [
+   {
+    "name": "handbrake",
+    "file": "close_handbrake.json",
+    "mat": "painted",
+    "tris": 208,
+    "socket": "handbrake",
+    "interior": true
+   },
+   {
+    "name": "handbrake_rubber",
+    "file": "close_handbrake_rubber.json",
+    "mat": "rubber",
+    "tris": 16,
+    "socket": "handbrake",
+    "interior": true
+   }
+  ]
+ },
+ "budget": {
+  "race": {
+   "total": 140
+  },
+  "close": {
+   "total": 224
+  }
+ },
+ "origin": "the pivot"
+}

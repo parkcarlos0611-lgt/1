@@ -272,6 +272,13 @@ uniform highp sampler2DArray uBAlb, uBNor, uBPack; uniform int uBTex; uniform fl
 uniform float uLampOn, uBrake, uHigh; uniform vec2 uTurn;   // this car's lamps alight, its brakes on (review 117); its high beam, its turn lamps left and right (docs/systems/127 §4)
 /** how much a lamp's lens glows: a head lamp with the dipped or the high beam, a tail lamp dim with the lamps and bright with the brakes, a turn signal when its side blinks */
 float lampGlow(float flag) { if (flag > 2.5) return vObj.y > 0. ? uTurn.x : uTurn.y; return flag < 1.5 ? min(1.35, uLampOn + 0.35 * uHigh) : max(uLampOn * 0.35, uBrake); }
+/* a lamp painted on the car's own picture (a Blender package's, vLamp.z -1 head, -2 tail; docs/systems/141): no lamp drawn by
+   rule, its picture lit in its own colour when its function is on. The texel says which: red the tail and brake, amber the
+   turn signal, clear (pale, unsaturated) the head lamp's own; a tail lamp's clear strip (reverse) stays unlit */
+float paintLampK(vec3 b, float f) { float m = max(b.r, max(b.g, b.b)), s = (m - min(b.r, min(b.g, b.b))) / max(m, 1e-3);
+  float red = smoothstep(0.08, 0.16, b.r) * smoothstep(2., 3., b.r / max(b.g, 1e-3)), amb = (1. - red) * smoothstep(0.35, 0.5, s) * smoothstep(0.35, 0.5, b.g / max(b.r, 1e-3)) * (1. - smoothstep(0.6, 0.8, b.b / max(b.g, 1e-3)));
+  float clr = (1. - red) * (1. - amb) * (1. - smoothstep(0.15, 0.35, s)) * smoothstep(0.35, 0.7, m);
+  return f < -1.5 ? red * lampGlow(2.) + amb * lampGlow(3.) : clr * lampGlow(1.) + amb * lampGlow(3.); }
 uniform int uIsCar;   // a car's piece (the toon look's rim light)
 /* ---- a lamp seen through its glass (review 117): what a real head lamp shows, drawn at its depth on the lamp's face.
    uv: across the face to its rim; A, Rt, Up: its axis and face; nG: the glass's (domed) normal. Behind the glass a
@@ -493,6 +500,7 @@ void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
       else if (uSoft == 1) { col = softLight(base, fs, uSun, sh, ao, vWorld, (vObj.z + uObjZ) / 1000. / max(0.8, uCarH)); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : kind == 0 ? 0.15 : 0.; if (g > 0.05) col += softGloss(base, fs, uEye, uSun, sh, g); }   /* the soft body shading (docs/systems/130) */
       else { col = kind == 0 || kind == 21 ? frLight3(base, fs, uSun, uEye, sh, ao, vWorld) : frLight(base, fs, uSun, sh, ao, vWorld); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : 0.; if (g > 0.05) col = mix(col, vec3(1.), frGloss(fs, uEye, uSun, sh, g)); }
       if (kind == 21) col = dashGlow(col, base, at);
+      if (vLamp.z < -0.5) col += base * 1.3 * paintLampK(base, vLamp.z);   /* a painted lamp alight (paintLampK) */
       oCol = vec4(clamp(col, 0., 1.), 1.); oId = vec4(uObj, vPart / 255., uOutline / 8.); oN = vec4(fs * 0.5 + 0.5, 0.); oV = velo(); return; }
     if (uLook == 3) {   /* toon: bands and coloured shade; paint's gloss as crisp white shapes; chrome a two-tone ramp; the cars rimmed with sky blue */
       vec3 col;
@@ -501,12 +509,14 @@ void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
       else if (kind == 20 || metal > 0.5) col = chromeBall(base, nw, uEye, uSun, sh, vWorld, uEyeD, 1.);
       else { col = toonLight(base, nw, uSun, sh, ao, vWorld); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : 0.; if (g > 0.05) col = mix(col, vec3(1.), toonGloss(nw, uEye, uSun, sh, g)); }
       if (kind == 21) col = dashGlow(col, base, atlasAt(vAtl));
+      if (vLamp.z < -0.5) col += base * 1.3 * paintLampK(base, vLamp.z);
       if (uIsCar == 1) col = toonRim(col, nw, uEye);
       oCol = vec4(clamp(col, 0., 1.), 1.); oId = vec4(uObj, vPart / 255., uOutline / 8.); oN = vec4(nw * 0.5 + 0.5, 0.); oV = velo(); return; }
     vec3 lit = pbrX(base, nw, uEye, uSun, sh, metal, rough, coat, ao, sheen);
     if (kind == 9 && vLamp.z > 2.5) lit = toLin(turnLamp(vLamp.xy)) * (1. + 3. * lampGlow(3.));
     else if (kind == 9 && vLamp.z > 0.5) { vec3 ns = normalize(vSN); if (dot(ns, n) < 0.) ns = -ns; lit = lampFace(vLamp.xy, vLamp.z, vLAx, vLRt, vLUp, ns, sh); }   /* a lamp's lens: the lamp drawn on it (review 117) */
     else lit += lampsAt(vWorld, nw) * toLin(base) * (1. - metal) / 3.14159;   /* the head lamps' light */
+    if (vLamp.z < -0.5) lit += toLin(base) * 3. * paintLampK(base, vLamp.z);
     oCol = vec4(present(lit), 1.); oId = vec4(uObj, vPart / 255., uOutline / 8.); oN = vec4(nw * 0.5 + 0.5, metal > 0.5 ? 1. - rough : coat * (1. - rough) * 0.7); oV = velo(); return; }
   float dq = floor(d * 4. + 0.5) / 4.;
   vec3 diff = SUN_C * dq * 0.78 + (SKY_C * up + GROUND_C * (1. - up)) * 0.6, c;

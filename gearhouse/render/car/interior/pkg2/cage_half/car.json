@@ -1,0 +1,46 @@
+{
+ "version": 2,
+ "car": "cage_half",
+ "kind": "interior",
+ "units": "mm",
+ "axes": "x back, y to the car's left, z up",
+ "materials": [
+  "painted",
+  "cutout",
+  "dark",
+  "rubber",
+  "glass"
+ ],
+ "texture": "../atlas.png",
+ "parts": [
+  {
+   "name": "cage",
+   "file": "race_cage.json",
+   "mat": "painted",
+   "tris": 132,
+   "socket": "cage",
+   "interior": true
+  }
+ ],
+ "close": {
+  "parts": [
+   {
+    "name": "cage",
+    "file": "close_cage.json",
+    "mat": "painted",
+    "tris": 332,
+    "socket": "cage",
+    "interior": true
+   }
+  ]
+ },
+ "budget": {
+  "race": {
+   "total": 132
+  },
+  "close": {
+   "total": 332
+  }
+ },
+ "origin": "demo cabin numbers (DEMO_CAB), car axes"
+}

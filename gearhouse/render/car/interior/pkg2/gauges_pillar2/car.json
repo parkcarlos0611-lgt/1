@@ -1,0 +1,54 @@
+{
+ "version": 2,
+ "car": "gauges_pillar2",
+ "kind": "interior",
+ "units": "mm",
+ "axes": "x back, y to the car's left, z up",
+ "materials": [
+  "painted",
+  "cutout",
+  "dark",
+  "rubber",
+  "glass"
+ ],
+ "texture": "../atlas.png",
+ "parts": [
+  {
+   "name": "gauges",
+   "file": "race_gauges.json",
+   "mat": "painted",
+   "tris": 180,
+   "socket": "gauges",
+   "interior": true
+  }
+ ],
+ "close": {
+  "parts": [
+   {
+    "name": "gauges",
+    "file": "close_gauges.json",
+    "mat": "painted",
+    "tris": 284,
+    "socket": "gauges",
+    "interior": true
+   },
+   {
+    "name": "gauges_glass",
+    "file": "close_gauges_glass.json",
+    "mat": "glass",
+    "tris": 24,
+    "socket": "gauges",
+    "interior": true
+   }
+  ]
+ },
+ "budget": {
+  "race": {
+   "total": 180
+  },
+  "close": {
+   "total": 308
+  }
+ },
+ "origin": "demo cabin numbers (DEMO_CAB), car axes"
+}

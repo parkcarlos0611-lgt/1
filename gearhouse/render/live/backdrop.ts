@@ -45,8 +45,8 @@ void main() { float u = vU, z = vW.z, side = dot(normalize(uSun.xy + 1e-4), vT);
     if (z > top) { if (z > back) discard; col = uC[3]; }
     else { bool lit = slope * side < 0.; col = lit ? uC[0] : uC[1]; if (z > hl - 2. && z <= top) col = lit ? mix(uC[0], uC[1], 0.5) : uC[2]; col *= mix(0.86, 1., smoothstep(0., uH * 0.5, z)); } }
   else {   /* the far range: faceted peaks (straight between cells), a lower range before it, snow on the highest */
-    float pk = uH * (0.2 + 0.8 * pow(wnoise(u, 260., uSeed, false), 1.4)) * (0.55 + 0.45 * wnoise(u, 1900., uSeed + 2., true)), d1 = uH * (pow(wnoise(u + 1., 260., uSeed, false), 1.4) - pow(wnoise(u - 1., 260., uSeed, false), 1.4));
-    float lo = uH * 0.18 + uH * 0.22 * wnoise(u, 140., uSeed + 4., false);
+    float pk = uH * (0.25 + 0.75 * wnoise(u, 420., uSeed, false)) * (0.45 + 0.55 * wnoise(u, 2600., uSeed + 2., true)), d1 = wnoise(u + 1., 420., uSeed, false) - wnoise(u - 1., 420., uSeed, false);
+    float lo = uH * 0.12 + uH * 0.16 * wnoise(u, 180., uSeed + 4., false);
     if (z > max(pk, lo)) discard;
     if (z > lo) { bool lit = d1 * side < 0.; col = lit ? uC[0] : uC[1]; if (uSnow == 1 && z > uH * 0.62 && z > pk - uH * 0.12) col = lit ? uC[3] : mix(uC[3], uC[1], 0.45); }
     else col = uC[2]; }
@@ -81,7 +81,7 @@ export class Backdrop {
   draw(o: { VP: Float32Array; PVP: Float32Array; eye: [number, number, number]; W: number; H: number; day: number; sun: [number, number, number]; hdr: boolean; look: number }): void { const gl = this.gl, L = this.def.look;
     gl.useProgram(this.P); gl.uniformMatrix4fv(this.loc('uVP'), false, o.VP); gl.uniformMatrix4fv(this.loc('uPrevVP'), false, o.PVP); gl.uniform3fv(this.loc('uEyeP'), o.eye); gl.uniform2f(this.loc('uSize'), o.W, o.H);
     gl.uniform1f(this.loc('uDay'), o.day); gl.uniform3fv(this.loc('uSun'), o.sun); gl.uniform1i(this.loc('uHDRo'), o.hdr ? 1 : 0); gl.uniform1i(this.loc('uLook'), o.look); gl.uniform1i(this.loc('uSnow'), L.snow ? 1 : 0); gl.uniform1f(this.loc('uR'), MOUNT_R);
-    const layers = [{ c: L.tree, h: L.treeH, hz: [0.04, 0.45] }, { c: L.hill, h: L.hillH, hz: [0.22, 0.55] }, { c: L.mount, h: L.mountH, hz: [0.38, 0.38] }];
+    const layers = [{ c: L.tree, h: L.treeH, hz: [0.03, 0.3] }, { c: L.hill, h: L.hillH, hz: [0.12, 0.34] }, { c: L.mount, h: L.mountH, hz: [0.3, 0.3] }];
     gl.disable(gl.CULL_FACE);
     this.strips.forEach((s, k) => { const l = layers[k]!; gl.uniform1i(this.loc('uKind'), k); gl.uniform1i(this.loc('uMode'), k === 2 ? 1 : 0); gl.uniform1f(this.loc('uCap'), CAPS[k]!); gl.uniform1f(this.loc('uPer'), s.per); gl.uniform1f(this.loc('uSeed'), this.def.seed % 97 + k * 13);
       gl.uniform1f(this.loc('uH'), l.h); gl.uniform2f(this.loc('uHaze'), l.hz[0]!, l.hz[1]!); gl.uniform3fv(this.loc('uC[0]'), l.c.flat()); gl.bindVertexArray(s.vao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, s.n); });

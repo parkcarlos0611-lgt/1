@@ -38,12 +38,12 @@ export interface BackdropLook { treeH: number; hillH: number; mountH: number; sn
 const hx = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
 /** per track (by its key): [light, mid, dark, back row] tones. FR Legends' flat greens, the far layers bluer and paler */
 const LOOKS: Record<string, BackdropLook> = {
-  // the Surrey woods: broadleaf, the downs behind, a pale far range
-  millbrook: { treeH: 20, hillH: 95, mountH: 300, snow: false, tree: ['#6f9a4c', '#4c7a3c', '#33573a', '#6d8f6a'].map(hx), hill: ['#86a283', '#6f8f78', '#5b7a6c', '#9db4a6'].map(hx), mount: ['#b4c2cf', '#9aaabd', '#8697ad', '#c4d0da'].map(hx) },
+  // the Surrey woods: broadleaf, the downs behind, a soft blue far range
+  millbrook: { treeH: 26, hillH: 150, mountH: 560, snow: false, tree: ['#6f9a4c', '#4c7a3c', '#33573a', '#5f8a5e'].map(hx), hill: ['#6e9a64', '#55805a', '#44694c', '#7fa08a'].map(hx), mount: ['#97aecb', '#7d95b6', '#6a82a3', '#adc0d6'].map(hx) },
   // a park course: warmer, more pines; rolling hills
-  road: { treeH: 18, hillH: 80, mountH: 260, snow: false, tree: ['#7a9a48', '#52763a', '#3a5534', '#738f62'].map(hx), hill: ['#93a77c', '#7a9171', '#647b62', '#a6b598'].map(hx), mount: ['#bcc4cc', '#a3aebb', '#8f9aab', '#cbd2d8'].map(hx) },
+  road: { treeH: 24, hillH: 130, mountH: 500, snow: false, tree: ['#7a9a48', '#52763a', '#3a5534', '#68875a'].map(hx), hill: ['#7f9c62', '#66845a', '#52704c', '#8ea383'].map(hx), mount: ['#a2b0c4', '#8798b2', '#74869f', '#b6c3d2'].map(hx) },
   // the long test bowl: dark pine forest, a high snowy range far off
-  speed: { treeH: 24, hillH: 120, mountH: 420, snow: true, tree: ['#5f8a4a', '#3f6838', '#2b4a31', '#5f7f63'].map(hx), hill: ['#7d9a86', '#668574', '#526e63', '#94ab9f'].map(hx), mount: ['#b6c3d2', '#98a8bf', '#8292ab', '#e8eef2'].map(hx) } };
+  speed: { treeH: 28, hillH: 170, mountH: 760, snow: true, tree: ['#5f8a4a', '#3f6838', '#2b4a31', '#557a5c'].map(hx), hill: ['#5f8a6c', '#4c745c', '#3d604f', '#7b9c8c'].map(hx), mount: ['#9eb2cc', '#7f95b5', '#6b82a3', '#eef3f6'].map(hx) } };
 
 /** a small seeded random (the same stream every time) */
 const rand = (seed: number) => { let r = seed % 2147483646 + 1; return () => { r = (r * 16807) % 2147483647; return r / 2147483647; }; };

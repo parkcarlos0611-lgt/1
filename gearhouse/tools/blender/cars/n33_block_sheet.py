@@ -43,7 +43,7 @@ def sheet(M, parts):
     TMP = os.environ.get('N33_TMP', '/tmp'); t = lambda n: os.path.join(TMP, n)
     PIC = os.path.join(ROOT, 'render', 'car', 'n33', 'pkg2', 'atlas.png'); SK = os.path.exists(PIC) and not os.environ.get('N33_FLAT')
     OB = lambda lod='race', pose=None: M.skinned(M.objects(parts, lod, pose), PIC) if SK else M.objects(parts, lod, pose)
-    OB(); bpy.data.objects['wheels'].hide_render = False
+    OB()          # the library wheels live only in the package (car.json), not in the sheet
     side = blank if not want('side') else over(Image.open(os.path.join(PD, 'side.png')), ortho(t('o_side.png'), 2856, 970, (2350, 0, 751.25), (0, 1, 0), 5000))
     plan = blank if not want('plan') else over(Image.open(os.path.join(PD, 'plan.png')), ortho(t('o_plan.png'), 2000, 800, (2350, 0, 0), (0, 0, -1), 5000, up=(0, 1, 0)))
     # the photographed plates: the same camera (far, at lamp height), so the parts behind the face plane shrink as in the photograph

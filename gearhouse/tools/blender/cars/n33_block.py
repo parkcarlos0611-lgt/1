@@ -248,7 +248,7 @@ def rear_bumper():
     return p
 
 # ------------------------------------------------------------------------------------------------ small solids
-ROUND = {'wheel': 16, 'lamp': 12, 'pipe': 10}; ROUND_CLOSE = {'wheel': 20, 'lamp': 16, 'pipe': 12}          # segments round a wheel, a tail lamp, an exhaust tip
+ROUND = {'lamp': 12, 'pipe': 10}; ROUND_CLOSE = {'lamp': 16, 'pipe': 12}          # segments round a tail lamp, an exhaust tip
 def zipper(p, A, Bq, mat, hint):
     """the band between two closed loops running the same way round (any counts): triangles, each loop advanced by its share"""
     na, nb = len(A), len(Bq); k0 = min(range(nb), key=lambda k: sum((A[0][i] - Bq[k][i]) ** 2 for i in range(3))); Bq = Bq[k0:] + Bq[:k0]; i = j = 0
@@ -340,18 +340,6 @@ def tube(p, rings, mats, hint_c, cap0=None, cap1=None, ax='y'):
             p.face(q, m, tuple(h))
     if cap0: p.face(rings[0], cap0[0], cap0[1])
     if cap1: p.face(rings[-1], cap1[0], cap1[1])
-def wheel(p, x, y, z, side):
-    """a stand-in wheel (the game swaps in its own): tyre, rim barrel and a dished face, y the outer face"""
-    R, RR, W, n = 326.0, 222.0, 245.0, ROUND['wheel']; s = side; yo = y; yi = y - s * W
-    rs = [ring((x, yi, z), 'y', R - 14, n), ring((x, yi + s * 18, z), 'y', R, n), ring((x, yo - s * 18, z), 'y', R, n), ring((x, yo, z), 'y', R - 14, n), ring((x, yo, z), 'y', RR, n), ring((x, yo - s * 45, z), 'y', RR - 14, n), ring((x, yo - s * 60, z), 'y', 60, n)]
-    axis = lambda c: (x, c[1], z)
-    tube(p, rs[:4], ['rubber'] * 3, axis); p.face(rs[0], 'rubber', (0, -s, 0))
-    for (ra, rb), m, h in ((rs[3:5], 'rubber', (0, s, 0)), (rs[4:6], 'chrome', None), (rs[5:7], 'chrome', (0, s, 0))):
-        for k in range(n):
-            q = [ra[k], ra[(k + 1) % n], rb[(k + 1) % n], rb[k]]; c = [sum(v[i] for v in q) / 4 for i in range(3)]
-            p.face(q, m, h or (x - c[0], s * 0.3, z - c[2]))
-    p.face(rs[6], 'dark', (0, s, 0))
-
 def oval(c, ry, rz, n=8, p=2.6):
     """n points round a squared-off oval in the plane across the car at c (y to the car's left, z up)"""
     out = []
@@ -434,7 +422,7 @@ def handle(door, i):
 
 # ------------------------------------------------------------------------------------------------ the whole car
 def build(close=False):
-    ROUND.update(ROUND_CLOSE if close else {'wheel': 16, 'lamp': 12, 'pipe': 10})
+    ROUND.update(ROUND_CLOSE if close else {'lamp': 12, 'pipe': 10})
     parts = {n: Part(n) for n in ('body', 'bonnet', 'boot', 'ws', 'rs', 'qg', 'fender', 'skirt', 'grille')}; ref = Part('ref'); door = parts['door'] = Part('door', mirror=False); body = parts['body']
     for i in range(len(COLS) - 1):
         for j in range(NR - 1):
@@ -529,9 +517,6 @@ def build(close=False):
         c = CI['sf']; a, b = P[c], P[c + 1]; ya = [q[1] for q in a[:4]]; j = max(k for k in range(3) if ya[k] <= y or k == 0); t = min(max((y - ya[j]) / max(ya[j + 1] - ya[j], 1), 0), 1)
         pa, pb = lerp(a[j], a[j + 1], t), lerp(b[j], b[j + 1], t); return pa[2] + (pb[2] - pa[2]) * (x - pa[0]) / max(pb[0] - pa[0], 1)
     parts['trim'] = trim_part(glass_z)
-    wh = parts['wheels'] = Part('wheels', mirror=False)
-    for x, y in ((950, 862), (3670, 867)):
-        for s in (1, -1): wheel(wh, x, s * y, 326, s)
     for n in ('ws', 'rs', 'qg'): del parts[n]
     door.name = 'door_L'; door.hinge = 'doorL'; parts['door_L'] = parts.pop('door')
     dR = Part('door_R', mirror=False, hinge='doorR'); dR.bm.free(); dR.bm = door.bm.copy(); dR.L = CB.mat_layer(dR.bm)
@@ -552,10 +537,10 @@ HINGES = [  # the hinge line a -> b and the angle at full open about it (degrees
     {'name': 'bonnet', 'kind': 'bonnet', 'a': [1335, -600, 966], 'b': [1335, 600, 966], 'open': 48},
     {'name': 'boot', 'kind': 'boot', 'a': [4050, 600, 1022], 'b': [4050, -600, 1022], 'open': 62}]
 ORDER = ['body', 'bonnet', 'boot', 'door_L', 'door_R', 'fender_L', 'fender_R', 'skirt_L', 'skirt_R', 'bumperF', 'bumperR', 'grille', 'headlamp_L', 'headlamp_R', 'taillamp_L', 'taillamp_R',
-         'wing', 'mirror_L', 'mirror_R', 'trim', 'wheels']
+         'wing', 'mirror_L', 'mirror_R', 'trim']
 # the base chassis is `body` (+ `trim`); every other object sits in a socket a tuning kit may fill with its own part (docs/systems/136)
 SOCKETS = {'bonnet': 'bonnet', 'boot': 'boot', 'door_L': 'doorL', 'door_R': 'doorR', 'fender_L': 'fenderL', 'fender_R': 'fenderR', 'skirt_L': 'skirtL', 'skirt_R': 'skirtR', 'bumperF': 'bumperF', 'bumperR': 'bumperR',
-           'grille': 'grille', 'headlamp_L': 'headlampL', 'headlamp_R': 'headlampR', 'taillamp_L': 'taillampL', 'taillamp_R': 'taillampR', 'wing': 'wing', 'mirror_L': 'mirrorL', 'mirror_R': 'mirrorR', 'wheels': 'wheels'}
+           'grille': 'grille', 'headlamp_L': 'headlampL', 'headlamp_R': 'headlampR', 'taillamp_L': 'taillampL', 'taillamp_R': 'taillampR', 'wing': 'wing', 'mirror_L': 'mirrorL', 'mirror_R': 'mirrorR'}
 COLOUR = {'paint': (0.62, 0.63, 0.65), 'glass': (0.10, 0.13, 0.16), 'rubber': (0.03, 0.03, 0.03), 'chrome': (0.78, 0.79, 0.80), 'lamp': (0.86, 0.87, 0.88), 'dark': (0.07, 0.07, 0.08), 'painted': (0.25, 0.25, 0.27), 'lens': (0.75, 0.80, 0.84)}
 _M = {}
 def material(n):
@@ -628,7 +613,7 @@ def objects(parts, lod='race', pose=None):
         for e in bm.edges:
             fl = e.link_faces
             e.smooth = len(fl) != 2 or not (math.degrees(fl[0].normal.angle(fl[1].normal, 0)) > SHARP or fl[0].material_index != fl[1].material_index)
-        if lod == 'close' and n != 'wheels': bevel(bm); bm.normal_update()
+        if lod == 'close': bevel(bm); bm.normal_update()
         me = bpy.data.meshes.new(n); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new(n, me); bpy.context.scene.collection.objects.link(ob)
         for m in SLOTS: me.materials.append(material(m))
         if p.mirror: md = ob.modifiers.new('mirror', 'MIRROR'); md.use_axis = (False, True, False); md.use_clip = True; md.merge_threshold = 0.05
@@ -687,12 +672,17 @@ def stylizer(S):
     sz = lambda z: z - d if z <= BELT else BELT - d + (z - BELT) * k; kz = lambda z: 1.0 if z <= BELT else k
     return sx, sz, kx, kz
 
+# stock wheels: 17 x 9J ET30, 245/45 R17, twin five-spoke (docs/systems/139 A-7 56). The hubs below are the tyres' middles
+# (track 1480 / 1490: the stand-in wheels' outer faces sat 122 mm outboard of them), so the wheels are anchored 'centre'
+from carlib import wheels as WH
+WSPEC = WH.spec('twin', 17, width=9.0, et=30.0, tyre=(245, 45), caliper='iron')
+
 def export(out_dir, texture=None, style=STYLE):
     """render/car/pkg.ts's package: car.json (parts: name, file, mat, hinge, socket; hinges: name, a, b, open; close: the same
     for the close-up model; sockets; stylize) and one file a part and material (positions, normals, uvs, indices; the car's
     numbers). The picture's uvs are laid on the car as measured; the stylized proportions are put on last"""
     sx, sz, kx, kz = stylizer(style); wy = (style or {}).get('width', 1.0); SP = lambda q, wheel=False: [round(sx(q[0]), 1), round(q[1] * wy, 1), round(q[2] if wheel else sz(q[2]), 1)]
-    os.makedirs(out_dir, exist_ok=True); doc = {'version': 2, 'car': 'n33', 'units': 'mm', 'axes': 'x back from the nose, y to the car\'s left, z up', 'length': round(sx(LEN) - sx(0)), 'materials': SLOTS,
+    os.makedirs(out_dir, exist_ok=True); doc = {'version': 2, 'car': 'n33', 'units': 'mm', 'axes': 'x back from the nose, y to the car\'s left, z up', 'length': round(sx(LEN) - sx(0)), 'materials': SLOTS + ['cutout'],
         'hinges': [dict(h, a=SP(h['a']), b=SP(h['b'])) for h in HINGES], 'parts': [], 'close': {'parts': []},
         'hubs': {k: SP(v, True) for k, v in {'FL': [950, 740, 326], 'FR': [950, -740, 326], 'RL': [3670, 745, 326], 'RR': [3670, -745, 326]}.items()},
         'slots': {'plateF': {'at': SP([14, 0, 464]), 'n': [-1, 0, 0], 'w': 330, 'h': 165}, 'plateR': {'at': SP([4622, 0, 486]), 'n': [1, 0, 0], 'w': 330, 'h': 165}},
@@ -701,16 +691,16 @@ def export(out_dir, texture=None, style=STYLE):
     for lod in ('race', 'close'):
         objs = objects(build(lod == 'close'), lod); budget = {}
         for n in ORDER:
-            ob = objs[n]; me = ob.data; me.calc_loop_triangles(); cn = me.corner_normals; wheel = n == 'wheels'
+            ob = objs[n]; me = ob.data; me.calc_loop_triangles(); cn = me.corner_normals
             for mi, mat in enumerate(SLOTS):
                 idx = {}; pos = []; nor = []; uvs = []; ind = []
                 for t in me.loop_triangles:
                     if t.material_index != mi: continue
-                    tri = []; pg = me.polygons[t.polygon_index]; pc = (pg.center.x, -pg.center.y, pg.center.z); pn = (pg.normal.x, -pg.normal.y, pg.normal.z); ax, az = kx(pc[0]), (1.0 if wheel else kz(pc[2]))
+                    tri = []; pg = me.polygons[t.polygon_index]; pc = (pg.center.x, -pg.center.y, pg.center.z); pn = (pg.normal.x, -pg.normal.y, pg.normal.z); ax, az = kx(pc[0]), kz(pc[2])
                     for l in t.loops:
                         c = me.vertices[me.loops[l].vertex_index].co; nv = cn[l].vector; w = AT.uv(n, mat, pn, pc, (c.x, -c.y, c.z)); w = [round(w[0], 5), round(w[1], 5)]; k = (me.loops[l].vertex_index, round(nv.x, 2), round(nv.y, 2), round(nv.z, 2), w[0], w[1]); i = idx.get(k)
                         if i is None:
-                            i = idx[k] = len(pos) // 3; pos += SP((c.x, -c.y, c.z), wheel); ns = Vector((nv.x / ax, -nv.y / wy, nv.z / az)).normalized(); nor += [round(ns.x, 3), round(ns.y, 3), round(ns.z, 3)]; uvs += w
+                            i = idx[k] = len(pos) // 3; pos += SP((c.x, -c.y, c.z)); ns = Vector((nv.x / ax, -nv.y / wy, nv.z / az)).normalized(); nor += [round(ns.x, 3), round(ns.y, 3), round(ns.z, 3)]; uvs += w
                         tri.append(i)
                     ind += [tri[0], tri[2], tri[1]]           # Y is turned over: so is the winding
                 if not ind: continue
@@ -720,9 +710,11 @@ def export(out_dir, texture=None, style=STYLE):
                 if ob['hinge']: ent['hinge'] = ob['hinge']
                 if n in SOCKETS: ent['socket'] = SOCKETS[n]
                 if lod == 'race' and n in SOCKETS: doc['sockets'][SOCKETS[n]]['parts'].append(name)
-                if wheel: ent['placeholder'] = True
                 (doc['parts'] if lod == 'race' else doc['close']['parts']).append(ent); budget[n] = budget.get(n, 0) + len(ind) // 3
-        doc['budget'][lod] = dict(budget, total=sum(v for k, v in budget.items() if k != 'wheels'))
+        doc['budget'][lod] = dict(budget, total=sum(budget.values()))
+    rows = WH.car_parts(out_dir, doc['hubs'], WSPEC, AT.WHEEL_RECT, AT.N, anchor='centre')          # the library's wheels (docs/systems/139 §2-2b)
+    doc['sockets']['wheels'] = {'object': 'wheels', 'parts': [r['name'] for r in rows['race']]}
+    for lod in ('race', 'close'): (doc['parts'] if lod == 'race' else doc['close']['parts']).extend(rows[lod]); doc['budget'][lod]['wheels'] = sum(r['tris'] for r in rows[lod])          # counted apart from the shell's total
     if texture: doc['texture'] = texture
     keep = {p['file'] for p in doc['parts'] + doc['close']['parts']} | {'car.json', texture}
     for fn in os.listdir(out_dir):
@@ -730,7 +722,7 @@ def export(out_dir, texture=None, style=STYLE):
     json.dump(doc, open(os.path.join(out_dir, 'car.json'), 'w'), indent=1); return doc
 
 if __name__ == '__main__':
-    parts = build(); objs = objects(parts); c = tri_counts(objs); print('race', c, 'total without wheels', sum(v for k, v in c.items() if k != 'wheels'))
+    parts = build(); objs = objects(parts); c = tri_counts(objs); print('race', c, 'total', sum(c.values()))
     PKG = os.environ.get('N33_OUT') or os.path.join(ROOT, 'render', 'car', 'n33', 'pkg2')          # N33_REAL=1: the car as measured (no stylized proportions)
     if '--export' in sys.argv: AT.paint(os.path.join(PKG, 'atlas.png')); d = export(PKG, 'atlas.png', None if os.environ.get('N33_REAL') else STYLE); print(json.dumps(d['budget']))
     if '--sheet' in sys.argv:

@@ -466,18 +466,18 @@
    "socket": "mirrorL"
   },
   {
-   "name": "mirror_L_chrome",
-   "file": "race_mirror_L_chrome.json",
-   "mat": "chrome",
-   "tris": 6,
-   "hinge": "doorL",
-   "socket": "mirrorL"
-  },
-  {
    "name": "mirror_L_dark",
    "file": "race_mirror_L_dark.json",
    "mat": "dark",
    "tris": 16,
+   "hinge": "doorL",
+   "socket": "mirrorL"
+  },
+  {
+   "name": "mirror_L_painted",
+   "file": "race_mirror_L_painted.json",
+   "mat": "painted",
+   "tris": 6,
    "hinge": "doorL",
    "socket": "mirrorL"
   },
@@ -490,18 +490,18 @@
    "socket": "mirrorR"
   },
   {
-   "name": "mirror_R_chrome",
-   "file": "race_mirror_R_chrome.json",
-   "mat": "chrome",
-   "tris": 6,
-   "hinge": "doorR",
-   "socket": "mirrorR"
-  },
-  {
    "name": "mirror_R_dark",
    "file": "race_mirror_R_dark.json",
    "mat": "dark",
    "tris": 16,
+   "hinge": "doorR",
+   "socket": "mirrorR"
+  },
+  {
+   "name": "mirror_R_painted",
+   "file": "race_mirror_R_painted.json",
+   "mat": "painted",
+   "tris": 6,
    "hinge": "doorR",
    "socket": "mirrorR"
   },
@@ -1036,18 +1036,18 @@
     "socket": "mirrorL"
    },
    {
-    "name": "mirror_L_chrome",
-    "file": "close_mirror_L_chrome.json",
-    "mat": "chrome",
-    "tris": 8,
-    "hinge": "doorL",
-    "socket": "mirrorL"
-   },
-   {
     "name": "mirror_L_dark",
     "file": "close_mirror_L_dark.json",
     "mat": "dark",
     "tris": 28,
+    "hinge": "doorL",
+    "socket": "mirrorL"
+   },
+   {
+    "name": "mirror_L_painted",
+    "file": "close_mirror_L_painted.json",
+    "mat": "painted",
+    "tris": 8,
     "hinge": "doorL",
     "socket": "mirrorL"
    },
@@ -1060,18 +1060,18 @@
     "socket": "mirrorR"
    },
    {
-    "name": "mirror_R_chrome",
-    "file": "close_mirror_R_chrome.json",
-    "mat": "chrome",
-    "tris": 8,
-    "hinge": "doorR",
-    "socket": "mirrorR"
-   },
-   {
     "name": "mirror_R_dark",
     "file": "close_mirror_R_dark.json",
     "mat": "dark",
     "tris": 28,
+    "hinge": "doorR",
+    "socket": "mirrorR"
+   },
+   {
+    "name": "mirror_R_painted",
+    "file": "close_mirror_R_painted.json",
+    "mat": "painted",
+    "tris": 8,
     "hinge": "doorR",
     "socket": "mirrorR"
    },
@@ -1412,16 +1412,16 @@
    "object": "mirror_L",
    "parts": [
     "mirror_L",
-    "mirror_L_chrome",
-    "mirror_L_dark"
+    "mirror_L_dark",
+    "mirror_L_painted"
    ]
   },
   "mirrorR": {
    "object": "mirror_R",
    "parts": [
     "mirror_R",
-    "mirror_R_chrome",
-    "mirror_R_dark"
+    "mirror_R_dark",
+    "mirror_R_painted"
    ]
   },
   "wheels": {

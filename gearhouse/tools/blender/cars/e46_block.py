@@ -327,7 +327,7 @@ def mirror_part(side):
     R = [[Y(q) for q in r] for r in R]; cc = lambda m: (m[0] - 1690, (m[1] - 850 * side) * 1.0, m[2] - 978)
     K.bands(p, R, ['paint'] * 3, cc); p.face(R[3], 'paint', (-1, 0, 0))
     G1 = [Y((q[0] - 5, 853 + (q[1] * side - 853) * 0.9, 978 + (q[2] - 978) * 0.88)) for q in R[0]]
-    K.bands(p, [R[0], G1], ['dark'], lambda m: (1, 0, 0)); p.face(G1, 'chrome', (1, 0, 0))
+    K.bands(p, [R[0], G1], ['dark'], lambda m: (1, 0, 0)); p.face(G1, 'painted.lens', (1, 0, 0))          # the glass: painted pale (no chrome reflections)
     S0 = [(1560, 748, 938), (1650, 752, 940), (1650, 756, 914), (1560, 752, 912)]; S1 = [(1640, 790, 956), (1715, 792, 956), (1715, 794, 930), (1640, 792, 930)]
     for k in range(4):
         q = [Y(S0[k]), Y(S0[(k + 1) % 4]), Y(S1[(k + 1) % 4]), Y(S1[k])]; m = mid(q); p.face(q, 'paint', (m[0] - 1640, 0, m[2] - 935))

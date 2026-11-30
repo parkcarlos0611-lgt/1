@@ -14,6 +14,8 @@ LAMP = (10, 1595, 1.35)      # the head lamp unrolled: u = the way along its fac
 FUEL = (10, 1800, 0.6)       # the car's right rear wing (the fuel lid, across the shoulder's roll): u = x from 3600, v = 660 - (z - |y| / 2)
 HANDLE = (510, 1800, 1.1)    # the door's cell with the handle: u = x from 2600, v = z from 910 down
 BLANK = (900, 1850)          # a white place: every face with nothing painted on it
+REAR_LOW = 680               # rear-facing paint below this height has nothing painted on it: laid on BLANK, which frees the rear chart's foot
+WHEEL_RECT = (1528, 1528, 512)          # left, top, size: the wheel library's picture (wheels.paint()) in that freed corner (about 0.34 px a mm)
 LAMP_PATH = [(100, 307), (156, 520), (238, 658), (292, 775), (382, 815), (455, 838)]          # (x, y): the lamp's face in plan
 def _cum():
     s = [0.0]
@@ -48,7 +50,7 @@ def place(part, mat, n, c, co):
     if n[2] < -0.6: return BLANK
     if abs(n[0]) >= abs(n[1]):
         if n[0] < 0: return px(FRONT, ay, 770 - z) if c[0] < 560 else BLANK
-        return px(REAR, ay, 1190 - z) if (c[0] > 4380 or part == 'wing') else BLANK
+        return px(REAR, ay, 1190 - z) if ((c[0] > 4380 and c[2] >= REAR_LOW) or part == 'wing') else BLANK
     if abs(c[1]) < 560 or n[1] * c[1] < 0: return BLANK
     return px(SIDE, x, 1390 - z)
 def uv(part, mat, n, c, co):
@@ -88,14 +90,16 @@ def paint(out):
     Z = lambda z: 775 - z; S = s_of_y; s1 = LAMP_S[-1] + 6
     poly(LAMP, [(-8, Z(775)), (s1, Z(775)), (s1, Z(625)), (-8, Z(625))], (30, 32, 36))
     zt, zb = 760, 640
-    section(LAMP, [(-8, Z(zt)), (S(362), Z(zt)), (S(362), Z(zb)), (-8, Z(zb))], (52, 56, 62), [(S(335), Z(705), 22, 30, (74, 80, 88)), (S(345), Z(668), 26, 12, (40, 43, 48))], 9)          # smoked inner end
-    section(LAMP, [(S(366), Z(zt)), (S(512), Z(zt)), (S(512), Z(zb)), (S(366), Z(zb))], (150, 158, 166),
-            [(S(440), Z(712), 62, 36, (198, 206, 214)), (S(436), Z(666), 70, 14, (112, 120, 130)), (S(470), Z(738), 44, 10, (120, 128, 138)), (S(430), Z(708), 20, 16, (236, 240, 244)), (S(398), Z(700), 12, 26, (172, 182, 192))], 7)          # main beam: a pale reflector, its bulb's glow
-    section(LAMP, [(S(516), Z(zt)), (S(558), Z(zt)), (S(558), Z(zb)), (S(516), Z(zb))], (40, 43, 48), [(S(537), Z(715), 10, 30, (58, 62, 70))], 6)          # the dark wall between the beams
-    section(LAMP, [(S(562), Z(zt)), (S(698), Z(zt)), (S(698), Z(zb)), (S(562), Z(zb))], (78, 86, 98),
-            [(S(628), Z(702), 46, 44, (62, 70, 82)), (S(628), Z(702), 28, 28, (116, 130, 150)), (S(620), Z(712), 10, 9, (214, 226, 240)), (S(672), Z(742), 24, 8, (112, 120, 132)), (S(590), Z(662), 22, 8, (56, 62, 72))], 5)          # projector: a dark bowl, the lens a soft blue-grey mass, one glint
-    section(LAMP, [(S(702), Z(zt)), (s1, Z(zt)), (s1, Z(zb)), (S(702), Z(zb))], (128, 134, 140),
-            [(S(760), Z(706), 30, 30, (176, 182, 188)), (S(800), Z(690), 34, 24, (222, 150, 46)), (S(805), Z(694), 14, 11, (246, 196, 96)), (LAMP_S[-1] - 40, Z(700), 40, 36, (104, 110, 118))], 8)          # corner lamp: clear, an amber bulb in it
+    up = lambda c: tuple(round(v + (255 - v) * 0.32) for v in c)          # a bowl's floor and inner walls one step brighter than before (docs/systems/141: a bowl reads as a pale disc in a dark rim)
+    def bowl(pts, base, masses, blur): section(LAMP, pts, up(base), [m[:4] + (up(m[4]),) for m in masses], blur)
+    bowl([(-8, Z(zt)), (S(362), Z(zt)), (S(362), Z(zb)), (-8, Z(zb))], (52, 56, 62), [(S(335), Z(705), 22, 30, (74, 80, 88)), (S(345), Z(668), 26, 12, (40, 43, 48))], 9)          # smoked inner end
+    bowl([(S(366), Z(zt)), (S(512), Z(zt)), (S(512), Z(zb)), (S(366), Z(zb))], (150, 158, 166),
+         [(S(440), Z(712), 62, 36, (198, 206, 214)), (S(436), Z(666), 70, 14, (112, 120, 130)), (S(470), Z(738), 44, 10, (120, 128, 138)), (S(430), Z(708), 20, 16, (236, 240, 244)), (S(398), Z(700), 12, 26, (172, 182, 192))], 7)          # main beam: a pale reflector, its bulb's glow
+    section(LAMP, [(S(516), Z(zt)), (S(558), Z(zt)), (S(558), Z(zb)), (S(516), Z(zb))], (40, 43, 48), [(S(537), Z(715), 10, 30, (58, 62, 70))], 6)          # the dark wall between the beams (stays dark)
+    bowl([(S(562), Z(zt)), (S(698), Z(zt)), (S(698), Z(zb)), (S(562), Z(zb))], (78, 86, 98),
+         [(S(628), Z(702), 46, 44, (62, 70, 82)), (S(628), Z(702), 28, 28, (116, 130, 150)), (S(620), Z(712), 10, 9, (214, 226, 240)), (S(672), Z(742), 24, 8, (112, 120, 132)), (S(590), Z(662), 22, 8, (56, 62, 72))], 5)          # projector: its bowl, the lens a soft blue-grey mass, one glint
+    bowl([(S(702), Z(zt)), (s1, Z(zt)), (s1, Z(zb)), (S(702), Z(zb))], (128, 134, 140),
+         [(S(760), Z(706), 30, 30, (176, 182, 188)), (S(800), Z(690), 34, 24, (222, 150, 46)), (S(805), Z(694), 14, 11, (246, 196, 96)), (LAMP_S[-1] - 40, Z(700), 40, 36, (104, 110, 118))], 8)          # corner lamp: clear, an amber bulb in it
     # ---- grille (FRONT chart): mesh, the emblem's place left blank
     F = lambda y, z: (y, 770 - z)
     mesh(FRONT, [F(-5, 650), F(300, 650), F(305, 745), F(-5, 745)], (14, 15, 17), (50, 53, 58), 15, 2.0)
@@ -105,16 +109,18 @@ def paint(out):
     poly(FRONT, [F(520, 360), F(720, 360), F(720, 462), F(520, 462)], (16, 17, 19))
     disc(FRONT, *F(655, 409), 34, (60, 46, 20)); disc_pts = [F(655 + 31 * math.cos(a), 409 + 31 * math.sin(a)) for a in [2 * math.pi * k / 40 for k in range(40)]]
     section(FRONT, disc_pts, (206, 146, 28), [F(650, 418) + (18, 14, (242, 196, 84)), F(662, 394) + (22, 9, (150, 98, 16)), F(646, 421) + (6, 5, (255, 236, 170))], 3.5)
-    # ---- tail lamps (REAR chart): two round lamps, the strip under them (turn, reverse, a dark inner end), the high stop lamp
+    # ---- tail lamps (REAR chart): two round lamps, the strip under them (turn, reverse, a dark inner end), the high stop lamp.
+    # docs/systems/141 "등화류 만드는 법": a flat red lens tone, the interior soft (a gentle darkening toward the housing, one
+    # soft lighter area), crisp edges only where sections meet; no grid, bulbs, icons or rings. The strip's sections are plain.
     R = lambda y, z: (y, 1190 - z)
     for yc in (436, 598):
-        disc(REAR, *R(yc, 835), 74, (40, 8, 10)); ring = [R(yc + 62 * math.cos(a), 835 + 62 * math.sin(a)) for a in [2 * math.pi * k / 48 for k in range(48)]]
-        section(REAR, ring, (150, 20, 24), [R(yc, 835) + (40, 40, (104, 10, 14)), R(yc, 835) + (22, 22, (176, 30, 32)), R(yc + 18, 858) + (22, 10, (226, 70, 62)), R(yc - 20, 812) + (26, 9, (96, 8, 12))], 5)
+        disc(REAR, *R(yc, 835), 74, (40, 8, 10)); lens = [R(yc + 62 * math.cos(a), 835 + 62 * math.sin(a)) for a in [2 * math.pi * k / 64 for k in range(64)]]
+        section(REAR, lens, (120, 14, 18), [R(yc, 835) + (50, 50, (156, 22, 26)), R(yc + 14, 852) + (24, 18, (184, 44, 42))], 14)
     poly(REAR, [R(295, 706), R(745, 706), R(745, 760), R(295, 760)], (28, 29, 32))
-    section(REAR, [R(503, 712), R(745, 712), R(745, 755), R(503, 755)], (150, 104, 62), [R(600, 738) + (70, 9, (206, 150, 86)), R(680, 724) + (40, 8, (112, 74, 44)), R(560, 730) + (24, 10, (226, 168, 92))], 5)          # turn: smoked amber
-    section(REAR, [R(402, 712), R(498, 712), R(498, 755), R(402, 755)], (176, 180, 184), [R(450, 740) + (34, 8, (232, 234, 236)), R(450, 722) + (38, 7, (120, 124, 130))], 4)          # reverse: clear
-    section(REAR, [R(303, 712), R(397, 712), R(397, 755), R(303, 755)], (48, 50, 54), [R(350, 738) + (30, 8, (72, 75, 80))], 4)
-    poly(REAR, [R(-5, 944), R(192, 944), R(192, 958), R(-5, 958)], (60, 10, 12)); section(REAR, [R(-5, 946), R(189, 946), R(189, 956), R(-5, 956)], (150, 22, 24), [R(90, 952) + (70, 3, (214, 60, 54))], 2)
+    poly(REAR, [R(503, 712), R(745, 712), R(745, 755), R(503, 755)], (166, 112, 62))          # turn: smoked amber, plain
+    poly(REAR, [R(402, 712), R(498, 712), R(498, 755), R(402, 755)], (190, 192, 196))          # reverse: clear, plain
+    poly(REAR, [R(303, 712), R(397, 712), R(397, 755), R(303, 755)], (52, 54, 58))             # the dark inner end
+    poly(REAR, [R(-5, 944), R(192, 944), R(192, 958), R(-5, 958)], (60, 10, 12)); poly(REAR, [R(-5, 946), R(189, 946), R(189, 956), R(-5, 956)], (150, 22, 24))          # high stop lamp
     # ---- the side: repeater, skirt seam; the roof's drip line
     Sd = lambda x, z: (x, 1390 - z)
     rp = [Sd(1418, 682), Sd(1470, 682), Sd(1474, 678), Sd(1474, 658), Sd(1470, 654), Sd(1418, 654), Sd(1414, 658), Sd(1414, 678)]
@@ -129,7 +135,10 @@ def paint(out):
     section(HANDLE, [H(2646, 820), H(2789, 820), H(2789, 803), H(2646, 803)], (26, 27, 30), [H(2717, 806) + (60, 3, (70, 72, 76))], 1.5)
     line(HANDLE, [H(2651, 861), H(2784, 861)], TONE, 2.5); line(HANDLE, [H(2652, 824), H(2783, 824)], (150, 152, 156), 2)
     disc(HANDLE, *H(2806, 836), 9.5, (70, 72, 76)); disc(HANDLE, *H(2806, 836), 7, (168, 171, 176)); line(HANDLE, [H(2806, 840), H(2806, 832)], (40, 41, 44), 1.6)
-    im = im.resize((N, N), Image.LANCZOS); im.save(out, optimize=True); return out
+    im = im.resize((N, N), Image.LANCZOS).convert('RGBA')          # RGBA: the wheel windows' alpha 0, the rest 255
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); from carlib import wheels as WH
+    l, t, s = WHEEL_RECT; w = WH.paint(); im.paste(w if w.size == (s, s) else w.resize((s, s), Image.LANCZOS), (l, t))
+    im.save(out, optimize=True); return out
 
 if __name__ == '__main__':
     print(paint(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'render', 'car', 'n33', 'pkg2', 'atlas.png')))

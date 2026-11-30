@@ -12,7 +12,8 @@
   "lamp",
   "dark",
   "painted",
-  "lens"
+  "lens",
+  "cutout"
  ],
  "hinges": [
   {
@@ -461,28 +462,144 @@
    "tris": 48
   },
   {
-   "name": "wheels_rubber",
-   "file": "race_wheels_rubber.json",
-   "mat": "rubber",
-   "tris": 568,
+   "name": "wheel_FL_painted",
+   "file": "race_wheel_FL_painted.json",
+   "mat": "painted",
+   "tris": 288,
    "socket": "wheels",
-   "placeholder": true
+   "wheel": "FL",
+   "spin": true
   },
   {
-   "name": "wheels_chrome",
-   "file": "race_wheels_chrome.json",
-   "mat": "chrome",
-   "tris": 256,
+   "name": "wheel_FL_cutout",
+   "file": "race_wheel_FL_cutout.json",
+   "mat": "cutout",
+   "tris": 48,
    "socket": "wheels",
-   "placeholder": true
+   "wheel": "FL",
+   "spin": true
   },
   {
-   "name": "wheels_dark",
-   "file": "race_wheels_dark.json",
+   "name": "wheel_FL_dark",
+   "file": "race_wheel_FL_dark.json",
    "mat": "dark",
-   "tris": 56,
+   "tris": 96,
    "socket": "wheels",
-   "placeholder": true
+   "wheel": "FL",
+   "spin": true
+  },
+  {
+   "name": "brake_FL_painted",
+   "file": "race_brake_FL_painted.json",
+   "mat": "painted",
+   "tris": 76,
+   "socket": "wheels",
+   "wheel": "FL"
+  },
+  {
+   "name": "wheel_FR_painted",
+   "file": "race_wheel_FR_painted.json",
+   "mat": "painted",
+   "tris": 288,
+   "socket": "wheels",
+   "wheel": "FR",
+   "spin": true
+  },
+  {
+   "name": "wheel_FR_cutout",
+   "file": "race_wheel_FR_cutout.json",
+   "mat": "cutout",
+   "tris": 48,
+   "socket": "wheels",
+   "wheel": "FR",
+   "spin": true
+  },
+  {
+   "name": "wheel_FR_dark",
+   "file": "race_wheel_FR_dark.json",
+   "mat": "dark",
+   "tris": 96,
+   "socket": "wheels",
+   "wheel": "FR",
+   "spin": true
+  },
+  {
+   "name": "brake_FR_painted",
+   "file": "race_brake_FR_painted.json",
+   "mat": "painted",
+   "tris": 76,
+   "socket": "wheels",
+   "wheel": "FR"
+  },
+  {
+   "name": "wheel_RL_painted",
+   "file": "race_wheel_RL_painted.json",
+   "mat": "painted",
+   "tris": 288,
+   "socket": "wheels",
+   "wheel": "RL",
+   "spin": true
+  },
+  {
+   "name": "wheel_RL_cutout",
+   "file": "race_wheel_RL_cutout.json",
+   "mat": "cutout",
+   "tris": 48,
+   "socket": "wheels",
+   "wheel": "RL",
+   "spin": true
+  },
+  {
+   "name": "wheel_RL_dark",
+   "file": "race_wheel_RL_dark.json",
+   "mat": "dark",
+   "tris": 96,
+   "socket": "wheels",
+   "wheel": "RL",
+   "spin": true
+  },
+  {
+   "name": "brake_RL_painted",
+   "file": "race_brake_RL_painted.json",
+   "mat": "painted",
+   "tris": 76,
+   "socket": "wheels",
+   "wheel": "RL"
+  },
+  {
+   "name": "wheel_RR_painted",
+   "file": "race_wheel_RR_painted.json",
+   "mat": "painted",
+   "tris": 288,
+   "socket": "wheels",
+   "wheel": "RR",
+   "spin": true
+  },
+  {
+   "name": "wheel_RR_cutout",
+   "file": "race_wheel_RR_cutout.json",
+   "mat": "cutout",
+   "tris": 48,
+   "socket": "wheels",
+   "wheel": "RR",
+   "spin": true
+  },
+  {
+   "name": "wheel_RR_dark",
+   "file": "race_wheel_RR_dark.json",
+   "mat": "dark",
+   "tris": 96,
+   "socket": "wheels",
+   "wheel": "RR",
+   "spin": true
+  },
+  {
+   "name": "brake_RR_painted",
+   "file": "race_brake_RR_painted.json",
+   "mat": "painted",
+   "tris": 76,
+   "socket": "wheels",
+   "wheel": "RR"
   }
  ],
  "close": {
@@ -871,28 +988,144 @@
     "tris": 48
    },
    {
-    "name": "wheels_rubber",
-    "file": "close_wheels_rubber.json",
-    "mat": "rubber",
-    "tris": 712,
+    "name": "wheel_FL_painted",
+    "file": "close_wheel_FL_painted.json",
+    "mat": "painted",
+    "tris": 624,
     "socket": "wheels",
-    "placeholder": true
+    "wheel": "FL",
+    "spin": true
    },
    {
-    "name": "wheels_chrome",
-    "file": "close_wheels_chrome.json",
-    "mat": "chrome",
-    "tris": 320,
+    "name": "wheel_FL_cutout",
+    "file": "close_wheel_FL_cutout.json",
+    "mat": "cutout",
+    "tris": 120,
     "socket": "wheels",
-    "placeholder": true
+    "wheel": "FL",
+    "spin": true
    },
    {
-    "name": "wheels_dark",
-    "file": "close_wheels_dark.json",
+    "name": "wheel_FL_dark",
+    "file": "close_wheel_FL_dark.json",
     "mat": "dark",
-    "tris": 72,
+    "tris": 144,
     "socket": "wheels",
-    "placeholder": true
+    "wheel": "FL",
+    "spin": true
+   },
+   {
+    "name": "brake_FL_painted",
+    "file": "close_brake_FL_painted.json",
+    "mat": "painted",
+    "tris": 148,
+    "socket": "wheels",
+    "wheel": "FL"
+   },
+   {
+    "name": "wheel_FR_painted",
+    "file": "close_wheel_FR_painted.json",
+    "mat": "painted",
+    "tris": 624,
+    "socket": "wheels",
+    "wheel": "FR",
+    "spin": true
+   },
+   {
+    "name": "wheel_FR_cutout",
+    "file": "close_wheel_FR_cutout.json",
+    "mat": "cutout",
+    "tris": 120,
+    "socket": "wheels",
+    "wheel": "FR",
+    "spin": true
+   },
+   {
+    "name": "wheel_FR_dark",
+    "file": "close_wheel_FR_dark.json",
+    "mat": "dark",
+    "tris": 144,
+    "socket": "wheels",
+    "wheel": "FR",
+    "spin": true
+   },
+   {
+    "name": "brake_FR_painted",
+    "file": "close_brake_FR_painted.json",
+    "mat": "painted",
+    "tris": 148,
+    "socket": "wheels",
+    "wheel": "FR"
+   },
+   {
+    "name": "wheel_RL_painted",
+    "file": "close_wheel_RL_painted.json",
+    "mat": "painted",
+    "tris": 624,
+    "socket": "wheels",
+    "wheel": "RL",
+    "spin": true
+   },
+   {
+    "name": "wheel_RL_cutout",
+    "file": "close_wheel_RL_cutout.json",
+    "mat": "cutout",
+    "tris": 120,
+    "socket": "wheels",
+    "wheel": "RL",
+    "spin": true
+   },
+   {
+    "name": "wheel_RL_dark",
+    "file": "close_wheel_RL_dark.json",
+    "mat": "dark",
+    "tris": 144,
+    "socket": "wheels",
+    "wheel": "RL",
+    "spin": true
+   },
+   {
+    "name": "brake_RL_painted",
+    "file": "close_brake_RL_painted.json",
+    "mat": "painted",
+    "tris": 148,
+    "socket": "wheels",
+    "wheel": "RL"
+   },
+   {
+    "name": "wheel_RR_painted",
+    "file": "close_wheel_RR_painted.json",
+    "mat": "painted",
+    "tris": 624,
+    "socket": "wheels",
+    "wheel": "RR",
+    "spin": true
+   },
+   {
+    "name": "wheel_RR_cutout",
+    "file": "close_wheel_RR_cutout.json",
+    "mat": "cutout",
+    "tris": 120,
+    "socket": "wheels",
+    "wheel": "RR",
+    "spin": true
+   },
+   {
+    "name": "wheel_RR_dark",
+    "file": "close_wheel_RR_dark.json",
+    "mat": "dark",
+    "tris": 144,
+    "socket": "wheels",
+    "wheel": "RR",
+    "spin": true
+   },
+   {
+    "name": "brake_RR_painted",
+    "file": "close_brake_RR_painted.json",
+    "mat": "painted",
+    "tris": 148,
+    "socket": "wheels",
+    "wheel": "RR"
    }
   ]
  },
@@ -1090,9 +1323,22 @@
   "wheels": {
    "object": "wheels",
    "parts": [
-    "wheels_rubber",
-    "wheels_chrome",
-    "wheels_dark"
+    "wheel_FL_painted",
+    "wheel_FL_cutout",
+    "wheel_FL_dark",
+    "brake_FL_painted",
+    "wheel_FR_painted",
+    "wheel_FR_cutout",
+    "wheel_FR_dark",
+    "brake_FR_painted",
+    "wheel_RL_painted",
+    "wheel_RL_cutout",
+    "wheel_RL_dark",
+    "brake_RL_painted",
+    "wheel_RR_painted",
+    "wheel_RR_cutout",
+    "wheel_RR_dark",
+    "brake_RR_painted"
    ]
   }
  },
@@ -1125,8 +1371,8 @@
    "mirror_L": 84,
    "mirror_R": 84,
    "trim": 48,
-   "wheels": 880,
-   "total": 5242
+   "total": 5242,
+   "wheels": 2032
   },
   "close": {
    "body": 1430,
@@ -1149,8 +1395,8 @@
    "mirror_L": 136,
    "mirror_R": 136,
    "trim": 48,
-   "wheels": 1104,
-   "total": 7404
+   "total": 7404,
+   "wheels": 4144
   }
  },
  "texture": "atlas.png"

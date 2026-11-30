@@ -36,8 +36,7 @@ await page.waitForFunction(() => (globalThis.__drive.car?.spec.id ?? '').startsW
 const s0 = await page.evaluate(() => { const l = document.getElementById('look'); l.value = 'drift'; l.dispatchEvent(new Event('change'));
   const T = globalThis.__drive.T; for (let s = 0; s < T.length; s += 10) { let ok = true; for (let d = -150; d <= 300; d += 10) if (Math.abs(T.at(s + d).k) > 1 / 3000) { ok = false; break; } if (ok) return s; } return 100; });
 // race=1: a scratch start against seven package cars (the grid ahead of the eye), the test driver at the wheel
-if (q.race) { await page.evaluate(() => { const set = (id, v) => { const e = document.getElementById(id); if (e) { e.value = v; e.dispatchEvent(new Event('change')); } };
-  set('opp', '7'); set('lineup', 'pkg'); set('mode', 'scratch'); document.getElementById('race')?.click(); });
+if (q.race) { await page.evaluate(() => globalThis.__drive.startRace({ opp: '7', lineup: 'pkg', mode: 'scratch' }));
   await page.waitForFunction(() => globalThis.__drive.race?.cars.length > 1, null, { timeout: 120000 }); console.log('race cars', await page.evaluate(() => globalThis.__drive.race.cars.length)); }
 const cdp = await page.context().newCDPSession(page); await cdp.send('HeapProfiler.enable');
 for (const view of (q.shots ?? 'near,cabin').split(',')) {

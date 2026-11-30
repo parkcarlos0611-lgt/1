@@ -23,6 +23,7 @@ import { Health, type Failure } from './health';
 import { Ignition } from './ignition';
 import { autoBoxOf, capacity, converter, scheduled, kickdown, type AutoBox } from './autobox';
 import { TyreRing } from './tyre';
+import { brakeHeatOf, brakeStep, brakeFade, tyreHeatOf, tyreStep, tyreTemps, tyreWork, tyreGrip, type BrakeHeat, type TyreHeatK } from './thermal';
 import { kinOf, kinOn, kinRig, camberAt, toeAt, pathAt, springAt, jackAt, type KinRig } from './kin';
 import type { CornerTable } from '../render/car/suspension/tables';
 
@@ -115,6 +116,9 @@ export class Vehicle {
   /** the ignition (docs/systems/110 G1): running unless the page puts the car off (the player's direct start) */ engine = new Ignition(); private engagedLast = 0;
   /** each tyre as a ring of nodes (FL FR RL RR): how it gives under its load, the road and its forces (review 101) */ rings: TyreRing[]; tfx = [0, 0, 0, 0]; tfy = [0, 0, 0, 0]; /** each tyre's grip coefficient last step (the road's, its load's and its tread's) */ muW = [0, 0, 0, 0];
   rpm = 0; gear = 1; shift = 0; steer = 0; /** the steering wheel's angle (rad, left +): the road wheels' times the ratio */ sw = 0; ax = 0; ay = 0; tax = 0; tay = 0; brakeT = [20, 20, 20, 20]; /** each wheel's spin-up rate last step (rad/s²) */ dw = [0, 0, 0, 0]; auto = true; tilt = 0;
+  /** the wheels' heat (docs/systems/152, race/thermal.ts): `brakeT` above each brake's (C); each tyre's tread surface and
+   *  carcass (C); the figures front and rear; whether the tyres' temperature moves their grip (the window) */
+  readonly tyreT = tyreTemps(45); readonly brakeK: [BrakeHeat, BrakeHeat]; readonly tyreK: [TyreHeatK, TyreHeatK]; thermalGrip = true;
   /** blows the body has taken, for its structure to be bent by (review 121): where (body axes from the centre of
    *  gravity, m), which way into the car, and the energy (J); taken away by whoever bends it */
   readonly hits: { at: V3; dir: V3; E: number; r: number }[] = [];
@@ -155,7 +159,7 @@ export class Vehicle {
     const KS = kinOn(spec) ? kinOf(spec) : null, K = KS ? kinRig(KS, spec.cgH, L, spec.tech?.drive?.front ?? 0) : null; this.kin = K;
     // a kinematic rig's beam axle on leaves (the restoration work's stub) drives on the old beam axle's physics
     const S = K ? { ...S0, ...(K.front.set.type === 'beamLeaf' ? { front: 'beam' as const, leafF: true } : {}), ...(K.rear.set.type === 'beamLeaf' ? { rear: 'beam' as const, leafR: true } : {}) } : S0;
-    this.rings = [0, 1, 2, 3].map(i => new TyreRing(spec.tyreR, m * G * this.share(i), sag));
+    this.rings = [0, 1, 2, 3].map(i => new TyreRing(spec.tyreR, m * G * this.share(i), sag)); this.brakeK = brakeHeatOf(spec); this.tyreK = tyreHeatOf(spec);
     this.kt = this.rings.map(r => r.F0 / (sag * spec.tyreR));
     const mk = (front: boolean): Axle => { const kind = front ? S.front : S.rear, leaf = front ? S.leafF : S.leafR, share = front ? spec.frontShare : 1 - spec.frontShare;
       const mu = m * (kind === 'beam' ? (front ? 0.06 : 0.085) : kind === 'swing' ? 0.05 : 0.04), msc = (m * share - mu) / 2, kt = m * G * share / 2 / (sag * spec.tyreR);
@@ -399,19 +403,20 @@ export class Vehicle {
         const kappa = (this.w[i]! * R - lx) / v0, tanA = this.yd[i]! / sig; this.slipX[i] = kappa; this.slipA[i] = Math.atan(tanA);
         const patch = Math.min(1.15, this.rings[i]!.patch);
         const wr = X?.tyreWF && X.tyreWR ? (i < 2 ? X.tyreWF : X.tyreWR) / ((X.tyreWF + X.tyreWR) / 2) : 1, wide = wr ** 0.3;   /* a wider tyre more grip, and (review 147) it bears a heavier load before its grip falls off: its load sensitivity is against its own rated load */
-        const mu = ty.mu * wide * (1 - ty.loadSens * (fz / (m * G / 4 * wr) - 1)) * (sf ? sf.mu : 1) * (0.85 + 0.15 * patch);
+        const TK = this.tyreK[i < 2 ? 0 : 1], mu = (this.thermalGrip ? tyreGrip(tyreWork(this.tyreT, i), TK) : 1) * ty.mu * wide * (1 - ty.loadSens * (fz / (m * G / 4 * wr) - 1)) * (sf ? sf.mu : 1) * (0.85 + 0.15 * patch);
         this.muW[i] = mu;
         const sx = kappa / ty.peakSlip, sa = tanA / ty.peakAngle, sg = Math.hypot(sx, sa);
         let fx = 0, fy = 0; if (sg > 1e-9 && fz > 0) { const Bs = ty.B * sg, f = Math.sin(ty.C * Math.atan(Bs - ty.E * (Bs - Math.atan(Bs)))); fx = mu * fz * f * sx / sg; fy = -mu * fz * f * sa / sg; }
         fy += 0.35 * this.camber[i]! * fz; { const l = Math.hypot(fx, fy), cap2 = mu * fz * 1.02; if (l > cap2) { fx *= cap2 / l; fy *= cap2 / l; } }   // camber thrust, within the grip
-        const rear = i >= 2, disc = c.brakes === 'disc', fade = 1 / (1 + Math.max(0, this.brakeT[i]! - (disc ? 550 : 250)) / (disc ? 400 : 200));
+        const rear = i >= 2, BK = this.brakeK[rear ? 1 : 0], fade = brakeFade(this.brakeT[i]!, BK);
         let bt = (u.brake * (c.brakes === 'rear' ? (rear ? 0.5 : 0) : rear ? 0.42 : 0.58) * brakeCap + (rear ? (u.handbrake ?? 0) * brakeCap * 0.35 : 0)) * fade;
         if (X?.abs && u.brake > 0.05 && this.speed > 2) {   /* anti-lock (review 125): a wheel slipping toward locking has its pressure let off, then built again, about a dozen times a second */
           const k = this.slipX[i]!; this.absP[i] = Math.max(0.15, Math.min(1, this.absP[i]! + (k < -0.13 ? -28 : k > -0.07 ? 14 : 0) * dt)); bt *= this.absP[i]!; if (this.absP[i]! < 0.97) absNow = true; } else this.absP[i] = 1;
         const K = mu * Math.max(fz, 1) * ty.C * ty.B / ty.peakSlip * R * R / v0;
         const w0 = this.w[i]!, drv = this.Tw[i]!, wf = w0 + (drv - fx * R - fz * (sf ? sf.crr : c.crr) * R * Math.tanh(w0) + K * this.dw[i]! * dt) / (this.Iw + K * dt) * dt, bs = bt / (this.Iw + K * dt) * dt;
         this.w[i] = Math.abs(wf) <= bs ? 0 : wf - Math.sign(wf) * bs; this.dw[i] = bs > 0 || fz === 0 ? 0 : (this.w[i]! - w0) / dt; tbAx += (wf - this.w[i]!) * (this.Iw + K * dt) / dt;   /* the brake's torque, felt by the axle's housing */
-        this.brakeT[i] = this.brakeT[i]! + (bt * Math.abs(this.w[i]!) / 9000 - (this.brakeT[i]! - 20) * (0.004 + this.speed * 0.0004) * (disc ? 2.2 : 1)) * dt;
+        this.brakeT[i] = brakeStep(this.brakeT[i]!, bt * Math.abs(this.w[i]!), this.speed, BK, dt);   /* the brake's power (a locked wheel's work goes into the tyre) */
+        tyreStep(this.tyreT, i, Math.abs(fx * (w0 * R - lx)) + Math.abs(fy * ly), fz, lx, TK, dt);   /* the patch's slip work (W) and the carcass's flexing */
         this.tfx[i] = fx; this.tfy[i] = fy; fxs[i] = fx; fys[i] = fy;
         if (sf && sf.drag > 0 && fz > 0) { const vh = Math.hypot(lx, ly), k = sf.drag * fz * Math.min(1, vh / 2) / Math.max(vh, 1e-6); addAt([A.x, yW, -c.cgH], [-(fwd[0] * lx + lat[0] * ly) * k, -(fwd[1] * lx + lat[1] * ly) * k, 0]); }   /* a gravel trap ploughs the wheel */
         if (A.drive && beam) A.wu += 0; // (the wind-up is stepped below, from the axle's torques)

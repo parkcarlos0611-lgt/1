@@ -72,14 +72,30 @@ export function edgePieces(T: Track, E: EdgeLayout): Placed[] { const out: Place
     run('edgeTyres', e => e.tyres ? e.barrierOff - TYRE_D / 2 : null); run('edgeFence', e => e.fenceOff); }
   return out; }
 
+/** the roadside's rhythm (docs/systems/142 item 6): what passes near enough to be seen streaming by. A marker post
+ *  every `every` m on both sides just off the painted run-off (every fourth with a red band), before the barrier; and
+ *  before every corner met after a straight of 330 m or more, braking boards at 300, 200 and 100 m on its outside (on
+ *  its inside where the outside is a banking's top or has no room). Nothing on a banking's outer top: its wall stands at
+ *  the concrete's edge already */
+export function roadsideRhythm(T: Track, E: EdgeLayout, every = 25): Placed[] { const out: Placed[] = [], L = E.n * E.step;
+  const put = (kind: string, s: number, side: number, o: number, arg?: number) => { const p = T.point(s, side * o); out.push({ kind, x: p.x, y: p.y, z: T.ground(s, side * o), heading: T.at(s).h, arg }); };
+  /** where on this side a thing `half` m wide may stand: off the paint, before the barrier (or null) */
+  const spot = (s: number, side: number, half: number) => { const e = edgeAt(E, s, side); if (e.banked) return null; const o = e.paint + 0.3 + half; return o + half + 0.3 <= e.barrierOff - (e.tyres ? TYRE_D : 0) ? o : null; };
+  for (let k = 0, s = 0; s < L - every / 2; k++, s += every) for (const side of [1, -1]) { const o = spot(s, side, 0.15); if (o !== null) put('edgePost', s, side, o, k % 4 === 0 ? 1 : 0); }
+  const bent = (s: number) => Math.abs(T.at(s).k) > 1 / 700;
+  for (let s = 0; s < L; s += E.step) { if (!bent(s) || bent(s - E.step)) continue; let ok = true; for (let d = 2 * E.step; d <= 330; d += E.step) if (bent(s - d)) { ok = false; break; } if (!ok) continue;
+    const outside = -Math.sign(T.at(s + 20).k) || 1;
+    for (const d of [300, 200, 100]) { const q = s - d; for (const side of [outside, -outside]) { const o = spot(q, side, 0.6); if (o !== null) { put('edgeBoard', q, side, o, d / 100); break; } } } }
+  return out; }
+
 /** the tree kinds of the old props (the woods' kinds: 0 round-headed, 1 pine, 2 poplar, 3 bush) */
 const TREE_KIND: Record<string, number> = { treeRound: 0, treePine: 1, treePoplar: 2, bush: 3 };
 /** T1: a track's surroundings cleared to the woods alone, and the real circuit's edge laid round it. The props, the
  *  site plan's small things, the lines (railway, river, roads) and the ground's patches are left out; the old props'
- *  trees join the woods; every tree standing where the edge is (up to 2.5 m behind the fence) is taken out */
-export function cleanScenery(T: Track, old: Scenery, step = 2): Scenery { const E = edgeLayout(T, step), near = roadGrid(T), W2 = T.spec.width / 2;
+ *  trees join the woods; every tree standing where the edge is (up to 2.5 m behind the fence) is taken out; the roadside's rhythm laid (`posts`: the marker posts' spacing) */
+export function cleanScenery(T: Track, old: Scenery, step = 2, posts = 25): Scenery { const E = edgeLayout(T, step), near = roadGrid(T), W2 = T.spec.width / 2;
   let r = 777; const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
   const trees: Tree[] = [...(old.trees ?? []), ...old.props.filter(p => p.kind in TREE_KIND).map(p => ({ x: p.x, y: p.y, z: p.z ?? -0.03, kind: TREE_KIND[p.kind]!, size: 1, heading: p.heading, rank: rnd() * 0.6 }))];
   const keep = trees.filter(t => { const q = near(t.x, t.y); if (q.d > W2 + 80) return true; const n = T.nodes[q.s]!, side = Math.sign(-(t.x - n.x) * Math.sin(n.h) + (t.y - n.y) * Math.cos(n.h)) || 1;
     return q.d > edgeAt(E, q.s, side).fenceOff + 2.5; });
-  return { props: [], lines: [], areas: [], railway: [], trees: keep, detail: edgePieces(T, E), edge: E }; }
+  return { props: [], lines: [], areas: [], railway: [], trees: keep, detail: [...edgePieces(T, E), ...roadsideRhythm(T, E, posts)], edge: E }; }

@@ -17,8 +17,8 @@ export interface ViewerCar { id: string; name: string; kind: 'stock' | 'saved'; 
 export function kremlin(trim: Trim = 'olympic'): Design {
   const d = structuredClone(DESIGN_S180); return { ...d, id: 'kremlinstock', name: CAR_KREMLIN, body: { ...d.body, paint: trim === 'tsar' ? '#e9e6dc' : '#b9bdc3', model: { ...d.body.model!, trim } } }; }
 
-/** the flag that shows a Blender package car in the viewer (`?pkg=<id>`; never the default) */
-export const pkgFlag = (search: string): string | null => new URLSearchParams(search).get('pkg');
+/** the Blender package car the viewer shows (`?pkg=<id>`; the N33 package by default, `?pkg=off` hides it) */
+export const pkgFlag = (search: string): string | null => { const v = new URLSearchParams(search).get('pkg'); return v === 'off' ? null : v ?? 'n33'; };
 
 /** the cars the viewer offers: the stock models first (a package car after them when `o.pkg` names one), then the saved designs (and the one on the bench) on enabled bodies */
 export function viewerCars(s: KeyStore | null, o: { pkg?: string | null } = {}): ViewerCar[] {
@@ -27,7 +27,7 @@ export function viewerCars(s: KeyStore | null, o: { pkg?: string | null } = {}):
     { id: p.id, name: p.name, kind: 'stock', design: () => structuredClone(p) },
     { id: n.id, name: n.name, kind: 'stock', design: () => structuredClone(n) },
     { id: 'kremlinstock', name: CAR_KREMLIN, kind: 'stock', design: t => kremlin(t), trims: [['olympic', TRIM_OLYMPIC], ['tsar', TRIM_TSAR]] } ];
-  if (o.pkg === 'n33') out.push({ id: 'pkg-n33', name: `${CAR_N33} (블렌더 시험)`, kind: 'stock', design: () => structuredClone(n), pkg: 'n33' });
+  if (o.pkg === 'n33') out.unshift({ id: 'pkg-n33', name: `${CAR_N33} (블렌더 시험)`, kind: 'stock', design: () => structuredClone(n), pkg: 'n33' });
   const all = savedDesigns(s), cur = currentDesign(s), list = cur && !all.some(d => d.id === cur.id) ? [cur, ...all] : all;
   for (const d of list) if (enabledDesign(d) && !out.some(c => c.id === d.id)) out.push({ id: d.id, name: d.name, kind: 'saved', design: () => structuredClone(d) });
   return out; }

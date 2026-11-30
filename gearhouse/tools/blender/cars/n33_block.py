@@ -48,12 +48,13 @@ class Part:
         """the block of cells [i0, i1) x [j0, j1) of a grid sunk as one pocket: its rim loop kept, walls going in by
         `depth` along `d`, the floor a little smaller (an inset + extrude, as on a modelled bumper)"""
         pts = [G[i][j] for i in range(i0, i1 + 1) for j in range(j0, j1 + 1)]; c = [sum(p[k] for p in pts) / len(pts) for k in range(3)]
-        F = lambda p: tuple(p[k] + (c[k] - p[k]) * inset + d[k] * depth for k in range(3))
+        F = lambda p: tuple((p[k] + (c[k] - p[k]) * inset + d[k] * depth) if not (k == 1 and abs(p[1]) < 0.01) else 0.0 for k in range(3))          # a pocket across the centre line stays open to its other half
         for i in range(i0, i1):
             for j in range(j0, j1): s.face([F(G[i][j]), F(G[i + 1][j]), F(G[i + 1][j + 1]), F(G[i][j + 1])], floor, tuple(-x for x in d))
         ring = [(i, j0) for i in range(i0, i1)] + [(i1, j) for j in range(j0, j1)] + [(i, j1) for i in range(i1, i0, -1)] + [(i0, j) for j in range(j1, j0, -1)]
         for a, b in zip(ring, ring[1:] + ring[:1]):
             pa, pb = G[a[0]][a[1]], G[b[0]][b[1]]; m = [(pa[k] + pb[k]) / 2 for k in range(3)]
+            if abs(pa[1]) < 0.01 and abs(pb[1]) < 0.01: continue
             s.face([pa, pb, F(pb), F(pa)], wall, tuple(c[k] - m[k] for k in range(3)))
     def bkeys(s):
         """the open edges by where they are"""
@@ -72,16 +73,16 @@ def lerp(a, b, t): return tuple(a[k] + (b[k] - a[k]) * t for k in range(3))
 # 5 belt line, 6 shoulder roll, 7 waist crease (widest), 8 bumper seam level (arch corners), 9 rear bumper side seam,
 # 10 lower character line, 11 door bottom, 12 skirt bottom, 13 turned under
 Z0 = pl([(123, 755), (245, 811), (331, 841), (436, 869), (540, 888), (694, 910), (948, 953), (1142, 969), (1287, 981), (1420, 985), (2075, 1312), (2200, 1340), (2500, 1360),
-         (2790, 1356), (3100, 1333), (3222, 1322), (3400, 1276), (3670, 1165), (3950, 1065), (4034, 1030), (4100, 1016), (4250, 1012), (4405, 1002), (4450, 962)])
+         (2790, 1356), (3100, 1333), (3222, 1322), (3400, 1254), (3670, 1150), (3950, 1052), (4034, 1026), (4100, 1016), (4250, 1012), (4405, 1002), (4450, 962)])
 Y1 = pl([(123, 340), (250, 342), (600, 384), (950, 415), (1250, 434), (1320, 436), (1432, 420), (2080, 330), (2500, 320), (3232, 320), (4025, 300), (4450, 330)])
 Y2 = pl([(205, 520), (600, 560), (1250, 590), (1400, 590), (1480, 560), (2060, 440), (2500, 430), (3100, 440), (3270, 484), (3550, 560), (3800, 575), (3990, 480), (4100, 450), (4450, 450)])
 R3 = row([(290, 658, 748), (600, 695, 826), (950, 714, 897), (1250, 714, 929), (1542, 693, 952), (1566, 672, 985), (2030, 531, 1302), (2200, 517, 1326), (2500, 508, 1348), (2790, 507, 1345),
           (3100, 517, 1296), (3290, 545, 1262), (3441, 585, 1200), (3670, 625, 1101), (3950, 643, 1032), (4250, 618, 1008), (4405, 606, 1000), (4450, 606, 958)])
 TAILROW = [(3441, 735, 963), (3670, 732, 961), (3950, 716, 958), (4250, 668, 949), (4440, 655, 935)]
 R4 = row([(330, 775, 750), (600, 733, 814), (950, 752, 885), (1250, 752, 917), (1601, 745, 943), (1689, 739, 942), (1950, 648, 1120), (2202, 562, 1297), (2500, 537, 1312), (2790, 515, 1300),
-          (3100, 604, 1172), (3290, 662, 1057)] + TAILROW)
-R5 = row([(400, 815, 722), (600, 775, 792), (950, 792, 863), (1250, 790, 897), (1601, 746, 939), (1689, 741, 940), (2200, 741, 945), (2860, 740, 957)] + TAILROW)
-R6 = row([(447, 832, 698), (600, 845, 765), (950, 862, 828), (1250, 850, 860), (1601, 815, 900), (2200, 812, 905), (2860, 812, 912), (3441, 820, 918), (3677, 845, 915), (3950, 832, 912), (4250, 772, 905), (4447, 712, 885)])
+          (3100, 604, 1200), (3290, 662, 1075)] + TAILROW)
+R5 = row([(400, 815, 722), (600, 750, 808), (950, 767, 880), (1250, 766, 912), (1601, 746, 939), (1689, 741, 940), (2200, 741, 945), (2860, 740, 957)] + TAILROW)
+R6 = row([(447, 832, 698), (600, 845, 765), (950, 858, 832), (1250, 845, 866), (1601, 815, 900), (2200, 812, 905), (2860, 812, 912), (3441, 820, 918), (3677, 845, 915), (3950, 832, 912), (4250, 772, 905), (4447, 712, 885)])
 R7 = row([(463, 838, 677), (600, 884, 728), (950, 889, 768), (1250, 877, 774), (1560, 848, 780), (2200, 848, 780), (2850, 848, 783), (3100, 864, 785), (3400, 883, 786), (3677, 889, 786), (3950, 875, 785), (4250, 804, 780), (4405, 765, 784), (4458, 735, 790)])
 Z8 = pl([(455, 634), (703, 630), (1213, 630), (1531, 625), (2870, 622), (3413, 599), (3941, 599), (4405, 705), (4468, 712)])
 Z9 = pl([(1297, 528), (1533, 528), (2835, 520), (3348, 510), (4405, 510)])
@@ -220,7 +221,7 @@ def tube(p, rings, mats, hint_c, cap0=None, cap1=None, ax='y'):
     if cap1: p.face(rings[-1], cap1[0], cap1[1])
 def wheel(p, x, y, z, side):
     """a stand-in wheel (the game swaps in its own): tyre, rim barrel and a dished face, y the outer face"""
-    R, RR, W, n = 326.0, 222.0, 245.0, 16; s = side; yo = y; yi = y - s * W
+    R, RR, W, n = 326.0, 222.0, 245.0, 12; s = side; yo = y; yi = y - s * W
     rs = [ring((x, yi, z), 'y', R - 14, n), ring((x, yi + s * 18, z), 'y', R, n), ring((x, yo - s * 18, z), 'y', R, n), ring((x, yo, z), 'y', R - 14, n), ring((x, yo, z), 'y', RR, n), ring((x, yo - s * 45, z), 'y', RR - 14, n), ring((x, yo - s * 60, z), 'y', 60, n)]
     axis = lambda c: (x, c[1], z)
     tube(p, rs[:4], ['rubber'] * 3, axis); p.face(rs[0], 'rubber', (0, -s, 0))
@@ -273,10 +274,10 @@ def build():
             if t: parts[t[0]].face([P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]], t[1])
     # ---- the nose band: head lamps and grille between the bonnet's leading edge and the bumper (front plate + 48, side plate)
     L = [P[CI['lead']][r] for r in range(9)]
-    T = [L[1], L[2], L[3], L[4], L[5], L[6]]; Bt = [(100, 307, 646), (156, 520, 646), (238, 658, 646), (292, 775, 644), (382, 815, 640), (440, 832, 636)]
+    T = [L[1], L[2], L[3], L[4], L[5]]; Bt = [(100, 307, 646), (156, 520, 646), (238, 658, 646), (292, 775, 644), (382, 815, 640)]
     lamp = Part('lamp')
-    for k in range(5): lamp.face([Bt[k], Bt[k + 1], T[k + 1], T[k]], 'lamp', (-1, 0.4, 0.2))
-    lamp.face([Bt[5], L[8], L[7], L[6]], 'lamp', (-0.3, 1, 0.1))
+    for k in range(4): lamp.face([Bt[k], Bt[k + 1], T[k + 1], T[k]], 'lamp', (-1, 0.4, 0.2))
+    lamp.face([Bt[4], L[8], L[7], L[6], L[5]], 'lamp', (-0.3, 1, 0.1))
     g0, g1, gt0, gt1, ch0, ch1, ch2 = (84, 0, 655), (95, 265, 655), (118, 0, 738), (132, 297, 738), (72, 0, 632), (88, 265, 632), (96, 307, 632)
     body.face([gt0, gt1, L[1], L[0]], 'paint', (-1, 0, 0.5)); body.face([g1, Bt[0], L[1], gt1], 'paint', (-1, 0, 0)); body.face([ch0, ch1, g1, g0], 'paint', (-1, 0, 0)); body.face([ch1, ch2, Bt[0], g1], 'paint', (-1, 0, 0))
     GG = [[g0, gt0], [g1, gt1]]; body.recess(GG, 0, 1, 0, 1, 45, (1, 0, 0), 'dark', 'dark', inset=0.05)
@@ -305,8 +306,9 @@ def build():
         if jamb: CB.flange(bm, 55.0, 'paint', lambda e: e in jamb)
         CB.flange(bm, 14.0, 'paint', lambda e: e in cut and e not in jamb)
     # ---- glass: each opening's faces become a pane sunk in a seal (the door's: its window frame)
+    OFFC = lambda e: not (abs(e.verts[0].co.y) < 0.05 and abs(e.verts[1].co.y) < 0.05)
     def glaze(src, dst, seal, recess, seal_mat):
-        fs = [f for f in src.bm.faces if f[src.L] == b'glass']; g, s = CB.glass_and_seal(fs, seal=seal, recess=recess, thick=0, glass='glass', seal_mat=seal_mat)
+        fs = [f for f in src.bm.faces if f[src.L] == b'glass']; g, s = CB.glass_and_seal(fs, seal=seal, recess=recess, thick=0, glass='glass', seal_mat=seal_mat, e_pred=OFFC)
         if src is dst: bmesh.ops.delete(src.bm, geom=fs, context='FACES_ONLY')
         CB.join(dst.bm, g); CB.join(dst.bm, s); g.free(); s.free()
     glaze(parts['ws'], body, 16, 4, 'rubber'); glaze(parts['rs'], body, 16, 4, 'rubber'); glaze(parts['qg'], body, 20, 5, 'dark'); glaze(door, door, 26, 6, 'dark')
@@ -315,10 +317,12 @@ def build():
     # ---- inner skins (simple): the door's inner panel, the lids' undersides
     def inner(part, loop, off, rim0):
         a = [tuple(q[k] + rim0[k] for k in range(3)) for q in loop]; b = [tuple(q[k] + off[k] for k in range(3)) for q in loop]; c = [sum(q[k] for q in loop) / len(loop) for k in range(3)]
-        b = [tuple(q[k] + (c[k] + off[k] - q[k]) * 0.04 for k in range(3)) for q in b]; hin = tuple(off)
+        b = [tuple((q[k] + (c[k] + off[k] - q[k]) * 0.04) if not (k == 1 and abs(q[1]) < 0.01) else 0.0 for k in range(3)) for q in b]; hin = tuple(off)
         part.face(b, 'dark', hin)
         for k in range(len(loop)):
-            q = [a[k], a[(k + 1) % len(a)], b[(k + 1) % len(a)], b[k]]; m = [sum(v[i] for v in q) / 4 for i in range(3)]; part.face(q, 'dark', tuple(m[i] - c[i] - off[i] * 0.5 for i in range(3)))
+            q = [a[k], a[(k + 1) % len(a)], b[(k + 1) % len(a)], b[k]]; m = [sum(v[i] for v in q) / 4 for i in range(3)]
+            if abs(q[0][1]) < 0.01 and abs(q[1][1]) < 0.01: continue
+            part.face(q, 'dark', tuple(m[i] - c[i] - off[i] * 0.5 for i in range(3)))
     c0, c1 = CI['sf'], CI['dr']
     dl = [P[c][5] for c in range(c0, c1 + 1)] + [P[c1][r] for r in range(6, 12)] + [P[c][11] for c in range(c1 - 1, c0 - 1, -1)] + [P[c0][r] for r in range(10, 5, -1)]
     inner(door, dl, (0, -110, 0), (0, -16, 0))
@@ -333,7 +337,7 @@ def build():
         body.face([(x0, 0, zf), (x1, 0, zf), (x1, y, zf), (x0, y, zf)], 'dark', (0, 0, 1)); body.face([(x0, y, zf), (x1, y, zf), (x1, y, top1), (x0, y, top0)], 'dark', (0, -1, 0))
         if front: body.face([(x0, 0, zf), (x0, y, zf), (x0, y, top0), (x0, 0, top0)], 'dark', (1, 0, 0))
         if back: body.face([(x1, 0, zf), (x1, y, zf), (x1, y, top1), (x1, 0, top1)], 'dark', (-1, 0, 0))
-    tub(190, 1395, 690, 430, 700, 930); tub(4075, 4430, 585, 520, 985, 940, back=True)
+    tub(420, 1395, 640, 430, 780, 930); tub(4075, 4430, 585, 520, 985, 940, back=True)
     body.face([(1560, 0, 300), (3380, 0, 300), (3380, 760, 300), (1560, 760, 300)], 'dark', (0, 0, 1)); body.face([(1560, 0, 300), (1560, 760, 300), (1560, 730, 950), (1560, 0, 990)], 'dark', (1, 0, 0))
     body.face([(3380, 0, 300), (3380, 760, 300), (3380, 730, 950), (3380, 0, 950)], 'dark', (-1, 0, 0)); body.face([(3380, 0, 950), (3380, 730, 950), (3985, 520, 1022), (4020, 0, 1022)], 'dark', (0, 0, 1))
     body.face([(2890, 760, 300), (3380, 760, 300), (3380, 730, 950), (2890, 730, 950)], 'dark', (0, -1, 0))
@@ -376,7 +380,7 @@ _M = {}
 def material(n):
     if n in _M: return _M[n]
     m = bpy.data.materials.new(n); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = COLOUR[n] + (1,)
-    b.inputs['Roughness'].default_value = 0.25 if n in ('glass', 'chrome') else 0.6; b.inputs['Metallic'].default_value = 0.8 if n == 'chrome' else 0.0; _M[n] = m; return m
+    b.inputs['Roughness'].default_value = 0.5 if n in ('glass', 'chrome') else 0.7; b.inputs['Metallic'].default_value = 0.8 if n == 'chrome' else 0.0; _M[n] = m; return m
 
 def objects(parts, lod='race', pose=None):
     """the parts as Blender objects: mirror modifier on the symmetric ones, one subdivision for the close-up model,
@@ -385,6 +389,10 @@ def objects(parts, lod='race', pose=None):
     out = {}
     for n in ORDER:
         p = parts[n]; bm = p.bm.copy(); bm.normal_update(); L = CB.mat_layer(bm)
+        if p.mirror:          # the half meets its mirror image on the centre plane: nothing lies in that plane
+            for v in bm.verts:
+                if abs(v.co.y) < 1.0: v.co.y = 0.0
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v.co.y == 0.0 for v in f.verts)], context='FACES')
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.02)
         for f in bm.faces: f.material_index = SLOTS.index(f[L].decode() or 'paint')
         cr = bm.edges.layers.float.new('crease_edge')

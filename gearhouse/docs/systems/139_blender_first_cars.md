@@ -91,6 +91,27 @@ atlas.png           2048² (race는 게임이 밉으로)
 - **크기 예산(차 한 대):** `close.bin` ≤ 1.2 MB, `race.bin` ≤ 0.5 MB, `car.json` ≤ 100 KB, `atlas.png` ≤ 1.5 MB. 합 ≤ 3.3 MB(지금 N33의 블렌더 파일 합 0.9 MB는 실내·범퍼만). 게임 페이지는 차를 **처음 볼 때 읽는다**(묶지 않음, 문서 132 §3 한계).
 - 쓰는 것: `tools/blender/carpkg_export.py`(공용). 내보내기 전 검사(§3의 자동 항목)를 통과해야 쓴다.
 
+### 2-2a. pkg2 (임시): N33 로우폴리 블록이 쓰는 형식 (2026-11-30)
+위의 `.bin` 형식은 아직 만들지 않았다. 블록 단계(결정 2026-11-30)는 로더(`render/car/pkg.ts`, §2-3a)가 읽는 JSON 꾸러미를 쓴다. 쓰는 것: `tools/blender/cars/n33_block.py --export` → `render/car/n33/pkg2/`.
+
+```
+car.json
+  version: 2, car, units: 'mm', axes (x 코끝에서 뒤로, y 차의 왼쪽, z 위), length
+  materials: ['paint','glass','rubber','chrome','lamp','dark']        // 재질 슬롯은 이 여섯 개뿐
+  parts:  [{ name, file, mat, hinge?, tris, placeholder? }]           // 주행 모델. 객체 하나가 재질마다 한 줄:
+                                                                       // paint는 객체 이름 그대로(`door_L`), 나머지는 `door_L_glass`처럼 붙임
+  close:  { parts: [...] }                                             // 근접 모델: 같은 케이지를 세분 1단. 힌지는 주행 모델 것을 같이 씀
+  hinges: [{ name: 'doorL'|'doorR'|'bonnet'|'boot', kind, a:[x,y,z], b:[x,y,z], open }]
+                                                                       // 축 위 두 점 a→b, 다 열린 각(도, 차 좌표 숫자 그대로 오른손 법칙: hinge.ts)
+  hubs:   { FL, FR, RL, RR: [x,y,z] }                                  // 휠 중심(휠은 바꿔 끼우는 부품)
+  slots:  { plateF, plateR: { at, n, w, h } }                          // 번호판 자리
+  budget: { race: {부품: 삼각형, total}, close: {...} }                // total은 임시 휠(`wheels`, placeholder) 제외
+<lod>_<name>.json   부품 파일(색인): { positions:[x,y,z…], normals:[…], uvs:[u,v…], indices:[…] }
+```
+- 객체: `body`, `bonnet`, `boot`, `door_L`, `door_R`(외판 + 창틀 + 유리 + 안쪽 판), `bumperF`, `bumperR`, `wing`(트렁크와 같이 열림), `mirror_L/R`(문과 같이 열림), `wheels`(자리 표시용, `placeholder: true`).
+- 삼각형 감김: 좌표 숫자로 계산한 외적이 노멀과 같은 쪽(`external.ts`의 기존 부품 파일과 같음). 블렌더 안에서는 Y = −y라서 내보낼 때 y와 감김을 뒤집는다.
+- 노멀: 가중 노멀 + 30° 넘는 모서리와 재질 경계는 날. `uvs`는 아직 자리만(옆에서 본 투영): 텍스처 단계에서 아틀라스 좌표로 바꾸고 `texture`를 넣는다.
+
 ### 2-3. 게임 쪽 로더 일 (정확히 무엇이 바뀌나)
 | 파일 | 바뀌는 것 | 남는 것 |
 |---|---|---|

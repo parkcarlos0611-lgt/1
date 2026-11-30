@@ -12,6 +12,8 @@ import { isSuspPart } from './suspension/names';
 import type { DialRig } from './interior/gauges';
 import type { PanelHinge } from './hinge';
 import type { LampSlot } from './lamps';
+/** the offset on a cutout triangle's u in Mesh.skinUV (Build.skinUV `cut`; a picture's u is 0..1, so u >= SKIN_CUT - 1 marks it) */
+export const SKIN_CUT = 4;
 export const KINDS = ['plain', 'paint', 'metal', 'glass', 'shine', 'tyre', 'wood', 'canvas', 'leather', 'lens', 'grille',
   /* the buildings' photographed materials (review 148), in the order of assets/textures/buildings: the live renderer lays each one's pictures on the faces by their own axes; elsewhere they are plain colour */
   'brick', 'boards', 'timber', 'corrugated', 'tile', 'slate', 'render', 'concrete', 'sheet',
@@ -62,8 +64,10 @@ export class Build {
   private SN = new Map<number, readonly number[]>(); private SU = new Map<number, readonly number[]>();
   /** the triangle just added: its own corner normals (Mesh.shade, nine numbers, corners in order), as a part made elsewhere brings them (docs/systems/132 §3) */
   normals(n: readonly number[]): this { this.SN.set(this.G.length - 1, n); return this; }
-  /** the triangle just added: its corners' coordinates on the car's own picture (Mesh.skinUV, u v for each corner; Mesh.skin) */
-  skinUV(uv: readonly number[]): this { this.SU.set(this.G.length - 1, uv); return this; }
+  /** the triangle just added: its corners' coordinates on the car's own picture (Mesh.skinUV, u v for each corner; Mesh.skin).
+   *  `cut`: a cutout triangle (docs/systems/139 §2-2a): the picture's alpha under 0.5 cuts it away (spokes); kept in the
+   *  same numbers as u + SKIN_CUT, so every place that joins or drops triangles carries it */
+  skinUV(uv: readonly number[], cut = false): this { this.SU.set(this.G.length - 1, cut ? uv.map((x, i) => i % 2 ? x : x + SKIN_CUT) : uv); return this; }
   private U = new Map<number, readonly number[]>();
   /** where the geometry has got to: pass it to tilt() to turn what is built after it */
   mark(): number { return this.P.length; }

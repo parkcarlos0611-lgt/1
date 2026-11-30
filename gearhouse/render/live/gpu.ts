@@ -3,7 +3,7 @@
 // the world (x east, y north, z up, metres).
 import { TURN_NAME, isAmber } from '../car/lamps';
 import { hingeRig, panelBones, type HingeRig } from '../car/hinge';
-import { KINDS, wheelsOf, type Mesh, type Decal, type V, type SkinTex, decalPicture } from '../car/mesh';
+import { KINDS, SKIN_CUT, wheelsOf, type Mesh, type Decal, type V, type SkinTex, decalPicture } from '../car/mesh';
 import { surfaceNormals, hullNormals, hardEdgeLines } from '../car/edges';
 import { outlineShare, autoAtlasUV } from './style';
 import { lineFrames } from './grooves';
@@ -52,9 +52,11 @@ function upload(gl: WebGL2RenderingContext, M: Mesh, tris: number[], about?: [nu
   if (bone) { const B = new Float32Array(n); bone.forEach((b, j) => { B[j * 3] = B[j * 3 + 1] = B[j * 3 + 2] = b; }); buf(ATTR.bone, B, 1, gl.FLOAT); }
   const SK = skinCorners(M, tris); if (SK) buf(ATTR.skin, SK, 3, gl.FLOAT);
   gl.bindVertexArray(null); return { vao, n, lamps: LP.lamps, bufs, src: { M, tris } }; }
-/** the corners' coordinates on the car's own picture (u, v flipped to the picture's rows from the top, 1), zero where a triangle has none; null when none has */
+/** the corners' coordinates on the car's own picture (u, v flipped to the picture's rows from the top, 1; 2 on a cutout
+ *  triangle, its u back to 0..1: docs/systems/139 §2-2a), zero where a triangle has none; null when none has */
 export function skinCorners(M: Mesh, tris: readonly number[]): Float32Array | null { const U = M.skinUV; if (!U || U.length !== M.n * 6 || !tris.some(t => U[t * 6] === U[t * 6])) return null;
-  const out = new Float32Array(tris.length * 9); tris.forEach((t, j) => { if (U[t * 6] !== U[t * 6]) return; for (let k = 0; k < 3; k++) out.set([U[t * 6 + k * 2]!, 1 - U[t * 6 + k * 2 + 1]!, 1], (j * 3 + k) * 3); }); return out; }
+  const out = new Float32Array(tris.length * 9); tris.forEach((t, j) => { if (U[t * 6] !== U[t * 6]) return; const cut = U[t * 6]! >= SKIN_CUT - 1;
+    for (let k = 0; k < 3; k++) out.set([U[t * 6 + k * 2]! - (cut ? SKIN_CUT : 0), 1 - U[t * 6 + k * 2 + 1]!, cut ? 2 : 1], (j * 3 + k) * 3); }); return out; }
 /** the car's own picture on the GPU: at once from pixels, or when its file has loaded (until then the part's own colour alone) */
 type SkinGpu = { tex: WebGLTexture; ready: boolean; /** a picture from a file: its address, and how many meshes hold it */ url?: string; n?: number };
 /** the pictures that came from files, one texture an address (a cabin's picture serves the race model, the close-up one and every car of the model) */

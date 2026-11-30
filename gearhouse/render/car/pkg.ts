@@ -27,7 +27,10 @@ export const PKG_MATS: Record<string, [string, number, Kind]> = {
   lamp_amber: ['#d8891c', 0.7, 'lens'], dark: ['#26272a', 0.25, 'plain'], trim_black: ['#1e1f21', 0.3, 'plain'], grille: ['#1f2023', 0.3, 'grille'],
   interior: ['#38383b', 0.15, 'plain'], leather: ['#3a3532', 0.2, 'leather'],
   /* white under the car's picture, which gives its colour (lamp interiors, meshes: nothing drawn by rule on them) */ painted: ['#ffffff', 0.45, 'plain'],
-  /* a lamp's clear cover over its modelled inside: glass at a gloss under 0.5, which the renderer draws as a clearer pane */ lens: ['#dfe6ea', 0.12, 'glass'] };
+  /* a lamp's clear cover over its modelled inside: glass at a gloss under 0.5, which the renderer draws as a clearer pane */ lens: ['#dfe6ea', 0.12, 'glass'],
+  /* alpha-tested, both sides drawn (docs/systems/139 §2-2a): white under the car's picture, cut where its alpha is under 0.5 (a wheel's spokes) */ cutout: ['#ffffff', 0.35, 'plain'] };
+/** the material slots whose triangles are cut by the picture's alpha */
+const CUT_MATS = new Set(['cutout']);
 
 /** a panel's kind from its hinge's name (doorL, bonnet, boot, hatch; hood and trunk read as bonnet and boot) */
 export function hingeKind(h: PkgHinge): PanelKind {
@@ -42,13 +45,13 @@ function lodMesh(L: PkgLod, files: Record<string, PkgFile>, o: { paint?: string;
   const b = new Build(); let x0 = Infinity, x1 = -Infinity;
   for (const p of L.parts) { const f = files[p.file]; if (!f) continue;
     if ('tris' in f) { for (const t of f.tris) { const [c, g, k] = look(t.m === 'paint' ? 'paint' : PKG_MATS[t.m] ? t.m : p.mat, o.paint); b.name(p.name).mat(c, g, k);
-        const q = t.p, v = (i: number): V => [q[i * 3]!, q[i * 3 + 1]!, q[i * 3 + 2]!]; b.tri(v(0), v(1), v(2)).normals(t.n); if (o.skin) b.skinUV(t.uv); for (let i = 0; i < 9; i += 3) { x0 = Math.min(x0, q[i]!); x1 = Math.max(x1, q[i]!); } }
+        const q = t.p, v = (i: number): V => [q[i * 3]!, q[i * 3 + 1]!, q[i * 3 + 2]!]; b.tri(v(0), v(1), v(2)).normals(t.n); if (o.skin) b.skinUV(t.uv, CUT_MATS.has(t.m)); for (let i = 0; i < 9; i += 3) { x0 = Math.min(x0, q[i]!); x1 = Math.max(x1, q[i]!); } }
       continue; }
-    const P = f.positions, N = f.normals, U = f.uvs, I = f.indices ?? Array.from({ length: P.length / 3 }, (_, i) => i), [c, g, k] = look(p.mat, o.paint); b.name(p.name).mat(c, g, k);
+    const P = f.positions, N = f.normals, U = f.uvs, I = f.indices ?? Array.from({ length: P.length / 3 }, (_, i) => i), [c, g, k] = look(p.mat, o.paint), cut = CUT_MATS.has(p.mat); b.name(p.name).mat(c, g, k);
     const v = (i: number): V => [P[i * 3]!, P[i * 3 + 1]!, P[i * 3 + 2]!];
     for (let t = 0; t + 2 < I.length; t += 3) { const [i, j, l] = [I[t]!, I[t + 1]!, I[t + 2]!]; b.tri(v(i), v(j), v(l));
       if (N && N.length === P.length) b.normals([i, j, l].flatMap(q => [N[q * 3]!, N[q * 3 + 1]!, N[q * 3 + 2]!]));
-      if (o.skin && U && U.length * 3 === P.length * 2) b.skinUV([i, j, l].flatMap(q => [U[q * 2]!, U[q * 2 + 1]!])); }
+      if (o.skin && U && U.length * 3 === P.length * 2) b.skinUV([i, j, l].flatMap(q => [U[q * 2]!, U[q * 2 + 1]!]), cut); }
     for (let i = 0; i < P.length; i += 3) { x0 = Math.min(x0, P[i]!); x1 = Math.max(x1, P[i]!); } }
   const M = b.mesh(o.length ?? (x1 > x0 ? x1 - x0 : 4500));
   const hinges: PanelHinge[] = (L.hinges ?? []).map(h => ({ id: h.name, kind: hingeKind(h), parts: L.parts.filter(p => p.hinge === h.name).map(p => p.name), axis: [h.a, h.b] as const, open: h.open, ...(h.shut !== undefined ? { shut: h.shut } : {}) }))

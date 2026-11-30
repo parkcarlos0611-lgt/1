@@ -143,7 +143,7 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
     R.render(cock ? { x: 0, y: 0, z: tz, ang: cam.head * Math.PI / 180, pitch: CABIN_TILT + cam.headPitch, mm: len * 1300 / W, W, H, cy: 0.5, ...cock, inkNear: 2.2 }
       : { x: 0, y: 0, z: tz, ang: a, pitch: cam.pitch, mm: len * 1300 / W, W, H, cy: 0.5, eye, fov, near: 0.2 },
       [{ g, x: 0, y: 0, z: -0.015, yaw: 0, roll: 0, pitch: 0, steerL: 0.14, steerR: 0.12, spin: 0, player: true, lamps: lamps ? 1 : 0, ...(pan ? { panels: pan.v } : {}), ...(cabin ? { cabin } : {}) }], [], [],
-      { ...base, closeUp: true, day, style: { ...('style' in base ? base.style : {}), dpr: k, shade: 'soft' }, sun: [Math.cos(el_) * Math.cos(az), Math.cos(el_) * Math.sin(az), Math.sin(el_)] });
+      { ...base, closeUp: true, day, style: { ...('style' in base ? base.style : {}), dpr: k }, sun: [Math.cos(el_) * Math.cos(az), Math.cos(el_) * Math.sin(az), Math.sin(el_)] });
     frames++; }
   const api: ViewerApi = { get car() { return car?.id ?? ''; }, get preset() { return preset; }, get zoom() { return cam.zoom; }, get frames() { return frames; }, get spin() { return spin; },
     select(id) { const c = cars.find(x => x.id === id); if (c) useCar(c); }, view: setPreset, panel(kind) { stageEl.querySelector<HTMLButtonElement>(`[data-panel="${kind}"]`)?.click(); } };

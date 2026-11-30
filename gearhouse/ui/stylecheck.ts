@@ -32,7 +32,7 @@ const STYLE_CARS = [...CARS, ...STYLE_PARTS];
 /* ?blender=1: the parts made in Blender in the cars' close-up models (docs/systems/132 §3); ?lod=race draws the race models instead */
 if (Q.get('closure') === '0') CABIN_CLOSURE.on = false;   /* the cabin before its closure (docs/systems/134) */
 if (Q.has('blender')) { EXT_PARTS.on = true; EXT_PARTS.parts.coupeBumperF = { part: bumperJson as ExtPart, skin: { url: bumperPng } }; }
-const st = { shade: Q.get('shade') ?? 'soft', inner: Q.get('lines') === 'ink' ? 'ink' : 'tone', car: Q.get('car') ?? STYLE_CARS[0]!.id, look: +(Q.get('look') ?? 4), outline: true, lines: true, post: true, atlas: true, outPx: STYLE.outlinePx as number, linePx: STYLE.linePx as number,
+const st = { shade: Q.get('shade') ?? 'band', inner: Q.get('lines') === 'ink' ? 'ink' : 'tone', car: Q.get('car') ?? STYLE_CARS[0]!.id, look: +(Q.get('look') ?? 4), outline: true, lines: true, post: true, atlas: true, outPx: STYLE.outlinePx as number, linePx: STYLE.linePx as number,
   az: +(Q.get('az') ?? 70), el: +(Q.get('el') ?? 40), spin: !Q.has('still'), persp: true, pitch: +(Q.get('pitch') ?? 14), tz: +(Q.get('tz') ?? 0.55), yaw: +(Q.get('yaw') ?? 160), zoom: +(Q.get('zoom') ?? 1),
   /** the driver posed (docs/systems/118): the steering wheel turned (degrees, left +), the inner hand on the lever in a gear (0: on the wheel); the picture from the driver's own eye */ wheel: +(Q.get('wheel') ?? 0), gear: +(Q.get('gear') ?? 0), cockpit: Q.has('cockpit'),
   /** the cockpit's head turned (degrees, left +) and tilted (degrees down, added to the rest tilt): the ring of looks (docs/systems/134) */ head: +(Q.get('head') ?? 0), headPitch: +(Q.get('headPitch') ?? 0) };
@@ -80,7 +80,7 @@ function frame(now: number) { const dt = Math.min(0.1, (now - last) / 1000); las
     L.render(cock ? { x: 0, y: 0, z: tz, ang: (st.yaw + st.head) * Math.PI / 180, pitch: CABIN_TILT + st.headPitch, mm, W, H, cy: 0.5, ...cock, inkNear: 2.2 } : { x: 0, y: 0, z: tz, ang, pitch, mm, W, H, cy: 0.55, ...(st.persp ? { eye, fov, near: 0.2 } : {}) },
       [{ g, x: 0, y: 0, z: -0.015, yaw: st.yaw * Math.PI / 180, roll: 0, pitch: 0, steerL: cabin ? w / 15 : 0.14, steerR: cabin ? w / 15 * 0.9 : 0.12, spin: 0, player: true, dials: dials?.v, cabin, ...carQ() }], [], [],
       { look: st.look, closeUp: Q.get('lod') !== 'race', ...(Q.get('day') ? { day: +Q.get('day')! } : {}), glass: +(Q.get('glass') ?? 0.8), rays: st.look !== 4, bloomK: st.look === 2 ? 1 : 0, dof: 0, art: false, outW: st.look === 2 ? 0.5 : 1, outK: st.look === 2 ? 0.6 : 1, sun: [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)],
-        style: { shade: st.shade === 'toon' ? 'toon' : 'soft', inner: st.inner === 'ink' ? 'ink' : 'tone', outline: st.outline, lines: st.lines, post: st.post, atlas: st.atlas, outPx: st.outPx, linePx: st.linePx, dpr } });
+        style: { shade: st.shade === 'toon' || st.shade === 'soft' ? st.shade : 'band', inner: st.inner === 'ink' ? 'ink' : 'tone', outline: st.outline, lines: st.lines, post: st.post, atlas: st.atlas, outPx: st.outPx, linePx: st.linePx, dpr } });
     frames++; $('stat').textContent = `${M.n.toLocaleString()} 삼각형 · 선 ${lineN}개${M.lines?.length ? ' (모델에 표시한 선)' : ' (각진 모서리에서 찾은 선)'} · ${W}×${H} · 외곽선 ${screenPx(st.outPx, H, dpr).toFixed(1)} px, 선 ${screenPx(st.linePx, H, dpr).toFixed(1)} px · ${Math.round(performance.now() - t0)} ms`; }
   requestAnimationFrame(frame); }
 useCar(st.car); requestAnimationFrame(frame);

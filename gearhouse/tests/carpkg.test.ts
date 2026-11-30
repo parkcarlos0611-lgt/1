@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { pkgMesh, loadPkg, hingeKind, type CarPkg, type PkgFile } from '../render/car/pkg';
 import { KINDS } from '../render/car/mesh';
+import { skinCorners } from '../render/live/gpu';
 import { panelBones, hingeRig, poseHinges } from '../render/car/hinge';
 import { viewerCars } from '../ui/shell/viewercars';
 
@@ -12,6 +13,12 @@ const PKG: CarPkg = { parts: [{ name: 'body', file: 'body.json', mat: 'paint' },
 const FILES: Record<string, PkgFile> = { 'body.json': quad(0, 4500, 0, 200, 1300), 'door.json': quad(1500, 2500, 800, 300, 1100), 'trim.json': quad(1000, 1200, 810, 400, 420) };
 
 describe('a car package', () => {
+  it('cuts its cutout slot by the picture\'s alpha: the corners flagged 2, their u back to 0..1 (docs/systems/139 §2-2a)', () => {
+    const P: CarPkg = { texture: 'atlas.png', parts: [{ name: 'body', file: 'body.json', mat: 'paint' }, { name: 'wheelFL', file: 'spokes.json', mat: 'cutout' }] };
+    const M = pkgMesh(P, { 'body.json': FILES['body.json']!, 'spokes.json': quad(0, 600, 900, 0, 600) });
+    const S = skinCorners(M, [0, 1, 2, 3])!; expect([S[2], S[11], S[20], S[29]]).toEqual([1, 1, 2, 2]);
+    expect(Math.max(...[18, 21, 24, 27, 30, 33].map(i => S[i]!))).toBeLessThanOrEqual(1); expect(KINDS[M.kind[2]!]).toBe('plain');
+  });
   it('names its parts, maps its materials, keeps its normals', () => {
     const M = pkgMesh(PKG, FILES, { paint: '#c01010' });
     expect(M.n).toBe(4); expect(M.length).toBe(4500); expect([...new Set(M.part)].map(p => M.names![p])).toEqual(['body', 'doorL']);

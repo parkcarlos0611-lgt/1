@@ -39,7 +39,7 @@ describe('the drift-game style: widths on the screen (docs/systems/109 §5.1)', 
     expect(outlineShare('door', KINDS.indexOf('paint'))).toBe(1); expect(outlineShare('tyreF', KINDS.indexOf('tyre'))).toBe(1);
     expect(outlineShare('screenPane', KINDS.indexOf('glass'))).toBe(0.7); expect(outlineShare('windowFrame', KINDS.indexOf('plain'))).toBe(0.7);
     expect(outlineShare('seat', KINDS.indexOf('leather'))).toBe(0.5); expect(outlineShare('dash', KINDS.indexOf('plain'))).toBe(0.5);
-    expect(STYLE.outlinePx).toBeGreaterThanOrEqual(1.2); expect(STYLE.outlinePx).toBeLessThanOrEqual(1.6); expect(STYLE.linePx).toBeLessThan(STYLE.outlinePx);
+    expect(STYLE.outlinePx).toBeGreaterThanOrEqual(2.5); expect(STYLE.outlinePx).toBeLessThanOrEqual(3); expect(STYLE.linePx).toBeLessThan(STYLE.outlinePx);
   });
 });
 

@@ -9,9 +9,9 @@ import type { GaugeCar } from '../car/interior/gauges';
 import { crestLevels } from './crest';
 
 /** the style's widths at a picture whose short side is 1080 pixels: the silhouette's outline and the drawn lines (doc 108 L1;
- *  thinned 2026-11-30 to the user's "too thick", toward the drift game's thin dark outline: outline 1.5 px, character
- *  lines 1 px, panel gaps 0.8 px; docs/systems/132 §2) */
-export const STYLE = { outlinePx: 1.5, linePx: 1.0, /** door, bonnet and lid gaps: a step thinner than the character lines */ panelPx: 0.8, ref: 1080, /** a line's lift toward the eye (m), so it never fights the surface under it */ lift: 0.004 } as const;
+ *  thinned 2026-11-30 to the user's "too thick": character lines 1 px, panel gaps 0.8 px, docs/systems/132 §2; then the
+ *  silhouette alone widened to 2.75 px, the drift game's measured outer line, docs/systems/141 finish gap §4 #3) */
+export const STYLE = { outlinePx: 2.75, linePx: 1.0, /** door, bonnet and lid gaps: a step thinner than the character lines */ panelPx: 0.8, ref: 1080, /** a line's lift toward the eye (m), so it never fights the surface under it */ lift: 0.004 } as const;
 /** a width given at 1080 pixels, in this picture's pixels: by the picture's short side (`W` given; else its height), so a
  *  phone held upright (tall, narrow, dense) draws the car with lines of the same share of its size as a monitor does;
  *  the pixel ratio no longer widens it (`dpr` kept for the callers); never under one pixel */
@@ -99,9 +99,14 @@ export function setLineWeight(k: number): number { lineWeight.k = Math.max(0.6, 
 /** the instruments' night glow (settings, "계기판 야간 조명"; docs/systems/127 §5): on, the dials and dash lights glow as the day goes */
 export const dashGlow = { on: true };
 export function setDashGlow(on: boolean): boolean { dashGlow.on = on !== false; return dashGlow.on; }
-/** the drift look's body shading (docs/systems/130): 'toon' the two bands (the default), 'soft' the trial's gradient */
-export const bodyShade: { mode: 'toon' | 'soft' } = { mode: 'soft' };   /* the soft finish is the default (docs/systems/132 §1); toon on request */
-export function setBodyShade(m: unknown): 'toon' | 'soft' { bodyShade.mode = m === 'toon' ? 'toon' : 'soft'; return bodyShade.mode; }
+/** the drift look's body shading: 'band' the flat three-tone ramp (the default, docs/systems/141 finish gap), 'soft' the
+ *  gradient finish (docs/systems/130, 132 §1), 'toon' the two bands */
+export type BodyShade = 'band' | 'soft' | 'toon';
+export const bodyShade: { mode: BodyShade } = { mode: 'band' };
+export function setBodyShade(m: unknown): BodyShade { bodyShade.mode = m === 'toon' || m === 'soft' ? m : 'band'; return bodyShade.mode; }
+/** the picture's edge smoothing (settings, "가장자리 부드럽게"): one FXAA pass over the finished picture */
+export const postAA = { on: true };
+export function setPostAA(on: boolean): boolean { postAA.on = on !== false; return postAA.on; }
 /** 안쪽선 스타일 (docs/systems/132 §2): the body's panel lines (door, bonnet, boot, bumper, panel) as tone only, no ink
  *  ('tone', the default: the groove's shading and a gap a little darker than the paint) or with the old ink core ('ink') */
 export const innerLines: { mode: 'tone' | 'ink' } = { mode: 'tone' };

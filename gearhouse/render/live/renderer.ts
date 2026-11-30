@@ -7,7 +7,7 @@
 // part. The picture is enlarged by whole pixels on the page.
 import { drawGuide } from './guideline';
 import { freeGpu, gpuMesh, program, placeMesh, mul, translate, rot, scale, ATTR, styleUp, styleLines, type GpuMesh, type M4 } from './gpu';
-import { STYLE, lineWeight, dashGlow, bodyShade, innerLines, screenPx, farThin, makeAtlas, type Atlas } from './style';
+import { STYLE, lineWeight, dashGlow, bodyShade, postAA, innerLines, screenPx, farThin, makeAtlas, type Atlas } from './style';
 import { DASH_GLOW } from '../car/interior/gauges';
 import { poseHinges } from '../car/hinge';
 import { pickLod, viewDist } from './lod';
@@ -40,7 +40,7 @@ export interface LiveProp { g: GpuMesh; x: number; y: number; z: number; h: numb
 /** the drift-game style's switches (look 4, docs/systems/109 §5): the inverted hull's outline and the drawn lines
  *  (default on), the outline pass filling the gaps (default on); their widths (px at 1080 high: STYLE), the picture's
  *  device pixel ratio, the ink; the atlas (default on) */
-export interface LiveStyle { /** the body's shading (docs/systems/130): the two toon bands (as before) or the soft gradient; unset: bodyShade (render/live/style.ts) */ shade?: 'toon' | 'soft'; /** the panel lines (docs/systems/132 §2): tone only (no ink core) or the old ink core; unset: innerLines (render/live/style.ts) */ inner?: 'tone' | 'ink'; outline?: boolean; lines?: boolean; post?: boolean; outPx?: number; linePx?: number; dpr?: number; ink?: [number, number, number]; atlas?: boolean }
+export interface LiveStyle { /** the body's shading (docs/systems/130): the two toon bands (as before) or the soft gradient; unset: bodyShade (render/live/style.ts) */ shade?: 'band' | 'toon' | 'soft'; /** the panel lines (docs/systems/132 §2): tone only (no ink core) or the old ink core; unset: innerLines (render/live/style.ts) */ inner?: 'tone' | 'ink'; outline?: boolean; lines?: boolean; post?: boolean; outPx?: number; linePx?: number; dpr?: number; ink?: [number, number, number]; atlas?: boolean }
 export interface Skid { x: number; y: number; z: number; a: number }
 /** a scene's set pieces off the renderer (LiveRenderer.takeScene): opaque to the screens that keep it */
 export interface LiveScene { readonly ground: [WebGLVertexArrayObject | null, number]; readonly fence: [WebGLVertexArrayObject | null, number]; readonly track: { len: number; w: number; joint: number; start: number };
@@ -347,6 +347,19 @@ vec3 softGloss(vec3 c, vec3 n, vec3 v, vec3 l, float sh, float g) { float nh = m
   vec3 r = reflect(-v, n); float band = smoothstep(0.04, 0.16, r.z) * (1. - smoothstep(0.3, 0.55, r.z)) * smoothstep(0.35, 0.8, n.z);   /* the horizon's bright sky, a band across the roof and bonnet */
   float y = dot(c, vec3(0.3, 0.59, 0.11)), dim = 0.2 + 0.8 * uDay;
   return (vec3(1.) * streak * k + vec3(0.86, 0.92, 1.) * shoulder * 0.3 + vec3(0.72, 0.84, 1.) * band * (0.2 - 0.14 * y) - vec3(0.06, 0.05, 0.03) * smoothstep(0.6, 0.9, r.z) * smoothstep(0.5, 0.9, n.z) * (1. - y * 0.5)) * g * dim; }
+/* ---- the band body shading (docs/systems/141 finish gap, LiveStyle.shade 'band', uSoft 2): the drift game's paint in
+   three flat tones, measured off its screenshot: faces to the sky 1, the middle 0.86, the sides 0.78. The tone is picked
+   by k = max(the face's up share, 0.4 of the sun it takes: a side turned to the sun steps up only near head-on), one step down in a cast shadow; inside a tone nothing changes
+   (no sill darkening, no ramp with the sun's angle, no occlusion), its edge about two pixels (fwidth). The tones are
+   the same light times a number, so the shade keeps the paint's own hue (neutral, not turned blue) ---- */
+vec3 bandLight(vec3 c, vec3 n, vec3 l, float sh, vec3 p) { float s = clamp(dot(n, l), 0., 1.) * sh, k = max(n.z, 0.4 * s) - 0.35 * (1. - sh) * step(0.3, n.z), w = max(fwidth(k), 1e-4);
+  float tone = 0.78 + 0.08 * smoothstep(0.3 - w, 0.3 + w, k) + 0.14 * smoothstep(0.62 - w, 0.62 + w, k);
+  vec3 sunT = mix(vec3(1., 0.62, 0.42), vec3(1., 0.985, 0.95), smoothstep(0.2, 0.8, uDay));
+  return c * sunT * (0.2 + 0.8 * uDay) * (0.97 + 0.03 * uLightK) * tone + c * min(vec3(1.), lampsAt(p, n) * 0.12); }
+/** the band shading's one highlight: a narrow white line where the sun mirrors on a rounded edge (the normal turning fast
+ *  across the pixel), none on a flat panel; no sky band, no shoulder band, no long streak */
+float bandGloss(vec3 n, vec3 v, vec3 l, float sh) { float nh = dot(n, normalize(l + v)), cv = smoothstep(0.01, 0.04, length(fwidth(n))), w = clamp(fwidth(nh), 0.001, 0.02);
+  return smoothstep(0.985 - w, 0.985 + w, nh) * cv * step(0.5, sh) * 0.85 * (0.2 + 0.8 * uDay); }
 /** the one highlight: a small round spot where the sun mirrors, its edge a pixel */
 float frGloss(vec3 n, vec3 v, vec3 l, float sh, float g) { float nh = dot(n, normalize(l + v)), w = clamp(fwidth(nh), 0.001, 0.03), e = 0.9994 - 0.0008 * g; return smoothstep(e - w, e + w, nh) * step(0.5, sh) * (0.2 + 0.8 * uDay); }
 /** a lamp from the atlas (its face's own coordinates -1..1), lit when alight; the toon lamp where the atlas is off */
@@ -365,6 +378,7 @@ vec3 dashGlow(vec3 col, vec3 base, vec4 at) { float k = uDashOn * (1. - smoothst
   return mix(col, max(col, lit), k); }
 void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
   if (uMode == 1) { oCol = uSil; oId = vec4(0.); oN = vec4(0.); oV = velo(); return; }
+  if (vSkin.z > 1.5 && (uMode == 3 || uSkinOn == 0 || texture(uSkinTex, vSkin.xy).a < 0.5)) discard;   /* a cutout corner (docs/systems/139 §2-2a): the picture's alpha cuts it (spokes); no hull over it */
   if (uMode == 3) { oCol = vec4(uInk, 1.); oId = vec4(uObj, vPart / 255., 1.); oN = vec4(0.5, 0.5, 1., 0.); oV = velo(); return; }   /* the hull: ink, marked (alpha 1) so the outline pass leaves it be */
   if (uFR == 1 && uSeamOff == 1 && vHS < -0.5) discard;   /* the raised seam strips: the drawn lines stand in for them */
   vec3 n = vN; if (dot(n, uEye) < 0.) n = -n;
@@ -392,7 +406,9 @@ void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
       vec3 c = mix(mix(vec3(0.16, 0.17, 0.19), vec3(0.86, 0.89, 0.93) * lit, up), vec3(0.55, 0.72, 0.92) * lit, sky);
       float ar = mix(mix(0.5 * fres, 0.25 + 0.5 * fres, up), 0.03 + 0.62 * fres, sky) * clamp(uGlassR, 0., 1.);   /* the band a little dimmer, the sky and the ground little head-on */
       float rs = dot(R, uSun), ws = clamp(fwidth(rs), 1e-4, 0.01), sun = smoothstep(0.996 - ws, 0.996 + ws, rs) * sh * clamp(uGlassR * 2., 0., 1.) * uDay;
-      vec3 rgb = c * ar + vec3(0.12, 0.16, 0.24) * (0.3 + 0.7 * uDay) * A0 * (1. - ar); float A = ar + A0 * (1. - ar);
+      if (uFR == 1 && uIsCar == 1) { ar *= 0.4; A0 *= 0.5; }   /* the drift look (docs/systems/141 finish gap #5): a light see-through pane, the cabin showing, its mirror weak */
+      vec3 tint = uFR == 1 && uIsCar == 1 ? vec3(0.62, 0.70, 0.76) : vec3(0.12, 0.16, 0.24);   /* a pale blue-grey, not the dark navy */
+      vec3 rgb = c * ar + tint * (0.3 + 0.7 * uDay) * A0 * (1. - ar); float A = ar + A0 * (1. - ar);
       oCol = vec4(mix(rgb, vec3(1.), sun), mix(A, 1., sun)); oId = vec4(0.); oN = vec4(0.); oV = velo(); return; }
     if (uLook > 0 && kind == 4) discard;   /* the painted glints the baked pictures put on windows: the glass now mirrors the world itself (review 118) */
     if (uLook > 0 && vLamp.z > 0.5) { vec3 ns = normalize(vSN); if (dot(ns, n) < 0.) ns = -ns; oCol = vec4(present(lampFace(vLamp.xy, vLamp.z, vLAx, vLRt, vLUp, ns, sh)), 1.); oId = vec4(0.); oN = vec4(0.); oV = velo(); return; }   /* a lamp's glass: the lamp drawn on it (review 117) */
@@ -473,6 +489,7 @@ void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
       if (kind == 9 && vLamp.z > 2.5) col = turnLamp(vLamp.xy);   /* a turn signal (docs/systems/127 §4) */
       else if (kind == 9 && vLamp.z > 0.5) col = at.a > 0.5 ? frLampArt(at.rgb, vLamp.z) : frLamp(vLamp.xy, vLamp.z);   /* a lens with its own picture (render/car/lampart.ts), else the lamp drawn by rule */
       else if ((kind == 20 || metal > 0.5) && at.a < 0.5) { vec3 cn = normalize(vSN); if (dot(cn, n) < 0.) cn = -cn; col = chromeBall(base, dot(cn, uEye) > 0.02 ? cn : fs, uEye, uSun, sh, vWorld, uEyeD, 1.); }   /* chrome and all bright metal (docs/systems/127 §2): the rounded shading normal, so a bar's cross-section shows its bands */
+      else if (uSoft == 2) { col = bandLight(base, fs, uSun, sh, vWorld); if (kind == 1) col = mix(col, vec3(1.), bandGloss(fs, uEye, uSun, sh) * min(1., coat * 1.4)); }   /* the band body shading (docs/systems/141 finish gap): no occlusion, no gloss but the edge line */
       else if (uSoft == 1) { col = softLight(base, fs, uSun, sh, ao, vWorld, (vObj.z + uObjZ) / 1000. / max(0.8, uCarH)); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : kind == 0 ? 0.15 : 0.; if (g > 0.05) col += softGloss(base, fs, uEye, uSun, sh, g); }   /* the soft body shading (docs/systems/130) */
       else { col = kind == 0 || kind == 21 ? frLight3(base, fs, uSun, uEye, sh, ao, vWorld) : frLight(base, fs, uSun, sh, ao, vWorld); float g = kind == 1 ? coat : kind == 9 ? 1. : kind == 6 ? 0.3 : 0.; if (g > 0.05) col = mix(col, vec3(1.), frGloss(fs, uEye, uSun, sh, g)); }
       if (kind == 21) col = dashGlow(col, base, at);
@@ -781,6 +798,21 @@ void main() { vec2 t = 1. / vec2(textureSize(uSrc, 0)); vec3 c = texture(uSrc, v
   c += texture(uSrc, vUv + t).rgb + texture(uSrc, vUv - t).rgb + texture(uSrc, vUv + vec2(t.x, -t.y)).rgb + texture(uSrc, vUv + vec2(-t.x, t.y)).rgb; o = vec4(c / 16., 1.); }`;
 // ---- the end (review 111): depth of field (a lens focused on the camera's target: what is nearer or farther blurs by
 //      its distance from it, gathered over a disc), the bloom added, the filmic curve and gamma ----
+/* ---- the edge smoothing (settings "가장자리 부드럽게", style.ts postAA): one FXAA pass over the finished picture. The
+   corners' brightness finds an edge (and leaves a flat place alone); the picture is blended along the edge's run, two or
+   four taps, the four kept unless they overshoot the neighbourhood. Ten texture reads a pixel ---- */
+const FXAA_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uSrc; in vec2 vUv; out vec4 o;
+float lu(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+void main() { vec2 px = 1. / vec2(textureSize(uSrc, 0)), uv = vUv; vec3 cM = texture(uSrc, uv).rgb; float lM = lu(cM);
+  float lNW = lu(texture(uSrc, uv + vec2(-1., -1.) * px).rgb), lNE = lu(texture(uSrc, uv + vec2(1., -1.) * px).rgb), lSW = lu(texture(uSrc, uv + vec2(-1., 1.) * px).rgb), lSE = lu(texture(uSrc, uv + vec2(1., 1.) * px).rgb);
+  float lo = min(lM, min(min(lNW, lNE), min(lSW, lSE))), hi = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+  if (hi - lo < max(0.0312, hi * 0.125)) { o = vec4(cM, 1.); return; }
+  vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE)); float red = max((lNW + lNE + lSW + lSE) * 0.03125, 1. / 128.);
+  dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + red), -8., 8.) * px;
+  vec3 a = 0.5 * (texture(uSrc, uv - dir / 6.).rgb + texture(uSrc, uv + dir / 6.).rgb), b = a * 0.5 + 0.25 * (texture(uSrc, uv - dir * 0.5).rgb + texture(uSrc, uv + dir * 0.5).rgb);
+  float lb = lu(b); o = vec4(lb < lo || lb > hi ? a : b, 1.); }`;
 const FINAL_FS = `#version 300 es
 precision highp float;
 uniform sampler2D uSrc, uDepth, uBloom, uVel; uniform float uBloomK, uDof, uRange, uFocus, uMB, uDeep; uniform int uHDR; in vec2 vUv; out vec4 o;
@@ -911,7 +943,7 @@ void main() { float e = 1. - vE * vE, a = vA * smoothstep(0., .45, e); if (a < .
 interface WheelDraw { hubZ: number; spin: number; def: Float32Array; sx: number; sy: number; R: number; rim: number }
 type Piece = [{ vao: WebGLVertexArrayObject; n: number }, M4, WheelDraw?, Float32Array?];   // the last: a suspension piece's bones
 export class LiveRenderer {
-  readonly gl: WebGL2RenderingContext; private obj: WebGLProgram; private aoP: WebGLProgram; private downP: WebGLProgram; private upP: WebGLProgram; private finalP: WebGLProgram; readonly hdr: boolean;
+  readonly gl: WebGL2RenderingContext; private obj: WebGLProgram; private aoP: WebGLProgram; private downP: WebGLProgram; private upP: WebGLProgram; private finalP: WebGLProgram; private fxaaP: WebGLProgram; readonly hdr: boolean;
   /** render targets after the scene: 0 occlusion, 1 the composed picture, 2-5 the bloom's halvings */ private rt: { t: WebGLTexture; f: WebGLFramebuffer; w: number; h: number }[] = []; private smoke: WebGLProgram; private smokeVao: WebGLVertexArrayObject | null = null; private smokeF: WebGLFramebuffer | null = null; private smokeBuf: WebGLBuffer | null = null; private ground: WebGLProgram; private depth: WebGLProgram; private post: WebGLProgram;
   private fbo: WebGLFramebuffer; private tCol: WebGLTexture; private tId: WebGLTexture; private tN: WebGLTexture; private tV: WebGLTexture; private prevVP: Float32Array | null = null; private prevCam: [number, number] | null = null; private prevM = new Map<string, M4>(); private ids = new WeakMap<GpuMesh, number>(); private nid = 0; private idOf(g: GpuMesh) { let k = this.ids.get(g); if (k === undefined) { k = this.nid++; this.ids.set(g, k); } return k; } private nextM = new Map<string, M4>(); private tDepth: WebGLTexture; private W = 0; private H = 0;
   private sFbo: WebGLFramebuffer; private sTex: WebGLTexture; private S = 2048;   // the shadow map's size: 4096 where the GPU allows and the pointer is fine (review 146: the full-window picture spread 2048 texels too thin, ~6 cm each, and small ledges cast stair-stepped shadows)
@@ -922,7 +954,7 @@ export class LiveRenderer {
   constructor(readonly canvas: HTMLCanvasElement) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, preserveDrawingBuffer: true }); if (!gl) throw new Error('no WebGL2'); this.gl = gl;
     this.obj = program(gl, OBJ_VS, OBJ_FS); this.ground = program(gl, GROUND_VS, GROUND_FS); this.depth = program(gl, DEPTH_VS, DEPTH_FS); this.propP = program(gl, PROP_VS, PROP_FS); this.depthI = program(gl, DEPTHI_VS, DEPTH_FS); this.post = program(gl, POST_VS, POST_FS); this.lineP = program(gl, LINE_VS, LINE_FS); this.smoke = program(gl, SMOKE_VS, SMOKE_FS);
-    this.aoP = program(gl, POST_VS, AO_FS); this.downP = program(gl, POST_VS, DOWN_FS); this.upP = program(gl, POST_VS, UP_FS); this.finalP = program(gl, POST_VS, FINAL_FS);
+    this.aoP = program(gl, POST_VS, AO_FS); this.downP = program(gl, POST_VS, DOWN_FS); this.upP = program(gl, POST_VS, UP_FS); this.finalP = program(gl, POST_VS, FINAL_FS); this.fxaaP = program(gl, POST_VS, FXAA_FS);
     this.hdr = !!gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear');   /* a wide-range picture where the device can draw one */
     for (let k = 0; k < 6; k++) { this.rt.push({ t: gl.createTexture()!, f: gl.createFramebuffer()!, w: 0, h: 0 }); }
     this.fbo = gl.createFramebuffer()!; this.tCol = gl.createTexture()!; this.tId = gl.createTexture()!; this.tN = gl.createTexture()!; this.tV = gl.createTexture()!; this.tDepth = gl.createTexture()!;
@@ -941,7 +973,7 @@ export class LiveRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tCol, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, this.tId, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT2, gl.TEXTURE_2D, this.tN, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT3, gl.TEXTURE_2D, this.tV, 0);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.TEXTURE_2D, this.tDepth, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     this.rt.forEach((r, k) => { r.w = k < 2 ? W : Math.max(1, W >> (k - 1)); r.h = k < 2 ? H : Math.max(1, H >> (k - 1)); const wide = k > 0 && this.hdr;
-      gl.bindTexture(gl.TEXTURE_2D, r.t); gl.texImage2D(gl.TEXTURE_2D, 0, wide ? gl.RGBA16F : gl.RGBA8, r.w, r.h, 0, gl.RGBA, wide ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null); this.texParams(k === 0 ? gl.NEAREST : gl.LINEAR);
+      gl.bindTexture(gl.TEXTURE_2D, r.t); gl.texImage2D(gl.TEXTURE_2D, 0, wide ? gl.RGBA16F : gl.RGBA8, r.w, r.h, 0, gl.RGBA, wide ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null); this.texParams(gl.LINEAR);   /* the first layer too: it holds the finished picture for the edge smoothing (the occlusion is read texel by texel) */
       gl.bindFramebuffer(gl.FRAMEBUFFER, r.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, r.t, 0); }); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
   private vaoOf(d: GroundData): WebGLVertexArrayObject { const gl = this.gl, vao = gl.createVertexArray()!; gl.bindVertexArray(vao);
     const b = (loc: number, data: ArrayBufferView, size: number, type: number, norm: boolean) => { const buf = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, type, norm, 0, 0); };
@@ -1054,11 +1086,12 @@ export class LiveRenderer {
   render(v: LiveView, cars: LiveCar[], props: LiveProp[], skids: Skid[], o: { glass?: number; /** 0 the baked look, 1 PBR stepped, 2 PBR smooth, 3 toon (review 92) */ look?: number; /** the toon look: its bands (2 or 3), how far its shade's hue moves (0 plain darker, 1 as set, up to 1.5) */ toonBands?: number; toonShade?: number; /** the toon glass's reflection: 0 off, 0.5 weak, 1 as made (default) (docs/systems/104 A) */ glassRefl?: number; /** lay the 2D art on (default yes) */ art?: boolean; /** the rays in the picture: occlusion, contact shadows, reflections (default yes) */ rays?: boolean; /** strengths: the textures, the light (1: as set) */ texK?: number; /** the time of day: 1 day (default), toward 0 dusk and night (review 117) */ day?: number; /** the concrete from photographed materials (default yes, once loaded) (review 124) */ photoGround?: boolean; /** the photographed sky in the mirrors and the light (default yes, once loaded) */ hdri?: boolean; /** the photographed props (review 125) */ props?: boolean; /** the period's pictures (review 129): 1 a 1930s newsreel, 2 a 1990s television broadcast; their strength; the size of a film or video pixel on screen */ fx?: number; fxK?: number; fxPx?: number; /** the colour's depth: deeper lacquer, the hue kept through the tone curve (0: as before; default 1) (review 116) */ deep?: number; lightK?: number; /** after the scene: occlusion and reflection strengths, bloom, depth of field (0 none; pixels of blur a metre from the focus) */ aoK?: number; reflK?: number; bloomK?: number; dof?: number; /** motion blur: the shutter, a share of a frame (0 none) */ mb?: number; /** the outline: width (times each thing's own; 0 none), darkness 0..1; the lines inside a thing (default: the baked look only), their darkness */ outW?: number; outK?: number; inner?: boolean; inK?: number; /** smoke parcels: centre, radius, density, heat, kind (0 tyre 1 dust 2 steam 3 exhaust), seed; and the time */ smoke?: { p: Float32Array; n: number; time: number };
     /** the sun's direction (toward it, world axes; default from the upper left of the default view) */ sun?: [number, number, number];
     /** the drift-game style (look 4, docs/systems/109 §5): the inverted hull's outline and the drawn lines (default on), the outline pass filling the gaps (default on); their widths (px at 1080 high: 2.5 and 1.75), the picture's device pixel ratio, the ink; the atlas (default on) */
-    style?: LiveStyle;
+    style?: LiveStyle; /** the FXAA edge smoothing (default: the setting, style.ts postAA) */ aa?: boolean;
     /** the speed effects' ribbons (render/live/trails.ts ribbon: RIBBON_FLOATS a vertex), how many vertices */ trails?: { v: Float32Array; n: number }; /** the driving guideline (docs/systems/133 §5, ui/guideline.ts: GUIDE_FLOATS a vertex) */ guide?: { v: Float32Array; n: number }; /** a close-up context (garage, builder, photo): the cars' close-up models whatever the distance (render/live/lod.ts) */ closeUp?: boolean } = {}) { const gl = this.gl; this.size(v.W, v.H);
     cars = cars.map(q => { const g = pickLod(q.g, { closeUp: o.closeUp, dist: viewDist(v, [q.x, q.y, q.z]) }); return g === q.g ? q : { ...q, g }; });   /* each car's close-up or race model (decision 2026-11-29) */
     const fr = o.look === 4, look = fr ? 3 : o.look ?? 0, SUN = o.sun ? (() => { const l = Math.hypot(...o.sun!) || 1; return o.sun!.map(c => c / l) as [number, number, number]; })() : SUN_W, st = o.style ?? {}, ink = st.ink ?? [0.045, 0.045, 0.055];   /* look 4: the toon look's world, the style's cars */
-    const toon = (look) === 3, toonTo = (p: WebGLProgram) => { gl.uniform1f(this.loc(p, 'uToonB'), o.toonBands ?? 3); gl.uniform1f(this.loc(p, 'uToonS'), o.toonShade ?? 1); };
+    const shadeM = st.shade ?? bodyShade.mode;   /* the drift look's body shading; 'band' also keeps the ground's shadow neutral (docs/systems/141 finish gap) */
+    const toon = (look) === 3, toonTo = (p: WebGLProgram) => { gl.uniform1f(this.loc(p, 'uToonB'), o.toonBands ?? 3); gl.uniform1f(this.loc(p, 'uToonS'), fr && shadeM === 'band' && p === this.ground ? 0 : o.toonShade ?? 1); };
     // ---- the camera: orthographic, turned to v.ang, tilted down by v.pitch, v.mm millimetres a pixel, snapped to whole pixels ----
     const a = v.ang - Math.PI / 2, cA = Math.cos(a), sA = Math.sin(a), SP = Math.sin(v.pitch * Math.PI / 180), CP = Math.cos(v.pitch * Math.PI / 180), k = 1000 / v.mm, R = 900;
     const rx = [cA, sA, 0], ry = [-sA, cA, 0], up = [ry[0]! * SP, ry[1]! * SP, CP], vd = [ry[0]! * CP, ry[1]! * CP, -SP], c = [v.x, v.y, v.z], dot = (p: number[], q: number[]) => p[0]! * q[0]! + p[1]! * q[1]! + p[2]! * q[2]!;
@@ -1120,7 +1153,7 @@ export class LiveRenderer {
       gl.uniform1f(this.loc(this.ground, 'uBias'), 0.00002); gl.bindVertexArray(this.skidVao); gl.drawArrays(gl.TRIANGLES, 0, S.length * 6); gl.disable(gl.BLEND); gl.depthMask(true); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2, gl.COLOR_ATTACHMENT3]); }
     gl.useProgram(this.obj); lampsTo(this.obj); gl.uniform1f(this.loc(this.obj, 'uDay'), o.day ?? 1); gl.uniformMatrix4fv(this.loc(this.obj, 'uVP'), false, VP); gl.uniform1i(this.loc(this.obj, 'uHDRo'), hdrOn); gl.uniformMatrix4fv(this.loc(this.obj, 'uPrevVP'), false, this.prevVP ?? VP); gl.uniform2f(this.loc(this.obj, 'uSize'), v.W, v.H); gl.uniform1f(this.loc(this.obj, 'uSpecK'), o.reflK ?? 1); gl.uniform1f(this.loc(this.obj, 'uDeep'), o.deep ?? 1); gl.uniform1i(this.loc(this.obj, 'uLook'), look); gl.uniform1f(this.loc(this.obj, 'uTexK'), o.texK ?? 1); gl.uniform1f(this.loc(this.obj, 'uLightK'), o.lightK ?? 1); eyeTo(this.obj); gl.uniform3fv(this.loc(this.obj, 'uSun'), SUN); gl.uniform1f(this.loc(this.obj, 'uGlass'), o.glass ?? 0.8); gl.uniform1f(this.loc(this.obj, 'uGlassR'), o.glassRefl ?? 1); shadowTo(this.obj); toonTo(this.obj); gl.uniform1i(this.loc(this.obj, 'uIsCar'), 0);
     gl.uniform1i(this.loc(this.obj, 'uDecTex'), 2); gl.uniform1i(this.loc(this.obj, 'uSkinTex'), 24);
-    { const A = fr && st.atlas !== false ? this.atlas : null; gl.uniform1i(this.loc(this.obj, 'uFR'), fr ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uSoft'), fr && (st.shade ?? bodyShade.mode) === 'soft' ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uSeamOff'), fr && st.lines !== false ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uAtlOn'), A ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uHull'), 0); gl.uniform2f(this.loc(this.obj, 'uVpx'), v.W, v.H); gl.uniform3fv(this.loc(this.obj, 'uInk'), ink);
+    { const A = fr && st.atlas !== false ? this.atlas : null; gl.uniform1i(this.loc(this.obj, 'uFR'), fr ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uSoft'), fr ? (shadeM === 'soft' ? 1 : shadeM === 'band' ? 2 : 0) : 0); gl.uniform1i(this.loc(this.obj, 'uSeamOff'), fr && st.lines !== false ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uAtlOn'), A ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uHull'), 0); gl.uniform2f(this.loc(this.obj, 'uVpx'), v.W, v.H); gl.uniform3fv(this.loc(this.obj, 'uInk'), ink);
       gl.activeTexture(gl.TEXTURE23); gl.bindTexture(gl.TEXTURE_2D, A ? A.tex : this.blank); gl.uniform1i(this.loc(this.obj, 'uAtlas'), 23); if (A) gl.uniform4fv(this.loc(this.obj, 'uAtl'), A.rects); }
     { const B = o.photoGround !== false ? this.bTex : null; gl.uniform1i(this.loc(this.obj, 'uBTex'), B ? 1 : 0); if (B) { gl.uniform1fv(this.loc(this.obj, 'uBSize'), B.size); gl.uniform3fv(this.loc(this.obj, 'uBMean'), B.mean); }
       ([[B?.alb ?? null, 'uBAlb', 20], [B?.nor ?? null, 'uBNor', 21], [B?.pack ?? null, 'uBPack', 22]] as const).forEach(([t, nm, u]) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.uniform1i(this.loc(this.obj, nm), u); }); }
@@ -1198,9 +1231,10 @@ export class LiveRenderer {
       gl.useProgram(this.upP); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
       for (let k = 4; k >= 2; k--) { to(k); tex(this.upP, 'uSrc', 0, RT[k + 1]!.t); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.blank); }
       gl.disable(gl.BLEND); }
-    to(null); gl.useProgram(this.finalP); tex(this.finalP, 'uSrc', 0, RT[1]!.t); tex(this.finalP, 'uDepth', 1, this.tDepth); tex(this.finalP, 'uBloom', 2, RT[2]!.t); tex(this.finalP, 'uVel', 3, this.tV); gl.uniform1f(this.loc(this.finalP, 'uMB'), o.mb ?? 0);
+    const aa = postAA.on && o.aa !== false; to(aa ? 0 : null); gl.useProgram(this.finalP); tex(this.finalP, 'uSrc', 0, RT[1]!.t); tex(this.finalP, 'uDepth', 1, this.tDepth); tex(this.finalP, 'uBloom', 2, RT[2]!.t); tex(this.finalP, 'uVel', 3, this.tV); gl.uniform1f(this.loc(this.finalP, 'uMB'), o.mb ?? 0);
     gl.uniform1f(this.loc(this.finalP, 'uBloomK'), bloomK > 0 ? bloomK * (hdrOn ? 0.55 : 0.4) : 0); gl.uniform1f(this.loc(this.finalP, 'uDof'), pv ? 0 : (o.dof ?? 0) * 0.8); gl.uniform1f(this.loc(this.finalP, 'uDeep'), o.deep ?? 1); gl.uniform1i(this.loc(this.finalP, 'uFx'), o.fx ?? 0); gl.uniform1f(this.loc(this.finalP, 'uFxK'), o.fxK ?? 1); gl.uniform1i(this.loc(this.finalP, 'uFrame'), this.frameN++); gl.uniform1f(this.loc(this.finalP, 'uFxPx'), o.fxPx ?? 1); gl.uniform1f(this.loc(this.finalP, 'uRange'), R); gl.uniform1f(this.loc(this.finalP, 'uFocus'), 0.5 + 0.6 * vd[2]! / (2 * R));   /* focused at the car's middle height over the target */ gl.uniform1i(this.loc(this.finalP, 'uHDR'), hdrOn);
     gl.drawArrays(gl.TRIANGLES, 0, 3); for (let i = 0; i < 4; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.blank); }
+    if (aa) { to(null); gl.useProgram(this.fxaaP); tex(this.fxaaP, 'uSrc', 0, RT[0]!.t); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.blank); }   /* the edge smoothing (style.ts postAA) */
     this.prevVP = VP; this.prevM = this.nextM; this.nextM = new Map(); }
 
   /** look 4's ink over the cars just drawn (docs/systems/109 §5.1-5.2): the inverted hull (each piece again, its faces

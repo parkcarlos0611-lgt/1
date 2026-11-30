@@ -150,9 +150,9 @@ def paint(out, M=None):
         if bi == 0: soft(LAMP, ring, (234, 236, 240), [(*Lp(fy - 8, zb + 12), 14, 14, (248, 249, 251)), (*Lp(fy + 10, zb - 14), 18, 9, (214, 218, 224)), (*Lp(fy, zb), 6, 6, (150, 154, 160))], 3)
         else: soft(LAMP, ring, (122, 130, 142), [(*Lp(fy + 4, zb - 14), 22, 10, (96, 104, 116)), (*Lp(fy - 9, zb + 10), 6, 5, (236, 240, 246))], 2.5)
     # ---- the roundels: plain discs, no mark (NOSE: the bonnet; REAR: the boot lid)
-    for rr_, col in ((NOSE_ROUNDEL[1] + 1, (34, 36, 40)), (NOSE_ROUNDEL[1] - 4, (196, 200, 206)), (NOSE_ROUNDEL[1] - 11, (232, 234, 238))): ell(NOSE, 45, NOSE_ROUNDEL[0] - 100, rr_, rr_, col)
     R = lambda y, z: (y + 20, 1090 - z)
-    for rr_, col in ((BOOT_ROUNDEL[1] + 1, (34, 36, 40)), (BOOT_ROUNDEL[1] - 3, (196, 200, 206)), (BOOT_ROUNDEL[1] - 10, (232, 234, 238))): ell(REAR, *R(0, BOOT_ROUNDEL[0]), rr_, rr_, col)
+    for (ch, at_), rad in (((NOSE, (45, NOSE_ROUNDEL[0] - 100)), NOSE_ROUNDEL[1]), ((REAR, R(0, BOOT_ROUNDEL[0])), BOOT_ROUNDEL[1])):          # a dark ring (7 mm), a silver ring, a pale plain middle: inside the plate's own edge
+        for rr_, col in ((rad + 4, (30, 31, 34)), (rad - 7, (196, 200, 206)), (rad - 11, (226, 229, 234))): ell(ch, *at_, rr_, rr_, col)
     # ---- the tail lamps (REAR; e46v3_block's TL_BODY, TL_LID and their bands): flat sections by the rear photograph. The
     # quarter's lamp: clear above z 815 (a pale tone, a faint warm mass), red below (a soft lighter middle, darker toward
     # the case); the lid's: red with the clear reverse strip at z 768..807. Crisp edges only where the sections meet

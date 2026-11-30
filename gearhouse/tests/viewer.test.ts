@@ -6,6 +6,11 @@ import { viewerCars, carInfo, kremlin } from '../ui/shell/viewercars';
 import { saveDesign } from '../core/designstore';
 import { stockN33 } from '../core/bodies';
 import { CAR_599, CAR_N33, CAR_KREMLIN, bannedIn } from '../core/names';
+import { join } from 'node:path';
+import { pkgMesh, type CarPkg, type PkgFile } from '../render/car/pkg';
+import { bareMesh } from '../render/car/suspension/view';
+import { wheelsOf } from '../render/car/mesh';
+import { isSuspPart } from '../render/car/suspension/names';
 
 class Mem { m = new Map<string, string>(); get length() { return this.m.size; } key(i: number) { return [...this.m.keys()][i] ?? null; }
   getItem(k: string) { return this.m.get(k) ?? null; } setItem(k: string, v: string) { this.m.set(k, v); } removeItem(k: string) { this.m.delete(k); } }
@@ -45,5 +50,20 @@ describe('the viewer cars', () => {
       for (const k of ['등급', '형식', '크기 (길이×폭×높이)', '엔진', '출력', '토크', '레드라인', '구동', '변속기', '최고 속도 (계산)', '타이어']) expect(rows[k], `${c.name}: ${k}`).toBeTruthy();
       expect(rows['출력']).toMatch(/^\d+ hp @/); expect(bannedIn(Object.values(rows).join(' '))).toEqual([]); }
     expect(Object.fromEntries(carInfo(viewerCars(null)[1]!.design()))['구동']).toContain('AWD');
+  });
+});
+
+describe('the viewer\'s body off (차체 끄기)', () => {
+  it('has the switch beside the suspension motion, and draws the bared mesh', () => { const v = readFileSync('ui/shell/viewer.ts', 'utf8');
+    expect(v).toMatch(/toggle\('차체 끄기', bare,/); expect(v).toMatch(/bare \? bareMesh\(M\) : M/); });
+  it('leaves a package car its wheels, brakes and linkage, in both models, the per-triangle extras kept in step', () => {
+    const dir = join(__dirname, '..', 'render', 'car', 'n33', 'pkg2'), pkg = JSON.parse(readFileSync(join(dir, 'car.json'), 'utf8')) as CarPkg, files: Record<string, PkgFile> = {};
+    for (const p of [...pkg.parts, ...(pkg.close?.parts ?? [])]) files[p.file] = JSON.parse(readFileSync(join(dir, p.file), 'utf8')) as PkgFile;
+    const M = pkgMesh(pkg, files), B = bareMesh(M); expect(B.close).toBe(bareMesh(M.close!));
+    for (const X of [B, B.close!]) { const names = new Set(Array.from({ length: X.n }, (_, t) => X.names![X.part[t]!]!));
+      for (const n of ['body', 'body_glass', 'door_L', 'bonnet', 'headlamp_L_lens', 'fender_L', 'mirror_L']) expect(names.has(n), n).toBe(false);
+      for (const n of ['wheel_FL_cutout', 'brake_FL_painted', 'wishboneLower', 'spring', 'tieRod']) expect(names.has(n), n).toBe(true);
+      expect([...names].every(n => isSuspPart(n) || /^wheel_/.test(n))).toBe(true); expect(wheelsOf(X)).toHaveLength(4);
+      if (X.skinUV) expect(X.skinUV.length).toBe(X.n * 6); if (X.shade) expect(X.shade.length).toBe(X.n * 9); }
   });
 });

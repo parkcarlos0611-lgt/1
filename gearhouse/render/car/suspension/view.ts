@@ -5,13 +5,21 @@ import type { Mesh } from '../mesh';
 import { isSuspPart } from './names';
 
 const bares = new WeakMap<Mesh, Mesh>();
-/** the mesh with only its chassis: the suspension, the powertrain (the rig's `chassis` names), the tyres and the rims */
+/** the mesh with only its chassis: the suspension, the powertrain (the rig's `chassis` names), the tyres and the rims;
+ *  a Blender package's wheels (`wheel_<corner>_*`) and brakes stay whole. Its close-up model bared too */
 export function bareMesh(M: Mesh): Mesh { const have = bares.get(M); if (have) return have; const rig = M.susp; if (!rig) return M;
-  const N = M.names ?? [], own = new Set(rig.chassis ?? []), keep: number[] = [];
-  for (let t = 0; t < M.n; t++) { const n = N[M.part[t]!] ?? ''; if (isSuspPart(n) || own.has(n) || /^(tyre|rim)/.test(n)) keep.push(t); }
+  const N = M.names ?? [], own = new Set(rig.chassis ?? []), keep: number[] = [], kept = (n: string) => isSuspPart(n) || own.has(n) || /^(tyre|rim|wheel_[FR][LR](_|$))/.test(n);
+  for (let t = 0; t < M.n; t++) if (kept(N[M.part[t]!] ?? '')) keep.push(t);
   const pick = <A extends Float32Array | Uint8Array | Int16Array>(a: A, w: number, make: (n: number) => A): A => { const o = make(keep.length * w); keep.forEach((t, i) => o.set(a.subarray(t * w, t * w + w), i * w)); return o; };
-  const B: Mesh = { ...M, decals: [], n: keep.length, pos: pick(M.pos, 9, n => new Float32Array(n)), col: pick(M.col, 3, n => new Uint8Array(n)), gloss: pick(M.gloss, 1, n => new Float32Array(n)),
-    part: pick(M.part, 1, n => new Int16Array(n)), kind: pick(M.kind, 1, n => new Uint8Array(n)), tex: pick(M.tex, 1, n => new Uint8Array(n)) };
+  const f32 = (n: number) => new Float32Array(n), u8 = (n: number) => new Uint8Array(n);
+  const B: Mesh = { ...M, decals: [], n: keep.length, pos: pick(M.pos, 9, f32), col: pick(M.col, 3, u8), gloss: pick(M.gloss, 1, f32),
+    part: pick(M.part, 1, n => new Int16Array(n)), kind: pick(M.kind, 1, u8), tex: pick(M.tex, 1, u8),
+    // the per-triangle extras ride along (a package's own normals and picture coordinates)
+    ...(M.shade ? { shade: pick(M.shade, 9, f32) } : {}), ...(M.skinUV ? { skinUV: pick(M.skinUV, 6, f32) } : {}), ...(M.uv ? { uv: pick(M.uv, 9, f32) } : {}),
+    ...(M.bone ? { bone: pick(M.bone, 1, u8) } : {}), ...(M.dial ? { dial: pick(M.dial, 1, u8) } : {}),
+    // the body's drawn lines and lamps go with it; the machinery's lines stay
+    ...(M.lines ? { lines: M.lines.filter(l => l.part !== undefined && kept(l.part)) } : {}), hinges: [] };
+  delete B.lampSlots; delete B.close; if (M.close) { const C = bareMesh(M.close); if (C !== M.close) B.close = C; }
   bares.set(M, B); return B; }
 
 /** the demo's pose at time t (s): each wheel's travel (m: the two axles a quarter turn apart, a little roll between the

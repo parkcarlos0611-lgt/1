@@ -2,7 +2,7 @@
 // looking round freely: drag to turn the camera round it, the wheel or a pinch to come closer, a double click or a
 // double tap to go back to the first view, a slow turn of its own that can be switched off, and the set views (front,
 // side, rear, top, the driver's seat). Its doors, bonnet and boot open on their hinges (docs/systems/127 §6), its lamps
-// switch on, the large saloon changes trim, the day turns to dusk and night. Beside it the car's data (ui/shell
+// switch on, its body comes off (차체 끄기: the wheels, the brakes, the linkage and the powertrain left, docs/systems/139 §2-3c), the large saloon changes trim, the day turns to dusk and night. Beside it the car's data (ui/shell
 // viewercars.ts). The shared canvas is drawn by this screen while it shows (ui/shell/stage.ts: the backdrop stops).
 import type { Screen } from './router';
 import type { ShellCtx } from './ctx';
@@ -20,7 +20,7 @@ import { hingeRig, panelState, stepPanels, togglePanel, type HingeRig, type Pane
 import { restPose, poseCabin } from '../../render/car/interior/rig';
 import { meshToWorld, CABIN_FOV, CABIN_TILT, CABIN_NEAR } from '../drivecam';
 import { meshBox } from '../builder_thumbs';
-import { bounce } from '../../render/car/suspension/view';
+import { bareMesh, bounce } from '../../render/car/suspension/view';
 
 /** the set views: the camera's heading (rad, as LiveView's ang: π looks at the nose, 0 at the tail) and tilt (degrees) */
 export const VIEW_PRESETS = { three: { ang: 1.25 * Math.PI, pitch: 14, zoom: 1 }, front: { ang: Math.PI, pitch: 8, zoom: 1.1 }, side: { ang: -Math.PI / 2, pitch: 4, zoom: 1 },
@@ -64,17 +64,19 @@ const CSS = `
 
 /** the wheels' pose the viewer holds (pictures: each wheel's travel in m, the front wheels' steer and the wheels' turn in rad); null: the slow bounce when its switch is on, else the resting steer */
 export interface WheelPose { travel: number[]; steerL: number; steerR: number; spin: number }
-export interface ViewerApi { car: string; preset: Preset; zoom: number; frames: number; spin: boolean; select(id: string): void; view(p: Preset): void; panel(kind: PanelKind): void; pose(p: WheelPose | null): void }
+export interface ViewerApi { car: string; preset: Preset; zoom: number; frames: number; spin: boolean; /** the body off: the chassis alone */ bare: boolean; select(id: string): void; view(p: Preset): void; panel(kind: PanelKind): void; pose(p: WheelPose | null): void }
 
 export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement; api: ViewerApi } {
   const root = el('section', 'gh-screen gh-viewer'); root.dataset.screen = 'viewer';
   if (!document.getElementById('gh-viewer-css')) { const s = el('style'); s.id = 'gh-viewer-css'; s.textContent = CSS; document.head.append(s); }
   const cam = { ang: VIEW_PRESETS.three.ang as number, pitch: VIEW_PRESETS.three.pitch as number, zoom: 1, head: 0, headPitch: 0 };
   let cars: ViewerCar[] = [], car: ViewerCar | null = null, trim: Trim = 'olympic', D: Design | null = null, M: Mesh | null = null, g: GpuMesh | null = null;
-  let rig: HingeRig | null = null, pan: PanelState | null = null, motion = false, held: WheelPose | null = null, lamps = false, day = 1, spin = true, preset: Preset = 'three', dirty = true, raf = 0, last = 0, frames = 0;
+  let rig: HingeRig | null = null, pan: PanelState | null = null, motion = false, bare = false, shownM: Mesh | null = null, held: WheelPose | null = null, lamps = false, day = 1, spin = true, preset: Preset = 'three', dirty = true, raf = 0, last = 0, frames = 0;
   let picEl: HTMLElement, stageEl: HTMLElement, infoEl: HTMLElement, listEl: HTMLElement, panelBtns: HTMLElement, trimBox: HTMLElement, presetChips: HTMLElement & { set(v: Preset): void };
   const L = (): LiveRenderer | null => ctx.stage.L;
-  const drop = () => { const R = L(); if (R && g && M) { try { freeGpu(R.gl, g); R.forget(M); } catch { /* gone with the context */ } } g = null; };
+  const drop = () => { const R = L(); if (R && g && shownM) { try { freeGpu(R.gl, g); R.forget(shownM); } catch { /* gone with the context */ } } g = null; shownM = null; };
+  /** the mesh drawn: the car, or with its body off only its chassis (a car without a suspension rig stays whole) */
+  const shown = (): Mesh | null => M && (bare ? bareMesh(M) : M);
   /** the car on the floor: its close-up model (and the race one under it), its hinges, its data */
   function useCar(c: ViewerCar) { car = c; D = c.design(trim); drop(); M = null;
     if (c.pkg) { const id = c.pkg; setMeta(c, '불러오는 중'); loadPkg(id, { paint: D.body.paint }).then(m => { if (car !== c) return; setMeta(c, m ? '블렌더 시험' : '아직 없음'); if (m) { M = m; useMesh(c); } }).catch(e => { console.warn('car package', e); if (car === c) setMeta(c, '아직 없음'); }); }
@@ -117,7 +119,7 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
     for (const c of cars) { const b = el('button', 'gh-vcar', el('span', '', c.name, el('small', '', c.pkg ? '블렌더 시험' : c.kind === 'stock' ? '순정 모델' : '내 설계'))); b.type = 'button'; b.dataset.id = c.id; b.addEventListener('click', () => useCar(c)); listEl.append(b); }
     panelBtns = el('div', 'gh-vpanels'); trimBox = el('div', 'gh-vtrim');
     presetChips = chips<Preset>('시점', PRESET_NAME, preset, setPreset);
-    const tools = el('div', 'gh-vtools gk-panel', presetChips, toggle('자동 회전', spin, v => { spin = v; dirty = true; }), toggle('라이트', lamps, v => { lamps = v; dirty = true; }), toggle('서스펜션 움직임', motion, v => { motion = v; dirty = true; }),
+    const tools = el('div', 'gh-vtools gk-panel', presetChips, toggle('자동 회전', spin, v => { spin = v; dirty = true; }), toggle('라이트', lamps, v => { lamps = v; dirty = true; }), toggle('서스펜션 움직임', motion, v => { motion = v; dirty = true; }), toggle('차체 끄기', bare, v => { bare = v; drop(); dirty = true; }),
       chips('시간', DAYS, day, v => { day = v; dirty = true; }), panelBtns);
     picEl = el('div', 'gh-vpic'); stageEl = el('div', 'gh-vstage', el('p', 'gh-vhint', '끌어서 돌리기 · 휠/두 손가락으로 확대 · 두 번 눌러 처음 시점'), picEl, tools); wire(stageEl);
     infoEl = el('div', 'gh-vinfobody'); const info = el('aside', 'gh-vinfo gk-panel', infoEl, trimBox);
@@ -131,7 +133,7 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
     if (rig && pan && pan.v.some((v, k) => v !== pan!.target[k])) { stepPanels(pan, rig, dt); dirty = true; }
     const k = Math.min(1.5, devicePixelRatio || 1, Math.sqrt(2.4e6 / Math.max(1, cv.clientWidth * cv.clientHeight))), W = Math.max(2, Math.round(cv.clientWidth * k)), H = Math.max(2, Math.round(cv.clientHeight * k));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; dirty = true; } if (!dirty) return; dirty = false;
-    g ??= R.car(M);
+    const S = shown()!; if (!g) { g = R.car(S); shownM = S; }
     const len = M.length / 1000, fov = 28, tz = 0.55, sr = picEl.getBoundingClientRect(), cr = cv.getBoundingClientRect(), sw = Math.max(80, sr.width), sh = Math.max(80, sr.height);
     // stand off far enough for the car to fill about nine tenths of the free part's width, or half its length its height
     // (the lens's angle spans the whole canvas's height; the free part is a share of it)
@@ -150,7 +152,7 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
       [{ g, x: 0, y: 0, z: -0.015, yaw: 0, roll: 0, pitch: 0, ...(wp ? { travel: wp.travel, steerL: wp.steerL, steerR: wp.steerR, spin: wp.spin } : { steerL: 0.14, steerR: 0.12, spin: 0 }), player: true, lamps: lamps ? 1 : 0, ...(pan ? { panels: pan.v } : {}), ...(cabin ? { cabin } : {}) }], [], [],
       { ...base, closeUp: true, day, style: { ...('style' in base ? base.style : {}), dpr: k }, sun: [Math.cos(el_) * Math.cos(az), Math.cos(el_) * Math.sin(az), Math.sin(el_)] });
     frames++; }
-  const api: ViewerApi = { get car() { return car?.id ?? ''; }, get preset() { return preset; }, get zoom() { return cam.zoom; }, get frames() { return frames; }, get spin() { return spin; },
+  const api: ViewerApi = { get car() { return car?.id ?? ''; }, get preset() { return preset; }, get zoom() { return cam.zoom; }, get frames() { return frames; }, get spin() { return spin; }, get bare() { return bare; }, set bare(v) { bare = v; drop(); dirty = true; },
     select(id) { const c = cars.find(x => x.id === id); if (c) useCar(c); }, view: setPreset, panel(kind) { stageEl.querySelector<HTMLButtonElement>(`[data-panel="${kind}"]`)?.click(); }, pose(p) { held = p; dirty = true; } };
   return { root, api,
     enter() { ctx.backdrop.stop(); spin = !(ctx.settings.screen.calm || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)); build(); ctx.layer.append(root);

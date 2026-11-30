@@ -7,7 +7,7 @@
 // part. The picture is enlarged by whole pixels on the page.
 import { drawGuide } from './guideline';
 import { freeGpu, gpuMesh, program, placeMesh, mul, translate, rot, scale, ATTR, styleUp, styleLines, type GpuMesh, type M4 } from './gpu';
-import { STYLE, lineWeight, dashGlow, bodyShade, postAA, innerLines, screenPx, farThin, makeAtlas, type Atlas } from './style';
+import { STYLE, lineWeight, dashGlow, bodyShade, postAA, innerLines, screenPx, farThin, hullSetBack, makeAtlas, type Atlas } from './style';
 import { DASH_GLOW } from '../car/interior/gauges';
 import { poseHinges } from '../car/hinge';
 import { pickLod, viewDist } from './lod';
@@ -212,6 +212,7 @@ layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(locatio
 layout(location=11) in vec4 aHull; layout(location=12) in vec3 aSurf; layout(location=13) in vec3 aAtl; uniform float uHull; uniform vec2 uVpx; out vec3 vFS, vAtl; flat out float vHS;
 layout(location=14) in vec3 aSkin; out vec3 vSkin;   /* a part made elsewhere (docs/systems/132 §3): its own picture's coordinates, z 1 where it has them */
 uniform vec4 uInkNear;   /* the eye (xyz) and the distance (w, m) within which the ink thins toward the eye (0: off) */
+uniform float uHullD; uniform vec3 uEyeD; uniform vec4 uCamP;   /* uHullD: the hull set back from the eye (m; 0: off), so it inks only where the car stands clear of what lies behind it: a closed door's or bumper's edge flush with the body beside it is a seam, not a silhouette (a Blender package: docs/systems/139 §2-3a) */
 uniform mat4 uVP, uModel, uPrevVP, uPrevModel; uniform float uBias; out vec3 vSN;   // the smoothed normal (review 116; none where a piece has no such layer)
 out vec4 vCur, vPrev;   // where this point is now and was a frame ago (the velocity layer, review 112)
 uniform int uWheel; uniform float uSpin, uDef[32], uTyreR, uRim; uniform vec2 uShift; uniform vec4 uBone[${BONE_SLOTS * 3}];   // the suspension's or the engine's bones (uWheel 2): three rows each
@@ -234,7 +235,8 @@ void main() { vec3 p = aPos, nr = aNor, ns = dot(aSmo, aSmo) > 0.25 ? aSmo : aNo
      push measured on the screen (the normal's way there, normalised), so the outline keeps its width near and far */
   if (uHull > 0.) { vec3 hw = mat3(uModel) * hn; if (dot(hw, hw) > 1e-12 && aHull.w > 0.) { vec4 c1 = uVP * vec4(w.xyz + normalize(hw) * 0.05, 1.); vec2 d = (c1.xy / c1.w - gl_Position.xy / gl_Position.w) * uVpx; float L = length(d);
     float kn = uInkNear.w > 0. ? clamp(length(w.xyz - uInkNear.xyz) / uInkNear.w, 0.33, 1.) : 1.;
-    if (L > 1e-5) gl_Position.xy += d / L * uHull * aHull.w * kn * 2. / uVpx * gl_Position.w; } }
+    if (L > 1e-5) gl_Position.xy += d / L * uHull * aHull.w * kn * 2. / uVpx * gl_Position.w; }
+    if (uHullD > 0.) { vec3 aw = uCamP.w > 0.5 ? normalize(w.xyz - uCamP.xyz) : -uEyeD; vec4 cb = uVP * vec4(w.xyz + aw * uHullD, 1.); gl_Position.z = cb.z / cb.w * gl_Position.w; } }
   gl_Position.z -= uBias * gl_Position.w; }`;
 const OBJ_FS = `#version 300 es
 precision highp float;
@@ -1257,8 +1259,10 @@ export class LiveRenderer {
     const inkNear = (p: WebGLProgram) => gl.uniform4f(this.loc(p, 'uInkNear'), v.eye?.[0] ?? 0, v.eye?.[1] ?? 0, v.eye?.[2] ?? 0, v.eye && v.inkNear ? v.inkNear : 0);
     if (st.outline !== false) { gl.uniform1i(this.loc(this.obj, 'uMode'), 3); gl.uniform1f(this.loc(this.obj, 'uHull'), screenPx((st.outPx ?? STYLE.outlinePx) * lineWeight.k * far, v.H, dpr, v.W)); inkNear(this.obj); gl.enable(gl.CULL_FACE);
       cars.forEach((q, i) => { const cid = carIds[i]!; gl.uniform2f(this.loc(this.obj, 'uObj'), (cid & 255) / 255, ((cid >> 8) & 255) / 255);
+        { const hp = screenPx((st.outPx ?? STYLE.outlinePx) * lineWeight.k * far, v.H, dpr, v.W), wpp = v.eye && ty ? 2 * Math.hypot(q.x - v.eye[0], q.y - v.eye[1], q.z - v.eye[2]) * ty / v.H : v.mm / 1000;
+          gl.uniform1f(this.loc(this.obj, 'uHullD'), q.g.flushHull ? hullSetBack(hp, wpp) : 0); }   /* a package's flush panels: only a real step behind the edge takes the hull's ink */
         for (const [part, M, w, b] of carM[i]!.opaque) { gl.cullFace(det(M) < 0 ? gl.BACK : gl.FRONT); draw(part, M, w, undefined, b); } });   /* a mirrored placing turns the winding over: cull what then faces the eye */
-      gl.disable(gl.CULL_FACE); gl.uniform1f(this.loc(this.obj, 'uHull'), 0); gl.uniform1i(this.loc(this.obj, 'uMode'), 0); gl.uniform4f(this.loc(this.obj, 'uInkNear'), 0, 0, 0, 0); }
+      gl.disable(gl.CULL_FACE); gl.uniform1f(this.loc(this.obj, 'uHull'), 0); gl.uniform1f(this.loc(this.obj, 'uHullD'), 0); gl.uniform1i(this.loc(this.obj, 'uMode'), 0); gl.uniform4f(this.loc(this.obj, 'uInkNear'), 0, 0, 0, 0); }
     if (st.lines === false) return; const P = this.lineP; gl.useProgram(P); gl.uniformMatrix4fv(this.loc(P, 'uVP'), false, VP); gl.uniform2f(this.loc(P, 'uVpx'), v.W, v.H); gl.uniform3fv(this.loc(P, 'uInk'), ink); gl.uniform1i(this.loc(P, 'uTone'), (st.inner ?? innerLines.mode) === 'tone' ? 1 : 0); gl.uniform3fv(this.loc(P, 'uSunL'), SUN); eyeTo(P); inkNear(P);
     gl.uniform1f(this.loc(P, 'uW'), screenPx((st.linePx ?? STYLE.linePx) * lineWeight.k * far, v.H, dpr, v.W)); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE, gl.NONE]);
     cars.forEach((q, i) => { const L = styleLines(gl, q.g), m = carM[i]!; if (!L.body && !L.susp && !L.cabin && !L.panel) return;

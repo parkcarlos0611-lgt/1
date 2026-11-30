@@ -26,6 +26,12 @@ export function worldPerPx(view: { H: number; fovDeg?: number; mm?: number }, di
 /** the hull's push (m) for a width of `px` pixels at that distance: the shader does the same in clip space, so the line
  *  stays `px` wide on the screen near or far */
 export const hullPush = (px: number, view: { H: number; fovDeg?: number; mm?: number }, dist: number): number => px * worldPerPx(view, dist);
+/** how far (m) a package car's hull is set back from the eye (docs/systems/139 §2-3a): the hull `px` pixels wide at
+ *  `wpp` metres a pixel reaches that far across the surface beside an edge; on a panel turned up to about 68 degrees from
+ *  the screen the body there lies no deeper than 2.5 times that, plus a few mm of gap and flange, so a closed door's,
+ *  bonnet's or bumper's edge flush with the body is not inked as a silhouette; an opened panel, the sky or the ground
+ *  behind lie far deeper and keep it */
+export const hullSetBack = (px: number, wpp: number): number => Math.max(0, px * wpp * 2.5 + 0.008);
 /** each part's share of the outline (docs/systems/109 §5.1): the body and the wheels whole, a glass's frame 0.7, the
  *  cabin's insides half; none for the badge and the lettering laid on the skin (doc 116: a black rim would swallow a
  *  badge a dozen pixels high) */

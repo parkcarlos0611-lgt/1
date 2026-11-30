@@ -18,7 +18,8 @@ import { rigCorners, strutOf } from './suspension/setup';
 import { solve } from './suspension/kinematics';
 
 export interface PkgPart { name: string; file: string; mat: string; hinge?: string; /** the socket this part sits in (a tuning kit's part may take its place); none: the base chassis */ socket?: string;
-  /** the wheel library's (docs/systems/139 §2-2b): the corner it is at, and whether it turns on the axle (the wheel; a brake does not) */ wheel?: Corner; spin?: boolean }
+  /** the wheel library's (docs/systems/139 §2-2b): the corner it is at, and whether it turns on the axle (the wheel; a brake does not) */ wheel?: Corner; spin?: boolean;
+  /** the interior kit's (docs/systems/139 §2-2c): a cabin part (its steering wheel is never a road wheel) */ interior?: boolean }
 export type Corner = 'FL' | 'FR' | 'RL' | 'RR';
 /** one corner's hardpoints in the car's frame (mm, the package's numbers: after `stylize`), the +y side's; the -y side is its mirror */
 export interface PkgSuspCorner { lower: { f: V; r: V; bj: V }; upper?: { f: V; r: V; bj: V }; steer?: { inner: V; outer: V }; dampers?: { top: V; bot: V }[]; bar?: { pivot: V; end: V; link: V } }
@@ -57,6 +58,7 @@ const look = (mat: string, paint?: string): [string, number, Kind] => { const m 
 // ---- the wheels and the suspension (docs/systems/139 §2-3b) ----
 /** what a part is of a wheel: the wheel itself (it turns on the axle), its brake (it steers and travels, does not turn), or neither */
 export function wheelRole(p: PkgPart): 'wheel' | 'brake' | null {
+  if (p.interior) return null;          // the cabin's steering wheel (`wheel`, `wheel_rubber`...) is not a road wheel
   if (/^brake/i.test(p.name)) return p.wheel || p.socket === 'wheels' || /^brake_[FR][LR](_|$)/.test(p.name) ? 'brake' : null;
   return p.spin || p.wheel || /^wheels?(_|$)/.test(p.name) ? 'wheel' : null; }
 /** the corner a point is at (the axles' middle station between the front and the rear) */
@@ -156,6 +158,7 @@ export function pkgMesh(pkg: CarPkg, files: Record<string, PkgFile>, o: { paint?
     if (C.hinges) C.hinges.sort((a, b) => (order.indexOf(a.id) + 1 || 99) - (order.indexOf(b.id) + 1 || 99)); if (!M.hinges && C.hinges) M.hinges = C.hinges.map(h => ({ ...h, parts: [] }));
     M.close = C; }
   if (pkg.texture) { const s = { url: (o.base ?? '') + pkg.texture }; M.skin = s; if (M.close) M.close.skin = s; }
+  M.flushHull = true; if (M.close) M.close.flushHull = true;   /* its bolt-on panels' edges are seams, not silhouettes (docs/systems/139 §2-3a) */
   return M; }
 
 /** where a package may be beside the page: the published preview's copy first, then the source tree (dev server) */

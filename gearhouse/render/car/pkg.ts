@@ -22,7 +22,8 @@ export const PKG_MATS: Record<string, [string, number, Kind]> = {
   paint: ['#b9bdc3', 0.6, 'paint'], glass: ['#3b4650', 0.9, 'glass'], rubber: ['#1b1b1d', 0.08, 'plain'], tyre: ['#1d1d1f', 0.1, 'tyre'],
   chrome: ['#d6d9dd', 0.95, 'chrome'], metal: ['#9da1a6', 0.6, 'metal'], lamp: ['#d9dde1', 0.8, 'lens'], lamp_red: ['#a8221d', 0.7, 'lens'],
   lamp_amber: ['#d8891c', 0.7, 'lens'], dark: ['#26272a', 0.25, 'plain'], trim_black: ['#1e1f21', 0.3, 'plain'], grille: ['#1f2023', 0.3, 'grille'],
-  interior: ['#38383b', 0.15, 'plain'], leather: ['#3a3532', 0.2, 'leather'] };
+  interior: ['#38383b', 0.15, 'plain'], leather: ['#3a3532', 0.2, 'leather'],
+  /* white under the car's picture, which gives its colour (lamp interiors, meshes: nothing drawn by rule on them) */ painted: ['#ffffff', 0.45, 'plain'] };
 
 /** a panel's kind from its hinge's name (doorL, bonnet, boot, hatch; hood and trunk read as bonnet and boot) */
 export function hingeKind(h: PkgHinge): PanelKind {

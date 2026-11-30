@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from scipy.interpolate import PchipInterpolator
 from carlib import body as CB
 
-SLOTS = ['paint', 'glass', 'rubber', 'chrome', 'lamp', 'dark']
+SLOTS = ['paint', 'glass', 'rubber', 'chrome', 'lamp', 'dark', 'painted']          # painted: white under the car's picture, which gives its colour
 CB.MATERIALS += [m for m in SLOTS if m not in CB.MATERIALS]
 GAP = 2.0            # each panel edge pulled back by this: a 4 mm gap
 B = lambda p: Vector((p[0], -p[1], p[2]))          # the car's numbers -> Blender
@@ -56,6 +56,24 @@ class Part:
             pa, pb = G[a[0]][a[1]], G[b[0]][b[1]]; m = [(pa[k] + pb[k]) / 2 for k in range(3)]
             if abs(pa[1]) < 0.01 and abs(pb[1]) < 0.01: continue
             s.face([pa, pb, F(pb), F(pa)], wall, tuple(c[k] - m[k] for k in range(3)))
+    def pocket(s, G, i0, i1, j0, j1, steps, d, floor='dark', hint=None):
+        """the block of cells [i0, i1) x [j0, j1) of a grid as a stepped pocket (or a raised pad): each step (depth along d,
+        inset toward the block's middle, its wall's material) is one more loop inside the last; the floor closes it.
+        A negative depth stands proud. Points on the centre line stay on it (the pocket runs into its mirror image)."""
+        H = {(i, j): G[i][j] for i in range(i0, i1 + 1) for j in range(j0, j1 + 1)}
+        ring = [(i, j0) for i in range(i0, i1)] + [(i1, j) for j in range(j0, j1)] + [(i, j1) for i in range(i1, i0, -1)] + [(i0, j) for j in range(j1, j0, -1)]
+        for depth, inset, wall in steps:
+            pts = list(H.values()); c = [sum(p[k] for p in pts) / len(pts) for k in range(3)]
+            N = {q: tuple((p[k] + (c[k] - p[k]) * inset + d[k] * depth) if not (k == 1 and abs(p[1]) < 0.01) else 0.0 for k in range(3)) for q, p in H.items()}
+            for a, b in zip(ring, ring[1:] + ring[:1]):
+                pa, pb = H[a], H[b]; m = [(pa[k] + pb[k]) / 2 for k in range(3)]
+                if abs(pa[1]) < 0.01 and abs(pb[1]) < 0.01: continue
+                h = tuple(c[k] - m[k] for k in range(3)) if depth > 0 else tuple(-x for x in d) if depth == 0 else tuple(m[k] - c[k] for k in range(3))
+                s.face([pa, pb, N[b], N[a]], wall, h)
+            H = N
+        for i in range(i0, i1):
+            for j in range(j0, j1): s.face([H[(i, j)], H[(i + 1, j)], H[(i + 1, j + 1)], H[(i, j + 1)]], floor, hint or tuple(-x for x in d))
+        return H
     def bkeys(s):
         """the open edges by where they are"""
         k = lambda v: (round(v.co.x * 10), round(v.co.y * 10), round(v.co.z * 10))
@@ -95,7 +113,7 @@ R7 = row([(463, 838, 677), (600, 884, 728), (950, 889, 768), (1250, 877, 774), (
 Z8 = pl([(455, 634), (703, 630), (1213, 630), (1531, 625), (2870, 622), (3413, 599), (3941, 599), (4405, 705), (4468, 712)])
 Z9 = pl([(1297, 528), (1533, 528), (2835, 520), (3348, 510), (4405, 510)])
 Z10 = pl([(1337, 432), (2797, 440), (3325, 458), (4405, 458)])
-ZLOW = {11: 336.0, 12: 255.0, 13: 236.0}; DROP = {8: 2.0, 9: 3.0, 10: 5.0, 11: 9.0, 12: 4.0, 13: 70.0}
+ZLOW = {11: 336.0, 12: 255.0, 13: 236.0}; DROP = {8: 2.0, 9: 3.0, 10: 5.0, 11: 12.0, 12: -10.0, 13: 70.0}          # 11 -> 12: the side skirt, tucked under the door and standing out at its foot
 ARCH_F = (958.0, 332.0, 392.0); ARCH_R = (3677.0, 335.0, 373.0)         # centre x, z, radius of the openings (side plate)
 def arch(A, deg): return A[0] - A[2] * math.cos(math.radians(deg)), A[1] + A[2] * math.sin(math.radians(deg))
 
@@ -105,7 +123,7 @@ COLS = [('lead', {0: 123, 1: 150, 2: 205, 3: 290}), ('n1', {0: 250, 2: 290, 3: 3
         ('sf', {0: 1420, 1: 1432, 2: 1480, 3: 1620, 4: 1601, 5: 1601, 6: 1585, 7: 1545, 8: 1531, 9: 1533, 10: 1540, 11: 1575}),
         ('sa', {0: 1530, 1: 1540, 2: 1570, 3: 1690, 4: 1680}), ('s1', {0: 1750, 1: 1758, 2: 1775, 3: 1850, 4: 1870}), ('st', {0: 2075, 1: 2080, 2: 2082, 3: 2100, 4: 2125}),
         ('ra', {0: 2140, 3: 2160, 4: 2200}), ('rb', {0: 2270, 3: 2280, 4: 2300}), ('r1', {0: 2500}),
-        ('bp', {0: 2700, 3: 2705, 4: 2716, 5: 2782, 6: 2795, 7: 2800, 8: 2785, 9: 2750, 10: 2715, 11: 2640}),          # the black B-pillar trim's front edge (side plate: 2718 at its head, 2782 at the belt)
+        ('bp', {0: 2700, 3: 2705, 4: 2716, 5: 2782, 6: 2600, 7: 2600, 8: 2620, 9: 2630, 10: 2640, 11: 2640}),          # the black B-pillar trim's front edge (side plate: 2718 at its head, 2782 at the belt)
         ('dr', {0: 2790, 4: 2790, 5: 2860, 6: 2880, 7: 2893, 8: 2870, 9: 2835, 10: 2797, 11: 2715}), ('q0', {0: 2950, 3: 2955, 4: 2960, 5: 3000, 7: 3000, 11: 2950}), ('q1', {0: 3100, 4: 3110, 5: 3100}), ('gt', {0: 3222, 1: 3232, 2: 3270, 3: 3290, 4: 3250, 5: 3290, 6: 3230, 8: 3200}),
         ('q2', {0: 3330, 3: 3365, 4: 3360, 5: 3370, 6: 3340, 7: 3330, 8: 3310, 9: 3275, 10: 3262, 11: 3252}),
         ('qt', {0: 3441}), ('b1', {0: 3520}), ('b2', {0: 3600}), ('b3', {0: 3677}), ('b4', {0: 3760}), ('b5', {0: 3850}), ('b6', {0: 4034, 1: 4025, 2: 3990, 3: 3960, 7: 3941}),
@@ -168,9 +186,11 @@ def cell(i, j):
     return ('body', 'paint') if I('a6', 'qt') else None
 
 # ------------------------------------------------------------------------------------------------ the front bumper
-FB_OUT = [(0, 12), (190, 17), (345, 40), (393, 52), (550, 104), (718, 205), (800, 300), (842, 420), (872, 550), (884, 595)]          # (y, x): its foremost line in plan
-FB_ROWS = [(632, 60), (620, 18), (565, 2), (518, 0), (488, 4), (452, 10), (358, 14), (320, 16), (303, 18), (236, 45), (205, 78)]      # (z, set back from that line)
-FB_SHELF = [1, 1, 1, 1, 1, 1, 0.55, 0.15, 0, 0]
+FB_OUT = [(0, 12), (190, 17), (345, 40), (393, 52), (490, 82), (550, 104), (718, 205), (750, 235), (800, 300), (842, 420), (872, 550), (884, 595)]          # (y, x): its foremost line in plan
+# (z, set back from that line): shelf, face, bar duct frame 578..505, intake 488..322, fog pocket 476..346, the lip from 318 standing 19 mm
+# proud with its slot 296..256 (front plate + 48)
+FB_ROWS = [(632, 60), (620, 18), (578, 2), (505, 0), (488, 4), (476, 5), (346, 13), (322, 15), (318, -4), (296, -12), (256, -8), (236, 22), (205, 70)]
+FB_SHELF = [1, 1, 1, 1, 1, 1, 1, 0.8, 0.55, 0.15, 0, 0]
 def front_bumper():
     p = Part('bumperF'); G = []; n = len(FB_OUT)
     for k, (y, x) in enumerate(FB_OUT):
@@ -178,14 +198,18 @@ def front_bumper():
         col = []
         for m, (z, d) in enumerate(FB_ROWS):
             d = d * FB_SHELF[k] if m < 2 else d
-            if k == n - 1: xa = ARCH_F[0] - math.sqrt(max(ARCH_F[2] ** 2 - (z - ARCH_F[1]) ** 2, 0)); col.append((xa, y - (2 if m < 9 else d), z))
+            if k == n - 1: xa = ARCH_F[0] - math.sqrt(max(ARCH_F[2] ** 2 - (z - ARCH_F[1]) ** 2, 0)); col.append((xa, y - (2 if m < 11 else d), z))
             else: col.append((x + nx * d, y + ny * d, z))
         G.append(col)
-    holes = [(0, 2, 4, 7, 60, 'intake'), (1, 3, 2, 3, 45, 'duct'), (4, 5, 5, 6, 40, 'fog'), (7, 8, 5, 7, 40, 'sideduct')]
-    inhole = lambda i, j: any(a <= i < b and c <= j < d for a, b, c, d, _, _ in holes)
+    # (stations, rows, steps (depth, inset, wall), floor, direction)
+    holes = [(0, 2, 4, 7, [(90, 0.06, 'paint')], 'painted', (1, 0, 0)),                                           # the intake: body-colour walls, its mesh painted on the floor
+             (1, 3, 2, 3, [(-9, 0.0, 'paint'), (0, 0.15, 'paint'), (50, 0.04, 'dark')], 'dark', (1, 0, 0)),       # the bar duct: a frame standing proud, the hole in it
+             (4, 7, 5, 6, [(20, 0.05, 'paint'), (0, 0.30, 'paint'), (45, 0.05, 'dark')], 'painted', (1, 0.25, 0)),   # the fog pocket: a shallow dish, the lamp's hole in it
+             (4, 6, 9, 10, [(35, 0.08, 'dark')], 'dark', (1, 0, 0)),                                              # the lip's slot
+             (9, 10, 5, 7, [(0, 0.45, 'paint'), (30, 0.1, 'dark')], 'dark', (0.25, -1, 0))]                                          # the corner duct
+    inhole = lambda i, j: any(a <= i < b and c <= j < d for a, b, c, d, _, _, _ in holes)
     p.grid(G, 'paint', lambda i, j: tuple(x - q for x, q in zip(G[i][j], (700, G[i][j][1] * 0.45, 440))), skip=inhole)
-    for a, b, c, d, depth, name in holes:
-        dv = (1, 0, 0) if name != 'sideduct' else (0.25, -1, 0); p.recess(G, a, b, c, d, depth, dv, 'dark', 'paint' if name == 'fog' else 'dark', inset=0.08 if name == 'intake' else 0.14)
+    for a, b, c, d, steps, floor, dv in holes: p.pocket(G, a, b, c, d, steps, dv, floor)
     return p, G
 
 # ------------------------------------------------------------------------------------------------ the rear bumper
@@ -208,7 +232,7 @@ def rear_bumper():
             G.append(col)
         plate = lambda i, j: i < 1 and 2 <= j < 5; pipe = lambda i, j: side == 1 and 2 <= i < 3 and j >= 5
         p.grid(G, 'paint', lambda i, j: (G[i][j][0] - 4000, G[i][j][1] * 0.5, G[i][j][2] - 440), skip=lambda i, j: plate(i, j) or pipe(i, j) or (i >= 7 and j < 3))
-        p.recess(G, 0, 1, 2, 5, 16, (-1, 0, 0), 'paint', 'paint', inset=0.0)
+        p.pocket(G, 0, 1, 2, 5, [(18, 0.04, 'paint')], (-1, 0, 0), 'paint')
         if side == 1:           # the exhaust pocket: a notch in the lower edge, on the car's left
             a, b, c = G[2][5], G[3][5], G[2][7]; F = lambda q: (q[0] - 150, q[1], q[2])
             p.face([a, b, F(b), F(a)], 'dark', (0, 0, -1)); p.face([a, F(a), F(G[2][7]), G[2][7], G[2][6]], 'dark', (0, 1, 0)); p.face([b, F(b), F(G[3][7]), G[3][7], G[3][6]], 'dark', (0, -1, 0))
@@ -244,39 +268,85 @@ def wheel(p, x, y, z, side):
             p.face(q, m, h or (x - c[0], s * 0.3, z - c[2]))
     p.face(rs[6], 'dark', (0, s, 0))
 
+def oval(c, ry, rz, n=8, p=2.6):
+    """n points round a squared-off oval in the plane across the car at c (y to the car's left, z up)"""
+    out = []
+    for k in range(n):
+        a = 2 * math.pi * (k + 0.5) / n; cy, sz = math.cos(a), math.sin(a); out.append((c[0], c[1] + ry * math.copysign(abs(cy) ** (2 / p), cy), c[2] + rz * math.copysign(abs(sz) ** (2 / p), sz)))
+    return out
 def mirror_part(side):
-    p = Part('mirror_' + ('L' if side > 0 else 'R'), mirror=False, hinge='doorL' if side > 0 else 'doorR'); s = side
-    # the housing: a wedge, its glass face to the rear; the stalk to the door's front corner (dims: 200 x 128, side plate z 950..1065)
-    x0, x1, y0, y1, z0, z1 = 1815, 1945, 770, 965, 952, 1064
-    A = [(x1, y0 + 8, z0 + 6), (x1, y1 - 14, z0 + 10), (x1 + 10, y1 - 10, z1 - 14), (x1 + 10, y0 + 12, z1 - 4)]           # rear rim
-    Bq = [(x0 + 25, y0, z0 + 22), (x0 + 55, y1 - 55, z0 + 26), (x0 + 60, y1 - 60, z1 - 30), (x0 + 30, y0 + 4, z1 - 20)]   # front, smaller
-    Y = lambda q: (q[0], q[1] * s, q[2]); c = Y((1880, 866, 1008))
+    """the door mirror: a housing 200 wide and 128 tall (dims), fuller at its glass, tapering forward to a blunt nose, on a
+    stalk from the door's front corner under the belt (base z 916..950)"""
+    p = Part('mirror_' + ('L' if side > 0 else 'R'), mirror=False, hinge='doorL' if side > 0 else 'doorR'); Y = lambda q: (q[0], q[1] * side, q[2])
+    R = [oval((1950 + 6, 872, 1008), 96, 60), oval((1948, 872, 1008), 100, 64), oval((1905, 870, 1007), 98, 62), oval((1858, 862, 1004), 80, 50), oval((1828, 852, 1002), 44, 28)]
+    R = [[(q[0] + (q[1] - 872) * 0.10, q[1], q[2]) for q in r] for r in R]           # swept back toward its outer end
+    R = [[Y(q) for q in r] for r in R]; ax = lambda c: (c[0], 866 * side, 1006)
+    tube(p, R[1:], ['paint'] * 3, ax); p.face(R[4], 'paint', (-1, 0, 0))
+    G1 = [Y((1944 + (q[1] * side - 872) * 0.10, 872 + (q[1] * side - 872) * 0.9, 1008 + (q[2] - 1008) * 0.88)) for q in R[1]]
+    for k in range(8): p.face([R[1][k], R[1][(k + 1) % 8], G1[(k + 1) % 8], G1[k]], 'dark', (1, 0, 0))
+    p.face(G1, 'chrome', (1, 0, 0))
+    S0 = [(1708, 750, 950), (1802, 750, 950), (1796, 778, 916), (1716, 778, 916)]; S1 = [(1846, 790, 992), (1912, 790, 992), (1912, 796, 958), (1852, 796, 958)]
     for k in range(4):
-        q = [Y(A[k]), Y(A[(k + 1) % 4]), Y(Bq[(k + 1) % 4]), Y(Bq[k])]; m = [sum(v[i] for v in q) / 4 for i in range(3)]; p.face(q, 'paint', tuple(m[i] - c[i] for i in range(3)))
-    p.face([Y(q) for q in Bq], 'paint', (-1, 0, 0))
-    G = [Y((q[0] - 4 + (c[0] * 0 + 0), q[1] + (866 - q[1]) * 0.12, q[2] + (1008 - q[2]) * 0.12)) for q in A]
-    for k in range(4): p.face([Y(A[k]), Y(A[(k + 1) % 4]), G[(k + 1) % 4], G[k]], 'dark', (1, 0, 0))
-    p.face(G, 'chrome', (1, 0, 0))
-    S0 = [(1705, 742, 946), (1790, 742, 946), (1790, 744, 985), (1740, 742, 985)]; S1 = [(1835, 772, 962), (1900, 772, 962), (1900, 772, 1000), (1845, 772, 1000)]
-    for k in range(4):
-        q = [Y(S0[k]), Y(S0[(k + 1) % 4]), Y(S1[(k + 1) % 4]), Y(S1[k])]; m = [sum(v[i] for v in q) / 4 for i in range(3)]; p.face(q, 'dark', (m[0] - 1800, 0, m[2] - 972))
+        q = [Y(S0[k]), Y(S0[(k + 1) % 4]), Y(S1[(k + 1) % 4]), Y(S1[k])]; m = [sum(v[i] for v in q) / 4 for i in range(3)]; p.face(q, 'paint', (m[0] - 1810, 0, m[2] - 955))
     return p
 
 def wing_part():
+    """the rear wing: an aerofoil blade with thickness between two stays that lean outward and stand above it as its end
+    plates (side plate profile; rear plate + 15: blade 1100..1140, stay feet y 552..615, heads 640..690)"""
     p = Part('wing', hinge='boot')
-    sec = [(4292, 1120), (4345, 1141), (4470, 1151), (4523, 1143), (4470, 1128), (4345, 1108)]          # the blade: side plate top 1152..1165, rear plate under side ~1100
-    ys = [0, 300, 578]
+    sec = [(4290, 1122), (4322, 1137), (4400, 1147), (4482, 1146), (4526, 1137), (4524, 1129), (4440, 1121), (4340, 1113)]
+    ys = [0, 330, 642]
     for a, b in zip(ys, ys[1:]):
-        for k in range(6):
-            q0, q1 = sec[k], sec[(k + 1) % 6]; m = ((q0[0] + q1[0]) / 2 - 4410, 0, (q0[1] + q1[1]) / 2 - 1130)
+        for k in range(8):
+            q0, q1 = sec[k], sec[(k + 1) % 8]; m = ((q0[0] + q1[0]) / 2 - 4410, 0, (q0[1] + q1[1]) / 2 - 1131)
             p.face([(q0[0], a, q0[1]), (q1[0], a, q1[1]), (q1[0], b, q1[1]), (q0[0], b, q0[1])], 'paint', m)
-    # the stanchion: side plate profile, thick at its foot on the deck, thin at its head
-    prof = [(4005, 1010), (4125, 1150), (4470, 1166), (4526, 1152), (4500, 1090), (4455, 1000)]; yi = [548, 566, 572, 574, 572, 556]; yo = [612, 606, 600, 600, 602, 612]
+    prof = [(4005, 1010), (4125, 1150), (4470, 1166), (4526, 1152), (4500, 1090), (4455, 1000)]; yi = [552, 630, 640, 640, 612, 556]; yo = [615, 678, 690, 690, 662, 618]
     I = [(q[0], y, q[1]) for q, y in zip(prof, yi)]; O = [(q[0], y, q[1]) for q, y in zip(prof, yo)]
-    p.face(O, 'paint', (0, 1, 0)); p.face(I, 'paint', (0, -1, 0))
-    for k in range(5):
-        m = ((prof[k][0] + prof[k + 1][0]) / 2 - 4330, 0, (prof[k][1] + prof[k + 1][1]) / 2 - 1085); p.face([I[k], I[k + 1], O[k + 1], O[k]], 'paint', m)
+    # swollen: each side's middle stands out from its rim
+    cI = (4330, 598, 1085); cO = (4330, 668, 1085)
+    for k in range(6):
+        p.face([O[k], O[(k + 1) % 6], cO], 'paint', (0, 1, 0)); p.face([I[k], I[(k + 1) % 6], cI], 'paint', (0, -1, 0))
+        m = ((prof[k][0] + prof[(k + 1) % 6][0]) / 2 - 4330, 0, (prof[k][1] + prof[(k + 1) % 6][1]) / 2 - 1085)
+        if k < 5: p.face([I[k], I[k + 1], O[k + 1], O[k]], 'paint', m)
     return p
+
+def trim_part(glass_z):
+    """small things of one side only or of no panel: the wipers parked on the screen's foot, the aerial's base on the left rear wing"""
+    p = Part('trim', mirror=False)
+    base = pl([(0, 1420), (420, 1432), (560, 1480), (662, 1620)])
+    def blade(y0, y1):
+        ys = [y0, (y0 + y1) / 2, y1]; S = []
+        for y in ys:
+            x = base(abs(y)) + 46; z = glass_z(x, abs(y)) + 9; S.append([(x - 9, y, z - 6), (x + 9, y, z + 3), (x + 2, y, z + 16)])
+        for a, b in zip(S, S[1:]):
+            for k in range(3): q = [a[k], a[(k + 1) % 3], b[(k + 1) % 3], b[k]]; p.face(q, 'dark', ((0, -1), (1, 0.5), (-1, 1))[k][0:1] + (0,) + ((0, -1), (1, 0.5), (-1, 1))[k][1:2])
+        p.face(S[0], 'dark', (0, -1 if y1 > y0 else 1, 0)); p.face(S[-1], 'dark', (0, 1 if y1 > y0 else -1, 0))
+        xa = base(abs(ys[1])); za = glass_z(xa + 46, abs(ys[1])); A = [(xa - 16, ys[1] - 9, za - 14), (xa - 16, ys[1] + 9, za - 14), (xa + 50, ys[1] + 7, za + 17), (xa + 50, ys[1] - 7, za + 17)]
+        p.face(A, 'dark', (-0.4, 0, 1))
+    blade(-560, -80); blade(30, 520)
+    c = (4100, 672, 984); nrm = Vector((0, 0.62, 0.78)); u = Vector((1, 0, 0)); w = nrm.cross(u)
+    r0 = [tuple(Vector(c) + (u * math.cos(a) + w * math.sin(a)) * 24 - nrm * 4) for a in [2 * math.pi * k / 6 for k in range(6)]]
+    r1 = [tuple(Vector(c) + (u * math.cos(a) + w * math.sin(a)) * 15 + nrm * 13) for a in [2 * math.pi * k / 6 for k in range(6)]]
+    for k in range(6): q = [r0[k], r0[(k + 1) % 6], r1[(k + 1) % 6], r1[k]]; m = [sum(v[i] for v in q) / 4 - c[i] for i in range(3)]; p.face(q, 'dark', tuple(m))
+    p.face(r1, 'dark', tuple(nrm))
+    return p
+
+def handle(door, i):
+    """the door handle (side plate: its dish 2625..2830 x 800..877, the flap 2650..2785 x 818..862): the door's cell between the
+    belt's roll and the waist crease opened as a chamfered dish 7 mm deep, the flap a pad standing in it"""
+    q = [P[i][6], P[i + 1][6], P[i + 1][7], P[i][7]]
+    def on(x, z): t = (R6[1](x) - z) / (R6[1](x) - R7[1](x)); return (x, R6[0](x) + (R7[0](x) - R6[0](x)) * t, z)
+    x0, x1, z0, z1, c = 2625, 2830, 800, 877, 22
+    O = [on(x0 + c, z1), on(x1 - c, z1), on(x1, z1 - c), on(x1, z0 + c), on(x1 - c, z0), on(x0 + c, z0), on(x0, z0 + c), on(x0, z1 - c)]
+    for a in ([q[0], q[1], O[1], O[0]], [q[1], q[2], O[3], O[2]], [q[2], q[3], O[5], O[4]], [q[3], q[0], O[7], O[6]], [q[0], O[0], O[7]], [q[1], O[2], O[1]], [q[2], O[4], O[3]], [q[3], O[6], O[5]]): door.face(a, 'paint')
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2; inn = lambda p, k=0.07, dp=7.0: (p[0] + (cx - p[0]) * k, p[1] - dp, p[2] + (cz - p[2]) * k)
+    F = [inn(p) for p in O]
+    for k in range(8): door.face([O[k], O[(k + 1) % 8], F[(k + 1) % 8], F[k]], 'paint', (cx - (O[k][0] + O[(k + 1) % 8][0]) / 2, 0.5, cz - (O[k][2] + O[(k + 1) % 8][2]) / 2))
+    fl = [on(2650, 862), on(2785, 862), on(2785, 818), on(2650, 818)]; A = [(p[0], p[1] - 7, p[2]) for p in fl]; T = [(p[0] + (2717 - p[0]) * 0.04, p[1] - 2, p[2] + (840 - p[2]) * 0.06) for p in fl]
+    # the dish's floor round the flap's foot, the flap's sides and face
+    door.face([F[0], F[1], A[1], A[0]], 'paint'); door.face([F[1], F[2], F[3], F[4], A[2], A[1]], 'paint'); door.face([F[4], F[5], A[3], A[2]], 'paint'); door.face([F[5], F[6], F[7], F[0], A[0], A[3]], 'paint')
+    for k in range(4): door.face([A[k], A[(k + 1) % 4], T[(k + 1) % 4], T[k]], 'paint', ((A[k][0] + A[(k + 1) % 4][0]) / 2 - 2717, 0.3, (A[k][2] + A[(k + 1) % 4][2]) / 2 - 840))
+    door.face(T, 'paint')
 
 # ------------------------------------------------------------------------------------------------ the whole car
 def build():
@@ -284,7 +354,8 @@ def build():
     for i in range(len(COLS) - 1):
         for j in range(NR - 1):
             t = cell(i, j)
-            if t: parts[t[0]].face([P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]], t[1])
+            if t and t[0] == 'door' and j == 6 and i == CI['bp']: handle(door, i)
+            elif t: parts[t[0]].face([P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]], t[1])
     # ---- the nose band: head lamps and grille between the bonnet's leading edge and the bumper (front plate + 48, side plate)
     L = [P[CI['lead']][r] for r in range(9)]
     T = [L[1], L[2], L[3], L[4], L[5]]; Bt = [(100, 307, 646), (156, 520, 646), (238, 658, 646), (292, 775, 644), (382, 815, 640)]
@@ -298,17 +369,19 @@ def build():
     E = [P[CI['te']][r] for r in range(9)]
     def tp(y, z): xz = pl([(710, 4500), (757, 4498), (835, 4480), (914, 4458), (962, 4450)])(z); return (xz - 45 * (y / 744.0) ** 2.5, y, z)
     boot = parts['boot']; rear = (1, 0, 0.2)
-    boot.face([tp(0, 710), tp(300, 710), tp(300, 757), tp(0, 757)], 'paint', rear); boot.face([tp(0, 757), tp(300, 757), tp(358, 914), tp(180, 914), tp(0, 914)], 'paint', rear)
+    boot.pocket([[tp(0, 710), tp(0, 757)], [tp(300, 710), tp(300, 757)]], 0, 1, 0, 1, [(-5, 0.0, 'paint'), (0, 0.035, 'paint')], rear, 'paint', rear);          # the garnish: a pad 5 mm proud
+    boot.face([tp(0, 757), tp(300, 757), tp(358, 914), tp(180, 914), tp(0, 914)], 'paint', rear)
     boot.face([tp(0, 914), tp(180, 914), E[1], E[0]], 'paint', rear); boot.face([tp(180, 914), tp(358, 914), E[2], E[1]], 'paint', rear); boot.face([tp(358, 914), E[3], E[2]], 'paint', rear)
     body.face([tp(358, 914), tp(640, 914), E[4], E[3]], 'paint', rear); body.face([tp(640, 914), E[6], E[4]], 'paint', (1, 0.5, 0.3))
     e8 = E[8]; s1 = (e8[0], e8[1], 757.0)
     house = Part('house')
-    house.face([tp(300, 757), tp(517, 757), tp(517, 914), tp(358, 914)], 'dark', rear); house.face([tp(517, 757), tp(640, 757), tp(640, 914), tp(517, 914)], 'dark', rear)
-    house.face([tp(640, 757), s1, E[7], E[6], tp(640, 914)], 'dark', (1, 0.5, 0))
+    house.face([tp(300, 757), tp(517, 757), tp(517, 914), tp(358, 914)], 'paint', rear); house.face([tp(517, 757), tp(640, 757), tp(640, 914), tp(517, 914)], 'paint', rear)
+    house.face([tp(640, 757), s1, E[7], E[6], tp(640, 914)], 'paint', (1, 0.5, 0))
     for a, b in ((300, 517), (517, 640)): body.face([tp(a, 710), tp(b, 710), tp(b, 757), tp(a, 757)], 'lamp', rear)
     body.face([tp(640, 710), e8, s1, tp(640, 757)], 'lamp', (1, 0.5, 0))
     for yc in (436, 598):          # the round lamps: diameter 140 (dims), centres off the rear plate
-        c = tp(yc, 835); r = [(c[0] + 2 - (q[2] - 835) * 0.28, q[1], q[2]) for q in ring((c[0], yc, 835), 'x', 70, 12)]; body.face(r, 'lamp', rear)
+        c = tp(yc, 835); r = [(c[0] + 9 - (q[2] - 835) * 0.28, q[1], q[2]) for q in ring((c[0], yc, 835), 'x', 66, 12)]; r0 = [(c[0] + 5 - (q[2] - 835) * 0.28, q[1], q[2]) for q in ring((c[0], yc, 835), 'x', 71, 12)]
+        tube(body, [r0, r], ['chrome'], lambda q: (q[0], yc, 835)); body.face(r, 'lamp', rear)           # a lens standing out of the housing in a bright ring
     # ---- panel gaps: every edge two panels share pulled back, then a return flange; the body's door opening gets a jamb
     panels = ['body', 'bonnet', 'boot', 'door']; bk = {n: parts[n].bkeys() for n in panels + ['ws', 'rs', 'qg']}
     for n in panels:
@@ -325,8 +398,8 @@ def build():
         if src is dst: bmesh.ops.delete(src.bm, geom=fs, context='FACES_ONLY')
         CB.join(dst.bm, g); CB.join(dst.bm, s); g.free(); s.free()
     glaze(parts['ws'], body, 16, 4, 'rubber'); glaze(parts['rs'], body, 16, 4, 'rubber'); glaze(parts['qg'], body, 28, 5, 'dark'); glaze(door, door, 26, 6, 'dark')
-    for src, seal, rec, m in ((lamp, 7, 3, 'dark'), (house, 6, 8, 'paint')):
-        g, s = CB.glass_and_seal(list(src.bm.faces), seal=seal, recess=rec, thick=0, glass='lamp' if src is lamp else 'dark', seal_mat=m); CB.join(body.bm, g); CB.join(body.bm, s)
+    for src, seal, rec, m in ((lamp, 7, 6, 'dark'), (house, 5, -5, 'paint')):          # the head lamp's lens set back in its rim; the tail lamp housing a step proud of the tail panel
+        g, s = CB.glass_and_seal(list(src.bm.faces), seal=seal, recess=rec, thick=0, glass='lamp' if src is lamp else 'paint', seal_mat=m); CB.join(body.bm, g); CB.join(body.bm, s)
     # ---- inner skins (simple): the door's inner panel, the lids' undersides
     def inner(part, loop, off, rim0):
         a = [tuple(q[k] + rim0[k] for k in range(3)) for q in loop]; b = [tuple(q[k] + off[k] for k in range(3)) for q in loop]; c = [sum(q[k] for q in loop) / len(loop) for k in range(3)]
@@ -363,7 +436,9 @@ def build():
             E_ = [e for e in bm.edges if len(e.link_faces) == 1 and on(e.verts[0]) and on(e.verts[1])]
             if not E_: continue
             inw = lambda v: Vector((0, 1 if v.co.y < 0 else -1, 0))
-            nf, ne = CB.extrude_boundary(bm, E_, lambda v: inw(v) * 24); CB.set_mat(bm, nf, 'paint'); nf2, _ = CB.extrude_boundary(bm, ne, lambda v: inw(v) * 230 + Vector(((A[0] - v.co.x) * 0.04, 0, (A[1] - v.co.z) * 0.04))); CB.set_mat(bm, nf2, 'dark')
+            rad = lambda v: Vector((A[0] - v.co.x, 0, A[1] - v.co.z)).normalized()
+            nf0, ne0 = CB.extrude_boundary(bm, E_, lambda v: inw(v) * 9 + rad(v) * 9); CB.set_mat(bm, nf0, 'paint')           # the lip rolled in
+            nf, ne = CB.extrude_boundary(bm, ne0, lambda v: inw(v) * 20); CB.set_mat(bm, nf, 'paint'); nf2, _ = CB.extrude_boundary(bm, ne, lambda v: inw(v) * 230 + Vector(((A[0] - v.co.x) * 0.04, 0, (A[1] - v.co.z) * 0.04))); CB.set_mat(bm, nf2, 'dark')
     # exhaust tips (dims: two, on the car's left; side plate centre z 345)
     for yc in (345, 449):
         r0 = ring((4470, yc, 345), 'x', 38, 10); r1 = ring((4588, yc, 345), 'x', 38, 10); r2 = ring((4588, yc, 345), 'x', 31, 10); r3 = ring((4500, yc, 345), 'x', 31, 10)
@@ -371,6 +446,10 @@ def build():
         for k in range(10): rb.face([r2[k], r2[(k + 1) % 10], r3[(k + 1) % 10], r3[k]], 'dark', (0, yc - r2[k][1], 345 - r2[k][2]))
         rb.face(r3, 'dark', (1, 0, 0))
     parts['wing'] = wing_part(); parts['mirror_L'] = mirror_part(1); parts['mirror_R'] = mirror_part(-1)
+    def glass_z(x, y):          # the windscreen's height at a place near its foot
+        c = CI['sf']; a, b = P[c], P[c + 1]; ya = [q[1] for q in a[:4]]; j = max(k for k in range(3) if ya[k] <= y or k == 0); t = min(max((y - ya[j]) / max(ya[j + 1] - ya[j], 1), 0), 1)
+        pa, pb = lerp(a[j], a[j + 1], t), lerp(b[j], b[j + 1], t); return pa[2] + (pb[2] - pa[2]) * (x - pa[0]) / max(pb[0] - pa[0], 1)
+    parts['trim'] = trim_part(glass_z)
     wh = parts['wheels'] = Part('wheels', mirror=False)
     for x, y in ((950, 862), (3670, 867)):
         for s in (1, -1): wheel(wh, x, s * y, 326, s)
@@ -387,8 +466,8 @@ HINGES = [  # the hinge line a -> b and the angle at full open about it (degrees
     {'name': 'doorR', 'kind': 'door', 'a': [1560, -800, 400], 'b': [1578, -770, 900], 'open': -62},
     {'name': 'bonnet', 'kind': 'bonnet', 'a': [1335, -600, 966], 'b': [1335, 600, 966], 'open': 48},
     {'name': 'boot', 'kind': 'boot', 'a': [4050, 600, 1022], 'b': [4050, -600, 1022], 'open': 62}]
-ORDER = ['body', 'bonnet', 'boot', 'door_L', 'door_R', 'bumperF', 'bumperR', 'wing', 'mirror_L', 'mirror_R', 'wheels']
-COLOUR = {'paint': (0.62, 0.63, 0.65), 'glass': (0.10, 0.13, 0.16), 'rubber': (0.03, 0.03, 0.03), 'chrome': (0.78, 0.79, 0.80), 'lamp': (0.86, 0.87, 0.88), 'dark': (0.07, 0.07, 0.08)}
+ORDER = ['body', 'bonnet', 'boot', 'door_L', 'door_R', 'bumperF', 'bumperR', 'wing', 'mirror_L', 'mirror_R', 'trim', 'wheels']
+COLOUR = {'paint': (0.62, 0.63, 0.65), 'glass': (0.10, 0.13, 0.16), 'rubber': (0.03, 0.03, 0.03), 'chrome': (0.78, 0.79, 0.80), 'lamp': (0.86, 0.87, 0.88), 'dark': (0.07, 0.07, 0.08), 'painted': (0.25, 0.25, 0.27)}
 _M = {}
 def material(n):
     if n in _M: return _M[n]
@@ -437,7 +516,7 @@ def tri_counts(objs):
     return out
 
 # ------------------------------------------------------------------------------------------------ export (pkg2)
-def export(parts, out_dir):
+def export(parts, out_dir, texture=None):
     """render/car/pkg.ts's package: car.json (parts: name, file, mat, hinge; hinges: name, a, b, open; close: the same
     for the close-up model) and one file a part and material (positions, normals, uvs, indices; the car's numbers)"""
     os.makedirs(out_dir, exist_ok=True); doc = {'version': 2, 'car': 'n33', 'units': 'mm', 'axes': 'x back from the nose, y to the car\'s left, z up', 'length': 4640, 'materials': SLOTS,
@@ -460,7 +539,7 @@ def export(parts, out_dir):
                 if not ind: continue
                 name = n if mat == 'paint' else n + '_' + mat; fn = '%s_%s.json' % (lod, name)
                 json.dump({'positions': pos, 'normals': nor, 'uvs': uvs, 'indices': ind}, open(os.path.join(out_dir, fn), 'w'), separators=(',', ':'))
-                ent = {'name': name, 'file': fn, 'mat': mat, 'tris': len(ind) // 3}
+                ent = {'name': name, 'file': fn, 'mat': mat if texture or mat != 'painted' else 'dark', 'tris': len(ind) // 3}
                 if ob['hinge']: ent['hinge'] = ob['hinge']
                 if n == 'wheels': ent['placeholder'] = True
                 (doc['parts'] if lod == 'race' else doc['close']['parts']).append(ent); budget[n] = budget.get(n, 0) + len(ind) // 3

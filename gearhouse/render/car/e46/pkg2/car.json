@@ -2195,7 +2195,8 @@
    "redline": 7900,
    "topKmh": 250,
    "glow": "#ff8a3c"
-  }
+  },
+  "wheel_lock": 540
  },
  "texture": "atlas.png"
 }

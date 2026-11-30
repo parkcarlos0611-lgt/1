@@ -91,3 +91,20 @@ describe('the instruments: faces from data, needles on bones', () => {
     const inp = inputFromVehicle({ rpm: 6000, speed: 50, boost: 0.5, health: { water: 92, oil: 104 } }, { boostBar: P959_GAUGES.boostBar }); expect(inp).toMatchObject({ on: true, rpm: 6000, kmh: 180, boost: 0.5, water: 92, oilTemp: 104 }); expect(inputFromVehicle({ rpm: 0, speed: 0 }).on).toBe(false);
   });
 });
+
+// the steering wheel's turn from the steering's share of its lock (the player's 540 / 720 / 1080 lock to lock)
+import { wheelAngle, WHEEL_LOCKS } from '../render/car/interior/gauges';
+describe('steering wheel lock to lock', () => {
+  it('maps full lock to half the range, centre to zero, and clamps past full lock', () => {
+    const deg = (r: number) => r * 180 / Math.PI;
+    expect(WHEEL_LOCKS).toEqual([540, 720, 1080]);
+    expect(deg(wheelAngle(1, 540))).toBeCloseTo(270, 6); expect(deg(wheelAngle(-1, 720))).toBeCloseTo(-360, 6); expect(deg(wheelAngle(1, 1080))).toBeCloseTo(540, 6);
+    expect(deg(wheelAngle(0.5, 720))).toBeCloseTo(180, 6); expect(wheelAngle(0, 1080)).toBe(0); expect(deg(wheelAngle(3, 540))).toBeCloseTo(270, 6);
+  });
+  it('turns the wheel\'s bone by that angle in its plane (a quarter turn left sends the rim\'s top to the driver\'s left)', () => {
+    const rig = { dials: [{ id: 'steer' as const, bone: 1, pivot: [0, 0, 0] as [number, number, number], right: [0, -1, 0] as [number, number, number], up: [0, 0, 1] as [number, number, number], min: -8, max: 8, a0: 0, a1: 0, rest: 0, tau: 0 }], bones: 2 };
+    const B = poseDials(rig, [wheelAngle(1 / 3, 540)]), r = (i: number) => B.subarray(12 + i * 4, 12 + i * 4 + 4), top = [0, 0, 100];
+    const p = [0, 1, 2].map(i => r(i)[0]! * top[0]! + r(i)[1]! * top[1]! + r(i)[2]! * top[2]! + r(i)[3]!);   // 90 deg left
+    expect(p[1]).toBeCloseTo(100, 3); expect(p[2]).toBeCloseTo(0, 3);
+  });
+});

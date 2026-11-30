@@ -2012,7 +2012,8 @@
    "topKmh": 170,
    "odoKm": 3300,
    "tripKm": 33.3
-  }
+  },
+  "wheel_lock": 540
  },
  "texture": "atlas.png"
 }

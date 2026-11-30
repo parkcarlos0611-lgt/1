@@ -723,7 +723,7 @@ def _in_normal(sec, j):
 def _offset(sec, d): return [add(p, mul(_in_normal(sec, j), d)) for j, p in enumerate(sec)]
 def _strip(m, pairs, inward, t, tone, lip=2.0, mid=(0.18, 0.82), over=(0.0, 0.0)):
     """a moulded cover between two edges (pairs of points along it): its lips `lip` inside each edge, reaching `over` mm
-    past each (over the glass's edge from inside, as a real trim's lip does: no strip of the body's skin between), its
+    past each (over the glass's edge and the door's return flange from inside, as a real trim's lip does: no strip of paint between), its
     middle `t` in"""
     rings = []
     for i, (a, b) in enumerate(pairs):
@@ -738,7 +738,7 @@ def trim_parts(T, lod, col=None):
     m = M(); inward = lambda p: (0.0, -p[1], 760.0 - p[2])          # toward the cabin's middle
     for s in (1, -1):
         Y = lambda p, s=s: (p[0], s * p[1], p[2])
-        _strip(m, [(Y(a), Y(b)) for a, b in T['apillar']], lambda p: (0.0, -p[1], 760.0 - p[2]), T.get('pillar_t', 22.0), edge, over=T.get('pillar_over', (8.0, 16.0)))
+        _strip(m, [(Y(a), Y(b)) for a, b in T['apillar']], lambda p: (0.0, -p[1], 760.0 - p[2]), T.get('pillar_t', 22.0), edge, over=T.get('pillar_over', (8.0, 32.0)))
         if T.get('bpillar'): _strip(m, [(Y(a), Y(b)) for a, b in T['bpillar']], lambda p: (0.0, -p[1], 0.0), T.get('bpillar_t', 16.0), edge, mid=(0.12, 0.88))
     secs = T['roof']; kr = T.get('rail', len(secs[0]) - 3)
     full = lambda sec: [(p[0], -p[1], p[2]) for p in reversed(sec[1:])] + list(sec)
@@ -752,7 +752,7 @@ def trim_parts(T, lod, col=None):
     for s in (1, -1):
         Y = lambda p, s=s: (p[0], s * p[1], p[2])
         pairs = [(Y(_offset(sec, 10.0)[kr]), Y(sec[-1])) for sec in secs]
-        _strip(m, pairs, lambda p: (0.0, -p[1], 760.0 - p[2]), T.get('rail_t', 20.0), edge, lip=2.0, mid=(0.3, 0.85), over=(0.0, T.get('rail_over', 12.0)))
+        _strip(m, pairs, lambda p: (0.0, -p[1], 760.0 - p[2]), T.get('rail_t', 20.0), edge, lip=2.0, mid=(0.3, 0.85), over=(0.0, T.get('rail_over', 30.0)))
     # the header trims: a band 55 deep along the windscreen's and the rear window's top edges, under the headliner's ends
     for sec, nxt, dep in ((secs[0], secs[1], T.get('header', 55.0)), (secs[-1], secs[-2], T.get('header_rear', 45.0))):
         A, Bn = full(sec[:kr + 1]), full(nxt[:kr + 1]); rows = []

@@ -14,7 +14,7 @@ import { isModelBase, type Design } from '../core/design';
 import { MODEL_BODIES } from '../render/car/bodies';
 import { makeAtlas } from '../render/live/style';
 import { setPartStyle, partStyle, styleForLook } from '../render/car/powertrain';
-import { dialState, stepDials, inputFromVehicle, type DialState, type DialRig } from '../render/car/interior/gauges';
+import { dialState, stepDials, inputFromVehicle, wheelAngle, type DialState, type DialRig } from '../render/car/interior/gauges';
 import { DriverMotion, poseCabin, type CabinPose, type HeadMove } from '../render/car/interior/rig';
 import { decodeDesign, recordRun, designSig, KEYS, type KeyStore } from '../core/designstore';
 import { Vehicle, usefulLock, pathSteer, type Controls } from '../race/vehicle';
@@ -67,6 +67,9 @@ import { LAMP_KEYS, lampState, lampSwitch, lampsLit, stepLamps } from '../render
 import { hudGaugeCar, wheelStyleOf } from './hud/logic';
 import { DriveCam, carEyes, nextView, perspective, pedalValue, pedalStep, isCamView, CAM_VIEWS, CAM_DEFAULT, TrackShot, trackCams, camShake, shaken, SHAKE_K, type CamView, type CarEyes, type CamShot, type ShakeLevel } from './drivecam';
 import { speedLines } from './speedlines';
+import { quality, setQuality as setTier } from '../render/live/quality';
+import { DynRes } from './dynres';
+import { isDev } from './shell/dev';
 import { raceCards, cardStart, CARD_TIME, type Card } from './racecards';
 
 /** what a page holding the drive gives it (the game's one page, ui/shell): the root its markup is in (found there even
@@ -164,6 +167,7 @@ const glCanvas = H.renderer?.canvas ?? document.createElement('canvas'); let liv
 const propPlaces = (): PropPlace[] => { const W2 = T.spec.width / 2; if (SCN.edge) return []; /* docs/systems/111 T1: the pits' things gone with the pits */ return TD.id === 'millbrook' ? paddockProps() : TD.id === 'road' ? pitProps(1938, { s0: START - 200, n: 8, off: W2 + 30 }, { s: START - 215, off: W2 + 12 }, { s: START, off: W2 + 4 }) : pitProps(1991, { s0: START - 120, n: 4, off: W2 + 30 }, { s: START - 140, off: W2 + 12 }, { s: START, off: W2 + 4 }); };
 let propBase: Record<string, { min: number[]; max: number[] }> | null = null;
 const loads: Promise<unknown>[] = [];   // the track's materials and props, for a host waiting on them
+if (!H.renderer) setTier('auto');   // the page of its own: the device's tier (docs/systems/151; ?q=low|high)
 try { live = H.renderer ?? new LiveRenderer(glCanvas); live.setGround(groundData(T, SCN, START, TD.groundStep)); live.setTrack(T.length, T.spec.width, T.spec.joints, START, rubberLine(T)); const L0 = live; loads.push(loadGround(L0, matchMedia('(pointer: coarse)').matches ? 512 : 1024).catch(e => console.warn('ground materials', e))); if (!H.renderer) void loadSky(L0).catch(e => console.warn('sky', e)); loads.push(loadProps(L0, () => ({ T, places: propPlaces() })).then(b => { propBase = b; }).catch(e => console.warn('props', e))); loads.push(loadBuildings(L0).catch(e => console.warn('building materials', e))); } catch (e) { console.warn('live renderer unavailable', e); live = null; }
 // the PBR detail textures (Poly Haven, CC0): loaded once, laid on when ready
 if (live && !H.renderer) { const L = live, im = [texAlb, texNor, texRgh].map(src => { const i = new Image(); i.src = src; return i; });
@@ -230,9 +234,15 @@ function cabinAtlas(L: LiveRenderer) { const d = DESIGN?.d; if (!d || atlasFor =
 /** a cabin's needles (docs/systems/109 S4/S5): each car's readings stepped toward its state, the ignition's sweep on the
  *  revs and the speed, every needle at rest while the ignition is off (race/ignition.ts) */
 const dialSt = new WeakMap<Vehicle, DialState>();
+/** the steering wheel's lock-to-lock range (deg): the player's pick (the drive's field, then the design's interior), else the package's own, else 540 */
+/** a picture's held steering wheel angle (deg, left +; null: the drive's) */
+let wheelHold: number | null = null;
+function wheelLockOf(): number { const f = Number(F.read('wheellock')); if (f) return f; const d = DESIGN?.d; if (d?.interior?.wheelLock) return d.interior.wheelLock;
+  const P = d?.pkg ? pkgReady(d.pkg) : null, w = P?.pkg.interior?.wheel_lock; return typeof w === 'number' ? w : 540; }
 function dialsOf(c: Vehicle, rig: DialRig | undefined, dt: number, drive = false): Float32Array | null { if (!rig) return null;
   let s = dialSt.get(c); if (!s || s.v.length !== rig.dials.length) { s = dialState(rig); dialSt.set(c, s); }
-  const E = c.engine, i = inputFromVehicle(c, { boostBar: c.spec.tech?.turbo?.boost ?? 0, idle: c.spec.idle }, { fuel: 0.7, steer: !rig.cabin }), sw = E.gaugeSweep;   /* a cabin with no driver (a package's): its wheel turns from here */
+  const E = c.engine, i = inputFromVehicle(c, { boostBar: c.spec.tech?.turbo?.boost ?? 0, idle: c.spec.idle }, { fuel: 0.7 }), sw = E.gaugeSweep;
+  if (!rig.cabin) i.steer = c === car && wheelHold !== null ? wheelHold * Math.PI / 180 : wheelAngle(c.steer / Math.max(1e-3, c.spec.steerLock * Math.PI / 180), wheelLockOf());   /* a cabin with no driver (a package's): its wheel turned by the steering's share of its lock times the range */
   if (!E.ignition) i.on = false; else { i.on = true; if (sw > 0) { i.rpm = sweepValue(i.rpm ?? 0, sw, 0, c.spec.redline + 400); i.kmh = sweepValue(i.kmh ?? 0, sw, 0, c.spec.topKmh || 300); } }
   const v = stepDials(s, rig, i, dt); if (drive && rig.cabin) driveCabin(c, rig, i, dt); return v; }
 /** the driver (docs/systems/118 D2-D4): posed for the player's car and the nearest few others (CABIN_NEAR), the rest
@@ -274,7 +284,7 @@ const liveOK = !!live; let liveR = live; let look: 'baked' | 'stepped' | 'pbr' |
 function drawLive(el: number) { const L = live!; cabinAtlas(L);
   if (++wearTick % 30 === 0 && document.activeElement?.id !== 'wdirt') $<HTMLInputElement>('wdirt').value = myWear[2].toFixed(2);   /* the dirt slider follows the dirt */
   if (broken.size !== liveFence) { liveFence = broken.size; for (const k of [...fenceGpu.keys()]) if (dirtyChunks.has(k)) fenceGpu.delete(k); dirtyChunks.clear(); }
-  glCanvas.width = VW; glCanvas.height = VH;
+  if (glCanvas.width !== VW || glCanvas.height !== VH) { glCanvas.width = VW; glCanvas.height = VH; }   /* set only on a change: setting it reallocates the drawing buffer (docs/systems/151) */
   const list = race ? race.cars.map(e => ({ c: e.car, sp: e.driver ? others.get(e)! : sprites, turn: e.wheelTurn })) : [{ c: car, sp: sprites, turn: wheelTurn }];
   if (DAMAGE) for (const { c, sp } of list) bend(c, sp.mesh, L); else for (const { c } of list) c.hits.length = 0;
   const near = new Set([car, ...list.map(e => e.c).filter(c => c !== car).sort((a, b) => Math.hypot(a.x - car.x, a.y - car.y) - Math.hypot(b.x - car.x, b.y - car.y)).slice(0, CABIN_NEAR)]);   /* whose drivers move */
@@ -309,24 +319,28 @@ function drawLive(el: number) { const L = live!; cabinAtlas(L);
   const S = camShot, view = S ? { x: S.at[0], y: S.at[1], z: S.at[2], ang: S.ang, pitch: S.pitch, W: VW, H: VH, cy: 0.5, eye: S.eye, fov: S.fov, near: S.near, cut: camCut, inkNear: camView === 'cabin' && eyes().seat ? 2.2 : 0,
       /* the scale at the car (the outlines' and the ground's specks' size by it) */ mm: Math.max(4, Math.min(130, Math.round(Math.max(4, Math.hypot(S.eye[0] - car.x, S.eye[1] - car.y)) * 2 * Math.tan(S.fov * Math.PI / 360) / VH * 1000))) }
     : { x: camX, y: camY, z: camZ, ang: turning() ? camAng : Math.PI / 2, pitch: pitchDeg, mm, W: VW, H: VH, cy: st.chase ? 0.66 : 0.55 };
-  ctx = main; main.clearRect(0, 0, VW, VH);
+  ctx = main; main.clearRect(0, 0, VW, VH); let drewGl = false;
   if (look === 'split') {   // the three looks side by side, the same moment: each a third of the picture, its name over it
     const w3 = Math.floor(VW / 3), names = ['기존 (단계 조명)', 'PBR 단계화', 'PBR 연속'];
     for (let k = 0; k < 3; k++) { L.render(view, cars, props, skids, { glass: 0.8, look: k, art: artOn, rays: raysOn, texK, lightK, aoK, reflK, bloomK, deep, day, photoGround: photoOn, hdri: hdriOn, dof, mb: blurOn ? mbLevel * mbK / 1.6 : 0, mbDt: el, outW, outK, inner: innerOn === 'auto' ? undefined : innerOn === 'on', inK, smoke: smokeNow() === 'off' ? undefined : smokeDraw }); main.drawImage(glCanvas, k * w3, 0, w3, VH, k * w3, 0, w3, VH); }
     main.fillStyle = 'rgba(0,0,0,0.55)'; main.fillRect(0, VH - 20, VW, 20); main.fillStyle = '#f2ead6'; main.font = '11px sans-serif'; main.textAlign = 'center';
     for (let k = 0; k < 3; k++) main.fillText(names[k]!, k * w3 + w3 / 2, VH - 6); main.fillStyle = '#000'; for (let k = 1; k < 3; k++) main.fillRect(k * w3 - 1, 0, 2, VH); main.textAlign = 'left'; }
   else if (fxMode === 1 && filmRate && clock - heldAt < 1 / 18 && held.width === VW && heldAt <= clock) { /* the hand-cranked camera: 18 frames a second, the picture held between */ }
-  else { L.render(view, cars, props, skids, { glass: 0.8, look: look === 'stepped' ? 1 : look === 'pbr' ? 2 : look === 'toon' ? 3 : look === 'drift' ? 4 : 0, toonBands: toonB, toonShade: toonS, glassRefl, art: artOn, rays: raysOn, texK, lightK, aoK, reflK, bloomK, deep, day, photoGround: photoOn, hdri: hdriOn, dof, mb: blurOn ? mbLevel * mbK / 1.6 : 0, mbDt: el, outW, outK, inner: innerOn === 'auto' ? undefined : innerOn === 'on', inK, smoke: smokeNow() === 'off' ? undefined : smokeDraw, fx: fxMode, fxK, fxPx: Math.max(1, Math.round(VH / 480)), trails, guide: guideNow() }); held.width = VW; held.height = VH; held.getContext('2d')!.drawImage(glCanvas, 0, 0); heldAt = clock; }
-  if (look !== 'split') main.drawImage(held, 0, 0);
+  else { L.render(view, cars, props, skids, { glass: 0.8, look: look === 'stepped' ? 1 : look === 'pbr' ? 2 : look === 'toon' ? 3 : look === 'drift' ? 4 : 0, toonBands: toonB, toonShade: toonS, glassRefl, art: artOn, rays: raysOn, texK, lightK, aoK, reflK, bloomK, deep, day, photoGround: photoOn, hdri: hdriOn, dof, mb: blurOn && quality.tier !== 'low' ? mbLevel * mbK / 1.6 : 0, mbDt: el, outW, outK, inner: innerOn === 'auto' ? undefined : innerOn === 'on', inK, smoke: smokeNow() === 'off' ? undefined : smokeDraw, fx: fxMode, fxK, fxPx: Math.max(1, Math.round(VH / 480)), trails, guide: guideNow() }); heldAt = clock; drewGl = true;
+    if (fxMode === 1 && filmRate) { if (held.width !== VW || held.height !== VH) { held.width = VW; held.height = VH; } held.getContext('2d')!.drawImage(glCanvas, 0, 0); } }   /* the picture kept aside only for the hand-cranked camera's held frames (docs/systems/151: one full-screen copy less) */
+  if (look !== 'split') main.drawImage(drewGl ? glCanvas : held, 0, 0);
   if (smoke.veil > 0 && smokeNow() !== 'off') { main.fillStyle = `rgba(248,248,248,${smoke.veil})`; main.fillRect(0, 0, VW, VH); }   /* the eye inside a leader's smoke: a thin white veil (docs/systems/143 §4.6) */
   drawDebris(el);
-  if (car.speed > 30) { const v = Math.min(1, (car.speed - 30) / 30) * 0.35, g = main.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VW * 0.62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${v})`); main.fillStyle = g; main.fillRect(0, 0, VW, VH); }
+  if (car.speed > 30) { main.globalAlpha = Math.min(1, (car.speed - 30) / 30) * 0.35; main.fillStyle = vignette(); main.fillRect(0, 0, VW, VH); main.globalAlpha = 1; }   /* the gradient made once a picture size */
   // the speed lines at the picture's edge (docs/systems/142 item 3), toward where the chase looks (not on the trackside
   // cameras, nor from the driver's seat: the cabin's own frame and the window's flow carry it there)
   if (speedFxK > 0 && S && camView !== 'cine' && !(camView === 'cabin' && eyes().seat)) { const ls = speedLines(car.speed * 3.6, VW, VH, VW / 2, VH * 0.45, clock, speedFxK); if (ls.length) { main.strokeStyle = '#fff'; main.lineCap = 'round';
     for (const pass of [0, 1]) { main.strokeStyle = pass ? '#fff' : 'rgba(20,22,26,0.55)'; for (const l of ls) { main.globalAlpha = Math.min(1, l.a); main.lineWidth = pass ? l.w : l.w + 2; main.beginPath(); main.moveTo(l.x0, l.y0); main.lineTo(l.x1, l.y1); main.stroke(); } }   /* white on a thin dark edge: seen on the pale concrete and on the sky alike */
     main.globalAlpha = 1; } } }
 
+/** the speed's dark vignette, its strength set by the alpha it is drawn with (made once a picture size) */
+let vigG: CanvasGradient | null = null, vigAt = '';
+function vignette(): CanvasGradient { const k = `${VW}x${VH}`; if (vigG && vigAt === k) return vigG; const g = main.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VW * 0.62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); vigG = g; vigAt = k; return g; }
 function choose(id: string) { carId = id; dcam.reset(); propSprites.clear(); broken.clear(); debris.length = 0; debris3.pieces.length = 0; fenceGpu.clear(); const spec = raceSpec(id), m = MESH_CARS.find(c => c.id === id)!;
   car = COL.equip(new Vehicle(spec, T)); car.auto = st.auto; car.place(START + 30, 0, 0); manualGear = 1; ignite(false);
   sprites = new CarSprites(meshOf(id, myNum), mm, pitchDeg, spec.steerLock * Math.PI / 180, { outline: 3, glass: 0.8 }, matchMedia('(pointer: coarse)').matches ? 1200 : 2400); sprites.prepare([0]); (live ? 0 : sprites.work(500)); sprites.prepare([-1, 1, -2, 2, -3, -4, -5]); camAng = car.yaw;
@@ -382,11 +396,13 @@ function drawBridges() { for (const l of T.spec.landmarks) { if (l.kind !== 'bri
   ctx.beginPath(); for (const [s, o] of [[l.s - 2, -W2], [l.s - 2, W2], [l.s + 3, W2], [l.s + 3, -W2]] as const) { const p = q(s, o); ctx.lineTo(...P(p.x + 2, p.y - 2, p.z)); } ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#7d756a'; ctx.strokeStyle = '#2a2622'; ctx.lineWidth = 2; ctx.beginPath(); for (const [s, o] of [[l.s - 1.5, -W2], [l.s - 1.5, W2], [l.s + 1.5, W2], [l.s + 1.5, -W2]] as const) { const p = q(s, o); ctx.lineTo(...P(p.x, p.y, h + Math.max(a.z, b.z))); } ctx.closePath(); ctx.fill(); ctx.stroke(); void d; } }
 // ---- the minimap: the circuit, the line, every car ----
-const MINI = $<HTMLCanvasElement>('mini'), mctx = MINI.getContext('2d')!; let mbox = { x0: 0, y0: 0, k: 1 };
-function miniBox() { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const n of T.nodes) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); } const k = 130 / Math.max(x1 - x0, y1 - y0); mbox = { x0: x0 - (150 / k - (x1 - x0)) / 2, y0: y1 + (150 / k - (y1 - y0)) / 2, k }; }
+const MINI = $<HTMLCanvasElement>('mini'), mctx = MINI.getContext('2d')!; let mbox = { x0: 0, y0: 0, k: 1 }, miniPath: Path2D | null = null;
+function miniBox() { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const n of T.nodes) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); } miniPath = null; const k = 130 / Math.max(x1 - x0, y1 - y0); mbox = { x0: x0 - (150 / k - (x1 - x0)) / 2, y0: y1 + (150 / k - (y1 - y0)) / 2, k }; }
 miniBox();
 const mp = (x: number, y: number): [number, number] => [(x - mbox.x0) * mbox.k, (mbox.y0 - y) * mbox.k];
-function mini() { mctx.clearRect(0, 0, 150, 150); mctx.lineJoin = 'round'; mctx.strokeStyle = '#111'; mctx.lineWidth = 7; mctx.beginPath(); const every = Math.max(8, Math.round(T.length / 600)); T.nodes.forEach((n, i) => { if (i % every) return; const [X, Y] = mp(n.x, n.y); if (i) mctx.lineTo(X, Y); else mctx.moveTo(X, Y); }); mctx.closePath(); mctx.stroke(); mctx.strokeStyle = 'rgba(245,242,235,0.95)'; mctx.lineWidth = 3; mctx.stroke();
+function mini() { mctx.clearRect(0, 0, 150, 150); mctx.lineJoin = 'round'; mctx.strokeStyle = '#111'; mctx.lineWidth = 7;
+  const path = miniPath ??= (() => { const p = new Path2D(), every = Math.max(8, Math.round(T.length / 600)); T.nodes.forEach((n, i) => { if (i % every) return; const [X, Y] = mp(n.x, n.y); if (i) p.lineTo(X, Y); else p.moveTo(X, Y); }); p.closePath(); return p; })();   /* the track's line made once a track (docs/systems/151) */
+  mctx.stroke(path); mctx.strokeStyle = 'rgba(245,242,235,0.95)'; mctx.lineWidth = 3; mctx.stroke(path);
   { const a = T.point(START, -18), b = T.point(START, 18), [ax, ay] = mp(a.x, a.y), [bx, by] = mp(b.x, b.y); mctx.strokeStyle = '#fff'; mctx.lineWidth = 2; mctx.beginPath(); mctx.moveTo(ax, ay); mctx.lineTo(bx, by); mctx.stroke(); }
   const dots = race ? race.cars.map(e => ({ c: e.car, me: !e.driver })) : [{ c: car, me: true }];
   for (const d of dots) { const [X, Y] = mp(d.c.x, d.c.y); mctx.fillStyle = d.me ? '#ffb347' : '#9fc3ff'; mctx.beginPath(); mctx.arc(X, Y, d.me ? 4 : 3, 0, Math.PI * 2); mctx.fill(); if (d.me) { mctx.strokeStyle = '#000'; mctx.lineWidth = 1; mctx.stroke(); } } }
@@ -561,15 +577,19 @@ function drawCar() { const z = T.height(car.s, car.off) + car.zb, roll = car.til
   const f = sprites.get(sprites.key(car.yaw - a, roll, car.steer, wheelTurn, car.speed)), [X, Y] = P(car.x, car.y, z); ctx.drawImage(f.canvas, Math.round(X - f.ax), Math.round(Y - f.ay)); }
 function drawPuffs() { if (live) return; for (const p of puffs) { ctx.fillStyle = `rgba(205,200,190,${p.a})`; const r = p.r * 1000 / mm; ctx.beginPath(); ctx.arc(...P(p.x, p.y, p.z), r, 0, Math.PI * 2); ctx.fill(); } }
 const fmt = (t: number) => t > 0 ? `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}` : '-';
+/** the readouts written only when they change (docs/systems/151: no layout work for an unchanged line, every frame) */
+const shown = new Map<string, string>(), changed = (k: string, v: string) => { if (shown.get(k) === v) return false; shown.set(k, v); return true; };
+const putHTML = (id: string, v: string) => { if (changed(`h:${id}`, v)) $(id).innerHTML = v; }, putText = (id: string, v: string) => { if (changed(`t:${id}`, v)) $(id).textContent = v; };
+const putCss = (id: string, h: string) => { if (changed(`c:${id}`, h)) ($(id) as HTMLElement).style.height = h; };
 function hud() { for (const ev of car.engine.take()) { if (ev === 'catch') snd?.hit('catch'); const t = ENGINE_SAY[ev]; if (t) say(t); }
   // docs/systems/145 U4: the old readouts (the LAP/LAST/BEST cards, the status chips, the hint lines) are gone from the picture;
   // the engine's and the technology's readouts and the notes go to the debug panel's sinks, the HUD keeps the minimal set
   { const h = car.health, w = h.warnings(car.rpm, car.spec.redline), cls = (k: string) => w.includes(k) ? (k === 'boil' ? 'boil' : 'hot') : '';
-    $('heat').innerHTML = `<span class="${cls('boil') || cls('water')}">물 ${h.water.toFixed(0)}°</span><span class="${cls('oil')}">오일 ${h.oil.toFixed(0)}°</span>${h.level < 0.98 ? `<span class="hot">냉각수 ${(h.level * 100).toFixed(0)}%</span>` : ''}${w.includes('revs') ? '<span class="boil">과회전</span>' : ''}${h.failed ? `<span class="boil">${({ gasket: '개스킷 파손', valve: '밸브 손상', bearing: '베어링 소착', seized: '엔진 고착' } as Record<string, string>)[h.failed]}</span>` : ''}${techHud()}`;
+    putHTML('heat', `<span class="${cls('boil') || cls('water')}">물 ${h.water.toFixed(0)}°</span><span class="${cls('oil')}">오일 ${h.oil.toFixed(0)}°</span>${h.level < 0.98 ? `<span class="hot">냉각수 ${(h.level * 100).toFixed(0)}%</span>` : ''}${w.includes('revs') ? '<span class="boil">과회전</span>' : ''}${h.failed ? `<span class="boil">${({ gasket: '개스킷 파손', valve: '밸브 손상', bearing: '베어링 소착', seized: '엔진 고착' } as Record<string, string>)[h.failed]}</span>` : ''}${techHud()}`);
     hotNow = w.some(k => k !== 'revs') || !!h.failed || h.level < 0.98; }
   if (car.lastFailure) { const f = car.lastFailure; car.lastFailure = null; snd?.hit('bang'); say(({ gasket: '헤드 개스킷이 나갔습니다 — 출력이 떨어지고 더 뜨거워집니다', valve: '과회전으로 밸브가 상했습니다 — 출력이 떨어집니다', bearing: '오일이 너무 뜨거워 베어링이 녹아붙었습니다 — 엔진이 멈췄습니다', seized: '과열로 엔진이 고착됐습니다 — 엔진이 멈췄습니다' } as Record<string, string>)[f]!); msgT = 6; }
-  ($('gasbar') as HTMLElement).style.height = `${input.throttle * 100}%`; ($('brakebar') as HTMLElement).style.height = `${input.brake * 100}%`;
-  $('bake').textContent = sprites.pending && sprites.count > 0 ? `그림 굽는 중 ${sprites.count}장` : ''; $('msg').textContent = msgT > 0 ? msg : '';
+  putCss('gasbar', `${Math.round(input.throttle * 100)}%`); putCss('brakebar', `${Math.round(input.brake * 100)}%`);
+  putText('bake', sprites.pending && sprites.count > 0 ? `그림 굽는 중 ${sprites.count}장` : ''); putText('msg', msgT > 0 ? msg : '');
   let top: HudRace;
   if (race) { const me = race.player!, ord = race.order(), pos = ord.indexOf(me) + 1, wait = me.start - race.clock;
     top = { pos, of: race.cars.length, lap: me.lapAt.length, laps: race.laps, time: wait > 0 ? 0 : me.finish ? me.finish - (me.lapAt.length <= 1 ? me.start : me.lapAt[me.lapAt.length - 1]!) : race.clock - (me.lapAt.length <= 1 ? me.start : me.lapAt[me.lapAt.length - 1]!), delta: me.finish || wait > 0 ? null : lapDelta(), warn: hotNow };
@@ -722,7 +742,7 @@ function controls(dt: number): Controls { const left = down('arrowleft', 'a'), r
 // ---- the loop ----
 /** docs/systems/131 item 2: the drawn pose between physics steps */ const interp = new Interp(); let wheelTurnPrev = 0;
 let last = performance.now(), acc = 0, running = true, looping = true;   // running: wanted on (a host pauses it); looping: a frame asked for
-function frame(now: number) { const el = Math.min(0.1, (now - last) / 1000); last = now; acc += el; clock += el; msgT -= el; readPad();
+function frame(now: number) { const el = Math.min(0.1, (now - last) / 1000); pace(now - last); last = now; acc += el; clock += el; msgT -= el; readPad();
   const drawn = race ? race.cars.map(e => e.car) : [car];
   while (acc >= DT) { acc -= DT; for (const c of drawn) interp.keep(c); wheelTurnPrev = wheelTurn; if (st.pilot && !car.engine.fuelled) car.engine.startNow(); const u = burn ? { ...controls(DT), throttle: 0.35, brake: 0, steer: 0 } : st.pilot ? pilot.drive(car) : controls(DT);
     if (race) { race.step(DT, u); wheelTurn = race.player!.wheelTurn; if (race.done && !$('results').dataset.shown && finishAt >= 0 && clock - finishAt > 2.4) results();   /* the finish's card first (docs/systems/142 item 4) */ } else { car.step(DT, u); wheelTurn += (car.w[0]! + car.w[1]!) / 2 * DT; }
@@ -756,7 +776,7 @@ function frame(now: number) { const el = Math.min(0.1, (now - last) / 1000); las
   { const R = SCN.railway; let len = 0; for (let k = 0; k + 1 < R.length; k++) len += Math.hypot(R[k + 1]![0] - R[k]![0], R[k + 1]![1] - R[k]![1]);   // the train: now and then along the line
     if (train.d < 0) { train.wait -= el; if (train.wait <= 0) train.d = 0; } else { train.d += 24 * el; if (train.d > len + 80) { train.d = -1; train.wait = 70 + Math.random() * 120; } }
     if (snd) { const q = trainCars()[0]; snd.train = q ? Math.max(0, 1 - Math.hypot(q.x - car.x, q.y - car.y) / 400) : 0; } }
-  stepLamps(lampSt, el, car.sw ?? 0); drawWorld(el); drawPuffs(); drawSteam(el); dials(); hud(); mini(); sounds(); tele.draw(car, input.steer); if (pad && !st.pilot) rumble.feel(pad, rumbleOf({ cues: [0, 1, 2, 3].map(i => skidOf(car, i)), kerb: [0, 1, 2, 3].map(i => roadOf(car, i) === 'kerb'), speed: car.speed, abs: car.absOn, t: clock }), clock); else rumble.feel(pad, { strong: 0, weak: 0 }, clock); (live ? 0 : sprites.work(5)); if (!live) for (const sp of others.values()) sp.work(2); interp.restore(); wheelTurn = wheelTurnNow; if (running) requestAnimationFrame(frame); else looping = false; }
+  stepLamps(lampSt, el, car.sw ?? 0); drawWorld(el); drawPuffs(); drawSteam(el); dials(); hud(); mini(); sounds(); tele.draw(car, input.steer); if (pad && !st.pilot) rumble.feel(pad, rumbleOf({ cues: [0, 1, 2, 3].map(i => skidOf(car, i)), kerb: [0, 1, 2, 3].map(i => roadOf(car, i) === 'kerb'), speed: car.speed, abs: car.absOn, t: clock }), clock); else rumble.feel(pad, { strong: 0, weak: 0 }, clock); (live ? 0 : sprites.work(5)); if (!live) for (const sp of others.values()) sp.work(2); interp.restore(); wheelTurn = wheelTurnNow; paceEnd(); if (running) requestAnimationFrame(frame); else looping = false; }
 // ---- page ----
 const pick = $<HTMLSelectElement>('car'); if (!H.oneMake) { for (const id of RACE_CARS) pick.add(new Option(raceSpec(id).name, id));   // the game's page: the design alone (docs/systems/113 V0)
 { const g = document.createElement('optgroup'); g.label = '새 3D 차 (레퍼런스 시트로 제작)'; for (const id of NEW_CARS) g.append(new Option(raceSpec(id).name, id)); pick.append(g); }
@@ -907,16 +927,29 @@ $<HTMLSelectElement>('scale').addEventListener('change', e => { want(pitchDeg, +
 let fitN = 0;
 function fit() {   // the picture fills the window (review 145), in big pixels: one picture pixel to k screen pixels
   fitN++;
-  const k = Math.max(1, Math.round(innerWidth / 900)); VW = Math.ceil(innerWidth / k / 2) * 2; VH = Math.ceil(innerHeight / k);
-  cv.width = VW; cv.height = VH; cv.style.width = `${VW * k}px`; cv.style.height = `${VH * k}px`; ctx.imageSmoothingEnabled = false; }
+  // the low tier's picture at the frame time's scale of the window's pixels (docs/systems/151), stretched to the window
+  const k = Math.max(1, Math.round(innerWidth / 900)), r = quality.tier === 'low' ? dyn.scale : 1, W0 = Math.ceil(innerWidth / k / 2) * 2, H0 = Math.ceil(innerHeight / k);
+  VW = Math.ceil(W0 * r / 2) * 2; VH = Math.ceil(H0 * r);
+  cv.width = VW; cv.height = VH; cv.style.width = `${W0 * k}px`; cv.style.height = `${H0 * k}px`; ctx.imageSmoothingEnabled = false; }
+// ---- the frame's pace (docs/systems/151): the resolution following the frame time on the low tier; under ?dev=1 a
+// small readout of the frames a second, the frame time (mean and worst), the script's time a frame and the picture ----
+const dyn = new DynRes(); let paceT0 = 0, paceN = 0, paceMs = 0, paceWorst = 0, paceJs = 0, paceAt = 0;
+const paceBox = isDev((() => { try { return localStorage; } catch { return null; } })()) ? (() => { const d = document.createElement('div'); d.id = 'gh-fps';
+  d.style.cssText = 'position:fixed;left:4px;top:4px;z-index:99;font:11px/1.25 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.6);padding:3px 5px;pointer-events:none;white-space:pre'; document.body.append(d); return d; })() : null;
+function pace(ms: number) { paceT0 = performance.now(); if (!(ms > 0) || ms > 250) return; paceN++; paceMs += ms; paceWorst = Math.max(paceWorst, ms);
+  if (live && quality.tier === 'low' && running && dyn.step(ms)) fit(); }
+function paceEnd() { paceJs += performance.now() - paceT0; if (!paceBox || !paceN || paceT0 - paceAt < 500) return; paceAt = paceT0;
+  if (!paceBox.isConnected) document.body.append(paceBox);
+  paceBox.textContent = `${(1000 / (paceMs / paceN)).toFixed(0)} fps  ${(paceMs / paceN).toFixed(1)} ms (최대 ${paceWorst.toFixed(0)})\nJS ${(paceJs / paceN).toFixed(1)} ms  ${VW}x${VH} ×${quality.tier === 'low' ? dyn.scale.toFixed(1) : '1'}  ${quality.tier}`;
+  paceN = 0; paceMs = 0; paceWorst = 0; paceJs = 0; }
 addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200)); fit(); showTrack(); choose(carId); camX = car.x; camY = car.y; camZ = 0;
 { const sel = $<HTMLSelectElement>('camview'); for (const c of CAM_VIEWS) sel.add(new Option(c.name, c.id)); sel.addEventListener('change', () => { useView(sel.value as CamView); sel.blur(); }); }
 useView(camView); camShow(); requestAnimationFrame(frame);
-(globalThis as { __drive?: unknown }).__drive = { /** the drive's sound (null while off): the page tests read its context and gains */ get sound() { return snd; }, /** a race card shown now (the pictures' tools) */ card(c: Card) { showCard(c); }, set look(v: [number, number, number] | null) { lookAt = v; }, get car() { return car; }, get tele() { return tele; }, get L() { return live; }, get damage() { const e = dmg.get(car); return e ? { worst: e.D.worst, taken: e.D.taken } : null; }, get race() { return race; }, /** a race started with these fields (the page tools: tools/ref/perfcount.mjs) */ startRace(o: Record<string, string>) { for (const [k, v] of Object.entries(o)) F.set(k, v); startRace(); }, /** run the world on by t seconds at once, the test driver at the wheel (page tests on slow software GL) */ advance(t: number) { for (let k = 0; k < t / DT; k++) { const u = pilot.drive(car); if (race) race.step(DT, u); else car.step(DT, u); } }, get SCN() { return SCN; }, get T() { return T; }, /** the controls as the car gets them, the touch pedals' own amounts, the camera's last shot (alpha 0.12) */ get input() { return input; }, /** 연기 품질 now, and the smoke itself (its puffs, veil) */ get smokeTier() { return smokeNow(); }, get smoke() { return smoke; }, /** spin the rear wheels at a standstill for t seconds (the burnout's smoke) */ burnout(t: number) { burn = { t, p: [...car.p], q: [...car.q] }; }, /** the free orthographic view looking along `ang` (rad, world), tilted `pitch` degrees, `m` mm a pixel (the smoke's pictures) */ orbit(ang: number, pitch: number, m: number) { useView('top'); setFree(true); camAng = ang; want(pitch, m); }, get pedal() { return pedal; }, get shot() { return camShot; }, /** the trackside cameras (docs/systems/142 item 6) and the one on air */ get trackCams() { return TCAMS; }, get trackCam() { return tshot.cam; }, /** the chase camera (its orbit and tilt set by the smoke's pictures) */ get cam() { return dcam; }, /** a puff of smoke put out (the smoke's pictures) */ puff(k: SmokeKind, x: number, y: number, z: number, vx: number, vy: number, vz: number, a = 1) { smoke.emit(k, x, y, z, vx, vy, vz, a, z - 0.15); } };   // for the page tests (tools): place the car, read the scenery
+(globalThis as { __drive?: unknown }).__drive = { /** the drive's sound (null while off): the page tests read its context and gains */ get sound() { return snd; }, /** a race card shown now (the pictures' tools) */ card(c: Card) { showCard(c); }, set look(v: [number, number, number] | null) { lookAt = v; }, get car() { return car; }, /** the cockpit's steering wheel held at an angle (deg, left +; null: the drive's): the pictures' tools */ get wheelHold() { return wheelHold; }, set wheelHold(v: number | null) { wheelHold = v; }, get tele() { return tele; }, get L() { return live; }, get damage() { const e = dmg.get(car); return e ? { worst: e.D.worst, taken: e.D.taken } : null; }, get race() { return race; }, /** a race started with these fields (the page tools: tools/ref/perfcount.mjs) */ startRace(o: Record<string, string>) { for (const [k, v] of Object.entries(o)) F.set(k, v); startRace(); }, /** run the world on by t seconds at once, the test driver at the wheel (page tests on slow software GL) */ advance(t: number) { for (let k = 0; k < t / DT; k++) { const u = pilot.drive(car); if (race) race.step(DT, u); else car.step(DT, u); } }, get SCN() { return SCN; }, get T() { return T; }, /** the controls as the car gets them, the touch pedals' own amounts, the camera's last shot (alpha 0.12) */ get input() { return input; }, /** 연기 품질 now, and the smoke itself (its puffs, veil) */ get smokeTier() { return smokeNow(); }, get smoke() { return smoke; }, /** spin the rear wheels at a standstill for t seconds (the burnout's smoke) */ burnout(t: number) { burn = { t, p: [...car.p], q: [...car.q] }; }, /** the free orthographic view looking along `ang` (rad, world), tilted `pitch` degrees, `m` mm a pixel (the smoke's pictures) */ orbit(ang: number, pitch: number, m: number) { useView('top'); setFree(true); camAng = ang; want(pitch, m); }, get pedal() { return pedal; }, get shot() { return camShot; }, /** the trackside cameras (docs/systems/142 item 6) and the one on air */ get trackCams() { return TCAMS; }, get trackCam() { return tshot.cam; }, /** the chase camera (its orbit and tilt set by the smoke's pictures) */ get cam() { return dcam; }, /** a puff of smoke put out (the smoke's pictures) */ puff(k: SmokeKind, x: number, y: number, z: number, vx: number, vy: number, vz: number, a = 1) { smoke.emit(k, x, y, z, vx, vy, vz, a, z - 0.15); } };   // for the page tests (tools): place the car, read the scenery
 const ready = Promise.all(loads).then(() => undefined);
 return {
-  pause() { if (!running) return; running = false; keys.clear(); input.throttle = 0; input.brake = 0; input.hand = 0; void snd?.ctx.suspend().catch(() => {}); },
-  resume() { running = true; void snd?.ctx.resume().catch(() => {}); if (!looping) { looping = true; last = performance.now(); acc = 0; requestAnimationFrame(frame); } },
+  pause() { if (!running) return; running = false; if (paceBox) paceBox.hidden = true; keys.clear(); input.throttle = 0; input.brake = 0; input.hand = 0; void snd?.ctx.suspend().catch(() => {}); },
+  resume() { running = true; if (paceBox) paceBox.hidden = false; dyn.reset(); fit(); void snd?.ctx.resume().catch(() => {}); if (!looping) { looping = true; last = performance.now(); acc = 0; requestAnimationFrame(frame); } },
   get paused() { return !running; },
   restart() { if (race) { startRace(); return; } choose(carId); camX = car.x; camY = car.y; camZ = 0; camAng = car.yaw; },
   useDesign(d: Design | null) { DESIGN = d ? addDesign(d) : H.oneMake ? addDesign(stockOf()) : null; if (!DESIGN && carId.startsWith('design:')) carId = RACE_CARS[0]!; dTop = 0; dTopKept = 0; showDesign(); pick.value = carId;

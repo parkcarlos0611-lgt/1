@@ -94,6 +94,12 @@ export interface DialBone { id: DialId | 'steer'; bone: number; pivot: V; right:
 export interface DialRig { dials: DialBone[]; bones: number; cabin?: CabinRig; /** the instruments' night glow colour (GaugeCar.glow) */ glow?: string }
 /** the most bones a cabin has: itself, the eight needles, the steering wheel, the driver's fifteen pieces, the lever, the handbrake, three pedals */
 export const DIAL_BONES = 2 + DIAL_IDS.length + 15 + 5;
+/** the steering wheel's lock-to-lock ranges the player can pick (degrees, end to end) */
+export const WHEEL_LOCKS = [540, 720, 1080] as const;
+export type WheelLock = typeof WHEEL_LOCKS[number];
+/** the steering wheel's angle (rad, left +) for the steering's share of its full lock (-1..1: the road wheels' angle over
+ *  their lock, after the drive's smoothing and assists) and the wheel's lock-to-lock range (deg): 540 turns it ±270° */
+export const wheelAngle = (steer: number, lockDeg: number): number => Math.max(-1, Math.min(1, steer)) * lockDeg * Math.PI / 360;
 /** what the instruments read: the drive's state, in the dials' own units. Anything left out rests */
 export interface InteriorInput { /** the engine running (off: every needle falls to its rest) */ on?: boolean; rpm?: number; /** km/h */ kmh?: number; /** bar over the air's */ boost?: number; /** deg C */ oilTemp?: number; water?: number; /** bar */ oilPress?: number; /** 0..1 */ oilLevel?: number; fuel?: number; /** the steering wheel's angle (rad, to the left +) */ steer?: number;
   /** the driver's controls (docs/systems/118 D2): the pedals (0..1), the gear (and reverse), the box's forward gears, a paddle box (no lever), the handbrake (0..1), the starter turning, the engine running */

@@ -79,10 +79,11 @@ export const FRAME_INTERIOR: Partial<Record<FrameId, Record<InteriorSetId, { nam
 export const interiorSetOf = (f: FrameId, s: InteriorSetId): { name: string; note: string } => FRAME_INTERIOR[f]?.[s] ?? INTERIOR_SETS[s];
 export const TRIM_IDS: TrimId[] = ['black', 'brown', 'tan'];
 export const TRIM_NAME: Record<TrimId, string> = { black: '검정', brown: '갈색', tan: '황갈색' };
-export interface InteriorPick { set: InteriorSetId; trim: TrimId }
+export interface InteriorPick { set: InteriorSetId; trim: TrimId; /** the steering wheel's lock-to-lock range (deg; absent: the car's own) */ wheelLock?: 540 | 720 | 1080 }
 /** the old kit's interior as a set (docs/systems/115 §7: light the drift set, luxury the stock one in tan, standard the stock one in black) */
 export function interiorOfKit(k: 'light' | 'standard' | 'luxury'): InteriorPick { return k === 'light' ? { set: 'drift', trim: 'black' } : k === 'luxury' ? { set: 'stock', trim: 'tan' } : { set: 'stock', trim: 'black' }; }
 /** and back: what the set weighs as (the stock set in tan is the luxurious one: leather all round, air conditioning) */
 export function kitOfInterior(p: InteriorPick): 'light' | 'standard' | 'luxury' { return p.set === 'drift' ? 'light' : p.trim === 'tan' ? 'luxury' : 'standard'; }
 export function fitInterior(v: unknown, d: InteriorPick): InteriorPick { const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
-  return { set: (INTERIOR_SET_IDS as unknown[]).includes(o.set) ? o.set as InteriorSetId : d.set, trim: (TRIM_IDS as unknown[]).includes(o.trim) ? o.trim as TrimId : d.trim }; }
+  const wl = [540, 720, 1080].includes(o.wheelLock as number) ? { wheelLock: o.wheelLock as 540 | 720 | 1080 } : d.wheelLock ? { wheelLock: d.wheelLock } : {};
+  return { set: (INTERIOR_SET_IDS as unknown[]).includes(o.set) ? o.set as InteriorSetId : d.set, trim: (TRIM_IDS as unknown[]).includes(o.trim) ? o.trim as TrimId : d.trim, ...wl }; }

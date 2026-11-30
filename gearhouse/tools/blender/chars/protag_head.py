@@ -56,7 +56,7 @@ FRONT = [(-0.004, 0.062), (0.000, 0.068), (0.010, 0.075), (0.025, 0.078), (0.043
          (0.105, 0.084), (0.125, 0.088), (0.140, 0.090)]
 BACK = [(-0.004, 0.058), (0.000, 0.050), (0.008, 0.030), (0.016, 0.010), (0.026, -0.010), (0.040, -0.026), (0.060, -0.040),
         (0.080, -0.050), (0.100, -0.056), (0.140, -0.060)]
-SQ = [(-0.004, 2.0), (0.010, 2.3), (0.030, 2.8), (0.060, 3.4), (0.090, 3.6), (0.140, 3.0)]
+SQ = [(-0.004, 2.0), (0.010, 2.3), (0.030, 2.8), (0.055, 4.0), (0.075, 5.2), (0.098, 5.2), (0.118, 4.2), (0.140, 3.0)]
 CRANIUM = ((-0.014, 0.0, 0.134), (0.101, 0.080, 0.088))   # no wider than the face at the eyes: the picture's face is 0.31 eye widths a side
 NOSE = (Vector((0.079, 0.0, 0.074)), Vector((0.091, 0.0, 0.046)), 0.0015, 0.0040)   # bridge root, tip, their radii
 ZMAX = 0.140
@@ -197,71 +197,78 @@ def neck(close, mouth):
         mouth.tri(A[k], B[k2], B[k], inn, [na(A[k]), na(B[k2]), na(B[k])], [SWATCH_SHADE] * 3)
 
 # ---------------------------------------------------------------------------------------------------------------------
-# The hair. Each spike: (root azimuth deg, root elevation deg from C0, tip F R Z, base half width, ridge height, bulge,
-# the way its broad side faces). The root sits in the cap; the sweep leaves it outward, bends by the bulge and ends on
-# the tip; the section is a flat triangle whose ridge faces 'r' away from the head, 'f' forward (the side and top
-# spikes: broad seen from the front, as the picture shows them), 's' to its side (the back's: broad from the side).
-# Tips read off the picture's front head (R = the head's right, the picture's left); a bang's tip F None: just in
-# front of the forehead there.
+# The hair (docs/systems/149 §8-3): few, large plate clumps in three layers, every one flowing out of the crown's whorl,
+# shaped to the picture's silhouette from the front, three-quarter and side:
+#   - the base: the scalp's own hair-coloured cap, inflated (skull() above);
+#   - the mid layer: big plates radiating from the whorl like a sunburst: tall ones on top, two a side out past the face
+#     (twice its width, as the picture has it), the back sweeping back and down, the nape's point;
+#   - the front layer: the bangs (a long middle lock down between the brows, one each way out of it, the forehead seen
+#     between them), the sideburn locks down in front of the ears and the low temple locks behind them.
+# Each clump is a bent plate: a flat diamond section (wide across, thin through) swept along a bezier from its root on
+# the cap to its tip, tapering to a point; its ridge faces out and up, so the two upper facets take the light (one
+# brighter) and the underside stays dark. Each row: (tip F R Z, root pull toward the whorl 0..1, half width, half
+# thickness, bulge, the way its broad side faces: 'f' forward (seen broad from the front), 'r' out from the head
+# (lying on it), 's' to the side (the back's, broad from the side)). A bang's tip F None: just in front of the forehead there.
 # ---------------------------------------------------------------------------------------------------------------------
-SPIKES = [
-    # the bangs: five broad blades from the front of the crown over the forehead, ending at the brows' top; the middle
-    # one longer, down between the brows
-    (34, 42, (None, 0.076, 0.130), 0.054, 0.024, 0.012, 'r'), (14, 46, (None, 0.040, 0.128), 0.054, 0.024, 0.012, 'r'),
-    (-6, 48, (None, 0.004, 0.100), 0.054, 0.024, 0.012, 'r'), (-26, 46, (None, -0.038, 0.132), 0.054, 0.024, 0.012, 'r'),
-    (-48, 40, (None, -0.074, 0.126), 0.052, 0.024, 0.010, 'r'),
-    # the sides: out past the face's width (the picture's hair is twice as wide): high ones out and up, middle ones out,
-    # low ones out and down behind the ears and the jaw
-    (74, 62, (0.000, 0.165, 0.200), 0.050, 0.024, 0.010, 'f'), (88, 42, (0.000, 0.160, 0.142), 0.050, 0.024, 0.008, 'f'),
-    (104, 22, (-0.025, 0.142, 0.088), 0.044, 0.022, 0.008, 'f'), (125, 6, (-0.050, 0.098, 0.030), 0.038, 0.018, 0.006, 'f'),
-    (-76, 58, (0.000, -0.150, 0.208), 0.050, 0.024, 0.010, 'f'), (-92, 36, (-0.006, -0.158, 0.128), 0.050, 0.024, 0.008, 'f'),
-    (-110, 14, (-0.035, -0.130, 0.068), 0.042, 0.021, 0.006, 'f'), (-128, 2, (-0.055, -0.094, 0.028), 0.036, 0.018, 0.006, 'f'),
-    # the top: tufts up, out and back, scattered (not a crown: lengths and leans differ), the tallest a little off the middle
-    (12, 80, (0.020, 0.026, 0.288), 0.050, 0.024, 0.012, 'f'), (56, 70, (-0.005, 0.112, 0.262), 0.048, 0.023, 0.012, 'f'),
-    (-28, 74, (0.010, -0.050, 0.262), 0.046, 0.022, 0.012, 'f'), (-62, 64, (0.000, -0.098, 0.242), 0.044, 0.022, 0.010, 'f'),
-    (130, 74, (-0.085, 0.062, 0.262), 0.048, 0.023, 0.012, 'f'), (-140, 70, (-0.095, -0.050, 0.252), 0.048, 0.023, 0.012, 'f'),
-    # the back: spikes sweeping back and down, the nape's points under them
-    (155, 50, (-0.170, 0.055, 0.205), 0.048, 0.023, 0.010, 's'), (-160, 46, (-0.172, -0.060, 0.190), 0.048, 0.023, 0.010, 's'),
-    (180, 26, (-0.185, 0.000, 0.140), 0.048, 0.023, 0.010, 's'), (140, 26, (-0.150, 0.108, 0.112), 0.044, 0.022, 0.010, 's'),
-    (-140, 24, (-0.150, -0.112, 0.106), 0.044, 0.022, 0.010, 's'), (162, 4, (-0.145, 0.050, 0.058), 0.044, 0.022, 0.008, 's'),
-    (-162, 2, (-0.142, -0.054, 0.054), 0.044, 0.022, 0.008, 's'), (180, -16, (-0.112, 0.000, 0.024), 0.038, 0.019, 0.006, 's'),
+WHORL = Vector((-0.040, -0.012, 0.236))
+CLUMPS = [
+    # the mid layer: the top's tall plates (the tallest a little to the head's left, as the picture has it), leaning
+    # apart, not a crown: their heights and leans differ; broad seen from the front
+    ((0.000, -0.045, 0.338), 0.30, 0.058, 0.016, 0.014, 'f'), ((0.020, 0.075, 0.305), 0.30, 0.056, 0.016, 0.014, 'f'),
+    ((-0.110, 0.015, 0.318), 0.25, 0.056, 0.016, 0.012, 's'), ((0.060, 0.010, 0.272), 0.40, 0.050, 0.015, 0.010, 'r'),
+    # the sides: an upper plate out and up, a middle one straight out (the face's width twice over); broad from the front
+    ((0.010, 0.182, 0.236), 0.35, 0.056, 0.016, 0.014, 'f'), ((-0.010, 0.190, 0.150), 0.40, 0.054, 0.016, 0.012, 'f'),
+    ((0.005, -0.180, 0.244), 0.35, 0.056, 0.016, 0.014, 'f'), ((-0.012, -0.188, 0.160), 0.40, 0.054, 0.016, 0.012, 'f'),
+    # the back: back and a little up, back and down, the nape's point; broad from the side
+    ((-0.205, 0.065, 0.236), 0.30, 0.060, 0.017, 0.014, 's'), ((-0.200, -0.075, 0.176), 0.35, 0.060, 0.017, 0.012, 's'),
+    ((-0.150, 0.010, 0.060), 0.50, 0.058, 0.016, 0.010, 's'),
+    # the front layer: the bangs, lying on the forehead (broad outward)
+    ((None, -0.012, 0.106), 0.30, 0.042, 0.012, 0.010, 'r'), ((None, 0.068, 0.124), 0.30, 0.040, 0.012, 0.010, 'r'),
+    ((None, -0.078, 0.130), 0.30, 0.038, 0.012, 0.010, 'r'),
+    # the sideburn locks in front of the ears, and the low temple locks out and down behind them
+    ((0.030, 0.088, 0.048), 0.65, 0.030, 0.010, 0.006, 'r'), ((0.030, -0.088, 0.048), 0.65, 0.030, 0.010, 0.006, 'r'),
+    ((-0.045, 0.152, 0.075), 0.55, 0.040, 0.012, 0.008, 'f'), ((-0.045, -0.152, 0.075), 0.55, 0.040, 0.012, 0.008, 'f'),
 ]
 def front_at(R, z):
     """the head's front surface F at (R, z): scanned in from ahead"""
     F = 0.2
     while F > -0.1 and head_sdf(Vector((F, R, z))) > 0: F -= 0.0005
     return F
-def cap_point(th_deg, ph_deg):
-    th, ph = math.radians(th_deg), math.radians(ph_deg); d = ray_dir(th, ph); p = ray_hit(d)
-    return p + d * (inflate(p, th) - 0.010)
-def spike(part, root, tip, w0, h0, bulge, way, close):
-    out0 = (root - C0).normalized(); L = (tip - root).length
-    P0, P3 = root, tip; P1 = P0 + out0 * L * 0.35; mid = (P0 + P3) / 2; P2 = mid + ((mid - C0).normalized() * bulge) + (P3 - P1) * 0.15
-    S = [0.0, 0.3, 0.6, 0.84] if close else [0.0, 0.5]
+def cap_at(d):
+    """the hair cap's surface along the ray from C0 in direction d"""
+    p = ray_hit(d); th = math.atan2(p.y, p.x)
+    return p + d * (inflate(p, th) if p.z > hairline(th) else 0.0)
+def clump(part, tip, pull, w0, h0, bulge, way, close):
+    """one plate: rooted on the cap between the whorl and the tip's way, swept out to the tip"""
+    dt = (tip - C0).normalized(); dw = (WHORL - C0).normalized(); d0 = (dt * (1 - pull) + dw * pull).normalized()
+    root = cap_at(d0) - d0 * 0.012           # sunk a little into the cap
+    L = (tip - root).length; out0 = (root - C0).normalized()
+    P0, P3 = root, tip; P1 = P0 + out0 * L * 0.30; mid = (P0 + P3) / 2; P2 = mid + (mid - C0).normalized() * bulge + (P3 - P1) * 0.12
     pts = geometry.interpolate_bezier(P0, P1, P2, P3, 33)
     def at(s):
         i = min(31, int(s * 32)); f = s * 32 - i; c = pts[i].lerp(pts[i + 1], f); t = (pts[i + 1] - pts[i]).normalized(); return c, t
+    S = [0.0, 0.32, 0.62, 0.86] if close else [0.0, 0.5]
     rings = []
     for s in S:
         c, t = at(s); rad = (c - C0).normalized()
-        hint = {'r': rad, 'f': Vector((1, 0, 0)) + rad * 0.6, 's': Vector((0, math.copysign(1, tip.y) if abs(tip.y) > 0.02 else 0, 1 if abs(tip.y) <= 0.02 else 0.3)) + rad * 0.5}[way]
-        u = hint - t * hint.dot(t)
-        if u.length < 0.2: u = rad - t * rad.dot(t)
-        u = u.normalized(); side = t.cross(u).normalized()
-        w, h = w0 * (1 - s) ** 0.95, h0 * (1 - s) ** 0.9
-        rings.append([c - side * w - u * h * 0.35, c + u * h * 0.65, c + side * w - u * h * 0.35])
+        u = {'r': rad + Vector((0, 0, 0.35)), 'f': Vector((1, 0, 0)) + rad * 0.5, 's': Vector((0, math.copysign(1, c.y), 0.6)) + rad * 0.4}[way]
+        u = u - t * u.dot(t)
+        if u.length < 0.2: u = (c - C0) - t * (c - C0).dot(t)
+        u = u.normalized(); side = t.cross(u).normalized(); w, h = w0 * (1 - s) ** 0.7, h0 * (1 - s) ** 0.8
+        # the diamond: the two edges, the ridge out and up (a little off the middle, so its two facets differ), the keel under
+        rings.append([c - side * w, c + u * h + side * w * 0.12, c + side * w, c - u * h * 0.55])
     apex = pts[-1]
     for r in range(len(rings) - 1):
-        A, B = rings[r], rings[r + 1]; cc = (sum(A, Vector()) + sum(B, Vector())) / 6
-        for j in range(3):
-            j2 = (j + 1) % 3; part.tri(A[j], A[j2], B[j2], cc); part.tri(A[j], B[j2], B[j], cc)
-    B = rings[-1]; cB = sum(B, Vector()) / 3
-    for j in range(3): part.tri(B[j], B[(j + 1) % 3], apex, cB)
-    A = rings[0]; part.tri(A[0], A[1], A[2], sum(rings[1], Vector()) / 3)   # the root's cap
+        A, B = rings[r], rings[r + 1]; cc = (sum(A, Vector()) + sum(B, Vector())) / 8
+        for j in range(4):
+            j2 = (j + 1) % 4; part.tri(A[j], A[j2], B[j2], cc); part.tri(A[j], B[j2], B[j], cc)
+    B = rings[-1]; cB = sum(B, Vector()) / 4
+    for j in range(4): part.tri(B[j], B[(j + 1) % 4], apex, cB)
+    A = rings[0]; cA = sum(rings[1], Vector()) / 4; part.tri(A[0], A[1], A[2], cA); part.tri(A[0], A[2], A[3], cA)
 def hair(close, part):
-    for th, ph, tip, w, h, b, way in SPIKES:
-        if tip[0] is None: tip = (front_at(tip[1], tip[2]) + 0.012, tip[1], tip[2])
-        spike(part, cap_point(th, ph), Vector(tip), w, h, b, way, close)
+    for tip, pull, w, h, b, way in CLUMPS:
+        if tip[0] is None: tip = (front_at(tip[1], tip[2]) + 0.010, tip[1], tip[2])
+        clump(part, Vector(tip), pull, w, h, b, way, close)
 
 def build(close):
     eyes, mouth, hairp = skull(close); ears(close, eyes, mouth); neck(close, mouth); hair(close, hairp)
@@ -340,7 +347,7 @@ def eye(d, P, s, side, look):
     eye's height (dark under the lash, lighter low down), the pupil, a big highlight up to the picture's right and a
     small one low on the other side, a thin lower lash on the outer half"""
     from PIL import ImageChops
-    cx, cz, hw = side * 0.0460, 0.0845, 0.0240
+    cx, cz, hw = side * 0.0445, 0.0845, 0.0232
     X = lambda t: cx + side * t * hw            # t -1 the inner corner, +1 the outer
     if look == 'shut':
         arc = [(X(t), cz - 0.0030 - 0.0040 * (1 - t * t)) for t in [i / 12 - 1 for i in range(25)]]
@@ -410,7 +417,7 @@ def mouth(d, P, s, look):
         band(d, P, [(r, mz + 0.0030 * (1 - (r / 0.014) ** 2) - 0.0010) for r in [i / 10 * 0.028 - 0.014 for i in range(11)]], 0.0017, 0.0017, LIP_LINE)
         band(d, P, [(r, mz - 0.0065) for r in (-0.005, 0.0, 0.005)], 0.0010, 0.0010, mul(SKIN, 0.86))
     else:
-        if look == 'smile': hw, top, depth, corner = 0.0250, 0.0330, 0.0215, 0.0030
+        if look == 'smile': hw, top, depth, corner = 0.0295, 0.0345, 0.0255, 0.0036
         elif look == 'talk': hw, top, depth, corner = 0.0125, 0.0300, 0.0105, 0.0005
         else: hw, top, depth, corner = 0.0095, 0.0365, 0.0230, 0.0
         if look == 'surprised':

@@ -73,6 +73,6 @@ def parts(out_dir, xf, atlas=2048):
     A = {k: (list(xf(CAB[k])) if isinstance(CAB[k], tuple) and len(CAB[k]) == 3 else CAB[k]) for k in ('hipL', 'hipR', 'eye', 'wheel', 'wheel_tilt', 'shifter', 'handbrake')}
     A['floor_z'] = xf((CAB['hipL'][0], 0.0, CAB['floor_z']))[2]
     A['dials'] = IN.dial_places(CAB, xf)          # the live cluster (render/car/pkg.ts lays the faces and needles; gauges.ts 'coupe', the old cabin's)
-    return rows, {'choice': CHOICE, 'anchors': A, 'rect': list(RECT), 'gauges': GAUGES}
+    return rows, {'choice': CHOICE, 'anchors': A, 'rect': list(RECT), 'gauges': GAUGES, 'wheel_lock': 540}          # the stock wheel's lock to lock (deg; the player may pick 720 or 1080)
 # the cluster's data (render/car/interior/gauges.ts GaugeCar, the old TS cabin's set): red line 8000, the home market's 180 km/h scale
 GAUGES = {'set': 'coupe', 'redline': 8000, 'topKmh': 170, 'odoKm': 3300, 'tripKm': 33.3}

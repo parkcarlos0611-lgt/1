@@ -2,7 +2,8 @@
 // ?pkg=<id>, a phone on its side, the drift look, the test driver at the wheel on Millbrook's straight; the near chase at
 // a speed and the driver's seat. Build first with the packages beside the page:
 //   node tools/ref/buildsite.mjs ui/drive.ts ui/drive.page.html <dir> index.html --copy=render/car/n33/pkg2:pkg/n33 --copy=render/car/e46/pkg2:pkg/e46
-//   node tools/ref/pkgdriveshot.mjs <dir> <outPrefix> [car=e46] [kmh=120] [shots=near,cabin] [port=8732] [hide=htach,hgear,hspd]
+//   node tools/ref/pkgdriveshot.mjs <dir> <outPrefix> [car=e46] [kmh=120] [shots=near,cabin] [port=8732] [hide=htach,hgear,hspd] [wheels=90,360]
+//   wheels: more cockpit pictures with the steering wheel held at these angles (deg, left +)
 //   hide: screen elements (by id) hidden for the pictures, e.g. the rev gauge drawn over the cockpit's cluster
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
@@ -32,4 +33,5 @@ const shot = async (name, view) => {
   const st = await page.evaluate(() => ({ kmh: Math.round(globalThis.__drive.car.speed * 3.6), cam: document.getElementById('camview').value, car: globalThis.__drive.car.spec.name, wb: globalThis.__drive.car.spec.wheelbase }));
   console.log(name, st, 'fps', fps.toFixed(1)); await page.screenshot({ path: `${out}_${name}.png`, timeout: 180000 }); };
 for (const s of (q.shots ?? 'near,cabin').split(',')) await shot(s, s);
+for (const w of (q.wheels ? q.wheels.split(',') : [])) { await page.evaluate(a => { globalThis.__drive.wheelHold = a; }, +w); await shot('wheel' + w, 'cabin'); }
 await browser.close(); srv.close();

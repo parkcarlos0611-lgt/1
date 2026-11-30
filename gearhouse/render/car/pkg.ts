@@ -35,7 +35,7 @@ export interface PkgHinge { name: string; a: V; b: V; open: number; kind?: Panel
 export interface PkgLod { parts: PkgPart[]; hinges?: PkgHinge[] }
 export interface CarPkg extends PkgLod { car?: string; close?: PkgLod; /** each wheel's centre (the export's anchor: docs/systems/139 §2-2b) */ hubs?: Partial<Record<Corner, V>>; suspension?: PkgSusp; /** the car's picture beside car.json (its parts' uvs on it) */ texture?: string; length?: number; sockets?: Record<string, PkgSocket>;
   /** the interior kit's (docs/systems/139 §2-2c): the stock choice, the anchors in the package's numbers (after stylize), its picture's place */ interior?: { choice?: Record<string, string | null>; anchors?: { eye?: V; wheel?: V; wheel_tilt?: number; /** the live cluster's dial places (carlib/interior.py dial_places) */ dials?: BlDial[]; [k: string]: unknown }; rect?: number[];
-    /** whose dials the cluster shows (gauges.ts GaugeCar: the set, the red line, the speedometer's scale) */ gauges?: GaugeCar };
+    /** whose dials the cluster shows (gauges.ts GaugeCar: the set, the red line, the speedometer's scale) */ gauges?: GaugeCar; /** the steering wheel's stock lock-to-lock range (deg) */ wheel_lock?: number };
   /** the stylized proportions already put on the package's numbers (factors of the real car; drop: mm lower on its wheels) */ stylize?: { length: number; wheelbase: number; height: number; width: number; drop?: number } | null }
 export interface PkgGeom { positions: number[]; normals?: number[]; uvs?: number[]; indices?: number[] }
 export type PkgFile = PkgGeom | ExtPart;

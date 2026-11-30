@@ -25,6 +25,7 @@ export const DRIVE_FIELDS: readonly FieldSpec[] = [
   chk('rumble', 'drive', true, '패드 진동 (한계 스크럽, 잠김·ABS, 연석, 헛돎)'),
   chk('assist', 'drive', false, '카운터스티어 보조 (손을 놓으면 미끄럼을 조금 더 잡아 줌)'),
   sel('ignition', 'drive', 'direct', '시동', [['direct', '직접 시동 (I/Enter 길게, 켜진 채 누르면 끄기)'], ['auto', '자동 시동 (바로 출발)']]),
+  sel('wheellock', 'drive', 'car', '핸들 회전 범위 (끝에서 끝까지)', [['car', '차 기본'], ['540', '540°'], ['720', '720°'], ['1080', '1080°']]),
   chk('stall', 'drive', true, '시동 꺼짐 (수동 변속에서 F 클러치를 낮은 회전에 급히 떼면)'),
   sel('damper', 'drive', 'sport', '댐퍼 모드 (가변 댐퍼가 있는 차)', [['sport', '스포츠'], ['comfort', '컴포트']]),
   chk('tcs', 'drive', true, '트랙션 보조 (바퀴가 헛돌면 가속을 줄임, 키보드용)'),

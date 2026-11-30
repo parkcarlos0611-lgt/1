@@ -800,7 +800,7 @@ void main() { vec2 t = 1. / vec2(textureSize(uSrc, 0)); vec3 c = texture(uSrc, v
 //      its distance from it, gathered over a disc), the bloom added, the filmic curve and gamma ----
 /* ---- the edge smoothing (settings "가장자리 부드럽게", style.ts postAA): one FXAA pass over the finished picture. The
    corners' brightness finds an edge (and leaves a flat place alone); the picture is blended along the edge's run, two or
-   four taps, the four kept unless they overshoot the neighbourhood. Ten texture reads a pixel ---- */
+   four taps, the four kept unless they overshoot the neighbourhood. Nine texture reads a pixel ---- */
 const FXAA_FS = `#version 300 es
 precision highp float;
 uniform sampler2D uSrc; in vec2 vUv; out vec4 o;

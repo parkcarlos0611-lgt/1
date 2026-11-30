@@ -463,9 +463,9 @@ void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
       float ar = mix(mix(0.5 * fres, 0.25 + 0.5 * fres, up), 0.03 + 0.62 * fres, sky) * clamp(uGlassR, 0., 1.);   /* the band a little dimmer, the sky and the ground little head-on */
       float rs = dot(R, uSun), ws = clamp(fwidth(rs), 1e-4, 0.01), sun = smoothstep(0.996 - ws, 0.996 + ws, rs) * sh * clamp(uGlassR * 2., 0., 1.) * uDay;
       if (uFR == 1 && uIsCar == 1) { ar *= 0.4; A0 *= 0.5; }   /* the drift look (docs/systems/141 finish gap #5): a light see-through pane, the cabin showing, its mirror weak */
-      if (uFrlCar == 1 && uIsCar == 1) { ar = 0.; A0 = 0.62 + 0.2 * g * g; sun = 0.; }   /* the look trial (docs/systems/147 선 규칙): one flat pale pane inside the frame, as FRL's: no sliding mirror bands, the cabin muted behind it (only a little more cover at a glancing angle) */
+      if (uFrlCar == 1 && uIsCar == 1) { ar = 0.16 * up; A0 = 0.3 + 0.3 * g * g; sun = 0.; }   /* the look trial (docs/systems/147 선 규칙): clear glass as FRL's, the cabin seen through it a little darkened and cool, one hard-edged pale reflection (the sky's side of the horizon step), no other bands */
       if (eyeInCab()) { ar *= 0.06; A0 *= 0.22; sun = 0.; }   /* from the driver's seat: nearly clear, the world mirrored only faintly */
-      vec3 tint = uFrlCar == 1 && uIsCar == 1 ? vec3(0.54, 0.61, 0.67) : uFR == 1 && uIsCar == 1 ? vec3(0.62, 0.70, 0.76) : vec3(0.12, 0.16, 0.24);   /* the trial's pane a step deeper (FRL's glass over its dark cabin), so it is not a milky sheet */   /* a pale blue-grey, not the dark navy */
+      vec3 tint = uFrlCar == 1 && uIsCar == 1 ? vec3(0.22, 0.27, 0.32) : uFR == 1 && uIsCar == 1 ? vec3(0.62, 0.70, 0.76) : vec3(0.12, 0.16, 0.24);   /* the trial: a dark cool tint (the cabin darkened, not veiled) */
       vec3 rgb = c * ar + tint * (0.3 + 0.7 * uDay) * A0 * (1. - ar); float A = ar + A0 * (1. - ar);
       oCol = vec4(mix(rgb, vec3(1.), sun), mix(A, 1., sun)); oId = vec4(0.); oN = vec4(0.); oV = velo(); return; }
     if (uLook > 0 && kind == 4) discard;   /* the painted glints the baked pictures put on windows: the glass now mirrors the world itself (review 118) */

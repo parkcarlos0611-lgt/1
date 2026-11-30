@@ -324,11 +324,11 @@ def chassis():
     OFFC = lambda e: not (abs(e.verts[0].co.y) < 0.05 and abs(e.verts[1].co.y) < 0.05)
     # the windscreen's frame as FRL's: one even dark band, deeper along its base (with the cowl strip in front of it the
     # base reads about twice the sides, as the black frit and the dash's shadow do in the game) and a little at the top
-    # (widths measured on the FRL picture: its frame is about 3 % of the screen's width, ours at 30 mm was 1.2 %)
+    # (widths measured on the FRL picture: its frame is about 2.5-3 % of the screen's width, ours at 30 mm was 1.2 %)
     def ws_seal(e):
         a, b = e.verts[0].co, e.verts[1].co
-        if abs(b.y - a.y) < abs(b.x - a.x): return 58.0          # the sides (up the A-pillars, seen at a slant)
-        return 80.0 if (a.x + b.x) / 2 < 1600 else 64.0          # the base (raked: it shows at about half), the header
+        if abs(b.y - a.y) < abs(b.x - a.x): return 46.0          # the sides (up the A-pillars, seen at a slant)
+        return 66.0 if (a.x + b.x) / 2 < 1600 else 52.0          # the base (raked: it shows at about half), the header
     for src, seal, sm in ((ws, ws_seal, 'rubber'), (rs, 32, 'rubber'), (qg, 28, 'dark')):
         g, s = CB.glass_and_seal(list(src.bm.faces), seal=seal, recess=4, thick=0, glass='glass', seal_mat=sm, e_pred=OFFC); CB.join(body.bm, g); CB.join(body.bm, s); g.free(); s.free()
     st = Part('body_struct')

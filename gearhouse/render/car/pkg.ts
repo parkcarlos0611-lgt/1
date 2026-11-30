@@ -158,7 +158,7 @@ export function pkgMesh(pkg: CarPkg, files: Record<string, PkgFile>, o: { paint?
     if (C.hinges) C.hinges.sort((a, b) => (order.indexOf(a.id) + 1 || 99) - (order.indexOf(b.id) + 1 || 99)); if (!M.hinges && C.hinges) M.hinges = C.hinges.map(h => ({ ...h, parts: [] }));
     M.close = C; }
   if (pkg.texture) { const s = { url: (o.base ?? '') + pkg.texture }; M.skin = s; if (M.close) M.close.skin = s; }
-  M.flushHull = true; if (M.close) M.close.flushHull = true;   /* its bolt-on panels' edges are seams, not silhouettes (docs/systems/139 §2-3a) */
+  if (!(globalThis as { __noFlush?: boolean }).__noFlush) { M.flushHull = true; if (M.close) M.close.flushHull = true; }   /* its bolt-on panels' edges are seams, not silhouettes (docs/systems/139 §2-3a) */
   return M; }
 
 /** where a package may be beside the page: the published preview's copy first, then the source tree (dev server) */

@@ -62,7 +62,7 @@ export function driveScreen(ctx: ShellCtx): Screen<DriveParams> & { readonly api
     setField(r, 'vol', s.sound.volume); setField(r, 'fxvol', s.sound.fx); setField(r, 'sound', s.sound.on); if (api) { api.camera = s.camera.view; api.speedFx = SPEED_FX[s.graphics.speedFx]; api.cabinFov = s.camera.fov; api.headMove = s.camera.head; api.cabinHudWheel = s.camera.hudWheel; api.motionBlur = MOTION_BLUR[s.graphics.blur]; api.shake = s.camera.shake; api.vibrate = s.controls.vibrate; } };
   /** the drive's page in the game (docs/systems/145 U4): the minimal HUD; its state plain fields set from the game's
    *  settings (apply); the debug panel only in the developers' mode (mountDrive's `panel`). The pause tile at the top right */
-  const shellize = (r: HTMLElement) => { const pb = tile('pause', '일시정지', () => openPause(), { id: 'gh-pausebtn' }); pb.classList.add('gh-pausebtn'); r.querySelector('.screen')?.append(pb); };
+  const shellize = (r: HTMLElement) => { css(); const pb = tile('pause', '일시정지', () => openPause(), { id: 'gh-pausebtn' }); pb.classList.add('gh-pausebtn'); r.querySelector('.screen')?.append(pb); };
   // ---- the pause menu ----
   const toDesign = () => { if (!ctx.router.backTo('builder')) void ctx.router.go('builder', { design: params.design ?? undefined }); };
   const openPause = () => { if (!api || menuOn) return; css(); api.pause(); api.drawer(false); menuOn = true; buildPause(); };

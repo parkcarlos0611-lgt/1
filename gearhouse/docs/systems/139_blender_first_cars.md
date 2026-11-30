@@ -136,6 +136,7 @@ car.json
 - 켜는 법: 게임 페이지 주소에 `?pkg=n33` → 차량 둘러보기 목록에 "NISSINO N33 GT-X (블렌더 시험)". 스타일 검사 페이지도 `?pkg=n33`이면 고른 차 대신 꾸러미를 그린다. 깃발이 없으면 목록에 없다.
 - 내려받기: 처음 고를 때 `fetch`로 받는다(본 스크립트는 꾸러미 크기만큼 커지지 않음). 찾는 곳: `pkg/n33/`(게시된 미리보기) → `render/car/n33/pkg2/`(개발 서버). 미리보기는 `node tools/ref/buildsite.mjs ui/shell/main.ts ui/shell/game.page.html <dir> game.html --copy=render/car/n33/pkg2:pkg/n33`로 꾸러미를 옆에 복사한다.
 - 꾸러미가 없거나 파일이 빠지면 목록 버튼 아랫줄이 "아직 없음", 정보 칸에 같은 말.
+- 첫 그림: `docs/reference/n33_block/viewer_pkg.png`(폰 폭, 3/4, 문 열림; 주행 4,046 · 근접 13,916 삼각형, 힌지 4개 모두 작동). 다시 찍기: `tools/ref/viewershot.mjs`.
 
 ## 3. 차 한 대의 품질 관문 (통과해야 기본값이 됨)
 판정 순서는 결정 2026-11-25·11-29대로 **사진 대조가 먼저, 숫자는 그다음**이다. 그림은 관문 한 번에 한 장(여러 칸)으로 만든다(CLAUDE.md: 그림 한두 장).

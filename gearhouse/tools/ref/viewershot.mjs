@@ -1,0 +1,24 @@
+// The vehicle viewer's picture of a Blender package car (docs/systems/139 §2-3a): the game page served locally (fetch needs
+// http), ?pkg=n33, phone width, 3/4 view, doors open. Build first with buildsite.mjs --copy=render/car/n33/pkg2:pkg/n33.
+//   node tools/ref/viewershot.mjs <site dir> <out.png|->
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { readFileSync, existsSync } from 'node:fs';
+import { join, extname } from 'node:path';
+const req = createRequire(process.cwd() + '/package.json'), { chromium } = req('playwright');
+const [dir, out] = process.argv.slice(2), T = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.css': 'text/css' };
+const srv = createServer((q, r) => { const p = join(dir, decodeURIComponent(q.url.split('?')[0])); if (!existsSync(p)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', T[extname(p)] ?? 'application/octet-stream'); r.end(readFileSync(p)); }).listen(8731);
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+page.on('pageerror', e => console.error('page error', String(e))); page.on('console', m => { if (m.type() !== 'log' && !/GL Driver/.test(m.text())) console.log('console', m.text()); });
+await page.goto('http://127.0.0.1:8731/game.html?pkg=n33', { waitUntil: 'domcontentloaded' });
+await page.waitForFunction(() => globalThis.__shell?.router, null, { timeout: 240000 });
+await page.waitForTimeout(20000); await page.evaluate(() => { const r = globalThis.__shell.router, f = r.onChange; r.onChange = x => { console.warn('screen ' + x.id); f?.(x); }; r.go('viewer'); });
+await page.waitForFunction(() => document.querySelector('.gh-vcar[data-id="pkg-n33"]'), null, { timeout: 60000 });
+await page.evaluate(() => { const v = globalThis.__shell.viewer; v.select('pkg-n33'); });
+await page.waitForFunction(() => /블렌더 시험|아직 없음/.test(document.querySelector('.gh-vcar[data-id="pkg-n33"] small')?.textContent ?? '') && !/불러오는/.test(document.querySelector('.gh-vcar[data-id="pkg-n33"] small').textContent), null, { timeout: 400000, polling: 2000 }).catch(async e => { console.log('state', await page.evaluate(() => document.querySelector('.gh-vcar[data-id="pkg-n33"]')?.textContent + ' | ' + document.querySelector('.gh-vdev')?.textContent)); throw e; });
+await page.evaluate(() => { const v = globalThis.__shell.viewer; document.querySelector('.gh-vtools input[type=checkbox]')?.click(); v.view('three'); v.panel('door'); });
+await page.waitForTimeout(8000); const f0 = await page.evaluate(() => globalThis.__shell.viewer.frames);
+console.log(await page.evaluate(() => ({ meta: document.querySelector('.gh-vcar[data-id="pkg-n33"] small').textContent, dev: document.querySelector('.gh-vdev')?.textContent, door: document.querySelector('[data-panel="door"]')?.textContent, spin: globalThis.__shell.viewer.spin })), 'frames', f0);
+if (out !== '-') await page.screenshot({ path: out, timeout: 180000 });
+await browser.close(); srv.close();

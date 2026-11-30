@@ -74,7 +74,7 @@ export function viewerScreen(ctx: ShellCtx): Screen<never> & { root: HTMLElement
   const drop = () => { const R = L(); if (R && g && M) { try { freeGpu(R.gl, g); R.forget(M); } catch { /* gone with the context */ } } g = null; };
   /** the car on the floor: its close-up model (and the race one under it), its hinges, its data */
   function useCar(c: ViewerCar) { car = c; D = c.design(trim); drop(); M = null;
-    if (c.pkg) { const id = c.pkg; setMeta(c, '불러오는 중'); loadPkg(id, { paint: D.body.paint }).then(m => { if (car !== c) return; setMeta(c, m ? '블렌더 시험' : '아직 없음'); if (m) { M = m; useMesh(c); } }); }
+    if (c.pkg) { const id = c.pkg; setMeta(c, '불러오는 중'); loadPkg(id, { paint: D.body.paint }).then(m => { if (car !== c) return; setMeta(c, m ? '블렌더 시험' : '아직 없음'); if (m) { M = m; useMesh(c); } }).catch(e => { console.warn('car package', e); if (car === c) setMeta(c, '아직 없음'); }); }
     else { try { M = designMesh(D, 0, 0, 0, 1); } catch (e) { console.warn('viewer car', e); M = null; } }
     useMesh(c); }
   /** a list button's second line (a package car: whether its files are there) */

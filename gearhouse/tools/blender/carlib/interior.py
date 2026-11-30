@@ -495,11 +495,7 @@ def cabin_parts(cab, lod, col=None):
     else: loft(m, [[(x, cy - cw / 2, z) for x, z in vis], [(x, cy + cw / 2, z) for x, z in vis]], 'painted', c['trim2'], cap_uv=c['trim2'])
     for dyy, rr, dzz, nm in ((-0.17, 56, 0, 'dial_speed'), (0.17, 56, 0, 'dial_tach'), (-0.39, 26, -22, 'dial_small'), (0.39, 26, -22, 'dial_small')):
         disc(m, Fr((cx + 1.5, cy + dyy * cw, cz + ch * 0.5 + dzz), (0, -1, 0), (0, 0, 1), (1, 0, 0)), rr, 16 if close else 12, 'painted', _dial(nm))
-    # the centre stack: a slab standing off the dash face, its face painted with vents, a radio and the climate knobs
-    S = D['stack']; sx0, sz0, sx1, sz1, sw = S['x0'], S['z0'], S['x1'], S['z1'], S['w']
-    front = [(sx0, sw / 2, sz0), (sx0, -sw / 2, sz0), (sx1, -sw / 2, sz1), (sx1, sw / 2, sz1)]
-    loft(m, [[(x - 60, y, z) for x, y, z in front], front], 'painted', c['trim2'], smooth=False)
-    m.poly([(x + 1.5, y, z) for x, y, z in front], 'painted', [cell_px('stack', 0, 0), cell_px('stack', 1, 0), cell_px('stack', 1, 1), cell_px('stack', 0, 1)], False, face=(1, 0, 0))
+    # (the centre stack is the shared console part's: console() below)
     # side vents at the dash's ends, painted
     for s in (-1, 1):
         vy = s * (D.get('vent_y') or (hw - 110)); zc = D.get('vent_z') or (prof[3][1] - 40); f_ = abs(vy) / hw; e_ = max(0.0, (f_ - 0.6) / 0.4) ** 2
@@ -545,12 +541,6 @@ def cabin_parts(cab, lod, col=None):
         top = [(-wf, z), (-tb, z), (-tt, z + h), (tt, z + h), (tb, z), (wf, z)]
         rows.append([(x, y, zz) for y, zz in top + [(wf, z - 20), (-wf, z - 20)]])
     loft(m, rows, 'painted', c['carpet'], smooth=False); out['floor'] = m
-    # ---- the console on the tunnel (its top carries the shifter and the handbrake)
-    C = cab.get('console')
-    if C:
-        m = M(); x0, x1, w, zf, zr, zb = C['x0'], C['x1'], C['w'], C['z_front'], C['z_rear'], C['z_base']
-        rows = [[(x, -w, zb), (x, w, zb), (x, w, zt), (x - 6, w - 14, zt + 10), (x - 6, -w + 14, zt + 10), (x, -w, zt)] for x, zt in ((x0, zf), (x1, zr))]
-        loft(m, rows, 'painted', c['trim2'], smooth=False); out['console'] = m
     # ---- the rear seat: a cushion and a back across the car, dished at the two places; the parcel shelf behind
     Rr = cab['rear']; m = M(); hr = Rr['half_w']
     yst = [-1, -0.75, -0.53, -0.3, 0, 0.3, 0.53, 0.75, 1] if close else [-1, -0.55, 0, 0.55, 1]

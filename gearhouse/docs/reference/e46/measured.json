@@ -1,0 +1,548 @@
+{
+ "about": "Numbers measured on a user-supplied 1:1 reference model of the base coupe (third-party work; not in the repository, never traced or converted). Only dimensions are kept here; shapes still come from photos and blueprints. Node transforms applied, metres -> mm. Model axes (below its import root): X lateral (+ = car's left: LF brake caliper and the steering wheel are on +X), Y up, Z forward. Scale check: wheel centres 2731 apart = published wheelbase exactly.",
+ "frame": "same as plates.json: mm, x from the nose back (nose = foremost front-bumper point), y from the centre line (+y = car's LEFT), z up from the ground (ground = tyre bottom). Left-side values given; the model is symmetric to <1 mm.",
+ "ride_height_note": "tyres are not flattened (radius 333 at the hub), so z is unloaded / at the model's stock ride height; published height 1372 is likely laden. Body bottom at the sill 151.",
+ "precision": "+-2 mm on extents; +-5 mm where values come from 10 mm sampling bins (arches, sections)",
+ "overall": {
+  "length": {
+   "value": 4470,
+   "how": "nose (front bumper, x min) to tail (rear bumper, x max). Published 4492: the 22 mm sit at the rear (see rear_overhang)",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "width_body": {
+   "value": 1776,
+   "how": "max |y| of the body shell x2, at x 3452 z 661 (rear arch flare); published 1780",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "width_mirrors": {
+   "value": 1888,
+   "how": "mirror housings outer |y| 944 x2 (dimension sheet 1924)",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "height_roof": {
+   "value": 1379,
+   "how": "roof max z (x 2600-2700)",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "wheelbase": {
+   "value": 2731,
+   "how": "front/rear wheel centres (tyre bbox centre, rotor centre and caliper node agree)",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "track_front": {
+   "value": 1473,
+   "how": "tyre tread centres +-736.5 (tyre y 604..869). Published 1508: the model's tyre centre reads 35 mm narrow, keep 1508 for the plates",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "track_rear": {
+   "value": 1483,
+   "how": "tyre tread centres +-741.5 (tyre y 609..874). Published 1525, keep 1525",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "front_overhang": {
+   "value": 754,
+   "how": "nose to front wheel centre. Resolves 776 (line blueprint) vs 750+-17 (dimension sheet): 754",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "rear_overhang": {
+   "value": 986,
+   "how": "rear wheel centre to tail (line blueprint 985, dimension sheet 1000+-17)",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "front_wheel_centre_x": {
+   "value": 754,
+   "how": "x of front wheel centre (753.5)",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "rear_wheel_centre_x": {
+   "value": 3485,
+   "how": "x of rear wheel centre (3484.5)",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "hub_z": {
+   "value": 333,
+   "how": "wheel centre height = tyre radius",
+   "source": "from a 1:1 reference model (numbers only)"
+  }
+ },
+ "wheels": {
+  "tyre_diameter": {
+   "value": 665,
+   "how": "tyre bbox height/length, front and rear identical mesh",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "rim_diameter": {
+   "value": 503,
+   "how": "rim outer lip bbox (19 in = 483 + lip)",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "tyre_section_width": {
+   "value": 265,
+   "how": "tyre y extent (one mesh front and rear)",
+   "source": "from a 1:1 reference model (numbers only)"
+  }
+ },
+ "arches": {
+  "front_lip_crown_z": {
+   "value": 695,
+   "how": "side view, lowest outer-skin point (|y|>800) per x section; crown at x 730-790",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "front_arch_circle": {
+   "value": {
+    "centre_x": 754,
+    "centre_z": 315,
+    "radius": 379
+   },
+   "how": "circle fit to the lip line above z 360 (rms 9 mm; front end blends into the bumper)",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "front_opening_x": {
+   "value": [
+    333,
+    1128
+   ],
+   "how": "lip line ends where it meets the bumper bottom / sill",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "rear_lip_crown_z": {
+   "value": 665,
+   "how": "same method; crown x 3454-3514",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "rear_arch_circle": {
+   "value": {
+    "centre_x": 3485,
+    "centre_z": 298,
+    "radius": 366
+   },
+   "how": "circle fit above z 360 (rms 2.4 mm)",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "rear_opening_x": {
+   "value": [
+    3139,
+    3844
+   ],
+   "how": "same",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "lip_halfwidth": {
+   "value": {
+    "front": 883,
+    "rear": 888
+   },
+   "how": "max |y| of the body within 40 mm of the axle, z 550-800",
+   "source": "from a 1:1 reference model (numbers only)"
+  }
+ },
+ "heights": {
+  "sill_bottom_z": {
+   "value": 151,
+   "how": "side skirt lowest point (x 1141..3118)",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "sill_top_z": {
+   "value": 293,
+   "how": "side skirt top (skirt meets door)",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "beltline_z": {
+   "value": {
+    "x1550": 910,
+    "x1800": 914,
+    "x2200": 925,
+    "x2700": 1012
+   },
+   "how": "door glass lower edge (rises toward the B-pillar); quarter glass bottom 972",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "side_glass_top_z": {
+   "value": {
+    "x2200": 1282,
+    "x2700": 1301
+   },
+   "how": "door glass top edge",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "roof_z": {
+   "value": 1379,
+   "how": "max at x 2600-2700; centre-line profile: x1500 1118, x2000 1344, x3000 1363, x3300 1365, x3500 1240, x4000 1042",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "windscreen": {
+   "value": {
+    "x": [
+     1259,
+     1973
+    ],
+    "z": [
+     948,
+     1305
+    ]
+   },
+   "how": "windscreen glass extents (base at the cowl x 1259)",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "rear_window": {
+   "value": {
+    "x": [
+     3334,
+     3961
+    ],
+    "z": [
+     1044,
+     1301
+    ]
+   },
+   "how": "rear glass extents",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "bonnet": {
+   "value": {
+    "leading_edge_x": 65,
+    "leading_edge_z": [
+     530,
+     639
+    ],
+    "rear_edge_x": 1376,
+    "rear_edge_z": 902,
+    "halfwidth": 744
+   },
+   "how": "bonnet part extents; leading edge spans z 530-639 at x 65 (kidneys hang from it)",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "boot_lid": {
+   "value": {
+    "leading_edge_x": 3838,
+    "leading_edge_z": 1021,
+    "deck_top_z": 1045,
+    "rear_edge_x": 4396,
+    "rear_edge_z": [
+     660,
+     998
+    ],
+    "halfwidth": 634,
+    "lip_spoiler": {
+     "x": [
+      4278,
+      4394
+     ],
+     "z": [
+      979,
+      1025
+     ],
+     "halfwidth": 578
+    }
+   },
+   "how": "boot lid part extents; the lid wraps down the tail to z 660",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "front_bumper": {
+   "value": {
+    "x": [
+     0,
+     460
+    ],
+    "z": [
+     170,
+     540
+    ],
+    "halfwidth": 851,
+    "centre_line_bottom_z": 189
+   },
+   "how": "front bumper part extents",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "rear_bumper": {
+   "value": {
+    "x": [
+     3679,
+     4470
+    ],
+    "z": [
+     183,
+     633
+    ],
+    "halfwidth": 883
+   },
+   "how": "rear bumper part extents",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "mirror": {
+   "value": {
+    "base_z": 916,
+    "top_z": 1036,
+    "x": [
+     1599,
+     1782
+    ],
+    "outer_y": 944
+   },
+   "how": "mirror housing extents",
+   "source": "from a 1:1 reference model (numbers only)"
+  }
+ },
+ "lamps_and_face": {
+  "headlamp_lens": {
+   "value": {
+    "x": [
+     113,
+     376
+    ],
+    "y": [
+     310,
+     770
+    ],
+    "z": [
+     571,
+     702
+    ]
+   },
+   "how": "lens extents, left lamp",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "headlamp_housing": {
+   "value": {
+    "y_inner": 284,
+    "y_outer": 770,
+    "z": [
+     557,
+     724
+    ]
+   },
+   "how": "lamp unit incl. black surround",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "kidneys": {
+   "value": {
+    "x": [
+     62,
+     121
+    ],
+    "y": [
+     6,
+     280
+    ],
+    "z": [
+     542,
+     707
+    ],
+    "slat_insert_y": [
+     0,
+     269
+    ]
+   },
+   "how": "chrome surround of the left kidney (one per side, mirrored); the pair spans y -280..280; part of the bonnet",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "fog_lamps": {
+   "value": {
+    "x": [
+     162,
+     212
+    ],
+    "y": [
+     574,
+     676
+    ],
+    "z": [
+     306,
+     389
+    ],
+    "centre": [
+     625,
+     348
+    ]
+   },
+   "how": "fog lamp lens, left",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "front_intake_insert": {
+   "value": {
+    "y": [
+     417,
+     610
+    ],
+    "z": [
+     291,
+     405
+    ]
+   },
+   "how": "dark insert beside the fog lamp",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "front_plate_area": {
+   "value": {
+    "z": [
+     410,
+     520
+    ],
+    "x": [
+     0,
+     6
+    ]
+   },
+   "how": "flat foremost band on the centre line; no recess modelled",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "tail_lamp_body_part": {
+   "value": {
+    "x": [
+     4132,
+     4359
+    ],
+    "y": [
+     467,
+     745
+    ],
+    "z": [
+     698,
+     895
+    ]
+   },
+   "how": "outer tail lamp (on the quarter), left",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "tail_lamp_lid_part": {
+   "value": {
+    "y": [
+     351,
+     518
+    ],
+    "z": [
+     700,
+     828
+    ]
+   },
+   "how": "inner tail lamp on the boot lid, left",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "tail_lamp_overall": {
+   "value": {
+    "y_inner": 351,
+    "y_outer": 745,
+    "z": [
+     698,
+     895
+    ]
+   },
+   "how": "both parts together",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "rear_plate_recess": {
+   "value": {
+    "z": [
+     462,
+     575
+    ],
+    "depth": 18
+   },
+   "how": "centre-line step in the rear bumper face (face x 4466-4470 above/below, 4446-4456 inside); side edges blend and cannot be read",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "exhaust_tips": {
+   "value": [
+    {
+     "y": 252,
+     "z": 271,
+     "dia": 68
+    },
+    {
+     "y": 329,
+     "z": 270,
+     "dia": 69
+    },
+    {
+     "y": -252,
+     "z": 271,
+     "dia": 68
+    },
+    {
+     "y": -329,
+     "z": 270,
+     "dia": 69
+    }
+   ],
+   "how": "circle fit on the last 12 mm of each chrome tip; outer dia 70-71, tip end x 4415",
+   "source": "from a 1:1 reference model (numbers only)"
+  }
+ },
+ "sections": {
+  "how": "full width (2x max |y|) of body + glass at x planes; shoulder = max in z 700-950, sill = max in z 150-330",
+  "front_axle_x754": {
+   "value": {
+    "max": 1765,
+    "max_at_z": 693,
+    "shoulder": 1764
+   },
+   "how": "bonnet/fender at the arch crown",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "a_pillar_foot_x1290": {
+   "value": {
+    "max": 1717,
+    "shoulder": 1679,
+    "sill": 1682,
+    "cowl_z": 981
+   },
+   "how": "",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "b_pillar_x2800": {
+   "value": {
+    "max": 1750,
+    "max_at_z": 551,
+    "shoulder": 1726,
+    "sill": 1718,
+    "greenhouse_at_z1330": 1101,
+    "roof_at_z1357": 1003
+   },
+   "how": "roof width 20 mm below the top",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "c_pillar_x3433": {
+   "value": {
+    "max": 1775,
+    "max_at_z": 659,
+    "shoulder": 1755,
+    "at_z1050": 1358,
+    "at_z1200": 1178
+   },
+   "how": "",
+   "source": "from a 1:1 reference model (numbers only)"
+  },
+  "rear_axle_x3485": {
+   "value": {
+    "max": 1775,
+    "max_at_z": 675,
+    "shoulder": 1750
+   },
+   "how": "",
+   "source": "from a 1:1 reference model (numbers only)"
+  }
+ },
+ "parts_as_built": {
+  "how": "triangle counts per named part of the reference model (third-party high-poly game model; total 170,890)",
+  "body_shell_incl_fenders_doors_roof": 24384,
+  "bonnet_incl_kidney_grilles": 16129,
+  "boot_lid_incl_inner_tail_lamps": 10381,
+  "front_bumper_incl_fogs": 9276,
+  "rear_bumper": 6606,
+  "bumper_frames_F_R": [
+   1206,
+   616
+  ],
+  "side_skirt_each": 294,
+  "mirror_each": 1766,
+  "headlamp_each": 4489,
+  "headlamp_glass_each": 789,
+  "tail_lamp_each": 5567,
+  "tail_glass_each": 418,
+  "boot_lip_spoiler": 960,
+  "exhaust_each_side": 356,
+  "undercarriage": 2103,
+  "wheel_each": 5718,
+  "note": "no separate front fenders: the wings are in the body shell; bonnet, boot lid, bumpers, skirts, mirrors, lamps, spoiler and exhausts are separate"
+ }
+}

@@ -1,6 +1,6 @@
 """Orthographic reference plates for the DTM S3 car (base coupe): scale, level and place four pictures in the car frame.
 
-Car frame (mm): x from the nose back (front wheel centre 776, rear 3507), y from the centre line
+Car frame (mm): x from the nose back (front wheel centre 754, rear 3485), y from the centre line
 (+y = the car's LEFT), z up from the ground. Landmark pixels were read by hand off zoomed crops,
 blueprint extents by a dark-pixel scan. Same approach and schema as tools/drawings/n33/plates.py.
 Run: python3 tools/drawings/e46/plates.py  (writes docs/reference/e46/plates/)
@@ -14,17 +14,20 @@ REF = os.path.join(ROOT, 'docs/reference/e46')
 OUT = os.path.join(REF, 'plates')
 BG = (128, 128, 128)
 
-# Published / dimension-sheet values (bp_dims_4view.jpg): length 4492, wheelbase 2731, width 1780 (1924 over
-# the mirrors), tracks 1508 / 1525. Height: published 1372; the sheet's label is illegible at 561 px (reads
-# 1363 or 1383) -> uncertain. Overhangs are not on the sheet: taken from the line blueprint (front 776).
-L, WB, WID, HGT, TRF, TRR = 4492, 2731, 1780, 1372, 1508, 1525
+# Published / dimension-sheet values (bp_dims_4view.jpg): length 4492, wheelbase 2731, width 1780, tracks
+# 1508 / 1525. Corrected from docs/reference/e46/measured.json (numbers measured on a 1:1 reference model):
+# height 1379 (published 1372; the line blueprint alone gives 1378 on its width scale), front wheel centre
+# 754 from the nose (line blueprint 776, dimension sheet 750 +-17), width over the mirrors 1888 (sheet 1924).
+L, WB, WID, HGT, TRF, TRR = 4492, 2731, 1780, 1379, 1508, 1525
+XF_MEAS, WID_MIRRORS = 754, 1888
 BP = 'bp_line_4view_coupe.gif'
 bp = np.array(Image.open(os.path.join(REF, BP)).convert('L')) < 128
 
 # blueprint side view: wheel badge centres (177, 244) and (798, 244); extents by scan
 bp_side_x = (0, 1024); bp_wf, bp_wr = 177.0, 798.0
 k_bps = WB / (bp_wr - bp_wf)
-XF = round((bp_wf - bp_side_x[0]) / (bp_side_x[1] - bp_side_x[0]) * L)   # 776
+XF_BP = round((bp_wf - bp_side_x[0]) / (bp_side_x[1] - bp_side_x[0]) * L)   # 776 on the line blueprint
+XF = XF_MEAS
 XR = XF + WB
 
 
@@ -66,8 +69,8 @@ plates['side'] = dict(
     end_offset=dict(
         why='the nose and tail tips are on the centre line, ~0.9 m behind the wheel plane. The camera sits a little behind the car\'s middle (the tail lamp\'s rear face and the exhaust tip show; the front rim reads 4%% narrow), so both tips shift rearward on the plate, on top of the usual perspective pull toward the camera axis (x %d, centre-line factor %.3f).' % (x_axis, cl),
         observed=dict(front_overhang=round(XF - nose_ph), rear_overhang=round(tail_ph - XR)),
-        drawings=dict(front_overhang_blueprint=XF, front_overhang_dim_sheet='750 +-17', rear_overhang_blueprint=L - XR, rear_overhang_dim_sheet='1000 +-17'),
-        use='do NOT take the overhangs or the nose/tail profile x from this plate; take them from the blueprint side view and the plan plate. The side surface between the arches is good.'),
+        drawings=dict(front_overhang_blueprint=XF_BP, front_overhang_measured=XF, front_overhang_dim_sheet='750 +-17', rear_overhang_blueprint=L - XF_BP - WB, rear_overhang_measured=986, rear_overhang_dim_sheet='1000 +-17'),
+        use='do NOT take the overhangs or the nose/tail profile x from this plate; take them from measured.json (front wheel centre 754 from the nose) and the plan plate. The side surface between the arches is good.'),
     blender_plane_corners_mm=dict(tl=[side['x0'], -1300, side['z0']], tr=[side['x0'] + 5000, -1300, side['z0']],
                                   br=[side['x0'] + 5000, -1300, side['z0'] - 1700], bl=[side['x0'], -1300, side['z0'] - 1700]),
 )
@@ -116,9 +119,9 @@ plates['rear'] = dict(
     view='from behind; image left = the car\'s left (+y); not mirrored (the drawing is symmetric)',
     px_to_mm='y = %.1f - col*%.1f ; z = %.1f - row*%.1f' % (rear['y0'], SR, rear['z0'], SR),
     source_scale_mm_per_px=[round(k_ry, 4), round(k_rz, 4)], source_roll_deg=0.0,
-    fit='y: body width 1780 below the mirrors (cols %d..%d); z: tyre bottoms row 709 = 0, roof row 394 = 1372 (per-axis: the drawing is %.1f%% taller than wide vs the specs)' % (rl, rr, (k_ry / k_rz - 1) * 100),
+    fit='y: body width 1780 below the mirrors (cols %d..%d); z: tyre bottoms row 709 = 0, roof row 394 = %d (measured; per-axis: the drawing is %.1f%% taller than wide vs the specs)' % (rl, rr, HGT, (k_ry / k_rz - 1) * 100),
     checks=dict(track=round(track_r), track_spec=TRR, track_note='tyre centres from the edges of the tyre runs at row 700: drawn track reads 2% narrow (tyres drawn 260 wide, inner edge partly behind the bumper line)', height_on_width_scale=round((r_gnd - r_top) * k_ry), height_spec=HGT),
-    residual='+-9 mm (one drawing px = 4.4 mm, line width ~2 px). Line drawing: shapes are artist-traced, lamp and diffuser details +-20 mm; confirm against the rear 3/4 photos. Height scale forced to the published 1372 (the drawing alone gives %d on the width scale).' % round((r_gnd - r_top) * k_ry),
+    residual='+-9 mm (one drawing px = 4.4 mm, line width ~2 px). Line drawing: shapes are artist-traced, lamp and diffuser details +-20 mm; confirm against the rear 3/4 photos. Height scale set to the measured roof %d (the drawing alone gives %d on the width scale).' % (HGT, round((r_gnd - r_top) * k_ry)),
     blender_plane_corners_mm=dict(tl=[-300, rear['y0'], rear['z0']], tr=[-300, rear['y0'] - 2200, rear['z0']],
                                   br=[-300, rear['y0'] - 2200, rear['z0'] - 1600], bl=[-300, rear['y0'], rear['z0'] - 1600]),
 )
@@ -154,9 +157,9 @@ meta = dict(
     frame='mm; x from the nose back (front wheel centre %d, rear %d), y from the centre line (+y = the car\'s LEFT), z up from the ground' % (XF, XR),
     blender='the car frame is left-handed; in Blender use X = x, Y = -y, Z = z (metres = mm/1000). Corners are image top-left/top-right/bottom-right/bottom-left in the car frame; each plane sits behind the car as seen from its view.',
     handedness='side photo shows the car\'s left; front photo image right = car\'s left; rear (blueprint) image left = car\'s left; plan top = car\'s right. No plate is mirrored. The blueprint views are symmetric, so their handedness comes from the view geometry, not a feature.',
-    dims=dict(length=L, wheelbase=WB, width=WID, width_mirrors=1924, height=HGT, track_front=TRF, track_rear=TRR,
+    dims=dict(length=L, wheelbase=WB, width=WID, width_mirrors=WID_MIRRORS, height=HGT, track_front=TRF, track_rear=TRR,
               front_overhang=XF, rear_overhang=L - XR,
-              uncertain='height (sheet label illegible; 1372 published); overhangs from the blueprint side view (not on the sheet); blueprint side view is %d tall on its wheelbase scale (+%d mm vs 1372) -> side shape comes from the photo, not the blueprint' % (bp_side_h, bp_side_h - HGT)),
+              uncertain='length: published 4492 kept (the blueprint agrees); the 1:1 reference model measures 4470 bumper to bumper, the 22 mm all at the rear (its rear overhang 986 vs 1007 here; dimension sheet 1000 +-17). Height 1379 and front wheel centre 754 are measured (measured.json); published height 1372 is likely a loaded figure. Blueprint side view is %d tall on its wheelbase scale (+%d mm vs %d) -> side shape comes from the photo, not the blueprint' % (bp_side_h, bp_side_h - HGT, HGT)),
     plates=plates,
 )
 json.dump(meta, open(os.path.join(OUT, 'plates.json'), 'w'), indent=1, ensure_ascii=False)
@@ -187,7 +190,7 @@ for xw in (XF, XR):
     r = 330 / S; d.ellipse([C(xw) - r, R(330) - r, C(xw) + r, R(330) + r], outline=RED, width=2)
     d.line([(C(xw) - 8, R(330)), (C(xw) + 8, R(330))], fill=RED, width=2); d.line([(C(xw), R(330) - 8), (C(xw), R(330) + 8)], fill=RED, width=2)
 d.rectangle([C(0), R(HGT), C(L), R(0)], outline=YEL, width=2)
-d.text((C(0) + 4, R(HGT) - 18), 'box x 0..4492 z 0..1372 (spec) | red: tyre r 330 at the wheel centres', fill=YEL, font=font)
+d.text((C(0) + 4, R(HGT) - 18), 'box x 0..%d z 0..%d | red: tyre r 330 at the wheel centres x %d / %d' % (L, HGT, XF, XR), fill=YEL, font=font)
 
 def yz(im, meta_, s, sign, track):
     d, _, _ = grid(im, 0, meta_['z0'], s, 1, -1)   # rows only are right here; columns redrawn below
@@ -230,7 +233,7 @@ pad = 10
 Wt = max(sc.width, pl.width, fr_s.width + re_.width + pad) + 2 * pad
 Ht = sc.height + pl.height + max(fr_s.height, re_.height) + pad * 4 + 60
 sheet = Image.new('RGB', (Wt, Ht), (30, 30, 30)); dd = ImageDraw.Draw(sheet)
-dd.text((pad, 5), 'reference plates in the car frame (mm). grid 100 / 500. red: wheel centres / tracks 1508-1525, yellow: spec box (L 4492, z 0..1372, y +-890)', fill=(255, 255, 255), font=font)
+dd.text((pad, 5), 'reference plates in the car frame (mm). grid 100 / 500. red: wheel centres / tracks 1508-1525, yellow: spec box (L 4492, z 0..%d, y +-890)' % HGT, fill=(255, 255, 255), font=font)
 y = 25
 sheet.paste(sc, (pad, y)); y += sc.height + pad
 sheet.paste(pl, (pad, y)); y += pl.height + pad

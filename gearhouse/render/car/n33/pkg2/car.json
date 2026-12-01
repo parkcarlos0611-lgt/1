@@ -2020,7 +2020,18 @@
    "odoKm": 3300,
    "tripKm": 33.3
   },
-  "wheel_lock": 540
+  "wheel_lock": 540,
+  "paint": {
+   "x0": 1292.4,
+   "x1": 3825.5,
+   "belt": 914.5,
+   "rail": 1232.9,
+   "parts": [
+    "body",
+    "door_L",
+    "door_R"
+   ]
+  }
  },
  "texture": "atlas.png",
  "texture_frl": "atlas_frl.png"

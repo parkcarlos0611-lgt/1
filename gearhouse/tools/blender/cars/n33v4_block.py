@@ -962,7 +962,7 @@ def decals(P):
 # ================================================================================================ the cabin's trim
 # none (the user's rule 2026-12-01, after the E46's separate pieces and then its thin inner skin were both turned down: "no
 # layer laid over it, just paint"): the shell's own cabin side is left clean and closed (the cabin box, the door's inner
-# skin, the glass seals) for the renderer to paint in trim tones; no trim part is made here
+# skin, the glass seals) for the renderer to paint in trim tones (cabin_paint, car.json interior.paint); no trim part is made here
 
 # ================================================================================================ the whole car
 def build(close=False):
@@ -1032,10 +1032,22 @@ def normal_fix(n, me):
     if hit: me.normals_split_custom_set([tuple(v) for v in out])
 CAR['normal_fix'] = normal_fix
 def objects(parts, lod='race', pose=None): return K.objects(parts, CAR, lod, pose)
+def cabin_paint(xf):
+    """the cabin's inside painted, not lined (docs/systems/147 §5-11 "안쪽은 덧대지 않고 차체 안쪽 면을 칠한다"): the
+    renderer draws the inner side of the body's and the doors' own skin in trim tones by zone (render/car/mesh.ts CabPaint):
+    the headliner over the side glass's top (the roof rail, R4 ~1300 against the roof's 1360), black under the belt (R5 ~945:
+    the door tops), charcoal between (the A, B and C pillars, the quarters' insides under their glass). x: the windscreen's
+    foot on the centre line (1398..1420, the A-pillars' feet behind it) to the rear window's (b6, 4034); the bonnet and the
+    boot lid are other parts, never painted inside"""
+    P = lambda x, z: xf((x, 0.0, z))
+    return {'x0': P(1400.0, 945.0)[0], 'x1': P(4040.0, 945.0)[0], 'belt': P(2400.0, 945.0)[2], 'rail': P(2400.0, 1295.0)[2],
+            'parts': ['body', 'door_L', 'door_R']}
 def export(out_dir, style=STYLE):
     AT.paint(os.path.join(out_dir, 'atlas.png'), sys.modules[__name__]); IC.paste(os.path.join(out_dir, 'atlas.png'))
     wheels = lambda d, hubs: WH.car_parts(d, hubs, WSPEC, AT.WHEEL_RECT, AT.N, anchor='mount')
-    IC.CAB.pop('trim', None); interior = lambda d, xf: IC.parts(d, xf, AT.N)          # no trim layer (see above)
+    IC.CAB.pop('trim', None)          # no trim layer (see above): the body's own inner side is painted (cabin_paint)
+    def interior(d, xf):
+        rows, meta = IC.parts(d, xf, AT.N); meta['paint'] = cabin_paint(xf); return rows, meta
     d = K.export(out_dir, CAR, build, AT.uv, 'atlas.png', style, wheels, interior)
     AT.paint_frl(os.path.join(out_dir, 'atlas.png'), os.path.join(out_dir, 'atlas_frl.png'), sys.modules[__name__])
     cj = os.path.join(out_dir, 'car.json'); doc = json.load(open(cj)); doc['texture_frl'] = 'atlas_frl.png'; json.dump(doc, open(cj, 'w'), indent=1)

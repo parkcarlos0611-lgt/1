@@ -104,7 +104,7 @@ def ringpt(A, deg):
 def ring_deg(A, x): return math.degrees(math.acos(max(-1.0, min(1.0, (A[0] - x) / A[2]))))
 def ring_at_z(A, z, back):
     dx = math.sqrt(max(A[2] ** 2 - (z - A[1]) ** 2, 0.0)); x = A[0] + (dx if back else -dx); return (x, R7[0](x) - 2.0, z)
-AF8 = ring_at_z(RING_F, 600.0, False); AB8 = ring_at_z(RING_F, 600.0, True); QT8 = ring_at_z(RING_R, 600.0, False); B68 = ring_at_z(RING_R, 600.0, True)
+AF8 = ring_at_z(RING_F, Z8(600.0), False); AB8 = ring_at_z(RING_F, Z8(1010.0), True); QT8 = ring_at_z(RING_R, Z8(3030.0), False); B68 = ring_at_z(RING_R, Z8(3420.0), True)          # (v2: on row 8's own height)
 
 def pt(r, x):
     """the skin's point on row r at x (rows are splines along the car: the loft's guide curves)"""
@@ -493,8 +493,7 @@ def door():
     G.fill(gl, 4, 5, 'sa', 'bp', 'glass')
     G.fill(p, 4, 5, 'sf', 'sa', 'painted.seal'); G.fill(p, 4, 5, 'bp', 'dr', 'painted.seal')
     G.fill(p, 5, 8, 'sf', 'dr', 'paint')
-    for r in (8, 9, 10):
-        for q, _, _ in G.cells(r, r + 1, 'sf', 'dr'): p.face(q, TWO_TONE(r))
+    G.fill(p, 8, 11, 'sf', 'dr', lambda r, c: TWO_TONE(r))          # (every station: coarse cells under the thin stripe rows fanned into slivers)
     g, s = CB.glass_and_seal(list(gl.bm.faces), seal=28, recess=4, thick=0, glass='glass', seal_mat='dark'); CB.join(p.bm, g); CB.join(p.bm, s); g.free(); s.free()
     out = G.line(5) + [colpt('dr', r) for r in range(6, 12)] + G.coarse_line(11)[-2::-1] + [colpt('sf', r) for r in range(10, 5, -1)]
     inner(p, out, (0, -100, 0), (0, -14, 0))
@@ -635,27 +634,25 @@ def glass_edge(x):
 def hatch_xs():
     """the hatch's stations along the car: the body's own on its side edge (row 3: no crack along the shut line), the glass's
     corners' arcs, the deck's"""
-    xs = {round(q[0], 1) for q in G_line(3, 'gt', 'te')}
-    for k in range(7):
-        a = math.radians(15 * k); xs.add(round(HG_X0 + HG_R0 * (1 - math.cos(a)), 1)); xs.add(round(HG_X1 - HG_R1 * (1 - math.cos(a)), 1))
-    xs.add(round(colx('gt', 0), 1)); xs.add(round(te_x(0), 1))
-    xs = sorted(xs); out = [xs[0]]
-    for x in xs[1:]:
-        if x - out[-1] > 12.0 or x in (HG_X0, HG_X1): out.append(x)
-    return out
+    keep = {round(colx('gt', 0), 1), round(te_x(0), 1)}          # the glass's own stations win over the body's near them (147 §0-2 #3: no slivers)
+    for a in (0, 40, 70, 90):
+        a = math.radians(a); keep.add(round(HG_X0 + HG_R0 * (1 - math.cos(a)), 1)); keep.add(round(HG_X1 - HG_R1 * (1 - math.cos(a)), 1))
+    body = [round(q[0], 1) for q in G_line(3, 'gt', 'te')]
+    xs = sorted(keep | {x for x in body if min(abs(x - k) for k in keep) > 30.0})
+    return xs
 def hatch_cols(x):
     """the cross-section's points at x: the glass's columns (inside its head and foot) and the strip; outside the glass the
     same fractions of the half width as at its head / foot"""
     ys = []
-    if HG_X0 <= x <= HG_X1: ge = glass_edge(x); ys = [ge * g for g in HG_G] + [(ge + _r3y(x)) / 2, _r3y(x)]
+    if HG_X0 <= x <= HG_X1: ge = glass_edge(x); ys = [ge * g for g in HG_G] + [_r3y(x)]
     else:
         x_ = HG_X0 if x < HG_X0 else HG_X1; ge = glass_edge(x_); r3 = _r3y(x_); k = _r3y(x) / r3
-        ys = [ge * g * k for g in HG_G] + [(ge + r3) / 2 * k, _r3y(x)]
+        ys = [ge * g * k for g in HG_G] + [_r3y(x)]
     out = [hatch_pt(x, y) for y in ys]; out[-1] = pt(3, x); out[0] = pt(0, x)
     if x >= te_x(0) - 0.5: out = [tp(y, _tail_top(y)) for y in _tail_ys()]
     return out
 def _tail_ys():
-    ge = glass_edge(HG_X1); r3 = _r3y(HG_X1); k = TE[3][0] / r3; return [ge * g * k for g in HG_G] + [(ge + r3) / 2 * k, TE[3][0]]
+    ge = glass_edge(HG_X1); r3 = _r3y(HG_X1); k = TE[3][0] / r3; return [ge * g * k for g in HG_G] + [TE[3][0]]
 def _tail_top(y): return pl([(TE[k][0], TE[k][1]) for k in range(4)])(y)
 def hatch():
     """the hatch (socket `boot`): the wide glass with rounded corners in its black rubber surround, the narrow body-colour
@@ -857,7 +854,7 @@ def front_bumper():
         for m, z in enumerate(FB_Z[1:], 1): dd = _FBSET(z) if m >= 3 else (3.0, 1.0)[m - 1]; col.append((FB_OUT(ys) - nx * dd, ys - ny * dd, z))
         G.append(col)
     gsf = Grid(['lead', 'af'], [8], step=170); seam = gsf.line(8)
-    for T in seam[:-1]:          # along the side to the arch: the tops on the wing's foot (row 8)
+    for T in [q for q in seam[:-1] if q[0] < AF8[0] - 25.0]:          # along the side to the arch: the tops on the wing's foot (row 8) (none within 25 mm of the arch's end: a sliver)
         x = T[0]; y0 = R7[0](max(x, 330.0)) - 2.0; col = [T]
         for m, z in enumerate(FB_Z[1:], 1):
             dd = FB_DD[m]; zz = (T[2] + FB_Z[2]) / 2 if m == 1 else z; col.append((x - (0.6 if m >= 6 else 0.0) * dd, y0 - dd, zz))

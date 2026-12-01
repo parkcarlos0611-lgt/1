@@ -1,5 +1,9 @@
 # The AE86 gate (docs/systems/147 §10 G2, G5, G10 and §0-2 #1, #3): the model at the REAL proportions over the blueprint's
-# four views, the face against the blueprint's lamps, and the numbers.
+# four views, the face against the straight front photo (v2) and the blueprint's lamps, and the numbers.
+#  - v2, the face on the photo: docs/reference/ae86/user/front_straight_white.jpg through a pinhole camera fitted to the
+#    BODY's points only (the bonnet's lip, the roof's top, the tyres' contact, the wing's widest point at the lamps, the
+#    mirrors; never the lamps), the head lamp glass (HL_GL) projected and compared both ways with the photo's lit glass
+#    (mean / p95 mm at the face's scale); the overlay is the plate sheet's last tile
 #  - plate sheet: every part's open (border) edges and material borders drawn over the blueprint's side, front, rear and
 #    plan views (docs/reference/ae86/user/blueprint_levin_gtapex.jpg; each view on its own scales: 5.82 mm/px along,
 #    the heights on the published 1335 / 1340: the drawing is ~4 % taller than long)
@@ -20,7 +24,7 @@ from scipy import ndimage
 os.environ['AE86_NOREF'] = '1'
 import ae86_block as M
 ROOT = M.ROOT; BP = os.path.join(ROOT, 'docs', 'reference', 'ae86', 'user', 'blueprint_levin_gtapex.jpg')
-OUT = sys.argv[-1] if len(sys.argv) > 1 and not sys.argv[-1].endswith('.py') else os.path.join(ROOT, 'docs', 'reference', 'ae86v1'); os.makedirs(OUT, exist_ok=True)
+OUT = sys.argv[-1] if len(sys.argv) > 1 and not sys.argv[-1].endswith('.py') else os.path.join(ROOT, 'docs', 'reference', 'ae86v2'); os.makedirs(OUT, exist_ok=True)
 parts = M.build(); R = {}
 SX = 4200 / 722.0; SZS = 1335 / 219.5; SY = 1630 / 283.0; SZF = 1340 / 225.0; SZR = 1335 / 219.0; SP = 4200 / 723.0
 VIEWS = {'side': ((80, 95, 830, 345), lambda q: (89.5 + q[0] / SX, 330.5 - q[2] / SZS), lambda q: q[1] > 0),
@@ -47,6 +51,44 @@ for k, (box, f, keep) in VIEWS.items():
         col = (220, 30, 30) if n.startswith(('headlamp', 'taillamp', 'grille')) else (20, 90, 220) if n.startswith(('bumper', 'bonnet', 'boot', 'door', 'fender', 'skirt', 'mirror')) else (20, 150, 60)
         d.line([g(a), g(b)], fill=col, width=1)
     d.text((6, 4), k + ' (blueprint, numbers only) + model edges: red lamps/garnish, blue bolt-on parts, green chassis', fill=(0, 0, 0)); tiles.append(im)
+# ---- v2: the face on the straight front photo (see the head)
+PH = os.path.join(ROOT, 'docs', 'reference', 'ae86', 'user', 'front_straight_white.jpg')
+from scipy.optimize import least_squares
+PA = np.asarray(Image.open(PH).convert('RGB')).astype(int); PL = PA.mean(axis=2); U0 = 600.5          # the body's middle (its silhouette, both sides)
+_Z0 = [(x, M.Z0(x)) for x in range(1400, 3000, 50)]
+def _cam(p):
+    cx, f, cz, v0 = p; return lambda q: (U0 + f * q[1] / (q[0] - cx), v0 - f * (q[2] - cz) / (q[0] - cx))
+def _res(p):          # (photo pixels read off the picture: the lip's foot row 425.5, the roof's top row 161, the tyres' contact row 667,
+    cx, f, cz, v0 = p; P_ = _cam(p)          # the wing at the lamps 329.5 px each side of the middle, the mirrors 322.5)
+    return [P_((M.hp(0, M.LIP_Z)[0], 0, M.LIP_Z))[1] - 425.5, min(v0 - f * (z - cz) / (x - cx) for x, z in _Z0) - 161.0, P_((825, 0, 0))[1] - 667.0,
+            max(f * M.R7[0](x) / (x - cx) for x in range(330, 1000, 10)) - 329.5, 0.5 * (P_((1600, 930, 0))[0] - U0 - 322.5)]
+_fit = least_squares(_res, [-5000, 2200, 1300, 150]); CAM = _fit.x; PCAM = _cam(CAM); MMPX = (-CAM[0] + 150.0) / CAM[1]
+def _pmask(side):          # the lit glass of one unit (the image's left is the car's right), its rows inside the housing
+    c0, c1 = (280, 470) if side < 0 else (731, 921); sub_ = PL[426:490, c0:c1]; m = sub_ > 60; m[:7] = False; m[57:] = False
+    m = ndimage.binary_opening(m, np.ones((2, 2))); lab, n = ndimage.label(m); keep = np.zeros_like(m)
+    for k in range(1, n + 1):
+        if (lab == k).sum() > 200: keep |= lab == k
+    keep = ndimage.binary_fill_holes(ndimage.binary_closing(keep, np.ones((3, 3)), iterations=2)); out = np.zeros(PL.shape, bool); out[426:490, c0:c1] = keep; return out
+def _cmp_px(m, O):
+    bd = m & ~ndimage.binary_erosion(m); P_ = np.array([(c, r) for r, c in zip(*np.nonzero(bd))], float)
+    O_ = []
+    for a, b in zip(O, O[1:] + O[:1]):
+        n = max(1, int(math.dist(a, b) / 0.5)); O_ += [(a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n) for t in range(n)]
+    O_ = np.array(O_); d1 = [np.min(np.hypot(O_[:, 0] - a[0], O_[:, 1] - a[1])) for a in P_]; d2 = [np.min(np.hypot(P_[:, 0] - a[0], P_[:, 1] - a[1])) for a in O_]
+    dd = np.array(d1 + d2) * MMPX; return {'mean': round(float(dd.mean()), 1), 'p95': round(float(np.percentile(dd, 95)), 1)}
+ph = Image.open(PH).convert('RGB'); dph = ImageDraw.Draw(ph); resp = {}
+for side, sg in (('right', -1), ('left', 1)):
+    m_ = _pmask(sg); O = [PCAM((q[0], sg * q[1], q[2])) for q in M.HL_GL]; resp[side] = _cmp_px(m_, O)
+    for r, c in zip(*np.nonzero(m_ & ~ndimage.binary_erosion(m_))): ph.putpixel((int(c), int(r)), (0, 230, 0))
+    dph.line(O + [O[0]], fill=(255, 0, 0), width=1)
+    for L_ in (M.HL_OUT, M.tl_loop()) if False else (M.HL_OUT,):
+        Q = [PCAM((q[0], sg * q[1], q[2])) for q in L_]; dph.line(Q + [Q[0]], fill=(255, 160, 0), width=1)
+    for L_ in (M.TURN, M.SLOT_U, M.INTAKE):
+        Q = [PCAM((M.fb_x(y, z), sg * y, z)) for y, z in L_]; dph.line(Q, fill=(60, 140, 255), width=1)
+R['face_vs_photo'] = {'headlamp_glass_mm': resp, 'camera': {'x': round(float(CAM[0])), 'f_px': round(float(CAM[1]), 1), 'z': round(float(CAM[2])), 'horizon_row': round(float(CAM[3]), 1),
+                      'fit_residual_px': [round(float(v), 1) for v in _fit.fun]}, 'mm_per_px_at_face': round(float(MMPX), 3),
+                      'note': 'the camera fitted to the body only (lip, roof, tyres, wing, mirrors), never the lamps; red the glass, orange the housing, blue the bumper openings, green the photo\'s lit glass'}
+pt_ = ph.crop((240, 380, 960, 660)).resize((1440, 560), Image.LANCZOS); ImageDraw.Draw(pt_).text((6, 4), 'v2 face on the straight front photo (front_straight_white.jpg): red glass, orange housing, blue bumper openings, green the photo\'s lit glass', fill=(255, 255, 0)); tiles.append(pt_)
 W = max(t.width for t in tiles); H = sum(t.height for t in tiles) + 10 * len(tiles); sheet = Image.new('RGB', (W, H), (250, 250, 250)); y = 0
 for t in tiles: sheet.paste(t, (0, y)); y += t.height + 10
 sheet.save(os.path.join(OUT, 'plate_sheet.jpg'), quality=84)
@@ -64,7 +106,7 @@ def compare(mask_px, to_mm, model):
     dd = np.array(d1 + d2); return {'mean': round(float(dd.mean()), 1), 'p95': round(float(np.percentile(dd, 95)), 1), 'px': len(P_)}
 from carlib import block as K_
 def lens2(O, w): return [(q[1], q[2]) for q in K_.inset([(0.0, a, b) for a, b in O], w)]
-HLf = lens2([(q[1], q[2]) for q in M.HL_OUT if q[1] <= 786.0] + [(786.0, 616.0)], 6.0)          # the front-facing part of the unit (the wrap is the side's), inside its 6 mm bezel: the drawing's light glass
+HLf = [(q[1], q[2]) for q in M.HL_GL if q[1] <= 746.0] + [(746.0, 595.0)]          # v2: the glass's front-facing part (the wrap is the side's): the drawing's light glass
 res = {}
 for side, sg in (('left', 1), ('right', -1)):
     y0, y1 = 330.0, 800.0; c0 = int(1054.5 + sg * y0 / SY); c1 = int(1054.5 + sg * y1 / SY); c0, c1 = min(c0, c1), max(c0, c1); r0, r1 = int(330 - 760 / SZF), int(330 - 590 / SZF)

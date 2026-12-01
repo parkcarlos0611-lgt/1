@@ -986,11 +986,11 @@ def objects(parts, lod='race', pose=None): return K.objects(parts, CAR, lod, pos
 def cabin_paint(xf):
     """the cabin's inside painted, not lined (147 §5-11): the renderer draws the inner side of the body's and the doors' own
     skin in trim tones: the headliner over the side glass's top (the roof's edge ~1300 against the roof's 1335), black under
-    the belt (~938: the door tops), charcoal between. x: the windscreen's foot (1390) to the hatch glass's top (2780: behind
-    it the hatch, another part); the quarter's inside behind the B-pillar to the quarter glass's rear (3780) is the body's
+    the belt (~938: the door tops), charcoal between. x: from the bonnet's rear (1330: the A-pillars' feet stand ahead of the windscreen's
+    centre foot) to the quarter glass's rear (the hatch behind the roof is another part); the quarter's inside behind the B-pillar to the quarter glass's rear (3780) is the body's
     own skin and painted with it"""
     P = lambda x, z: xf((x, 0.0, z))
-    return {'x0': P(1390.0, 938.0)[0], 'x1': P(3790.0, 938.0)[0], 'belt': P(2400.0, 938.0)[2], 'rail': P(2400.0, 1288.0)[2],
+    return {'x0': P(1330.0, 938.0)[0], 'x1': P(3790.0, 938.0)[0], 'belt': P(2400.0, 938.0)[2], 'rail': P(2400.0, 1288.0)[2],
             'parts': ['body', 'door_L', 'door_R']}
 def export(out_dir, style=STYLE):
     AT.paint(os.path.join(out_dir, 'atlas.png'), sys.modules[__name__]); IC.paste(os.path.join(out_dir, 'atlas.png'))

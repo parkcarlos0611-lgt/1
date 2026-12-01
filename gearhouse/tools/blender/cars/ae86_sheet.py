@@ -14,7 +14,9 @@ A = sys.argv[1]; RM = sys.argv[2] if len(sys.argv) > 2 else A; E46 = sys.argv[3]
 def cell(path, crop=None, CW=620, CH=330, flip=False):
     c = Image.new('RGB', (CW, CH), (238, 238, 238))
     if not path or not os.path.exists(path): ImageDraw.Draw(c).text((10, 10), 'missing', fill=(120, 0, 0)); return c
-    im = Image.open(path).convert('RGB')
+    im = Image.open(path)
+    if im.mode in ('RGBA', 'LA', 'P'): im = im.convert('RGBA'); bg = Image.new('RGBA', im.size, (255, 255, 255, 255)); bg.alpha_composite(im); im = bg
+    im = im.convert('RGB')
     if flip: im = ImageOps.mirror(im)
     if crop: w, h = im.size; im = im.crop((int(crop[0] * w), int(crop[1] * h), int(crop[2] * w), int(crop[3] * h)))
     im.thumbnail((CW, CH), Image.LANCZOS); c.paste(im, ((CW - im.width) // 2, (CH - im.height) // 2)); return c
@@ -34,7 +36,7 @@ ROWS = [('3/4 front (front34_red)', P('front34_red.jpg'), (0.0, 0.33, 1.0, 0.95)
         ('rear (blueprint)', BP, (0.69, 0.56, 0.99, 0.84), False, 'rear', (0.22, 0.1, 0.78, 0.95)),
         ('side (blueprint; game: FR Legends proportions)', BP, (0.05, 0.1, 0.66, 0.4), False, 'side', (0.1, 0.22, 0.9, 0.85)),
         ('cockpit (dash.jpg, right-hand drive)', P('dash.jpg'), None, False, 'cabin', (0.0, 0.0, 1.0, 1.0)),
-        ('wheel (wheel_stock_4hole.jpg)', P('wheel_stock_4hole.jpg'), None, False, 'wheel_z', (0.1, 0.05, 0.9, 0.95))]
+        ('wheel (wheel_stock_4hole.jpg; game: the front wheel in the 3/4 picture)', P('wheel_stock_4hole.jpg'), None, False, 'f34', (0.33, 0.55, 0.58, 0.98))]
 rows = [[('ref: ' + la, cell(ph, pc, flip=fl)), ('GAME (FRL look)', cell(G(A, sh), gc))] for la, ph, pc, fl, sh, gc in ROWS]
 if E46 and os.path.exists(G(E46, 'f34')): rows.append([('GAME: E46 (the same look, for comparison)', cell(G(E46, 'f34'), (0.12, 0.12, 0.88, 0.92))), ('GAME: AE86', cell(G(A, 'f34'), (0.12, 0.12, 0.88, 0.92)))])
 sheet(rows, 'AE86 (Levin GT-Apex, 3-door): in-game viewer pictures (CLEAN, phone landscape, FRL look) beside the user references (doc 147 G8); render/car/ae86/pkg2', os.path.join(OUT, 'final_sheet.jpg'))

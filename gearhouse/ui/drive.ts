@@ -403,9 +403,9 @@ const mp = (x: number, y: number): [number, number] => [(x - mbox.x0) * mbox.k, 
 /** the user's "미니맵 동그란 칸 없애고 반투명하게 크게": no disc behind it; the line see-through with a thin dark edge so it reads
  *  on sky and road alike, the dots whole (mine vermilion and larger, the rivals sumi ringed in washi). Drawn in 150 units
  *  on a canvas of any size (sharp on a phone) */
-function mini() { mctx.setTransform(MINI.width / 150, 0, 0, MINI.height / 150, 0, 0); mctx.clearRect(0, 0, 150, 150); mctx.lineJoin = 'round'; mctx.globalAlpha = 0.6; mctx.strokeStyle = '#121212'; mctx.lineWidth = 6;
+function mini() { mctx.setTransform(MINI.width / 150, 0, 0, MINI.height / 150, 0, 0); mctx.clearRect(0, 0, 150, 150); mctx.lineJoin = 'round'; mctx.globalAlpha = 0.6; mctx.strokeStyle = '#121212'; mctx.lineWidth = 6.6;
   const path = miniPath ??= (() => { const p = new Path2D(), every = Math.max(8, Math.round(T.length / 600)); T.nodes.forEach((n, i) => { if (i % every) return; const [X, Y] = mp(n.x, n.y); if (i) p.lineTo(X, Y); else p.moveTo(X, Y); }); p.closePath(); return p; })();   /* the track's line made once a track (docs/systems/151) */
-  mctx.stroke(path); mctx.globalAlpha = 0.72; mctx.strokeStyle = '#f3eee4'; mctx.lineWidth = 3.4; mctx.stroke(path);
+  mctx.stroke(path); mctx.globalAlpha = 0.72; mctx.strokeStyle = '#f3eee4'; mctx.lineWidth = 4; mctx.stroke(path);
   { const a = T.point(START, -18), b = T.point(START, 18), [ax, ay] = mp(a.x, a.y), [bx, by] = mp(b.x, b.y); mctx.globalAlpha = 1; mctx.strokeStyle = '#121212'; mctx.lineWidth = 2; mctx.beginPath(); mctx.moveTo(ax, ay); mctx.lineTo(bx, by); mctx.stroke(); }
   mctx.globalAlpha = 1; const dots = race ? race.cars.map(e => ({ c: e.car, me: !e.driver })) : [{ c: car, me: true }];
   for (const d of [...dots.filter(q => !q.me), ...dots.filter(q => q.me)]) { const [X, Y] = mp(d.c.x, d.c.y); mctx.beginPath(); mctx.arc(X, Y, d.me ? 5.2 : 3.6, 0, Math.PI * 2);

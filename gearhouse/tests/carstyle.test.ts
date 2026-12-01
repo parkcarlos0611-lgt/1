@@ -18,7 +18,7 @@ describe('car look trial (render/live/carstyle.ts)', () => {
   it('applies to the E46 alone, and only while the trial is on', () => {
     setCarStyle('base', ''); expect(trialFor('e46')).toBe(false);
     setCarStyle('frl', ''); expect(carStyle.mode).toBe('frl');
-    expect(trialFor('e46')).toBe(true); expect(trialFor('n33')).toBe(false); expect(trialFor(undefined)).toBe(false);
+    expect(trialFor('e46')).toBe(true); expect(trialFor('n33')).toBe(true); expect(trialFor('s180')).toBe(false); expect(trialFor(undefined)).toBe(false);
   });
   it('multisamples only in the trial, capped by the GPU', () => {
     setCarStyle('base', ''); expect(msaaSamples(8)).toBe(0);

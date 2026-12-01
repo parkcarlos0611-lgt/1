@@ -737,7 +737,7 @@ def _strip(m, pairs, inward, t, tone, lip=2.0, mid=(0.18, 0.82), over=(0.0, 0.0)
 # skin grid offset a few mm into the cabin, its corner normals smooth across the whole sheet, its colour zones painted per
 # cell (headliner lighter, pillars dark) on the same vertices (no seam between zones), its open edges pushed `over` mm
 # past the opening along the surface (tucked under the glass's seal). The car gives sheets on its OUTER skin, left side:
-#   skin = {'offset': 6.0, 'over': 8.0, 'in_z': 760.0, 'sharp': 80.0, 'sheets': [sheet...]}
+#   skin = {'offset': 6.0, 'over': 8.0, 'in_z': 760.0, 'sharp': 120.0, 'sheets': [sheet...]}
 #   sheet = {'part': 'body' | 'door',          'body' -> the chassis's 'trim'; 'door' -> 'trimDoorL'/'R' (on the hinges)
 #            'rows': [[p...]...],               a structured grid (every row the same length), rows across, points along
 #            'zone': [[name | None]],           per cell (rows-1 x points-1): 'liner', 'pillar', 'edge' or a swatch; None = hole
@@ -796,7 +796,7 @@ def skin_parts(S, lod, col=None):
             P[k] = q
         sides = (('L', 1), ('R', -1)) if part == 'door' else (('', 1),)
         for side, s in sides:
-            m = M(); m.sharp = S.get('sharp', 80.0)
+            m = M(); m.sharp = S.get('sharp', 120.0)
             for sg in ((1, -1) if part == 'body' and mirror else (s,)):
                 for ks, tn, inward in cells:
                     pts = [(P[k][0], sg * P[k][1], P[k][2]) for k in ks]; hn = _cell_n([pos[k] for k in ks], inward)

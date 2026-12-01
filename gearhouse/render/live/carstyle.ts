@@ -17,8 +17,8 @@ export const carStyle: { mode: CarStyle } = { mode: resolveCarStyle(undefined) }
 /** set the style in force; returns it */
 export function setCarStyle(setting: unknown, search?: string): CarStyle { carStyle.mode = resolveCarStyle(setting, search); return carStyle.mode; }
 
-/** the cars the trial is made for (their packages carry a picture for it): the E46 alone */
-export const TRIAL_CARS: ReadonlySet<string> = new Set(['e46']);
+/** the cars the trial is made for (their packages carry a picture for it): the E46 and the BCNR33 (v4, docs/systems/147) */
+export const TRIAL_CARS: ReadonlySet<string> = new Set(['e46', 'n33']);
 
 /** whether a package car takes the trial look now */
 export const trialFor = (car: string | undefined): boolean => carStyle.mode === 'frl' && !!car && TRIAL_CARS.has(car);

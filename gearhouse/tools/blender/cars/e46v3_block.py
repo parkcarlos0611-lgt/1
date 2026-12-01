@@ -890,13 +890,23 @@ def gap_and_flange(part, gap=GAP, flange=FLANGE, jamb=None):
     bm = part.bm; L = part.L; bm.normal_update()
     E = [e for e in bm.edges if len(e.link_faces) == 1 and not centre(e) and not (on_ring(e.verts[0]) and on_ring(e.verts[1]))]
     paint = [e for e in E if e.link_faces[0][L] in (b'paint',)]
+    # the cabin's openings (docs/systems/147 §5-11): an edge on a fixed glass's seal or round the door's glass above the belt
+    # turns its flange in as rubber, not paint (it stands through the cabin's inner skin: a dark lip, no body-colour line)
+    gk = lambda co: (round(co.x, 1), round(co.y, 1), round(co.z, 1))
+    sealv = {gk(v.co) for f in bm.faces if f[L] in (b'rubber', b'dark', b'glass') for v in f.verts}
+    def cabin_edge(e):
+        c = (e.verts[0].co + e.verts[1].co) / 2
+        return (gk(e.verts[0].co) in sealv and gk(e.verts[1].co) in sealv) or (c.z > 905 and 1380 < c.x < 2870 and abs(c.y) < 700)
+    cab = {e for e in paint if cabin_edge(e)}
     CB.shrink(bm, list(bm.faces), gap, lambda e: e in set(paint))
     deep = [e for e in paint if jamb and jamb(e)]; free = [e for e in paint if e not in deep and not on_lamp(e, 16.0)]          # 16 mm: the panels' corners at a lamp's end too
     if deep:          # the door opening's jamb: body colour below the belt; above it (round the side glass, up the A-pillar and along
         # the roof rail) the door's weatherstrip covers the pinch flange, as on the real car (from the driver's seat the
         # painted flange showed as a body-colour strip beside the pillar's trim)
         fs = _flange(bm, JAMB, lambda e: e in set(deep)); K.set_mat([f for f in fs if f.calc_center_median().z <= 905], L, 'paint'); K.set_mat([f for f in fs if f.calc_center_median().z > 905], L, 'rubber')
-    if free: K.set_mat(_flange(bm, flange, lambda e: e in set(free)), L, 'paint')
+    fc = [e for e in free if e in cab]; fp = [e for e in free if e not in cab]
+    if fp: K.set_mat(_flange(bm, flange, lambda e: e in set(fp)), L, 'paint')
+    if fc: K.set_mat(_flange(bm, flange, lambda e: e in set(fc)), L, 'rubber')
 def _flange(bm, depth, pred):
     before = set(bm.faces); bm.normal_update(); E = CB.open_edges(bm, pred)
     if not E: return []

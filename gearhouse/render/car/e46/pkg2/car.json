@@ -82,7 +82,7 @@
    "name": "body",
    "file": "race_body.json",
    "mat": "paint",
-   "tris": 1414
+   "tris": 1214
   },
   {
    "name": "body_glass",
@@ -94,7 +94,7 @@
    "name": "body_rubber",
    "file": "race_body_rubber.json",
    "mat": "rubber",
-   "tris": 188
+   "tris": 388
   },
   {
    "name": "body_dark",
@@ -112,7 +112,15 @@
    "name": "bonnet",
    "file": "race_bonnet.json",
    "mat": "paint",
-   "tris": 346,
+   "tris": 342,
+   "hinge": "bonnet",
+   "socket": "bonnet"
+  },
+  {
+   "name": "bonnet_rubber",
+   "file": "race_bonnet_rubber.json",
+   "mat": "rubber",
+   "tris": 4,
    "hinge": "bonnet",
    "socket": "bonnet"
   },
@@ -874,7 +882,7 @@
     "name": "body",
     "file": "close_body.json",
     "mat": "paint",
-    "tris": 2242
+    "tris": 1792
    },
    {
     "name": "body_glass",
@@ -886,7 +894,7 @@
     "name": "body_rubber",
     "file": "close_body_rubber.json",
     "mat": "rubber",
-    "tris": 196
+    "tris": 392
    },
    {
     "name": "body_dark",
@@ -898,13 +906,21 @@
     "name": "body_painted",
     "file": "close_body_painted.json",
     "mat": "painted",
-    "tris": 140
+    "tris": 134
    },
    {
     "name": "bonnet",
     "file": "close_bonnet.json",
     "mat": "paint",
     "tris": 494,
+    "hinge": "bonnet",
+    "socket": "bonnet"
+   },
+   {
+    "name": "bonnet_rubber",
+    "file": "close_bonnet_rubber.json",
+    "mat": "rubber",
+    "tris": 8,
     "hinge": "bonnet",
     "socket": "bonnet"
    },
@@ -1718,6 +1734,7 @@
    "object": "bonnet",
    "parts": [
     "bonnet",
+    "bonnet_rubber",
     "bonnet_dark",
     "bonnet_painted"
    ]
@@ -2036,8 +2053,8 @@
    "interior": 2982
   },
   "close": {
-   "body": 3354,
-   "bonnet": 648,
+   "body": 3094,
+   "bonnet": 656,
    "grille": 192,
    "boot": 376,
    "wing": 74,
@@ -2059,7 +2076,7 @@
    "mirror_R": 182,
    "exhaust_L": 164,
    "exhaust_R": 164,
-   "total": 10422,
+   "total": 10170,
    "wheels": 4144,
    "interior": 3838
   }

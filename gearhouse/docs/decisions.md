@@ -2,6 +2,12 @@
 
 Each decision is listed with its date. The newest come first.
 
+## 2026-12-01 — AE86(레빈 GT-Apex 3도어) 제작, 제작 방법 개선 147 §0-2 (사용자 지시)
+- 147 §0-2: E46 v3·BCNR33 v4의 남은 흠을 규칙으로 — 얼굴 판 먼저(램프·그릴·범퍼 구멍 윤곽을 차체 전에 정면 기준에 맞춤), 행은 선에만 + 큰 판, 정거장 최소 간격, 겉 피부 조각 관문(가는 삼각형·150 mm² 미만), 색 경계 = 행 = 재질(투톤 검정 `painted.lower`), 입체 휠(라이브러리 `solid`), 엔진룸 덩어리(검은 상자 금지), 삼각형, 같은 각도 G8.
+- 휠 라이브러리: 입체 설계 `disc4`(4슬롯 디스크)·`six`(6스포크 브론즈)·`fifteen`(15스포크), 14인치 기본값. 옛 설계·꾸러미는 바뀌지 않음.
+- AE86: `render/car/ae86/pkg2`(id `ae86`, 화면 이름 AE86), FRL 기본(`TRIAL_CARS`), 차 고르기·둘러보기·주행·레이스 상대(`stockAE86`, 물리 4A-GE 130 PS·940 kg·5단, 등급 N2). 낮춤 35 mm, 휠은 FRL 자세로 펜더 안 약 6 mm(순정 윤거보다 넓음).
+- 그림·기록: `docs/reference/ae86v1/`(final_sheet, removal_sheet, plate_sheet, gate.json, index.md).
+
 ## 2026-12-01 — BCNR33를 E46처럼 처음부터 다시 만듦(v4), 게임의 BCNR33 교체 (사용자 지시)
 - 규칙집 147 단계·관문대로 `tools/blender/cars/n33v4_block.py`(+ `_atlas`·`_interior`·`_gate`·`_sheet`)에서 처음부터: 기본 차대 + 점을 공유하지 않는 부품(틈 4·범퍼 5 mm + 되접힘 14), 부품 뒤 구조(인터쿨러·빔·레일·서포트·램프 버킷·트렁크 통, 단면 EST), 램프 조립체(헤드: 둥근 사각 반사판 + 연기색 둘째 사발 + 코너 + 볼록 렌즈; 테일: 둥근 컵 넷 + 연기색 띠), 둥근 윤곽 범퍼 구멍, 큰 윙, `exhaust_L`, 앞유리 틀 E46 비율, FRL 그림(`atlas_frl`).
 - `render/car/n33/pkg2`가 v4 꾸러미(꾸러미 id `n33`, 화면 이름 BCNR33 그대로). `TRIAL_CARS`에 `n33` → 기본 FRL 화풍.

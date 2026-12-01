@@ -16,7 +16,11 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.di
 from carlib import interior as IN
 
 FLOOR = 240.0
-def _d(rows): return [(x + 160.0 - 210.0, z + 22.0 - 30.0) for x, z in rows]          # the E46 cabin's dash sections moved with the windscreen's foot (BCNR33's, then 210 forward, 30 down)
+def _d(rows):
+    # the E46 cabin's dash sections moved with the windscreen's foot (BCNR33's, then 210 forward, 30 down); v2: a point added
+    # on the face at z 780 (the two-tone's line: mauve over it, maroon under, PH dash.jpg)
+    rows = list(rows); a, b = rows[4], rows[5]; t = (a[1] - 780.0) / (a[1] - b[1]); rows.insert(5, (a[0] + (b[0] - a[0]) * t, 780.0))
+    return [(x + 160.0 - 210.0, z + 22.0 - 30.0) for x, z in rows]          # the E46 cabin's dash sections moved with the windscreen's foot (BCNR33's, then 210 forward, 30 down)
 CAB = {
     'drive': 'R',
     'hipL': (2300.0, 360.0, 470.0), 'hipR': (2300.0, -360.0, 470.0), 'eye': (2215.0, -360.0, 1085.0),
@@ -33,14 +37,20 @@ CAB = {
                  (565.0, _d([(1372, 948), (1495, 967), (1562, 965), (1592, 944), (1602, 880), (1598, 700), (1585, 612), (1450, 612)])),
                  (640.0, _d([(1425, 952), (1490, 961), (1530, 959), (1552, 941), (1560, 880), (1556, 720), (1545, 650), (1455, 650)]))],
         'profile': _d([(1272, 940), (1480, 972), (1640, 976), (1708, 948), (1738, 870), (1730, 650), (1672, 560), (1450, 560)]),
-        'upper': 3,
+        'upper': 5,          # v2: the top, its nose and the face down to the two-tone line in the upper tone
         # one wide hood over five live dials (the game's faces and needles, gauges.ts 'coupe': from the driver's left the oil
         # pressure over the water, the rev counter and the speedometer large and alike, the fuel at the right)
-        'cluster': {'y': 360.0, 'w': 380.0, 'x': 1695.0, 'z': 830.0, 'h': 115.0, 'cowls': 2, 'dip': 12.0, 'dials': [(0.25, 54.0, 6.0), (-0.25, 54.0, 6.0)]},
+        # v2 (PH dash.jpg): one squared hood (the 80s binnacle, charcoal) with a switch pod each side (a round vent over a
+        # round knob), not the two round cowls
+        'cluster': {'y': 360.0, 'w': 380.0, 'x': 1695.0, 'z': 830.0, 'h': 115.0, 'cowls': 1, 'tone': 'charcoal', 'pods': {'w': 84.0, 'x0': -64.0, 'x1': 30.0},
+                    'dials': [(0.25, 54.0, 6.0), (-0.25, 54.0, 6.0)]},
+        # the face's vents (PH: two side by side left of the centre, one at the far left; the driver's side has the pod's round
+        # vent) and the clock over the centre pair; the column shroud black
+        'vents': [(125.0, 822.0, 42.0, 24.0), (35.0, 822.0, 42.0, 24.0), (640.0, 822.0, 48.0, 24.0)], 'clock': (80.0, 868.0, 44.0, 10.0), 'shroud': 'black',
         'defrost': (60.0, 470.0), 'defrost_at': 0.3,
         'stack': {'x0': 1700.0, 'z0': 905.0, 'x1': 1850.0, 'z1': 515.0, 'w': 270.0},
         'vent_y': 470.0, 'vent_z': 865.0,
-        'glovebox': {'y': (150.0, 470.0), 'z': (670.0, 790.0)}},
+        'glovebox': {'y': (165.0, 540.0), 'z': (640.0, 755.0)}},
     'door': {'x0': 1470.0, 'x1': 2720.0, 'z0': 275.0, 'zm': 590.0, 'z1': 930.0, 'y': 695.0, 'lean': 9.0, 'arm': (1950.0, 2450.0), 'handle': (1570.0, 830.0),
              'pull': [(1570.0, 805.0), (1670.0, 760.0), (1830.0, 702.0), (2080.0, 688.0), (2280.0, 688.0)], 'speaker': (1620.0, 420.0, 70.0)},
     'floor': {'half_w': 690.0, 'stations': [(1420.0, 520.0, 0.0, 0.0, 0.0), (1600.0, 245.0, 230.0, 165.0, 105.0), (2250.0, FLOOR, 210.0, 150.0, 100.0),
@@ -56,7 +66,8 @@ CAB = {
 # stock: sport seats in charcoal and grey cloth, the period's three-spoke sport wheel ('sport3'), the short lever and the lever
 # handbrake, no cage; the centre stack the shared console's 'stack' (vents, radio, climate)
 CHOICE = {'seatL': 'sport', 'seatR': 'sport', 'wheel': 'sport3', 'shifter': 'stock', 'handbrake': 'stock', 'gauges': None, 'cage': None, 'console': 'stack'}
-COL = {'seat': 'charcoal', 'seat2': 'grey', 'trim': 'charcoal', 'trim2': 'black', 'liner': 'grey', 'carpet': 'carpet', 'knob': 'black', 'accent': 'charcoal'}
+# v2: the two-tone trim of the period (PH dash.jpg: a light mauve-grey top over a maroon-brown lower dash and door cards)
+COL = {'seat': 'charcoal', 'seat2': 'grey', 'trim': 'mauve', 'trim2': 'maroon', 'liner': 'grey', 'carpet': 'carpet', 'knob': 'black', 'accent': 'charcoal'}
 RECT = (8, 1576, 464)          # left, top, size: the kit's picture on the car's (free bottom-left corner of the 2048 picture)
 
 def paste(atlas_path):

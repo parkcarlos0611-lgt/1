@@ -439,8 +439,8 @@ def structure(b):
     b.face([(3380, 700, 560), (4030, 700, 560), (3990, 650, 960), (3380, 700, 960)], 'painted.carpet', (0, -1, 0))
     gl = G_line(3, 'gt', 'te')[:-1]
     for a, c in zip(gl, gl[1:]):
-        b.face([(a[0], a[1] - 4, a[2] - 2), (c[0], c[1] - 4, c[2] - 2), (c[0], c[1] - 4, c[2] - 30), (a[0], a[1] - 4, a[2] - 30)], 'paint', (0, 1, 0))
-        b.face([(a[0], a[1] - 4, a[2] - 30), (c[0], c[1] - 4, c[2] - 30), (c[0], c[1] - 26, c[2] - 30), (a[0], a[1] - 26, a[2] - 30)], 'paint', (0, 0, 1))
+        b.face([(a[0], a[1] - 4, a[2] - 2), (c[0], c[1] - 4, c[2] - 2), (c[0], c[1] - 4, c[2] - 30), (a[0], a[1] - 4, a[2] - 30)], 'rubber', (0, 1, 0))          # (v2: the weatherstrip, not body colour: it showed from the seat)
+        b.face([(a[0], a[1] - 4, a[2] - 30), (c[0], c[1] - 4, c[2] - 30), (c[0], c[1] - 26, c[2] - 30), (a[0], a[1] - 26, a[2] - 30)], 'rubber', (0, 0, 1))
     xb_ = tp(0, HATCH_Z)[0] - 24          # inside the garnish everywhere (the tail leans: at 610 it stood behind the garnish's top and showed through it)
     b.face([(xb_, 0, 560), (xb_, 300, 560), (xb_, 300, 866), (xb_, 0, 866)], 'paint', (1, 0, 0))          # the back panel seen through the garnish's opening
     b.face([(xb_, 0, 560), (4030, 0, 560), (4030, 300, 560), (xb_, 300, 560)], 'paint', (0, 0, 1))
@@ -697,16 +697,35 @@ def spoiler(p):
     """the GT-Apex's black spoiler lip on the deck behind the glass (PH rear34_silver; BP side: the lip's tip x ~4040 at
     z ~988; kit side view: the lip kicks up at its rear edge): from the glass's foot back over the deck, rising to +22 mm at its
     trailing edge, which stands 15 mm past the deck's end, a 30 mm tall rear face, its underside back to the deck"""
-    x0 = HG_X1 + 18.0; x1 = te_x(0) + 15.0; ys = [0.0, 160.0, 320.0, 450.0, _r3y(x1 - 15.0) - 18.0]
-    top = lambda x, y, k: (x, y, hatch_z(min(x, te_x(0) - 1.0), y) + 2.0 + 22.0 * k ** 1.6)
+    x0 = HG_X1 + 18.0; x1 = te_x(0) + 40.0; ys = [0.0, 160.0, 320.0, 450.0, _r3y(te_x(0) - 1.0) - 18.0]
+    top = lambda x, y, k: (x, y, hatch_z(min(x, te_x(0) - 1.0), y) + 2.0 + 40.0 * k ** 1.8)          # (the kit's side view: the lip kicks up over the roof's line and past the tail)
     S = []
     for y in ys:
         yy = min(y, _r3y(x0) - 18.0) if y == ys[-1] else y
         col = [top(x0, yy, 0.0)] + [top(x0 + (x1 - x0) * k, y if k > 0.3 else yy, k) for k in (0.35, 0.7, 1.0)]
-        e = col[-1]; col += [(e[0] + 4.0, e[1], e[2] - 30.0), (x1 - 60.0, e[1], hatch_z(x1 - 60.0, y) + 1.0)]
+        e = col[-1]; col += [(e[0] + 4.0, e[1], e[2] - 26.0), (x1 - 70.0, e[1], hatch_z(min(x1 - 70.0, te_x(0) - 1.0), y) + 1.0)]
         S.append(col)
     p.grid(S, LOWER, (0, 0, 1))
     end = S[-1]; poly_fill(p, end, LOWER, (0, 1, 0), plane=(0, 2))
+def front_wipers():
+    """the windscreen's two wipers parked along its foot (PH front34_white2 / front_straight_white: two black blades low on the
+    glass; right-hand drive: both pivots toward the right, the blades pointing left), slim dark boxes lying on the glass"""
+    p = Part('wipers', mirror=False)
+    foot = [colpt('sf', r) for r in range(4)]; head = [colpt('sa', r) for r in range(4)]
+    def on(y, up, out):
+        y_ = abs(y); k = next((i for i in range(3) if foot[i][1] <= y_ <= foot[i + 1][1]), 2); t = (y_ - foot[k][1]) / max(foot[k + 1][1] - foot[k][1], 1e-6)
+        a = Vector(lerp(foot[k], foot[k + 1], t)); b = Vector(lerp(head[k], head[k + 1], t)); u = (b - a).normalized()
+        n = u.cross(Vector((0, 1, 0))).normalized()
+        if n.z < 0: n = -n
+        q = a + u * up + n * out; return (q.x, -q.y if y < 0 else q.y, q.z)
+    for y0, y1 in ((-560.0, -120.0), (-40.0, 400.0)):
+        for (u0, u1, w, h, fr) in ((0.0, 1.0, 9.0, 10.0, 0.0), (0.0, 0.35, 7.0, 16.0, 0.0)):          # the blade, the arm's root over the pivot
+            ya, yb = y0 + (y1 - y0) * u0, y0 + (y1 - y0) * u1
+            lo = [on(ya, 40.0 - w, 3.0), on(yb, 52.0 - w, 3.0), on(yb, 52.0 + w, 3.0), on(ya, 40.0 + w, 3.0)]
+            hi = [on(ya, 40.0 - w, 3.0 + h), on(yb, 52.0 - w, 3.0 + h), on(yb, 52.0 + w, 3.0 + h), on(ya, 40.0 + w, 3.0 + h)]
+            p.face(hi, 'dark', (0, 0, 1))
+            for k in range(4): q = [lo[k], lo[(k + 1) % 4], hi[(k + 1) % 4], hi[k]]; m = mid(q); c = mid(lo); p.face(q, 'dark', (m[0] - c[0], m[1] - c[1], m[2] - c[2]))
+    return p
 def wiper(p):
     """the rear wiper (one, PH rear34_silver / red2): its pivot under the glass's foot right of the centre, the arm and blade
     lying on the glass up to the left; a slim dark box (its silhouette on the glass reads at a phone's size)"""
@@ -1002,7 +1021,7 @@ def gap_and_flange(part, gap=GAP, flange=FLANGE, jamb=None, seal=None):
     # turns its flange in as rubber, not paint (from the seat a paint flange showed as a silver line along the door top);
     # the two-tone's black edges turn in black (147 §0-2 #4: the return in its edge's own colour)
     def cab(e):
-        c = (e.verts[0].co + e.verts[1].co) / 2; return part.name in ('body', 'door_L') and 1350.0 < c.x < 3900.0 and c.z > 900.0
+        c = (e.verts[0].co + e.verts[1].co) / 2; return part.name in ('body', 'door_L', 'boot') and 1350.0 < c.x < 4100.0 and c.z > 900.0          # v2: the hatch's and its opening's too (from the seat looking back they showed as body-colour slivers along the hatch glass and the C-pillar)
     low = lambda e: e.link_faces[0][L] == LOWER.encode()
     fc = [e for e in free if cab(e)]; fl = [e for e in free if not cab(e) and low(e)]; fp = [e for e in free if not cab(e) and not low(e)]
     if fp: K.set_mat(_flange(bm, flange, lambda e: e in set(fp)), L, 'paint')
@@ -1059,7 +1078,7 @@ def build(close=False):
     ROUND.update({'lamp': 18, 'pipe': 12, 'fog': 12, 'mirror': 10, 'tl': 18, 'lens': (1.0, 0.72, 0.42, 0.16)} if close else {'lamp': 12, 'pipe': 8, 'fog': 8, 'mirror': 8, 'tl': 10, 'lens': (1.0, 0.6, 0.24)})
     _RAW.clear(); _G.clear()
     body, struct = chassis()
-    P = {'body': body, 'bonnet': bonnet(), 'grille': grille(), 'boot': hatch(), 'bumperF': front_bumper(), 'bumperR': rear_bumper(), 'exhaust_L': exhaust(), 'engine': engine()}
+    P = {'body': body, 'bonnet': bonnet(), 'grille': grille(), 'boot': hatch(), 'bumperF': front_bumper(), 'bumperR': rear_bumper(), 'exhaust_L': exhaust(), 'engine': engine(), 'wipers': front_wipers()}
     for n, f in (('fender', fender), ('door', door), ('skirt', skirt), ('headlamp', head_lamp), ('mirror', mirror_part), ('taillamp', tail_lamp)): P[n + '_L'] = f()
     door_open = lambda e: all(abs(v.co.y) > 600 and 1380 < v.co.x < 2800 and v.co.z < 1310 for v in e.verts) and any(v.co.z > 262 for v in e.verts)
     for n in ('body', 'bonnet', 'boot', 'fender_L', 'door_L', 'skirt_L', 'bumperF', 'bumperR', 'grille'):
@@ -1076,7 +1095,7 @@ HINGES = [{'name': 'doorL', 'kind': 'door', 'a': [1405, 790, 300], 'b': [1410, 7
           {'name': 'doorR', 'kind': 'door', 'a': [1405, -790, 300], 'b': [1410, -770, 900], 'open': -62},
           {'name': 'bonnet', 'kind': 'bonnet', 'a': [1320, -600, 915], 'b': [1320, 600, 915], 'open': 48},
           {'name': 'boot', 'kind': 'boot', 'a': [2945, 500, 1290], 'b': [2945, -500, 1290], 'open': 58}]
-ORDER = ['body', 'engine', 'bonnet', 'grille', 'boot', 'door_L', 'door_R', 'fender_L', 'fender_R', 'skirt_L', 'skirt_R', 'bumperF', 'bumperR', 'headlamp_L', 'headlamp_R',
+ORDER = ['body', 'engine', 'wipers', 'bonnet', 'grille', 'boot', 'door_L', 'door_R', 'fender_L', 'fender_R', 'skirt_L', 'skirt_R', 'bumperF', 'bumperR', 'headlamp_L', 'headlamp_R',
          'taillamp_L', 'taillamp_R', 'mirror_L', 'mirror_R', 'exhaust_L']
 SOCKETS = {'bonnet': 'bonnet', 'boot': 'boot', 'door_L': 'doorL', 'door_R': 'doorR', 'fender_L': 'fenderL', 'fender_R': 'fenderR', 'skirt_L': 'skirtL', 'skirt_R': 'skirtR', 'bumperF': 'bumperF', 'bumperR': 'bumperR',
            'grille': 'grille', 'headlamp_L': 'headlampL', 'headlamp_R': 'headlampR', 'taillamp_L': 'taillampL', 'taillamp_R': 'taillampR', 'mirror_L': 'mirrorL', 'mirror_R': 'mirrorR', 'exhaust_L': 'exhaustL'}
@@ -1130,8 +1149,8 @@ def cabin_paint(xf):
     centre foot) to the quarter glass's rear (the hatch behind the roof is another part); the quarter's inside behind the B-pillar to the quarter glass's rear (3780) is the body's
     own skin and painted with it"""
     P = lambda x, z: xf((x, 0.0, z))
-    return {'x0': P(1330.0, 938.0)[0], 'x1': P(3790.0, 938.0)[0], 'belt': P(2400.0, 938.0)[2], 'rail': P(2400.0, 1288.0)[2],
-            'parts': ['body', 'door_L', 'door_R']}
+    return {'x0': P(1330.0, 938.0)[0], 'x1': P(4100.0, 938.0)[0], 'belt': P(2400.0, 938.0)[2], 'rail': P(2400.0, 1288.0)[2],
+            'parts': ['body', 'door_L', 'door_R', 'boot']}          # v2: the hatch's inside too, back to the tail (it showed body colour from the seat)
 def export(out_dir, style=STYLE):
     AT.paint(os.path.join(out_dir, 'atlas.png'), sys.modules[__name__]); IC.paste(os.path.join(out_dir, 'atlas.png'))
     wheels = lambda d, hubs: WH.car_parts(d, hubs, WSPEC, AT.WHEEL_RECT, AT.N, anchor='mount')

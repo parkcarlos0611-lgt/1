@@ -58,7 +58,8 @@ N = 1024
 SW_COL = {'black': (22, 22, 24), 'charcoal': (46, 47, 50), 'grey': (86, 88, 92), 'lightgrey': (142, 144, 148), 'silver': (186, 189, 194),
           'white': (236, 236, 232), 'carpet': (36, 36, 39), 'red': (172, 34, 30), 'blue': (34, 74, 162), 'purple': (128, 54, 172),
           'yellow': (226, 186, 42), 'tan': (152, 122, 90), 'green': (40, 118, 72), 'orange': (222, 112, 32), 'gunmetal': (70, 74, 80),
-          'rubber': (30, 30, 32), 'cream': (214, 206, 186), 'pale': (200, 202, 205)}
+          'rubber': (30, 30, 32), 'cream': (214, 206, 186), 'pale': (200, 202, 205),
+          'mauve': (132, 116, 116), 'maroon': (74, 36, 36)}          # (appended: the AE86's two-tone dash, docs/reference/ae86/user/dash.jpg)
 SWATCH = list(SW_COL)
 def swatch_px(name): k = SWATCH.index(name); return (6 + 34 * k + 15, 6 + 15)
 CELLS = {'dial_speed': (0, 48, 224), 'dial_tach': (224, 48, 224), 'dial_small': (448, 48, 160), 'dial_white': (608, 48, 160), 'vent': (768, 48, 128),
@@ -613,7 +614,15 @@ def cabin_parts(cab, lod, col=None):
     if K.get('cowls', 1) == 2:          # two hoods, one over each big dial, a dip between them and lower ends
         ts = [0, 0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88, 1.0] if close else [0, 0.25, 0.5, 0.75, 1.0]; hump = lambda t: -K.get('dip', 14.0) * (1 - abs(math.sin(2 * math.pi * t)))
         loft(m, [[(x, cy - cw / 2 + cw * t, z + hump(t) * (1 if i in (0, 1, 2, 3) else 0.6)) for i, (x, z) in enumerate(vis)] for t in ts], 'painted', c['trim2'], cap_uv=c['trim2'])
-    else: loft(m, [[(x, cy - cw / 2, z) for x, z in vis], [(x, cy + cw / 2, z) for x, z in vis]], 'painted', c['trim2'], cap_uv=c['trim2'])
+    else: loft(m, [[(x, cy - cw / 2, z) for x, z in vis], [(x, cy + cw / 2, z) for x, z in vis]], 'painted', K.get('tone', c['trim2']), cap_uv=K.get('tone', c['trim2']))
+    if K.get('pods'):          # a switch pod each side of the hood (the 80s binnacle): a block, a round vent over a round knob on its face
+        Pd = K['pods']; pw, px0, px1 = Pd['w'], Pd.get('x0', -70.0), Pd.get('x1', 34.0); tone_ = K.get('tone', c['trim2'])
+        for sg in (-1, 1):
+            yc_ = cy + sg * (cw / 2 + pw / 2 - 4)
+            box(m, Fr((cx, yc_, cz)), (px0, px1), (-pw / 2, pw / 2), (Pd.get('z0', -8.0), ch + Pd.get('z1', 4.0)), 'painted', tone_, ch=(6 if close else 0))
+            fx = cx + px1 + 0.8; n_ = 14 if close else 10
+            for (zz, rr, col_) in ((cz + ch * 0.68, pw * 0.34, 'grey'), (cz + ch * 0.68, pw * 0.26, 'black'), (cz + ch * 0.22, pw * 0.24, 'silver'), (cz + ch * 0.22, pw * 0.13, 'charcoal')):
+                disc(m, Fr((fx + (0.6 if col_ in ('black', 'charcoal') else 0.0), yc_, zz), (0, 1, 0), (0, 0, 1), (1, 0, 0)), rr, n_, 'painted', lambda a, q, col_=col_: swatch_px(col_))
     if K.get('dials'):          # live dials (the game's faces and needles, dial_places): a dark ring round each, the plate between them black
         for dyy, rr, dzz in K['dials']:
             ctr = (cx + 1.5, cy + dyy * cw, cz + ch * 0.5 + dzz); nn = 20 if close else 14
@@ -636,8 +645,15 @@ def cabin_parts(cab, lod, col=None):
             (a0, a1), (b0, b1) = pts; up_ = (0, 0, 1.5)
             m.poly([add(a0, up_), add(b0, up_), add(b1, up_), add(a1, up_)], 'painted', [cell_px('vent', 0, 0), cell_px('vent', 1, 0), cell_px('vent', 1, 1), cell_px('vent', 0, 1)], False, face=(0, 0, 1))
     # (the centre stack is the shared console part's: console() below)
-    # side vents at the dash's ends, painted
-    for s in (-1, 1):
+    # side vents at the dash's ends, painted (D['vents']: the car's own list instead, (y, z, half width, half height))
+    for vy_, vz_, vw_, vh_ in D.get('vents', []):
+        x0 = face_x(vy_, vz_) + 2
+        m.poly([(x0, vy_ - vw_, vz_ - vh_), (x0, vy_ + vw_, vz_ - vh_), (x0, vy_ + vw_, vz_ + vh_), (x0, vy_ - vw_, vz_ + vh_)], 'painted', [cell_px('vent', 0, 1), cell_px('vent', 1, 1), cell_px('vent', 1, 0), cell_px('vent', 0, 0)], False, face=(1, 0, 0))
+    if D.get('clock'):          # a small display on the dash face: a light frame, a dark face, a lit bar
+        ky, kz, kw, kh = D['clock']; x0 = face_x(ky, kz) + 2
+        for d_, w_, h_, col_ in ((0.0, kw, kh, 'silver'), (0.8, kw - 5, kh - 5, 'black'), (1.4, kw * 0.5, kh * 0.32, 'green')):
+            m.poly([(x0 + d_, ky - w_, kz - h_), (x0 + d_, ky + w_, kz - h_), (x0 + d_, ky + w_, kz + h_), (x0 + d_, ky - w_, kz + h_)], 'painted', col_, False, face=(1, 0, 0))
+    for s in ([] if D.get('vents') is not None else (-1, 1)):
         vy = s * (D.get('vent_y') or (hw - 110)); zc = D.get('vent_z') or (prof[3][1] - 40); f_ = abs(vy) / hw; e_ = max(0.0, (f_ - 0.6) / 0.4) ** 2
         if D.get('rows'): x0 = face_x(vy, zc) + 2
         else: x0 = next(lerpf(a[0], b[0], (zc - a[1]) / (b[1] - a[1])) for a, b in zip(prof, prof[1:]) if (a[1] - zc) * (b[1] - zc) <= 0 and a[0] > prof[1][0]) + dx * e_ + 2
@@ -651,7 +667,7 @@ def cabin_parts(cab, lod, col=None):
         ym = (ya + yb) / 2; m.poly([P_(ym - 50, zb - 32, 4.0), P_(ym + 50, zb - 32, 4.0), P_(ym + 50, zb - 18, 4.0), P_(ym - 50, zb - 18, 4.0)], 'painted', 'silver', False, face=(1, 0, 0))
     # the column shroud from the dash face to the wheel's boss
     W = cab['wheel']; th = math.radians(cab['wheel_tilt']); ax = (math.cos(th), 0, math.sin(th)); up = (-math.sin(th), 0, math.cos(th))
-    box(m, Fr(sub(W, mul(ax, 40)), mul(ax, -1), (0, 1, 0), up), (40, 300), (-48, 48), (-70, 40), 'painted', c['trim2'], ch=(14 if close else 10))
+    box(m, Fr(sub(W, mul(ax, 40)), mul(ax, -1), (0, 1, 0), up), (40, 300), (-48, 48), (-70, 40), 'painted', D.get('shroud', c['trim2']), ch=(14 if close else 10))
     out['dash'] = m
     # ---- the door trims: a card from the sill up to the window sill, an armrest, a pocket; the upper part in the trim tone
     for side, s in (('L', 1), ('R', -1)):

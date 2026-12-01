@@ -27,7 +27,7 @@ import { frustumPlanes, sphereIn } from './cull';
 import { Backdrop } from './backdrop';
 import { staticChunks } from './scenerylayer';
 import type { Scenery } from '../../race/scenery';
-import type { Mesh } from '../car/mesh';
+import type { CabPaint, Mesh } from '../car/mesh';
 import { SMOKE_PALETTE, SMOKE_KINDS, type Palette } from '../../race/smoke';
 
 export interface LiveView { x: number; y: number; z: number; /** the world heading that points up the screen */ ang: number; pitch: number; mm: number; W: number; H: number; /** the target's height on the screen (0 top .. 1 bottom) */ cy: number;
@@ -434,6 +434,18 @@ vec3 frLampArt(vec3 c, float flag) { float glow = lampGlow(flag), m = max(c.r, m
  *  (its atlas picture's bright texels) light in the car's glow colour (a coloured mark, a tell-tale, keeps its own), a
  *  needle with no picture in its own colour; the dark face stays dark. uDashOn the setting (0 off) */
 uniform vec3 uDashC; uniform float uDashOn;
+/* ---- the cabin painted, not lined (docs/systems/147 §5-11 "안쪽은 덧대지 않고 차체 안쪽 면을 칠한다"): the shell's own
+   inner side (a back face of a listed painted part, its normal turned away from the eye too, within the cabin's x) drawn in
+   one flat trim tone by zone: the headliner over the rail where the shell faces up outside, the doors black under the belt
+   (their tops over the door cards), charcoal for the rest of the shell (the pillars, the quarters). No shading, no
+   occlusion; no ink (the look trial's car takes none from the outline pass). render/car/mesh.ts CabPaint ---- */
+uniform int uCabOn, uCabN; uniform vec4 uCab; uniform float uCabP[6]; uniform vec3 uCabC[3];
+bool cabInside() { if (uCabOn != 1 || uMode != 0 || vObj.x < uCab.x || vObj.x > uCab.y) return false;
+  bool part = false; for (int i = 0; i < 6; i++) { if (i >= uCabN) break; if (abs(vPart - uCabP[i]) < 0.5) part = true; } if (!part) return false;
+  bool front = gl_FrontFacing != (determinant(mat3(uModel)) < 0.); return !front && dot(vN, uEye) < 0.25; }
+vec3 cabPaint() { vec3 no = normalize(vObjN); float z = vObj.z; bool shell = uCabN > 0 && abs(vPart - uCabP[0]) < 0.5;
+  int zi = z > uCab.w && no.z > 0.45 ? 0 : z < uCab.z && !shell ? 2 : 1;   /* the first part (the shell) charcoal under the rail; the doors black under the belt */
+  return uCabC[zi] * (0.25 + 0.75 * uDay); }   /* one flat tone a zone: a tone by the way each face turns made the pillars' facets read as steps */
 vec3 dashGlow(vec3 col, vec3 base, vec4 at) { float k = uDashOn * (1. - smoothstep(0.3, 0.8, uDay)); if (k <= 0.) return col;
   vec3 src = at.a > 0.5 ? at.rgb : base; float m = max(src.r, max(src.g, src.b)), sat = m - min(src.r, min(src.g, src.b));
   vec3 lit = at.a > 0.5 ? mix(uDashC, src / max(m, 1e-3), smoothstep(0.25, 0.5, sat)) * smoothstep(0.3, 0.75, m) * 1.1 + src * 0.08 : min(vec3(1.), base * 1.35 + 0.08);
@@ -446,6 +458,7 @@ void main() { uEye = uCamP.w > 0.5 ? normalize(uCamP.xyz - vWorld) : uEyeD;
   if (uFR == 1 && uSeamOff == 1 && vHS < -0.5) discard;   /* the raised seam strips: the drawn lines stand in for them */
   vec3 n = vN; if (dot(n, uEye) < 0.) n = -n;
   vec3 base = vCol; int kind = int(vKind + 0.5);
+  if (kind == 1 && cabInside()) { vec3 cc = cabPaint(); oCol = vec4(uLook == 0 || uLook == 3 ? cc : present(toLin(cc) / 0.6), 1.); oId = vec4(uObj, vPart / 255., uOutline / 8.); oN = vec4(n * 0.5 + 0.5, 0.); oV = velo(); return; }   /* the cabin painted (cabPaint) */
   if (uSkinOn == 1 && vSkin.z > 0.5) base *= texture(uSkinTex, vSkin.xy).rgb;   /* the car's own picture (white where the paint shows) times the part's colour (docs/systems/132 §3) */
   float sh = lightAt(vWorld);
   float d = max(0., dot(n, uSun)) * sh, up = 0.5 + 0.5 * n.z;
@@ -1326,9 +1339,13 @@ export class LiveRenderer {
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE, gl.NONE]); gl.uniform1f(this.loc(this.obj, 'uBias'), 0.25 / R);
     carsV.forEach((q, i) => { if (q.player && v.inkNear) return;   /* the cockpit (docs/systems/134): the own car is all round the eye, its hidden parts never drawn through the cabin */ gl.uniform4f(this.loc(this.obj, 'uSil'), 1, 226 / 255, 168 / 255, q.player ? 0.6 : 0.4); for (const [part, M, w, b] of carMV[i]!.opaque) draw(part, M, w, undefined, b); });
     gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2, gl.COLOR_ATTACHMENT3]); gl.uniform1f(this.loc(this.obj, 'uBias'), 0); gl.uniform1i(this.loc(this.obj, 'uMode'), 0);
-    gl.uniform1i(this.loc(this.obj, 'uDbg'), lineDebug.on ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uIsCar'), 1); const carIds: number[] = []; carsV.forEach((q, i) => { carIds[i] = id; const tri = fr && carStyle.mode === 'frl' && !!q.g.trial; gl.uniform1i(this.loc(this.obj, 'uFrlCar'), tri ? 1 : 0); gl.uniform1f(this.loc(this.obj, 'uLineFree'), tri ? 1 : 0); objU(fr ? (q.g.flushHull && !tri ? PKG_MARK : 0) : outlineC);   /* the look trial's car: its own shading, no seam pass (its picture holds the lines) */   /* look 4: the hull draws the cars' outline, not the outline pass */ const m = carMV[i]!; gl.uniform1f(this.loc(this.obj, 'uLampOn'), q.lamps ?? 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), q.brake ? 1 : 0); { const h = q.brakeT; gl.uniform4f(this.loc(this.obj, 'uHeat'), h?.[0] ?? 0, h?.[1] ?? 0, h?.[2] ?? 0, h?.[3] ?? 0); }   /* the brakes' heat (docs/systems/152) */ gl.uniform1f(this.loc(this.obj, 'uHigh'), q.lamps ? q.high ?? 0 : 0); { const c = parseInt((q.g.dials?.rig.glow ?? DASH_GLOW).slice(1), 16); gl.uniform3f(this.loc(this.obj, 'uDashC'), (c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255); gl.uniform1f(this.loc(this.obj, 'uDashOn'), dashGlow.on ? 1 : 0); } gl.uniform2f(this.loc(this.obj, 'uTurn'), q.turn?.[0] ? 1 : 0, q.turn?.[1] ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uSelf'), boxIdx.get(q) ?? -1); gl.uniform3fv(this.loc(this.obj, 'uWear'), q.wear ?? [0, 0, 0]); gl.uniform1f(this.loc(this.obj, 'uCarH'), q.g.height); artTo(q.g); decals(q.g); draw(q.g.body, m.body, undefined, `c${this.idOf(q.g)}:0`); gl.uniform1i(this.loc(this.obj, 'uDecN'), 0);   /* the moving pieces (doors and lids on their hinges, wheels) keep the car's own picture, not the body's decals */
+    /* the cabin painted on the shell's inner side (docs/systems/147 §5-11): this car's box, zones, parts and colours, or off */
+    const cabU = (c: CabPaint | undefined) => { gl.uniform1i(this.loc(this.obj, 'uCabOn'), c ? 1 : 0); if (!c) return; const hex = (h: string) => { const v = parseInt(h.slice(1), 16); return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; };
+      gl.uniform4f(this.loc(this.obj, 'uCab'), c.x0, c.x1, c.belt, c.rail); const P = c.parts.slice(0, 6); gl.uniform1i(this.loc(this.obj, 'uCabN'), P.length); gl.uniform1fv(this.loc(this.obj, 'uCabP'), [...P, 0, 0, 0, 0, 0, 0].slice(0, 6));
+      gl.uniform3fv(this.loc(this.obj, 'uCabC'), [...hex(c.liner), ...hex(c.pillar), ...hex(c.low)]); };
+    gl.uniform1i(this.loc(this.obj, 'uDbg'), lineDebug.on ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uIsCar'), 1); const carIds: number[] = []; carsV.forEach((q, i) => { carIds[i] = id; const tri = fr && carStyle.mode === 'frl' && !!q.g.trial; gl.uniform1i(this.loc(this.obj, 'uFrlCar'), tri ? 1 : 0); cabU(q.g.cabPaint); gl.uniform1f(this.loc(this.obj, 'uLineFree'), tri ? 1 : 0); objU(fr ? (q.g.flushHull && !tri ? PKG_MARK : 0) : outlineC);   /* the look trial's car: its own shading, no seam pass (its picture holds the lines) */   /* look 4: the hull draws the cars' outline, not the outline pass */ const m = carMV[i]!; gl.uniform1f(this.loc(this.obj, 'uLampOn'), q.lamps ?? 0); gl.uniform1f(this.loc(this.obj, 'uBrake'), q.brake ? 1 : 0); { const h = q.brakeT; gl.uniform4f(this.loc(this.obj, 'uHeat'), h?.[0] ?? 0, h?.[1] ?? 0, h?.[2] ?? 0, h?.[3] ?? 0); }   /* the brakes' heat (docs/systems/152) */ gl.uniform1f(this.loc(this.obj, 'uHigh'), q.lamps ? q.high ?? 0 : 0); { const c = parseInt((q.g.dials?.rig.glow ?? DASH_GLOW).slice(1), 16); gl.uniform3f(this.loc(this.obj, 'uDashC'), (c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255); gl.uniform1f(this.loc(this.obj, 'uDashOn'), dashGlow.on ? 1 : 0); } gl.uniform2f(this.loc(this.obj, 'uTurn'), q.turn?.[0] ? 1 : 0, q.turn?.[1] ? 1 : 0); gl.uniform1i(this.loc(this.obj, 'uSelf'), boxIdx.get(q) ?? -1); gl.uniform3fv(this.loc(this.obj, 'uWear'), q.wear ?? [0, 0, 0]); gl.uniform1f(this.loc(this.obj, 'uCarH'), q.g.height); artTo(q.g); decals(q.g); draw(q.g.body, m.body, undefined, `c${this.idOf(q.g)}:0`); gl.uniform1i(this.loc(this.obj, 'uDecN'), 0);   /* the moving pieces (doors and lids on their hinges, wheels) keep the car's own picture, not the body's decals */
       m.opaque.slice(1).forEach(([part, M, w, b], j) => draw(part, M, w, `c${this.idOf(q.g)}:${j + 1}`, b)); decals(null); });
-    gl.uniform1i(this.loc(this.obj, 'uFrlCar'), 0); gl.uniform1f(this.loc(this.obj, 'uLineFree'), 0);
+    gl.uniform1i(this.loc(this.obj, 'uFrlCar'), 0); gl.uniform1f(this.loc(this.obj, 'uLineFree'), 0); cabU(undefined);
     if (fr && carsV.length) this.styleInk(v, carsV, carMV, carIds, VP, st, ink, pv ? pv.ty : 0, eyeTo, draw, SUN);
     // glass over all, at its own strength, nothing else written
     gl.uniform1i(this.loc(this.obj, 'uMode'), 2); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);   /* premultiplied (review 116) */ gl.depthMask(false); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE, gl.NONE]);

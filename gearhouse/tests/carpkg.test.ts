@@ -64,11 +64,12 @@ describe('a car package', () => {
   it('carries the E46\'s stock cabin from the interior kit: door trims on the doors, its steering wheel not a road wheel, the eye for the 운전석 view', () => {
     const dir = join(__dirname, '..', 'render', 'car', 'e46', 'pkg2'), pkg = JSON.parse(readFileSync(join(dir, 'car.json'), 'utf8')) as CarPkg & { budget: Record<string, Record<string, number>> };
     const files: Record<string, PkgFile> = {}; for (const p of [...pkg.parts, ...(pkg.close?.parts ?? [])]) files[p.file] = JSON.parse(readFileSync(join(dir, p.file), 'utf8')) as PkgFile;
-    const rows = pkg.parts.filter(p => p.interior); expect(new Set(rows.map(p => p.socket))).toEqual(new Set(['dash', 'doorTrimL', 'doorTrimR', 'floor', 'console', 'rear', 'seatL', 'seatR', 'wheel', 'shifter', 'handbrake', 'doorL', 'doorR', undefined]));
-    // the trim over the body's inside (docs/systems/147 §4 C1): the chassis's own part, the door's pieces on the door's hinge
-    expect(rows.some(p => p.name === 'trim' && !p.socket)).toBe(true); expect(rows.filter(p => p.socket === 'doorL').every(p => p.hinge === 'doorL')).toBe(true);
+    const rows = pkg.parts.filter(p => p.interior); expect(new Set(rows.map(p => p.socket))).toEqual(new Set(['dash', 'doorTrimL', 'doorTrimR', 'floor', 'console', 'rear', 'seatL', 'seatR', 'wheel', 'shifter', 'handbrake']));
+    // no trim layer over the body's inside (docs/systems/147 §5-11): the shell's and the doors' own inner side painted, by part index
+    expect(rows.some(p => /^trim/.test(p.name))).toBe(false); expect(pkg.interior?.paint?.parts).toEqual(['body', 'door_L', 'door_R']);
     expect(rows.filter(p => p.socket === 'doorTrimR').every(p => p.hinge === 'doorR')).toBe(true); expect(pkg.budget.race!.interior).toBeLessThanOrEqual(4000);
-    const M = pkgMesh(pkg, files); expect(wheelsOfMesh(M)).toHaveLength(4); expect(M.eye).toEqual(pkg.interior?.anchors?.eye); expect(M.names).toContain('wheel_rubber');
+    const M = pkgMesh(pkg, files); expect(wheelsOfMesh(M)).toHaveLength(4);
+    for (const X of [M, M.close!]) { const C = X.cabPaint!; expect(C.parts.map(i => X.names![i])).toEqual(['body', 'door_L', 'door_R']); expect(C.rail).toBeGreaterThan(C.belt); expect(C.x1).toBeGreaterThan(C.x0); } expect(M.eye).toEqual(pkg.interior?.anchors?.eye); expect(M.names).toContain('wheel_rubber');
     // the live cluster (the old TS cabins' instruments): the two faces' needles and the steering wheel on bones, the wheel's triangles on its bone
     for (const X of [M, M.close!]) { const R = X.dials!; expect(R.dials.map(d => d.id)).toEqual(['speedo', 'fuel', 'tach', 'oilTemp', 'steer']);
       const steer = R.dials.find(d => d.id === 'steer')!; expect(R.bones).toBe(steer.bone + 1);

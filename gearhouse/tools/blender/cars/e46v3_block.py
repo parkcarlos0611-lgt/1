@@ -424,8 +424,8 @@ def structure(body):
     # crease (the inner skin's foot): no hole there past the shelf's end to the quarter's back (body colour) from the seat
     q7a, q7b = pt(7, 3590), pt(7, 3900)
     b.face([(3590, 660, 972), (3900, 540, 1004), (q7b[0], q7b[1] - 12, q7b[2]), (q7a[0], q7a[1] - 12, q7a[2])], 'dark', (0, -0.3, 1))
-    # (the headliner, the roof rails' and the A-pillars' inner trim, the headers, the sail's inner panel and the belt's cap
-    # are the interior kit's trim over the body: carlib/interior.py trim_parts on the curves cabin_trim() gives)
+    # (the headliner, the pillars' and the quarters' insides and the belt's cap are the body's own inner side, painted in
+    # trim tones by the renderer: cabin_paint(), docs/systems/147 §5-11)
     # ---- the rear wheel's tub: from the arch liner's end in to y 300, its top flat at z 705 (the multilink's space clear)
     xc, zc, r0 = RING_R; r = (r0 - LIP - 3) * 0.96; y0, y1, ztop, zlow = 625.0, 300.0, 705.0, 200.0
     arc = [(xc - r * math.cos(math.radians(a)), zc + r * math.sin(math.radians(a))) for a in range(0, 181, 15)]; xl, xr = arc[0][0], arc[-1][0]
@@ -885,12 +885,15 @@ def on_lamp(e, tol=3.5): return any(_near_poly(e.verts[0], L, tol) and _near_pol
 def on_ring(v):
     return abs(v.co.y) > 600 and v.co.z < 760 and any(abs(math.hypot(v.co.x - A[0], v.co.z - A[1]) - A[2]) < 4.0 for A in (RING_F, RING_R))
 def centre(e): return abs(e.verts[0].co.y) < 0.05 and abs(e.verts[1].co.y) < 0.05
-def gap_and_flange(part, gap=GAP, flange=FLANGE, jamb=None):
+def gap_and_flange(part, gap=GAP, flange=FLANGE, jamb=None, seal=None):
     """147 §5: the part's whole border pulled back (half the gap) along its surface, then turned in as a return flange (none
     on the centre line, on an arch's edge (it gets the lip), or over a lamp's outline); jamb(e): a deeper flange (the door's opening)"""
     bm = part.bm; L = part.L; bm.normal_update()
     E = [e for e in bm.edges if len(e.link_faces) == 1 and not centre(e) and not (on_ring(e.verts[0]) and on_ring(e.verts[1]))]
     paint = [e for e in E if e.link_faces[0][L] in (b'paint',)]
+    # seal (mm): the door's mirror sail (its seal-dark face) also pulled back and turned in, as rubber this deep: from the
+    # driver's seat the line of sight through the door gap beside the A-pillar's jamb flange was a bright hairline
+    sl = [e for e in E if seal and e.link_faces[0][L] == b'painted.seal']
     # the cabin's openings (docs/systems/147 §5-11): an edge on a fixed glass's seal or round the door's glass above the belt
     # turns its flange in as rubber, not paint (it stands through the cabin's inner skin: a dark lip, no body-colour line)
     gk = lambda co: (round(co.x, 1), round(co.y, 1), round(co.z, 1))
@@ -899,7 +902,7 @@ def gap_and_flange(part, gap=GAP, flange=FLANGE, jamb=None):
         c = (e.verts[0].co + e.verts[1].co) / 2
         return (gk(e.verts[0].co) in sealv and gk(e.verts[1].co) in sealv) or (c.z > 905 and 1380 < c.x < 2870)
     cab = {e for e in paint if cabin_edge(e)}
-    CB.shrink(bm, list(bm.faces), gap, lambda e: e in set(paint))
+    CB.shrink(bm, list(bm.faces), gap, lambda e: e in set(paint) or e in set(sl))
     deep = [e for e in paint if jamb and jamb(e)]; free = [e for e in paint if e not in deep and not on_lamp(e, 16.0)]          # 16 mm: the panels' corners at a lamp's end too
     if deep:          # the door opening's jamb: body colour below the belt; above it (round the side glass, up the A-pillar and along
         # the roof rail) the door's weatherstrip covers the pinch flange, as on the real car (from the driver's seat the
@@ -909,6 +912,7 @@ def gap_and_flange(part, gap=GAP, flange=FLANGE, jamb=None):
     fc = [e for e in free if e in cab]; fp = [e for e in free if e not in cab]
     if fp: K.set_mat(_flange(bm, flange, lambda e: e in set(fp)), L, 'paint')
     if fc: K.set_mat(_flange(bm, flange, lambda e: e in set(fc)), L, 'rubber')
+    if sl: K.set_mat(_flange(bm, seal, lambda e: e in set(sl)), L, 'rubber')
 def _flange(bm, depth, pred):
     before = set(bm.faces); bm.normal_update(); E = CB.open_edges(bm, pred)
     if not E: return []
@@ -998,7 +1002,7 @@ def build(close=False):
     P['taillamp_L'] = tail_lamp('taillamp_L', TL_BODY, TL_BODY_BANDS); P['taillampLid_L'] = tail_lamp('taillampLid_L', TL_LID, TL_LID_BANDS, hinge='boot')
     door_open = lambda e: all(abs(v.co.y) > 600 and 1380 < v.co.x < 2760 and v.co.z < 1320 for v in e.verts) and any(v.co.z > 280 for v in e.verts)
     for n in ('body', 'bonnet', 'boot', 'fender_L', 'door_L', 'skirt_L', 'bumperF', 'bumperR'):
-        gap_and_flange(P[n], GAP_BUMPER if n.startswith('bumper') else GAP, jamb=door_open if n == 'body' else None)
+        gap_and_flange(P[n], GAP_BUMPER if n.startswith('bumper') else GAP, jamb=door_open if n == 'body' else None, seal=24.0 if n == 'door_L' else None)
     for n in ('body', 'fender_L', 'skirt_L', 'bumperF', 'bumperR'): arch_lip(P[n])
     CB.join(body.bm, struct.bm)          # the structure behind the parts: no gap, no flange (it is not a panel edge)
     for p in P.values(): consistent(p)
@@ -1059,52 +1063,21 @@ def normal_fix(n, me):
     if hit: me.normals_split_custom_set([tuple(v) for v in out])
 CAR['normal_fix'] = normal_fix
 def objects(parts, lod='race', pose=None): return K.objects(parts, CAR, lod, pose)
-def cabin_trim():
-    """the cabin's inner skin (carlib/interior.py skin_parts, docs/systems/147 §5-11 "안쪽 덮개는 얇은 연속 껍질 하나"): the
-    chassis's own skin grid (its stations, br..bl, rows 0..7) offset 6 mm into the cabin as one smooth sheet with holes at
-    the windscreen, the rear window, the door's glass and the quarter glass, its edges 8 mm over their seals; zones per
-    cell: the headliner (roof) lighter, the rail band over the door and the quarter glass black, the A, B and C pillars and the
-    quarter's inside under the glass dark; the deck strip from the rear window's foot to the boot's shut line black. The door's sheet (on its hinge): the mirror sail's inside (rows 5..6, sb..sa)
-    and the belt's top from the glass's inner edge to the door card's top (e46_interior)"""
-    cols = ['br', 'sb', 'sa', 'st', 'dg', 'qf', 'q2', 'q3', 'qt', 'b2', 'gb', 'bl']; rows = list(range(8))
-    R = [G_line(r, 'br', 'bl') for r in rows]; g = _G['g']; seg = []
-    for a, b in zip(cols, cols[1:]): seg += [a] * (len(g.S[(a, b)]) - 1)
-    # the roof's body cells take every other station on rows 0..2 (chassis(): cells(..., every=2)): the sheet's points there
-    # on the same chords, or the chord's sag (up to ~8 mm near the headers) stood through the 6 mm skin as body-colour spots
-    k0 = 0
-    for a, b in zip(cols, cols[1:]):
-        T = g.S[(a, b)]; n = len(T) - 1
-        if a in ('st', 'dg', 'qf', 'q2'):
-            keep = sorted(set(list(range(0, n, 2)) + [n]))
-            for r in (0, 1, 2):
-                for k in range(n):
-                    if k in keep: continue
-                    lo = max(q for q in keep if q < k); hi = min(q for q in keep if q > k); t = (T[k] - T[lo]) / (T[hi] - T[lo])
-                    R[r][k0 + k] = lerp(R[r][k0 + lo], R[r][k0 + hi], t)
-        k0 += n
-    roof, cpil = ('st', 'dg', 'qf', 'q2'), ('q3', 'qt', 'b2')
-    def zone(band, a):
-        if a == 'gb': return 'edge' if band <= 3 else None          # the deck under the rear window's foot (behind the shelf)
-        if band <= 2: return 'liner' if a in roof else None
-        if band == 3: return 'pillar' if a in ('br', 'sb', 'sa') + cpil else 'liner'
-        if band == 4: return 'pillar' if a in ('br', 'sb', 'sa') + cpil else 'edge'          # the rail over the side glass: black (through the glass from outside it is the window's dark frame, as the old rail trim was)
-        if band == 5: return 'pillar' if a in ('dg', 'qt', 'b2') else None
-        if band == 6: return 'pillar' if cols.index(a) >= cols.index('dg') else None
-        return None
-    body = {'part': 'body', 'rows': R, 'zone': [[zone(band, a) for a in seg] for band in rows[:-1]]}
-    # the door: the sail and the belt's cap (row 6 lifted 5 mm clear of the door's own top: 147 선 규칙, no hatched band),
-    # flat across to 125 mm in, then down to the door card's top outer edge (its sill cap carries on inward from there)
-    G = Grid(['sb', 'sa', 'st', 'dg'], [5, 6, 7, 13]); r5, r6 = G.line(5, 'sb', 'dg'), G.line(6, 'sb', 'dg')
-    D = IC.CAB['door']; belt_y = D['y'] - (D['z1'] - D['z0']) * math.tan(math.radians(D['lean']))
-    r6u = [(p[0], p[1] - 5.0, p[2] + 5.0) for p in r6]; rm = [(p[0], p[1] - 125.0, p[2]) for p in r6u]; rc = [(p[0], belt_y, D['z1']) for p in r6]
-    nd = len(G.S[('sb', 'sa')]) - 1
-    door = {'part': 'door', 'rows': [r5, r6u, rm, rc], 'offset': [5.0, 0.0, 0.0, 0.0], 'over': 0.0, 'in_z': 1100.0,
-            'zone': [['pillar' if k < nd else None for k in range(len(r5) - 1)], ['edge'] * (len(r5) - 1), ['edge'] * (len(r5) - 1)]}
-    return {'skin': {'offset': 6.0, 'over': 8.0, 'sheets': [body, door]}}
+def cabin_paint(xf):
+    """the cabin's inside painted, not lined (docs/systems/147 §5-11 "안쪽은 덧대지 않고 차체 안쪽 면을 칠한다"): no trim
+    sheet over the body; the renderer draws the inner side of the body's and the doors' own skin in trim tones by zone
+    (render/car/mesh.ts CabPaint): the headliner over the side glass's top (the roof rail), black under the belt (the
+    door tops, the quarters' sills), charcoal between (the A, B and C pillars, the quarters under their glass). x: the
+    windscreen's foot to the rear window's (the bonnet and the boot lid are other parts, never painted inside)"""
+    P = lambda x, z: xf((x, 0.0, z))
+    return {'x0': P(1290.0, 900.0)[0], 'x1': P(4030.0, 900.0)[0], 'belt': P(2000.0, 935.0)[2], 'rail': P(2000.0, 1300.0)[2],
+            'parts': ['body', 'door_L', 'door_R']}
 def export(out_dir, style=STYLE):
     AT.paint(os.path.join(out_dir, 'atlas.png'), sys.modules[__name__]); IC.paste(os.path.join(out_dir, 'atlas.png'))
     wheels = lambda d, hubs: WH.car_parts(d, hubs, WSPEC, AT.WHEEL_RECT, AT.N, anchor='mount')
-    IC.CAB['trim'] = cabin_trim(); interior = lambda d, xf: IC.parts(d, xf, AT.N)
+    IC.CAB['trim'] = None          # no trim layer over the body's inside: the body's own inner side is painted (cabin_paint)
+    def interior(d, xf):
+        rows, meta = IC.parts(d, xf, AT.N); meta['paint'] = cabin_paint(xf); return rows, meta
     d = K.export(out_dir, CAR, build, AT.uv, 'atlas.png', style, wheels, interior)
     # the look trial's picture (render/live/carstyle.ts, docs/systems/143 §8): the same charts painted flat and crisp, named in car.json
     AT.paint_frl(os.path.join(out_dir, 'atlas.png'), os.path.join(out_dir, 'atlas_frl.png'), sys.modules[__name__])

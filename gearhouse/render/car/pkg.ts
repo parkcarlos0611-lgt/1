@@ -9,7 +9,7 @@
 // wheels (named `wheel_<corner>_*`) turn and steer on it, its brakes (`brake_<corner>_*`) ride on the upright.
 // each part file: { positions, normals?, uvs?, indices? } (mm, the car's axes: x back from the nose, y left, z up), or
 // the triangle format of render/car/external.ts ({ texture, tris }).
-import { Build, type Kind, type Mesh, type V } from './mesh';
+import { Build, type CabPaint, type Kind, type Mesh, type V } from './mesh';
 import type { PanelHinge, PanelKind } from './hinge';
 import type { ExtPart } from './external';
 import { SUSPENSION, addSuspension, type AxleSpec, type Hardpoints, type SuspSpec, type SuspType, type SuspWheel, type SuspRig } from './suspension';
@@ -37,8 +37,17 @@ export interface PkgHinge { name: string; a: V; b: V; open: number; kind?: Panel
 export interface PkgLod { parts: PkgPart[]; hinges?: PkgHinge[] }
 export interface CarPkg extends PkgLod { car?: string; close?: PkgLod; /** each wheel's centre (the export's anchor: docs/systems/139 §2-2b) */ hubs?: Partial<Record<Corner, V>>; suspension?: PkgSusp; /** the car's picture beside car.json (its parts' uvs on it) */ texture?: string; /** the same picture painted for the look trial (render/live/carstyle.ts; same charts, docs/systems/143 §8) */ texture_frl?: string; length?: number; sockets?: Record<string, PkgSocket>;
   /** the interior kit's (docs/systems/139 §2-2c): the stock choice, the anchors in the package's numbers (after stylize), its picture's place */ interior?: { choice?: Record<string, string | null>; anchors?: { eye?: V; wheel?: V; wheel_tilt?: number; /** the live cluster's dial places (carlib/interior.py dial_places) */ dials?: BlDial[]; [k: string]: unknown }; rect?: number[];
-    /** whose dials the cluster shows (gauges.ts GaugeCar: the set, the red line, the speedometer's scale) */ gauges?: GaugeCar; /** the steering wheel's stock lock-to-lock range (deg) */ wheel_lock?: number };
+    /** whose dials the cluster shows (gauges.ts GaugeCar: the set, the red line, the speedometer's scale) */ gauges?: GaugeCar; /** the steering wheel's stock lock-to-lock range (deg) */ wheel_lock?: number;
+    /** the cabin painted on the shell's inner side (docs/systems/147 §5-11): the box and zones, the parts by name */ paint?: PkgCabPaint };
   /** the stylized proportions already put on the package's numbers (factors of the real car; drop: mm lower on its wheels) */ stylize?: { length: number; wheelbase: number; height: number; width: number; drop?: number } | null }
+/** car.json interior.paint: render/car/mesh.ts CabPaint with its parts named (colours: defaults when left out) */
+export interface PkgCabPaint { x0: number; x1: number; belt: number; rail: number; parts: string[]; liner?: string; pillar?: string; low?: string }
+/** the trim colours a car's painted cabin takes unless it names its own (light grey headliner, charcoal pillars, black low) */
+export const CAB_PAINT = { liner: '#8e9094', pillar: '#2e2f32', low: '#161618' } as const;
+/** a mesh's painted cabin from the package's block: its parts' indices in that mesh's names (none there: no paint) */
+export function cabPaintOf(P: PkgCabPaint | undefined, names: readonly string[]): CabPaint | undefined {
+  if (!P) return undefined; const parts = P.parts.map(n => names.indexOf(n)).filter(i => i >= 0); if (!parts.length) return undefined;
+  return { x0: P.x0, x1: P.x1, belt: P.belt, rail: P.rail, parts, liner: P.liner ?? CAB_PAINT.liner, pillar: P.pillar ?? CAB_PAINT.pillar, low: P.low ?? CAB_PAINT.low }; }
 export interface PkgGeom { positions: number[]; normals?: number[]; uvs?: number[]; indices?: number[] }
 export type PkgFile = PkgGeom | ExtPart;
 
@@ -194,6 +203,7 @@ export function pkgMesh(pkg: CarPkg, files: Record<string, PkgFile>, o: { paint?
   const sk = skinUrl(pkg, o.base); if (sk) { const s = { url: sk }; M.skin = s; if (M.close) M.close.skin = s; }   /* the look trial's picture when it is on (read at load) */
   if (pkg.car && TRIAL_CARS.has(pkg.car)) { const cab = [...new Set([...pkg.parts, ...(pkg.close?.parts ?? [])].filter(p => p.interior).map(p => p.name))];
     M.trial = true; M.cabinNames = cab; if (M.close) { M.close.trial = true; M.close.cabinNames = cab; } }
+  { const cp = cabPaintOf(pkg.interior?.paint, M.names ?? []); if (cp) M.cabPaint = cp; if (M.close) { const cc = cabPaintOf(pkg.interior?.paint, M.close.names ?? []); if (cc) M.close.cabPaint = cc; } }   /* the cabin painted, not lined (docs/systems/147 §5-11) */
   const eye = pkg.interior?.anchors?.eye; if (eye) { M.eye = eye; if (M.close) M.close.eye = eye; }   /* the viewer's 운전석 view */
   M.flushHull = true; if (M.close) M.close.flushHull = true;   /* its bolt-on panels' edges are seams, not silhouettes (docs/systems/139 §2-3a) */
   return M; }

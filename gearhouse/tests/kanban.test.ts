@@ -1,11 +1,14 @@
 // The kanban design language (docs/systems/145 U0-U2): the silhouette icons, the kanji the fonts are cut to, the
-// settings' bundles and cells, the developers' switch, and the garage room's size.
+// settings' bundles and cells, the developers' switch, the garage room's size, its tiles and its paint.
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { SIL, SIL_NAMES, sil } from '../ui/kit/sil';
 import { KANJI, KANBAN_CSS, KB, FONT_SHEETS, cellsLit } from '../ui/kit/kanban';
 import { DEFAULTS, QUALITY, ASSIST, qualityStep, assistStep, setQuality, setAssist, toCells, fromCells } from '../ui/shell/settings';
-import { isDev, setDev, tapCounter, DEV_KEY } from '../ui/shell/dev';
+import { isDev, setDev, tapCounter, DEV_KEY, workshopOn, garageTools } from '../ui/shell/dev';
+import { FEATURES } from '../ui/features';
+import { PAINTS, PAINT_KEY, paintOf, setPaint, swatches, withPaint } from '../ui/shell/paint';
+import { stockAE86, stockE46 } from '../core/bodies';
 import { garageRoom, garageFloor } from '../ui/shell/garageroom';
 
 class Mem { m = new Map<string, string>(); getItem(k: string) { return this.m.get(k) ?? null; } setItem(k: string, v: string) { this.m.set(k, v); } removeItem(k: string) { this.m.delete(k); } }
@@ -51,4 +54,22 @@ describe('the developers\' mode', () => {
 describe('the garage room', () => {
   it('is light: one mesh of a few thousand triangles, a floor of a few hundred', () => {
     const M = garageRoom(); expect(M.n).toBeGreaterThan(500); expect(M.n).toBeLessThan(6000); const f = garageFloor(); expect(f.n % 3).toBe(0); expect(f.n / 3).toBeLessThan(200); });
+});
+
+describe('the garage without the old making tools (ui/features.ts workshop)', () => {
+  it('shows the paint and the showcase; the engine workshop and the builder only with the switch or the developers\' mode', () => {
+    expect(FEATURES.workshop).toBe(false); const st = new Mem(); expect(workshopOn(st, '')).toBe(false); expect(workshopOn(st, '?dev=1')).toBe(true);
+    expect(garageTools(false, true)).toEqual(['paint', 'showcase']); expect(garageTools(true, false)).toEqual(['paint', 'engine', 'showcase']); expect(garageTools(true, true)).toEqual(['paint', 'engine', 'builder', 'showcase']); });
+});
+
+describe('the garage\'s paint (ui/shell/paint.ts)', () => {
+  it('keeps a colour per car, puts it on the design, and goes back to the factory paint', () => {
+    const st = new Mem(), d = stockAE86(); expect(withPaint(st, d)).toBe(d); setPaint(st, d.id, '#2C4F9A'); expect(paintOf(st, d.id)).toBe('#2c4f9a');
+    const p = withPaint(st, d); expect(p.body.paint).toBe('#2c4f9a'); expect(p.id).toBe(d.id); expect(d.body.paint).toBe('#c8202a'); expect(withPaint(st, stockE46()).body.paint).toBe(stockE46().body.paint);
+    setPaint(st, d.id, 'red'); expect(paintOf(st, d.id)).toBe('#2c4f9a'); setPaint(st, d.id, null); expect(paintOf(st, d.id)).toBeNull(); expect(st.getItem(PAINT_KEY)).toBeNull();
+    st.setItem(PAINT_KEY, '{"x":5,"y":"#123456"}'); expect(paintOf(st, 'x')).toBeNull(); expect(paintOf(st, 'y')).toBe('#123456'); st.setItem(PAINT_KEY, 'junk'); expect(paintOf(st, 'y')).toBeNull(); });
+  it('offers the factory colour first, once, then the period palette', () => {
+    const a = swatches('#c8202a'); expect(a[0]).toEqual({ hex: '#c8202a', name: '빨강 (순정)', factory: true }); expect(a).toHaveLength(PAINTS.length); expect(new Set(a.map(w => w.hex)).size).toBe(a.length);
+    const b = swatches('#3B5F9A'); expect(b[0]!.hex).toBe('#3b5f9a'); expect(b[0]!.name).toBe('순정'); expect(b).toHaveLength(PAINTS.length + 1);
+    expect(PAINT_KEY.startsWith('gearhouse.')).toBe(true); });
 });

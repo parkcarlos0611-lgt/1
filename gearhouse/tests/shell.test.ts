@@ -98,7 +98,8 @@ describe('the title backdrop (docs/systems/110 G4)', () => {
   });
   it('stands the stock car without plates on a piece of track, its front wheels turned, framed where the menu leaves room', async () => {
     const { titleCar, titleGround, titleView, STEER } = await import('../ui/shell/titleset');
-    const d = titleCar(); expect(d.body.model?.plateF).toBe(false); expect(d.body.model?.plateR).toBe(false); expect(d.body.model?.bumperF).toBe('std');
+    expect(titleCar().pkg).toBe('n33');   // without the old cars (ui/features.ts legacyCars) the first package car
+    const d = titleCar(true); expect(d.body.model?.plateF).toBe(false); expect(d.body.model?.plateR).toBe(false); expect(d.body.model?.bumperF).toBe('std');
     const g = titleGround(); expect(g.n).toBeGreaterThan(100); expect(g.n % 3).toBe(0); expect(g.trk!.every(v => v === 0)).toBe(true);   // plain colours, not the track's concrete
     expect(Math.abs(STEER.R)).toBeGreaterThan(0.3); expect(Math.abs(STEER.R)).toBeGreaterThan(Math.abs(STEER.L)); expect(Math.sign(STEER.L)).toBe(Math.sign(STEER.R));
     // the car's middle on the screen: a perspective camera from the eye (ang the heading, pitch down +)

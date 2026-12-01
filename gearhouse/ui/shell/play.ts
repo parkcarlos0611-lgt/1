@@ -10,6 +10,7 @@ import { PageScreen } from './stage';
 import { el, button, toast, tile, menuBar, goPlate, hanko, steps3, chips, toggle } from './ui';
 import { silEl, type SilName } from '../kit/sil';
 import { isDev, legacyOn, workshopOn } from './dev';
+import { withPaint } from './paint';
 import { mountBuilder, type BuilderApi } from '../builder3d';
 import { mountDrive, type DriveApi } from '../drive';
 import builderPage from '../builder3d.page.html';
@@ -85,7 +86,7 @@ export function driveScreen(ctx: ShellCtx): Screen<DriveParams> & { readonly api
     toast('', { stamp: '止' }); setTimeout(() => void ctx.router.go('results', { rows, track: trackDef(api!.track).title, laps: race.laps }), 1200); }, 400) as unknown as number; };
   return { get api() { return api; }, apply() { if (api) apply(); },
     async enter(p, how: Move) { ctx.backdrop.stop(); page ??= new PageScreen('drive', drivePage); ctx.stage.use('drive', false); page.show(ctx.pages); if (how !== 'back') params = p ?? {};
-      const legacy = legacyOn(ctx.store), stock = () => legacy ? stockP959() : PKG_STOCK[0]!();
+      const legacy = legacyOn(ctx.store), stock = () => withPaint(ctx.store, legacy ? stockP959() : PKG_STOCK[0]!());
       // an old body is never driven (docs/systems/113 V0); without the old cars (ui/features.ts legacyCars) a package car only
       if (!params.design || !enabledDesign(params.design) || (!legacy && !params.design.pkg)) params = { ...params, design: stock() };
       // a Blender package car (docs/systems/139 §2-3e): its package fetched before the drive builds it (pkg/<id>/ beside the page)

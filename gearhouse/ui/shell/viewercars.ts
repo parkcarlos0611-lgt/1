@@ -9,9 +9,11 @@ import { CAR_KREMLIN, TRIM_OLYMPIC, TRIM_TSAR, BODY_NAME } from '../../core/name
 import { designFigures, designSpec } from '../../race/design';
 import { engineFigures } from '../../race/designparts';
 import { tierOf, tierLabel } from '../../race/tiers';
+import { withPaint } from './paint';
 
 export type Trim = 'olympic' | 'tsar';
-export interface ViewerCar { id: string; name: string; kind: 'stock' | 'saved'; /** the design for a trim (the trim ignored by a car without trims) */ design(trim?: Trim): Design; trims?: [Trim, string][]; /** a car made in Blender, drawn from its package (render/car/pkg.ts) instead of the design's own mesh */ pkg?: string }
+export interface ViewerCar { id: string; name: string; kind: 'stock' | 'saved'; /** the design for a trim (the trim ignored by a car without trims) */ design(trim?: Trim): Design; trims?: [Trim, string][]; /** a car made in Blender, drawn from its package (render/car/pkg.ts) instead of the design's own mesh */ pkg?: string;
+  /** its factory paint (the garage's first swatch); its design() is in the colour chosen in the garage (ui/shell/paint.ts) */ factory?: () => string }
 
 /** the large saloon in one of its trims (its stock paint for each, as the style check shows them) */
 export function kremlin(trim: Trim = 'olympic'): Design {
@@ -33,10 +35,10 @@ export function viewerCars(s: KeyStore | null, o: { pkg?: string | string[] | nu
     { id: 'kremlinstock', name: CAR_KREMLIN, kind: 'stock', design: t => kremlin(t), trims: [['olympic', TRIM_OLYMPIC], ['tsar', TRIM_TSAR]] } ];
   const pk = o.pkg == null ? [] : typeof o.pkg === 'string' ? [o.pkg] : o.pkg;
   for (const id of [...pk].reverse()) { const c = PKG_CARS[id]; if (!c) continue;
-    out.unshift({ id: `pkg-${id}`, name: c().name, kind: 'stock', design: c, pkg: id }); }
+    out.unshift({ id: `pkg-${id}`, name: c().name, kind: 'stock', design: () => withPaint(s, c()), pkg: id, factory: () => c().body.paint }); }
   if (!legacy) return out;
   const all = savedDesigns(s), cur = currentDesign(s), list = cur && !all.some(d => d.id === cur.id) ? [cur, ...all] : all;
-  for (const d of list) if (enabledDesign(d) && !out.some(c => c.id === d.id)) out.push({ id: d.id, name: d.name, kind: 'saved', design: () => structuredClone(d) });
+  for (const d of list) if (enabledDesign(d) && !out.some(c => c.id === d.id)) out.push({ id: d.id, name: d.name, kind: 'saved', design: () => withPaint(s, structuredClone(d)), factory: () => d.body.paint });
   return out; }
 
 /** what a body is (the screens' words) */

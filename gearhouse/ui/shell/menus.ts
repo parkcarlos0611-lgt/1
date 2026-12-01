@@ -21,7 +21,8 @@ import { SMOKE_SETTINGS } from '../../race/smoke';
 import { titleCar } from './titleset';
 import { viewerCars, pkgFlag, PKG_DEFAULT, type ViewerCar } from './viewercars';
 import { Showroom } from './showroom';
-import { isDev, setDev, tapCounter, legacyOn, workshopOn } from './dev';
+import { paintOf, setPaint, swatches, withPaint } from './paint';
+import { isDev, setDev, tapCounter, legacyOn, workshopOn, garageTools } from './dev';
 import pbrMeta from '../../assets/textures/pbr/pbr.json';
 import groundMeta from '../../assets/textures/ground/ground.json';
 import buildMeta from '../../assets/textures/buildings/buildings.json';
@@ -49,11 +50,15 @@ const CSS = `
 .gh-gprev,.gh-gnext{position:absolute;top:50%;margin-top:-26px}.gh-gprev{left:8px}.gh-gnext{right:186px}
 .gh-gstats{position:absolute;right:16px;top:66px;display:grid;gap:9px;padding:12px 12px 12px 10px;background:var(--kb-veil)}
 .gh-gtools{position:absolute;left:16px;bottom:14px;display:flex;gap:6px}
+.gh-gpaint{position:absolute;left:16px;bottom:76px;display:flex;flex-wrap:wrap;gap:6px;max-width:min(330px,calc(100% - 32px));padding:8px;background:var(--kb-veil)}
+.gh-garage .gh-sw{width:30px;height:30px;padding:0;border:2px solid var(--kb-sumi);background:var(--sw);box-shadow:inset 0 -8px 0 rgba(0,0,0,.18);cursor:pointer}
+.gh-garage .gh-sw[aria-checked="true"]{outline:3px solid var(--kb-kiiro);outline-offset:1px}
+.gh-swf{position:relative}.gh-swf::after{content:'';position:absolute;right:-2px;top:-2px;border:6px solid transparent;border-top-color:var(--kb-shu);border-right-color:var(--kb-shu)}
 .gh-garage>.kb-dots{position:absolute;left:50%;bottom:24px;transform:translateX(-50%)}
 .gh-garage>.kb-go{position:absolute;right:0;bottom:14px}
 .gh-gplus{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 .gh-gmenu{position:fixed;display:flex;gap:6px;z-index:5;transform:translate(-50%,-50%)}
-@media (max-width:600px){.gh-gfree{right:16px}.gh-gstats{top:auto;bottom:84px;right:8px}.gh-gnext{right:8px}}
+@media (max-width:600px){.gh-gfree{right:16px}.gh-gstats{top:auto;bottom:84px;right:8px}.gh-gnext{right:8px}.gh-garage.gh-painting .gh-gstats{display:none}.gh-gpaint{left:8px;right:8px;max-width:none;justify-content:center}}
 .gh-pick .gh-body{position:absolute;left:0;right:0;top:50px;bottom:0;overflow-y:auto;padding:12px 16px 90px;display:grid;gap:12px;align-content:start}
 .gh-tracks{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px}
 .gh-pick .kb-go{position:fixed;right:0;bottom:14px;z-index:3}
@@ -97,7 +102,7 @@ export function titleScreen(ctx: ShellCtx): Screen<never> {
     nav.setAttribute('aria-label', '메인 메뉴'); nav.querySelector('button')?.setAttribute('data-first', '');
     const corner = el('div', 'gh-tcorner', tile('info', '정보', go('about'), { id: 'about' }), tile('settings', '설정', go('settings'), { id: 'settings' }));
     const board = el('div', 'gh-board', ...'歯車屋'.split('').map(k => el('b', '', k))); board.setAttribute('aria-hidden', 'true');
-    root.append(el('div', 'gh-sign', board, el('div', 'gh-latin', el('h1', '', 'GEARHOUSE'), el('div', '', hanko('峠'), el('span', 'gh-ver', `ALPHA ${ALPHA}`)))), nav, corner); }, { car: () => titleCar(legacyOn(ctx.store)) }); }
+    root.append(el('div', 'gh-sign', board, el('div', 'gh-latin', el('h1', '', 'GEARHOUSE'), el('div', '', hanko('峠'), el('span', 'gh-ver', `ALPHA ${ALPHA}`)))), nav, corner); }, { car: () => withPaint(ctx.store, titleCar(legacyOn(ctx.store))) }); }
 
 // ---- the garage (docs/systems/145 §4-5 (2)): one car at a time, the whole screen, in the garage's 3D room
 // (ui/shell/garageroom.ts); the arrows and a swipe go from car to car (the stock cars, the package cars, the saved
@@ -105,17 +110,14 @@ export function titleScreen(ctx: ShellCtx): Screen<never> {
 // Right: the car's stats as ten cells. Bottom: the showcase (the engine workshop and the builder too with ui/features.ts workshop),
 // the page dots, the main action 走 (the test track with this car). A long press on a saved design: delete, export ----
 const ZERO = { min: 2, max: 12, low: true };
-/** the garage's tiles at the bottom left: the engine workshop and the builder (a saved design's) only with the making
- *  tools on (ui/features.ts workshop); the showcase always */
-export const garageTools = (workshop: boolean, saved: boolean): ('engine' | 'builder' | 'showcase')[] => [...(workshop ? ['engine' as const] : []), ...(workshop && saved ? ['builder' as const] : []), 'showcase'];
 export function garageScreen(ctx: ShellCtx): Screen<never> {
-  const s = ctx.store; let root: HTMLElement, free: HTMLElement, cars: ViewerCar[] = [], at = 0, menuEl: HTMLElement | null = null, legacy = false;
+  const s = ctx.store; let root: HTMLElement, free: HTMLElement, cars: ViewerCar[] = [], at = 0, menuEl: HTMLElement | null = null, legacy = false, painting = false;
   /** the pages: the cars, and the empty floor with "+" (a design brought in) only with the old cars (ui/features.ts legacyCars) */
   const pages = () => cars.length + (legacy ? 1 : 0);
   const room = new Showroom(ctx, 'garage', () => free);
   const pick = () => cars[at] ?? null;
   const designOf = (c: ViewerCar) => c.design();
-  function draw() { menuEl?.remove(); menuEl = null; for (const x of Array.from(root.children)) if (x !== free) x.remove(); const c = pick(), n = pages();
+  function draw() { menuEl?.remove(); menuEl = null; for (const x of Array.from(root.children)) if (x !== free) x.remove(); const c = pick(), n = pages(); root.classList.toggle('gh-painting', painting && !!c?.factory);
     const title = c?.name ?? '';
     root.append(noren(title, () => ctx.router.back(), { kanji: '車庫', right: [slotsFig(savedDesigns(s).length)] }));
     root.append(Object.assign(tile('left', '이전', () => show(at - 1), { id: 'prev' }), { className: 'kb-press kb-tile kb-chev gh-gprev' }), Object.assign(tile('right', '다음', () => show(at + 1), { id: 'next' }), { className: 'kb-press kb-tile kb-chev gh-gnext' }));
@@ -126,7 +128,14 @@ export function garageScreen(ctx: ShellCtx): Screen<never> {
       statCells('speed', STATS.top.name, statShare(f.topKmh, STATS.top), `${f.topKmh} km/h`), statCells('time', '0-100', statShare(f.zeroTo100, ZERO), `${f.zeroTo100} s`)); } catch { /* a car the race's tables do not hold: no stats */ }
     if (stats.childElementCount) root.append(stats);
     const saved = c.kind === 'saved';
-    root.append(el('div', 'gh-gtools', ...garageTools(workshopOn(s), saved).map(t => t === 'engine' ? tile('engine', '엔진', () => void ctx.router.go('engine', {}), { id: 'engine' })
+    // the paint: the spray tile opens a row of swatches over the tools (the car's factory colour first); a tap recolours the car in the room and keeps it (ui/shell/paint.ts)
+    if (painting && c.factory) { const factory = c.factory().toLowerCase(), own = paintOf(s, D.id), row = el('div', 'gh-gpaint');
+      row.setAttribute('role', 'radiogroup'); row.setAttribute('aria-label', '도색');
+      for (const w of swatches(factory)) { const on = (own ?? factory) === w.hex, b = el('button', `kb-press gh-sw${w.factory ? ' gh-swf' : ''}`) as HTMLButtonElement; b.type = 'button'; b.style.setProperty('--sw', w.hex); b.dataset.name = w.name; b.setAttribute('aria-label', w.name); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(on));
+        b.addEventListener('click', () => { if (on) return; blip('move'); setPaint(s, D.id, w.factory ? null : w.hex); room.use(c); draw(); root.querySelector<HTMLElement>('.gh-sw[aria-checked="true"]')?.focus(); }); row.append(b); }
+      root.append(row); }
+    root.append(el('div', 'gh-gtools', ...garageTools(workshopOn(s), saved).map(t => t === 'paint' ? tile('spray', '도색', () => { painting = !painting; draw(); if (painting) root.querySelector<HTMLElement>('.gh-sw[aria-checked="true"]')?.focus(); }, { id: 'paint', on: painting })
+      : t === 'engine' ? tile('engine', '엔진', () => void ctx.router.go('engine', {}), { id: 'engine' })
       : t === 'builder' ? tile('wrench', '빌더', () => { keepCurrent(s, D); void ctx.router.go('builder', { design: D }); }, { id: 'builder' })
       : tile('eye', '전시', () => void ctx.router.go('viewer', { car: c.id }), { id: 'showcase' }))));
     const go = goPlate('play', '走', '주행', () => { if (saved) keepCurrent(s, D); void ctx.router.go('pick', { mode: 'test', design: D }); }, { id: 'drive' }); go.setAttribute('data-first', ''); root.append(go); }
@@ -173,7 +182,7 @@ export function pickScreen(ctx: ShellCtx): Screen<never> {
       // the field is the package cars' (race/onemake.ts pkgField; the 599's one-make with the old cars on): nothing to choose
       chips('바퀴', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], race.laps, v => { race.laps = v; }));
     const start = goPlate('play', '走', mode === 'race' ? '레이스 시작' : '주행 시작', () => { try { s?.setItem(TRACK_KEY, track); } catch { /* not kept */ }
-      void ctx.router.go('drive', { design: car === 'design' ? d : car === 'n33' ? n33Stock() : car === 'n33pkg' || car === 'e46' || car === 'ae86' ? pkgStock(car) : p959Stock(), track, race: mode === 'race' ? { ...race } : undefined, from: 'pick' }); }, { id: 'start' });
+      void ctx.router.go('drive', { design: withPaint(s, car === 'design' ? d : car === 'n33' ? n33Stock() : car === 'n33pkg' || car === 'e46' || car === 'ae86' ? pkgStock(car) : p959Stock()), track, race: mode === 'race' ? { ...race } : undefined, from: 'pick' }); }, { id: 'start' });
     root.append(noren(mode === 'race' ? '레이스' : '시험장', () => ctx.router.back(), { kanji: mode === 'race' ? '競' : '走' }), el('div', 'gh-body', cards, opts), start);
     (cards.querySelector('[aria-pressed="true"]') as HTMLElement | null)?.setAttribute('data-first', ''); });
   return { ...m, enter(p: PickParams, how) { if (how !== 'back') { mode = p?.mode ?? 'test'; brought = p?.design; } return m.enter(p as never, how); } }; }

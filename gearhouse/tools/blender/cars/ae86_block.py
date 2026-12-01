@@ -380,7 +380,8 @@ def structure(b):
     b.face([(x, 605, z) for x, z in arc] + [(arc[-1][0], 605, 200), (arc[0][0], 605, 200)], 'dark', (0, 1, 0))
     # ---- the doors' openings: the hinge post behind the wing's rear edge, the B-pillar's jamb, the sill's step
     hp_ = [colpt('sf', r) for r in range(5, 12)]
-    for a, c in zip(hp_, hp_[1:]): b.face([(a[0] - 4, a[1] - 3, a[2]), (c[0] - 4, c[1] - 3, c[2]), (c[0] - 4, 690, c[2]), (a[0] - 4, 690, a[2])], 'paint', (1, 0, 0))
+    for a, c in zip(hp_, hp_[1:]):          # (dark over 720: the kick panel and the dash's end cover it; from the seat it showed body colour by the A-pillar's foot)
+        b.face([(a[0] - 4, a[1] - 3, a[2]), (c[0] - 4, c[1] - 3, c[2]), (c[0] - 4, 690, c[2]), (a[0] - 4, 690, a[2])], 'dark' if min(a[2], c[2]) > 720 else 'paint', (1, 0, 0))
     bp_ = [colpt('dr', r) for r in range(5, 12)]
     for a, c in zip(bp_, bp_[1:]): b.face([(a[0] + 4, a[1] - 3, a[2]), (c[0] + 4, c[1] - 3, c[2]), (c[0] + 4, 690, c[2]), (a[0] + 4, 690, a[2])], 'paint', (-1, 0, 0))
     s0, s1 = colpt('sf', 11), colpt('dr', 11)
@@ -407,7 +408,7 @@ def structure(b):
     for a, c in zip(gl, gl[1:]):
         b.face([(a[0], a[1] - 4, a[2] - 2), (c[0], c[1] - 4, c[2] - 2), (c[0], c[1] - 4, c[2] - 30), (a[0], a[1] - 4, a[2] - 30)], 'paint', (0, 1, 0))
         b.face([(a[0], a[1] - 4, a[2] - 30), (c[0], c[1] - 4, c[2] - 30), (c[0], c[1] - 26, c[2] - 30), (a[0], a[1] - 26, a[2] - 30)], 'paint', (0, 0, 1))
-    xb_ = tp(0, 610)[0] - 8
+    xb_ = tp(0, HATCH_Z)[0] - 24          # inside the garnish everywhere (the tail leans: at 610 it stood behind the garnish's top and showed through it)
     b.face([(xb_, 0, 560), (xb_, 300, 560), (xb_, 300, 866), (xb_, 0, 866)], 'paint', (1, 0, 0))          # the back panel seen through the garnish's opening
     b.face([(xb_, 0, 560), (4030, 0, 560), (4030, 300, 560), (xb_, 300, 560)], 'paint', (0, 0, 1))
     # ---- rear: the bumper's reinforcement (EST), the rails' ends, the floor under the boot
@@ -700,7 +701,7 @@ def front_bumper():
         col = [T]
         for m, z in enumerate(FB_Z[1:], 1): dd = _FBSET(z) if m >= 3 else (3.0, 1.0)[m - 1]; col.append((FB_OUT(ys) - nx * dd, ys - ny * dd, z))
         G.append(col)
-    gsf = Grid(['lead', 'af'], [8], step=110); seam = gsf.line(8)
+    gsf = Grid(['lead', 'af'], [8], step=170); seam = gsf.line(8)
     for T in seam[:-1]:          # along the side to the arch: the tops on the wing's foot (row 8)
         x = T[0]; y0 = R7[0](max(x, 330.0)) - 2.0; col = [T]
         for m, z in enumerate(FB_Z[1:], 1):

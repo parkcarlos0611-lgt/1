@@ -82,7 +82,7 @@
    "name": "body",
    "file": "race_body.json",
    "mat": "paint",
-   "tris": 668
+   "tris": 664
   },
   {
    "name": "body_glass",
@@ -100,7 +100,7 @@
    "name": "body_dark",
    "file": "race_body_dark.json",
    "mat": "dark",
-   "tris": 362
+   "tris": 366
   },
   {
    "name": "body_painted",
@@ -345,7 +345,7 @@
    "name": "bumperF_painted",
    "file": "race_bumperF_painted.json",
    "mat": "painted",
-   "tris": 848,
+   "tris": 808,
    "socket": "bumperF"
   },
   {
@@ -749,7 +749,7 @@
     "name": "body",
     "file": "close_body.json",
     "mat": "paint",
-    "tris": 1044
+    "tris": 1040
    },
    {
     "name": "body_glass",
@@ -767,7 +767,7 @@
     "name": "body_dark",
     "file": "close_body_dark.json",
     "mat": "dark",
-    "tris": 362
+    "tris": 366
    },
    {
     "name": "body_painted",
@@ -1012,7 +1012,7 @@
     "name": "bumperF_painted",
     "file": "close_bumperF_painted.json",
     "mat": "painted",
-    "tris": 848,
+    "tris": 808,
     "socket": "bumperF"
    },
    {
@@ -1724,7 +1724,7 @@
    "fender_R": 280,
    "skirt_L": 78,
    "skirt_R": 78,
-   "bumperF": 1056,
+   "bumperF": 1016,
    "bumperR": 280,
    "headlamp_L": 234,
    "headlamp_R": 234,
@@ -1733,7 +1733,7 @@
    "mirror_L": 100,
    "mirror_R": 100,
    "exhaust_L": 54,
-   "total": 6392,
+   "total": 6352,
    "wheels": 2448,
    "interior": 2196
   },
@@ -1749,7 +1749,7 @@
    "fender_R": 366,
    "skirt_L": 78,
    "skirt_R": 78,
-   "bumperF": 1056,
+   "bumperF": 1016,
    "bumperR": 280,
    "headlamp_L": 312,
    "headlamp_R": 312,
@@ -1758,7 +1758,7 @@
    "mirror_L": 124,
    "mirror_R": 124,
    "exhaust_L": 82,
-   "total": 7486,
+   "total": 7446,
    "wheels": 4752,
    "interior": 3064
   }

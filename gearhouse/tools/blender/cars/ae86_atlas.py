@@ -11,12 +11,12 @@ import math, os, sys
 N = 2048
 # ---- charts: (left, top, px a mm) on the picture
 SIDE = (8, 8, 0.42)          # u = x, v = 1400 - z: the door's handle and lock
-FRONT = (8, 604, 0.7)        # u = |y| + 20, v = 790 - z: the centre garnish and its slot, the bumper's slot, turn lamps and intake
+FRONT = (8, 604, 0.6)        # u = |y| + 20, v = 790 - z: the centre garnish and its slot, the bumper's slot, turn lamps and intake
 LAMP = (640, 604, 1.2)       # u = |y| - 290, v = 790 - z: the head lamps' bowl floors
 REAR = (8, 1030, 0.75)       # u = |y| + 20, v = 1000 - z: the tail lamps' floors
 BLANK = (940, 1300)          # a white place: the paint and every face with nothing painted on it
 WHEEL_RECT = (1024, 1024, 1024)          # the wheel library's picture
-SW = [('lower', (26, 27, 30)), ('seal', (22, 22, 24)), ('garnish', (78, 82, 90)), ('slot', (20, 21, 24)), ('bslot', (18, 19, 21)), ('turn', (224, 138, 52)), ('mesh', (22, 23, 26)),
+SW = [('lower', (26, 27, 30)), ('seal', (22, 22, 24)), ('garnish', (30, 31, 34)), ('slot', (20, 21, 24)), ('bslot', (18, 19, 21)), ('turn', (224, 138, 52)), ('mesh', (22, 23, 26)),
       ('bowlwall', (176, 180, 186)), ('bowl', (226, 229, 233)), ('bowl2', (214, 218, 224)), ('hlcase', (128, 134, 142)), ('corner', (214, 212, 204)), ('amber', (226, 146, 52)),
       ('bezel', (24, 25, 28)), ('tlwall', (110, 18, 22)), ('tlfloor', (170, 28, 32)), ('mirror', (120, 130, 142)), ('tone', (150, 153, 160)), ('shade', (196, 198, 204)),
       ('alu', (150, 153, 158)), ('core', (34, 36, 40)), ('plastic', (44, 45, 48)), ('carpet', (36, 36, 38)), ('scuff', (52, 53, 56)), ('tip', (196, 198, 202)),
@@ -86,16 +86,25 @@ def paint(out, M=None, frl=False):
         im.paste(lay, box[:2], mk.crop(box))
     F = lambda y, z: (y + 20, 790 - z)
     sym = lambda L: [(-a, b) for a, b in L[::-1]]
-    # ---- the centre garnish (FRONT; ae86_block.grille): a smoked clear panel, a crisp light streak along its top; its slot's
-    # floor dark with short dividers; painted a little past the centre and the outline (no white seam)
-    G = [F(-20, 731), F(366, 731), F(366, 612), F(-20, 612)]; poly(FRONT, G, (78, 82, 90))
-    poly(FRONT, [F(-20, 720), F(366, 720), F(366, 713), F(-20, 713)], (104, 108, 116))
-    sl = [F(-20, 696), F(176, 696), F(176, 642), F(-20, 642)]; bars(FRONT, sl, (20, 21, 24), (46, 48, 52), 34, 5, True)
-    # ---- the bumper's upper slot (vertical slats), the turn lamps, the lower intake (horizontal slats)
-    su = [F(a, b) for a, b in [(-20, 536), (338, 536), (338, 488), (-20, 488)]]; bars(FRONT, su, (16, 17, 19), (44, 46, 50), 30, 5, True, 0.5)
-    tl = [F(a, b) for a, b in [(380, 537), (586, 537), (586, 489), (380, 489)]]; poly(FRONT, tl, (204, 120, 40))
-    poly(FRONT, [F(a, b) for a, b in [(392, 526), (574, 526), (574, 500), (392, 500)]], (232, 150, 60)); line(FRONT, [F(392, 520), F(574, 520)], (246, 182, 104), 3.0)
-    it = [F(a, b) for a, b in [(-20, 434), (362, 434), (362, 326), (-20, 326)]]; bars(FRONT, it, (16, 17, 19), (46, 48, 52), 22, 6, False, 0.6)
+    # ---- the grille (FRONT; ae86_block.grille, PH front_straight_white): a black panel, fine horizontal slats across its
+    # opening's floor, a small clear lamp at each end (M.G_LAMP: a clear block, a darker inner square, a light top edge);
+    # painted a little past the centre and the outline (no white seam)
+    gy = M.G_BAND[1][0]; gz0 = M.G_BAND[2][1]; gz1 = M.G_BAND[0][1]
+    poly(FRONT, [F(-20, gz1 + 9), F(gy + 9, gz1 + 9), F(gy + 9, gz0 - 9), F(-20, gz0 - 9)], (30, 31, 34))
+    sl = [F(-20, M.G_SLOT[0][1] + 6), F(M.G_SLOT[2][0] + 6, M.G_SLOT[0][1] + 6), F(M.G_SLOT[2][0] + 6, M.G_SLOT[-1][1] - 6), F(-20, M.G_SLOT[-1][1] - 6)]
+    bars(FRONT, sl, (14, 15, 17), (52, 54, 58), 11, 3, False, 0.4)
+    ly0, ly1, lz0, lz1 = M.G_LAMP
+    rect(FRONT, *F(ly0, lz1), *F(ly1, lz0), (176, 180, 186)); rect(FRONT, *F(ly0 + 12, lz1 - 14), *F(ly1 - 12, lz0 + 12), (132, 136, 142))
+    line(FRONT, [F(ly0 + 4, lz1 - 5), F(ly1 - 4, lz1 - 5)], (222, 224, 228), 3.0); line(FRONT, [F((ly0 + ly1) / 2, lz1 - 14), F((ly0 + ly1) / 2, lz0 + 12)], (100, 104, 110), 2.0)
+    line(FRONT, [F(-20, gz0 + 22), F(gy + 9, gz0 + 22)], (44, 46, 50), 3.0)          # the lower bar's edge
+    # ---- the bumper's upper slot (vertical dividers, PH), the turn lamps (amber, a lighter band), the lower intake (horizontal slats)
+    su = M.SLOT_U; z0u = min(q[1] for q in su); z1u = max(q[1] for q in su); y1u = max(q[0] for q in su)
+    bars(FRONT, [F(-20, z1u + 8), F(y1u + 8, z1u + 8), F(y1u + 8, z0u - 8), F(-20, z0u - 8)], (16, 17, 19), (50, 52, 56), 52, 6, True, 0.5)
+    tu = M.TURN; ty0 = min(q[0] for q in tu); ty1 = max(q[0] for q in tu); tz0 = min(q[1] for q in tu); tz1 = max(q[1] for q in tu)
+    poly(FRONT, [F(ty0 - 8, tz1 + 8), F(ty1 + 8, tz1 + 8), F(ty1 + 8, tz0 - 8), F(ty0 - 8, tz0 - 8)], (204, 92, 34))
+    poly(FRONT, [F(ty0 + 8, tz1 - 8), F(ty1 - 8, tz1 - 8), F(ty1 - 8, tz0 + 8), F(ty0 + 8, tz0 + 8)], (228, 112, 44)); line(FRONT, [F(ty0 + 8, tz1 - 14), F(ty1 - 8, tz1 - 14)], (246, 166, 104), 3.0)
+    it = M.INTAKE; iy1 = max(q[0] for q in it); iz0 = min(q[1] for q in it); iz1 = max(q[1] for q in it)
+    bars(FRONT, [F(-20, iz1 + 8), F(iy1 + 8, iz1 + 8), F(iy1 + 8, iz0 - 8), F(-20, iz0 - 8)], (16, 17, 19), (46, 48, 52), 14, 4, False, 0.6)
     # ---- the head lamps' bowl floors (LAMP; ae86_block.head_lamp: centre hp(y, z) + d * deep, 0.62 of the bowl's size)
     Lp = lambda y, z: (y - 290, 790 - z)
     for bi, (yb, zb, ry, rz, deep, sq) in enumerate(M.HL_BOWLS):

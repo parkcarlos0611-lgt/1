@@ -78,7 +78,7 @@ R7 = row([(330, 806, 690), (600, 812, 700), (1000, 816, 704), (1400, 812, 705), 
 # user: the black too tall): row 8 the side moulding's black band's top (in front of the front arch the bumper's top, the
 # lamp's foot), row 9 its foot = the body-colour stripe's top (the rear bumper's top), row 10 the stripe's foot = the black
 # lower body's top (~40 % of the door, as the photo; v1 had ~50 %)
-Z8 = pl([(330, 616), (700, 620), (1000, 625), (4060, 625)])
+Z8 = pl([(330, 590), (500, 600), (700, 614), (1000, 625), (4060, 625)])
 Z9 = pl([(330, 590), (4060, 590)]); Z10 = pl([(330, 530), (4060, 530)])
 ZLOW = {11: 258.0, 12: 205.0, 13: 190.0}; DROP = {8: 2.0, 9: 3.0, 10: 5.0, 11: 14.0, 12: 8.0, 13: 60.0}
 _R4Z = pl([(1420, 942), (1500, 988), (1600, 1048), (1800, 1160), (1990, 1262), (2100, 1286), (2400, 1296), (2700, 1288), (2790, 1280), (3000, 1222), (3300, 1143),
@@ -122,31 +122,43 @@ def pt(r, x):
     return (x, R7[0](x) - DROP[r], z)
 
 # ------------------------------------------------------------------------------------------------ the face (147 §0-2 #1: first)
-# the face's band (BP front + PH front34_red): one leaning plane across the nose (F_X in plan, RAKE back with height), the
-# head lamps y 352..792 z 613..730 wrapping round the corner to x 330, the centre garnish between them, the bonnet's
-# front lip above (z 733..786), the bumper's top under them
-F_X = pl([(0, 110), (200, 112), (352, 117), (480, 125), (600, 140), (700, 166), (740, 186), (770, 220), (786, 262), (792, 330)])
+# v2: the face fitted to the STRAIGHT FRONT PHOTO (PH front_straight_white.jpg) through a pinhole camera fitted to the body's
+# own points only (the bonnet's lip, the roof's top, the tyres' contact, the wing's width at the lamps, the mirrors:
+# ae86_gate.py; ~4.27 m away, ~2.24 mm a pixel at the face), every lamp edge read off the photo and taken back onto the face:
+#   the unit (its housing) y 318..790 (round the corner), z 592..722 (a black housing strip ~20 mm under the bonnet's lip, the
+#   glass y 323.., z 598..703); the main lamp (its chrome frame) y 330..576, z 606..692; the outer clear lamp 586..676; the
+#   amber corner from 680 round the end; the grille between the units y +-318 (black, fine slats, a small clear lamp at each
+#   end y 224..300 z 613..690); under the units the bumper's body-colour top roll z ~594..561, then the black bumper
+#   (turn lamps y 432..654 z 492..542, the upper slot y 0..336 z 503..542, the lower intake y 0..512 z 387..435, the lip
+#   to z ~300). v1's face was read off the blueprint's front view (5.8 mm a pixel): the grille was 40 mm too wide, the
+#   lamps ~20 mm too high and the main lamp too narrow.
+# the face's plan (BP plan: straight across the middle, the corners turning back from y ~650): a slight bow across the
+# grille and the main lamps, the outer lamp turned ~15 deg, the amber corner wrapping round onto the side to x 330
+F_X = pl([(0, 106), (200, 108), (341, 112), (480, 119), (610, 130), (660, 140), (700, 152), (728, 168), (745, 188), (756, 210), (768, 240), (781, 276), (792, 330)])
 RAKE = 0.35
 def hlx(y, z): return F_X(y) + RAKE * (z - 670) * min(max((786 - y) / 40, 0), 1)
 def hp(y, z): return (hlx(y, z), y, z)
-HL_OUT = [hp(362, 616), hp(362, 725), hp(480, 726), hp(600, 726), hp(700, 725), hp(740, 723), hp(770, 720), hp(786, 716), hp(792, 708),
-          hp(792, 618), hp(789.5, 616), hp(786, 616), hp(740, 616), hp(640, 616), hp(480, 616)]          # (BP front: the glass y 365..770, z 622..718 inside a ~6 mm frame)          # inner foot, up, along the top, round the end, back along the foot
-# the bowls (BP front + PH): the main lamp a wide rounded rectangle (y 368..584, z 629..713), the outer clear lamp (y 606..694);
-# (y, z, half width, half height, the floor's depth behind the opening, squareness)
-HL_BOWLS = [(476.0, 671.0, 108.0, 42.0, 22.0, 0.32), (650.0, 671.0, 44.0, 40.0, 22.0, 0.42)]
+HL_OUT = [hp(339, 588), hp(339, 722), hp(480, 722), hp(610, 722), hp(700, 721), hp(728, 720), hp(741, 718), hp(749, 714), hp(752, 708),
+          hp(752, 592), hp(750, 589), hp(747, 588), hp(728, 588), hp(660, 588), hp(480, 588)]          # the housing: inner foot, up, along the top, round the end, back along the foot
+HL_GL = [hp(344, 595), hp(344, 704), hp(480, 704), hp(610, 704), hp(700, 703), hp(728, 702), hp(736, 700), hp(745, 697), hp(748, 692),
+         hp(748, 599), hp(746, 596), hp(743, 595), hp(728, 595), hp(660, 595), hp(480, 595)]          # the glass inside it (the same points' order; ae86_gate.py's photo fit)
+# the bowls (PH): the main lamp a wide rounded rectangle, the outer clear lamp; (y, z, half width, half height, the floor's
+# depth behind the opening, squareness)
+HL_BOWLS = [(479.0, 648.0, 127.0, 42.0, 22.0, 0.30), (670.0, 648.0, 42.0, 42.0, 22.0, 0.42)]
 HL_PLATE = 12.0
-HL_SPLIT = 702.0         # the amber corner lamp from here round the end
+HL_SPLIT = 718.0         # the amber corner lamp from here round the end
 def hl_din(y):
     """into the car, square to the lamp band's face in plan: it turns with the corner"""
     e = 3.0; t = Vector((F_X(y + e) - F_X(y - e), 2 * e, 0)).normalized(); return Vector((t.y, -t.x, 0)).normalized()
-LIP_Z = 728.0          # the bonnet's front lip's foot (it stands over the lamps and the garnish)
+LIP_Z = 728.0          # the bonnet's front lip's foot (it stands over the lamps and the grille)
 BLEAD = [hp(0, 786), hp(200, 786), hp(400, 786), hp(600, 785), hp(700, 784)]          # the bonnet's leading edge (its lip's top)
-LEAD = {3: hp(700, 784), 4: hp(748, 780), 5: (285.0, 790.0, 770.0), 6: hp(792, 708), 7: hp(792, 665), 8: hp(792, 618)}          # the wing's front edge: the corner above the lamp, the lamp's end
-G_BAND = [(0.0, 725.0), (359.0, 725.0), (359.0, 618.0), (0.0, 618.0)]          # the centre garnish (y, z)
-G_SLOT = [(0.0, 690.0), (160.0, 690.0), (170.0, 684.0), (170.0, 654.0), (160.0, 648.0), (0.0, 648.0)]          # its dark slot
+LEAD = {3: hp(700, 784), 4: hp(740, 780), 5: (285.0, 790.0, 770.0), 6: hp(752, 708), 7: hp(752, 650), 8: hp(752, 592)}          # the wing's front edge: the corner above the lamp, the lamp's end
+G_BAND = [(0.0, 722.0), (337.0, 722.0), (337.0, 588.0), (0.0, 588.0)]          # the grille (y, z)
+G_SLOT = [(0.0, 700.0), (212.0, 700.0), (222.0, 694.0), (222.0, 651.0), (212.0, 645.0), (0.0, 645.0)]          # its slatted opening (sunk)
+G_LAMP = (238.0, 318.0, 609.0, 692.0)          # the small clear lamp at each end of the grille (y0, y1, z0, z1; painted)
 def gx(y, z): return hlx(y, z)
-FB_OUT = pl([(0, 4), (300, 7), (500, 16), (620, 35), (700, 62), (760, 105), (795, 170), (812, 260), (818, 330)])          # the bumper's face in plan
-_FBSET = pl([(240, 80), (250, 55), (282, 20), (330, 4), (470, 0), (574, 0.5), (600, 2)])          # its profile: set back with height
+FB_OUT = pl([(0, 0), (300, 4), (500, 14), (620, 33), (700, 60), (760, 105), (795, 170), (812, 260), (818, 330)])          # the bumper's face in plan
+_FBSET = pl([(262, 40), (270, 16), (285, -6), (330, -6), (355, 0), (465, 0), (550, 0.5), (578, 3)])          # (the lower lip stands a little proud: PH)          # its profile: set back with height
 def fb_nx(y):
     e = 2.0; t = Vector((FB_OUT(y + e) - FB_OUT(max(y - e, 0.0)), 2 * e if y > 2 else e)).normalized(); return abs(t.y)
 def fb_x(y, z): return FB_OUT(y) + _FBSET(z) * fb_nx(y)
@@ -364,7 +376,7 @@ def lamp_buckets(st):
     K.bands(st, [O, R1], ['dark'], lambda m: tuple(Vector(c) - Vector(m)))
     poly_fill(st, R1, 'dark', (-1, 0.2, 0))
     # behind the centre garnish: the radiator support's face (seen with the garnish off)
-    st.face([(gx(0, 618) + 60, 0, 618), (gx(359, 618) + 60, 359, 618), (gx(359, 725) + 60, 359, 725), (gx(0, 725) + 60, 0, 725)], 'painted.plastic', (-1, 0, 0))
+    st.face([(gx(0, 586) + 60, 0, 586), (gx(337, 586) + 60, 337, 586), (gx(337, 722) + 60, 337, 722), (gx(0, 722) + 60, 0, 722)], 'painted.plastic', (-1, 0, 0))
 
 def structure(b):
     """the chassis behind the parts (147 §4 C2..C6). Left half (the body is mirrored). Paint = body colour (pressed steel),
@@ -552,8 +564,8 @@ def head_lamp():
     from mathutils.geometry import tessellate_polygon
     p = Part('headlamp_L', mirror=False); n = ROUND['lamp']; O = HL_OUT; din = lambda q: hl_din(q[1]); C = mid(O)
     back = lambda q, d: tuple(Vector(q) + din(q) * d)
-    M0 = [back(q, 1.0) for q in K.inset(O, 1.5)]; R1 = [back(q, HL_PLATE) for q in K.inset(O, 7.0)]
-    K.bands(p, [M0, R1], ['painted.bezel'], lambda m: tuple(Vector(C) - Vector(m)))
+    M0 = [back(q, 1.0) for q in K.inset(O, 1.5)]; Gl = [back(q, 2.0) for q in HL_GL]; R1 = [back(q, HL_PLATE) for q in K.inset(HL_GL, 3.0)]
+    K.bands(p, [M0, Gl, R1], ['painted.bezel', 'painted.bezel'], lambda m: tuple(Vector(C) - Vector(m)))          # the black housing (thick over the glass: PH), into the case
     holes = []
     for bi, (yc, zc, ry, rz, deep, sq) in enumerate(HL_BOWLS):
         d = hl_din(yc); c = Vector(hp(yc, zc)) + d * HL_PLATE; u = Vector((-d.y, d.x, 0)).normalized()
@@ -570,7 +582,7 @@ def head_lamp():
     for t in tessellate_polygon([flat(main), flat(holes[0]), flat(holes[1])]): p.face([v3[i] for i in t], 'painted.hlcase', (-1, 0.2, 0))
     ci = [tuple(q) for q in K.inset(corner, 9.0)]          # the corner lamp: a clear rim round an amber block
     K.bands(p, [corner, ci], ['painted.corner'], lambda m: (-0.6, 0.8, 0)); p.face(ci, 'painted.amber', (-0.6, 0.8, 0))
-    E = [back(q, 2.0) for q in K.inset(O, 3.0)]
+    E = [back(q, 2.5) for q in K.inset(HL_GL, 1.0)]
     lens_grid(p, E, din, 6.0, lambda y, z: hlx(y, z))
     return p
 
@@ -800,16 +812,16 @@ FOG_OP = fillet([(553.0, 461.0), (710.0, 461.0), (722.0, 358.0), (553.0, 358.0)]
 SLOT = fillet([(480.0, 302.0), (700.0, 302.0), (700.0, 262.0), (480.0, 262.0)], [16, 16, 16, 16], step=110.0, arc=(2, 2))
 
 # the bumper's openings (BP front + PH front34_red), round outlines banded into its grid (147 §5)
-SLOT_U = fillet([(0.0, 528.0), (330.0, 528.0), (330.0, 496.0), (0.0, 496.0)], [0, 10, 10, 0], step=110.0, arc=(2, 2))
-TURN = fillet([(388.0, 529.0), (578.0, 529.0), (578.0, 497.0), (388.0, 497.0)], [8, 8, 8, 8], step=100.0, arc=(2, 2))
-INTAKE = fillet([(0.0, 425.0), (352.0, 425.0), (352.0, 335.0), (0.0, 335.0)], [0, 14, 14, 0], step=110.0, arc=(2, 3))
+SLOT_U = fillet([(0.0, 528.0), (358.0, 528.0), (358.0, 486.0), (0.0, 486.0)], [0, 10, 10, 0], step=110.0, arc=(2, 2))
+TURN = fillet([(460.0, 528.0), (697.0, 528.0), (697.0, 472.0), (460.0, 472.0)], [8, 8, 8, 8], step=100.0, arc=(2, 2))
+INTAKE = fillet([(0.0, 414.0), (543.0, 414.0), (543.0, 363.0), (0.0, 363.0)], [0, 14, 14, 0], step=110.0, arc=(2, 3))
 # v2 (the user: too thick; PH front_straight_white: a body-colour band ~40 mm under the lamps, then the black bumper):
 # top (the lamp band's foot), the shelf's front edge, the band's foot (body colour above), round the slots, round the
 # intake, the lip, its foot (~282: v1 went to 262 / 212 and read heavy), turned under
-FB_Z = [None, 600.0, 574.0, 470.0, 440.0, 325.0, 282.0, 250.0, 240.0]
+FB_Z = [None, 578.0, 550.0, 465.0, 425.0, 355.0, 285.0, 270.0, 262.0]
 FB_PAINT = 2          # rows 0..1 body colour
 FB_DD = (0, 0, 0, 0, 0, 0, 4, 14, 50)          # on the side: the lip's tuck
-FB_YS = [0.0, 175.0, 350.0, 372.0, 480.0, 595.0, 690.0, 745.0, 778.0]
+FB_YS = [0.0, 180.0, 372.0, 430.0, 580.0, 718.0, 745.0, 765.0, 778.0]
 _RAW = {}
 def front_bumper():
     """the front bumper (black resin): its own grid (columns across the face, round the corner, along the side to the arch;
@@ -818,10 +830,10 @@ def front_bumper():
     p = Part('bumperF')
     G = []
     for y in FB_YS:
-        T = (gx(y, 618.0), y, 618.0) if y < 362 else hp(y, 616.0)
+        T = (gx(y, 588.0), y, 588.0) if y < 339 else hp(y, 588.0)
         G.append([tuple(float(v) for v in T)] + [(fb_x(y, z), y, z) for z in FB_Z[1:]])
     for k, ys in enumerate((800.0, 812.0)):          # round the corner: the tops on the lamp's foot as it turns to the side
-        T = hp((786.0, 789.5)[k], 616.0); e = 2.0; t = Vector((FB_OUT(ys + e) - FB_OUT(ys - e), 2 * e)).normalized(); nx, ny = -t.y, t.x
+        T = hp((747.0, 750.0)[k], 588.0); e = 2.0; t = Vector((FB_OUT(ys + e) - FB_OUT(ys - e), 2 * e)).normalized(); nx, ny = -t.y, t.x
         col = [T]
         for m, z in enumerate(FB_Z[1:], 1): dd = _FBSET(z) if m >= 3 else (3.0, 1.0)[m - 1]; col.append((FB_OUT(ys) - nx * dd, ys - ny * dd, z))
         G.append(col)
@@ -835,12 +847,12 @@ def front_bumper():
     for m, z in enumerate(FB_Z[1:], 1):
         q = ring_at_z(RING_F, (AF8[2] + FB_Z[2]) / 2 if m == 1 else z, False); end.append((q[0], q[1] - FB_DD[m], q[2]))
     G.append(end); _RAW['bumperF'] = G
-    blocks = [(0, 2, 2, 3), (3, 5, 2, 3), (0, 3, 4, 5)]
+    blocks = [(0, 2, 2, 3), (3, 5, 2, 3), (0, 4, 4, 5)]
     inb = lambda i, j: any(a <= i < b and c <= j < d for a, b, c, d in blocks)
     extras = {}
     round_hole(p, G, 0, 2, 2, 3, SLOT_U, fb_x, [(40, 0.05, 'dark')], 'painted.bslot', (1, 0, 0), extras)
     round_hole(p, G, 3, 5, 2, 3, TURN, fb_x, [(8, 0.02, 'dark')], 'painted.turn', (1, 0, 0), extras)
-    round_hole(p, G, 0, 3, 4, 5, INTAKE, fb_x, [(45, 0.03, 'dark')], 'painted.mesh', (1, 0, 0), extras)
+    round_hole(p, G, 0, 4, 4, 5, INTAKE, fb_x, [(45, 0.03, 'dark')], 'painted.mesh', (1, 0, 0), extras)
     cell_e = {}
     for (a, b), pts in extras.items():
         (ia, ja), (ib, jb) = a, b
@@ -858,10 +870,10 @@ def front_bumper():
         if len(E) == 1:
             (a, b), = E.keys(); ka = cor.index(a); kb = cor.index(b)
             k = ka if (kb - ka) % 4 == 1 else kb; c4 = [G[q[0]][q[1]] for q in cor[k:] + cor[:k]]; e_ = sorted(E[(a, b)]) if k == ka else sorted(E[(a, b)], reverse=True)
-            for q in split_cell([c4[0]] + [q for t, q in e_] + [c4[1]], [c4[2], c4[3]]): p.face(q, LOWER, hint(i, j))
+            for q in split_cell([c4[0]] + [q for t, q in e_] + [c4[1]], [c4[2], c4[3]]): p.face(q, 'paint' if j < FB_PAINT else LOWER, hint(i, j))
             continue
         cy_ = sum(q[1] for q in loop) / len(loop); cz_ = sum(q[2] for q in loop) / len(loop); m_ = (fb_x(cy_, cz_), cy_, cz_)
-        for k in range(len(loop)): p.face([loop[k], loop[(k + 1) % len(loop)], m_], LOWER, hint(i, j))
+        for k in range(len(loop)): p.face([loop[k], loop[(k + 1) % len(loop)], m_], 'paint' if j < FB_PAINT else LOWER, hint(i, j))
     # the turn lamps' lens over the pocket
     Lz = [(fb_x(y, z) - 1.0, y, z) for y, z in _inset2(TURN, 2.0)]
     p.face(Lz, 'lens', (-1, 0, 0))
@@ -1087,7 +1099,7 @@ CAR = {'car': 'ae86', 'order': ORDER, 'sockets': SOCKETS, 'hinges': HINGES, 'cag
        'swatches': AT.SWATCHES, 'swatch_rgb': AT.RGB, 'len': 4200.0, 'wb': 2400.0, 'roof': 1335.0, 'belt': 938.0, 'arch_f': RING_F, 'arch_r': RING_R, 'hubs': HUBS,
        'crease_parts': ('body', 'fender_L', 'fender_R', 'door_L', 'door_R', 'bumperF', 'bumperR', 'boot', 'skirt_L', 'skirt_R'),
        'suspension': {'preset': 'f355', 'front': {'type': 'macpherson'}, 'rear': {'type': 'multilink'}},
-       'slots': {'plateF': {'at': [4, 0, 380], 'n': [-1, 0, 0], 'w': 330, 'h': 165}, 'plateR': {'at': [4110, 0, 773], 'n': [1, 0, 0], 'w': 330, 'h': 165}}}
+       'slots': {'plateF': {'at': [4, 0, 425], 'n': [-1, 0, 0], 'w': 330, 'h': 165}, 'plateR': {'at': [4110, 0, 773], 'n': [1, 0, 0], 'w': 330, 'h': 165}}}
 # the named character lines kept as creases whatever their angle (147 §6): the crest / belt, the waist line, the hatch
 # side's lower edge behind the quarter glass
 def _cline(r, x0, x1, n=60): return [pt(r, x0 + (x1 - x0) * k / n) for k in range(n + 1)]

@@ -849,9 +849,16 @@ def gap_and_flange(part, gap=GAP, flange=FLANGE, jamb=None, seal=None):
     deep = [e for e in paint if jamb and jamb(e)]; free = [e for e in paint if e not in deep and not on_lamp(e, 16.0)]
     if deep:          # the door opening's jamb: body colour below the belt; above it the weatherstrip (rubber)
         fs = _flange(bm, JAMB, lambda e: e in set(deep)); K.set_mat([f for f in fs if f.calc_center_median().z <= 930], L, 'paint'); K.set_mat([f for f in fs if f.calc_center_median().z > 930], L, 'rubber')
-    if free:          # each return in its edge's own material (the two-tone's black returns black)
-        lowv = {v for e in free if e.link_faces[0][L] == LOWER.encode() for v in e.verts}
-        for f in _flange(bm, flange, lambda e: e in set(free)): K.set_mat([f], L, LOWER if sum(1 for v in f.verts if any((v.co - w.co).length < flange + 0.5 for w in lowv)) >= 2 else 'paint')
+    # the cabin's openings (147 §5-11, the BCNR33's rule): a free edge round the glass over the belt (the body's, the door's)
+    # turns its flange in as rubber, not paint (from the seat a paint flange showed as a silver line along the door top);
+    # the two-tone's black edges turn in black (147 §0-2 #4: the return in its edge's own colour)
+    def cab(e):
+        c = (e.verts[0].co + e.verts[1].co) / 2; return part.name in ('body', 'door_L') and 1350.0 < c.x < 3900.0 and c.z > 900.0
+    low = lambda e: e.link_faces[0][L] == LOWER.encode()
+    fc = [e for e in free if cab(e)]; fl = [e for e in free if not cab(e) and low(e)]; fp = [e for e in free if not cab(e) and not low(e)]
+    if fp: K.set_mat(_flange(bm, flange, lambda e: e in set(fp)), L, 'paint')
+    if fl: K.set_mat(_flange(bm, flange, lambda e: e in set(fl)), L, LOWER)
+    if fc: K.set_mat(_flange(bm, flange, lambda e: e in set(fc)), L, 'rubber')
     if sl: K.set_mat(_flange(bm, seal, lambda e: e in set(sl)), L, 'rubber')
 def _flange(bm, depth, pred):
     before = set(bm.faces); bm.normal_update(); E = CB.open_edges(bm, pred)

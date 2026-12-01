@@ -872,9 +872,11 @@ def gap_and_flange(part, gap=GAP, flange=FLANGE, jamb=None):
     bm = part.bm; L = part.L; bm.normal_update()
     E = [e for e in bm.edges if len(e.link_faces) == 1 and not centre(e) and not (on_ring(e.verts[0]) and on_ring(e.verts[1]))]
     paint = [e for e in E if e.link_faces[0][L] in (b'paint',)]
-    on_c = [v for v in bm.verts if abs(v.co.y) < 0.05]
+    on_c = {v: v.co.copy() for v in bm.verts if abs(v.co.y) < 0.05}
     CB.shrink(bm, list(bm.faces), gap, lambda e: e in set(paint))
-    for v in on_c: v.co.y = 0.0          # a mirrored part's centre points stay on the centre plane (else a V notch opens there)
+    for v, co in on_c.items():          # a mirrored part's centre points: on the centre plane, pulled back only as their neighbour (the
+        # shrink took a centre point for a corner and moved it far along the edge's inward line: a V notch under the grille)
+        v.co = Vector((v.co.x, 0.0, v.co.z)) if (v.co - co).length <= gap * 1.5 else co
     deep = [e for e in paint if jamb and jamb(e)]; free = [e for e in paint if e not in deep and not on_lamp(e, 16.0)]
     if deep:          # the door opening's jamb: body colour below the belt; above it the weatherstrip (rubber)
         fs = _flange(bm, JAMB, lambda e: e in set(deep)); K.set_mat([f for f in fs if f.calc_center_median().z <= 935], L, 'paint'); K.set_mat([f for f in fs if f.calc_center_median().z > 935], L, 'rubber')

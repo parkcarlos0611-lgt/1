@@ -95,7 +95,7 @@
 - 확인(헤드리스 Chromium, iPhone 13 기기 설명, hasTouch): 가속 페달을 1.2 s 동안 눌렀을 때 값이 유지되고 pointerup으로 끝난다(pointercancel 없음). 핸들도 1.2 s 동안 잡힌 상태가 유지된다. 선택은 비어 있다. `contextmenu`·`selectstart`·`dragstart`·`gesturestart`와 페달·핸들의 `touchstart`는 기본 동작이 막힌다. 마우스로 글자를 끌어도 선택되지 않는다(예전에는 선택됨). 한계: 헤드리스 Chromium은 길게 누르기로 콜아웃이나 선택을 만들지 않는다(예전 페이지에서도 재현되지 않음). 그래서 WebKit의 콜아웃·돋보기는 실제 기기에서 확인해야 한다.
 - 화면 핸들 아이콘: 이제 터치 영역은 그대로 두고 안의 아이콘만 돈다. 각도는 차의 운전대 각도와 같다(`wheelAngle`, 차 기본/540/720/1080 범위). 540°라면 끝까지 꺾었을 때 270° 돈다. 손가락으로 돌리는 감도는 예전과 같다(±135°가 끝까지). 그래서 범위가 크면 아이콘이 손가락보다 더 돈다. 각도는 HUD 프레임마다 읽지만, 0.5° 넘게 바뀔 때만 CSS 변수를 쓰고 70 ms 전환으로 부드럽게 보인다.
 
-## 5. 차마다 제 엔진 소리 (2026-12-01)
+## 6. 차마다 제 엔진 소리 (2026-12-01)
 
 사용자 지적: "AE86의 사운드와 스펙이 잘못된 것 같음". 코드: `ui/sound.ts`(`voiceKey`, `Sound.voice`, `designVoice`의 `induction`), `ui/drive.ts`(`FIELD_VOICE`), 시험 `tests/engine_orders.test.ts`.
 

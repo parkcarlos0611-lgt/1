@@ -15,7 +15,7 @@ import type { Design } from '../../core/design';
 import { enabledDesign, stockP959, stockN33, stockN33Pkg, stockE46, stockAE86 } from '../../core/bodies';
 import { BODY_NAME, CAR_599, CAR_N33 } from '../../core/names';
 import { savedDesigns, saveDesign, deleteDesign, currentDesign, keepCurrent, designJson, parseDesign } from '../../core/designstore';
-import { designFigures } from '../../race/design';
+import { carFigures } from '../../race/pkgcars';
 import { TRACKS } from '../../race/tracks';
 import { SMOKE_SETTINGS } from '../../race/smoke';
 import { titleCar } from './titleset';
@@ -124,7 +124,7 @@ export function garageScreen(ctx: ShellCtx): Screen<never> {
     root.append(dots(n, at));
     if (!c) { root.append(Object.assign(tile('plus', '가져오기', importOne, { id: 'import', size: 'l' }), { className: 'kb-press kb-tile kb-l gh-gplus' })); root.querySelector('#import')?.setAttribute('data-first', ''); return; }
     const D = designOf(c), stats = el('div', 'gh-gstats');
-    try { const f = designFigures(D); stats.append(statCells('power', STATS.power.name, statShare(f.hp, STATS.power), `${Math.round(f.hp)} hp`), statCells('weight', STATS.weight.name, 1 - statShare(f.mass, STATS.weight), `${Math.round(f.mass)} kg`),
+    try { const f = carFigures(D); stats.append(statCells('power', STATS.power.name, statShare(f.hp, STATS.power), `${Math.round(f.hp)} hp`), statCells('weight', STATS.weight.name, 1 - statShare(f.kerb, STATS.weight), `${Math.round(f.kerb)} kg`),
       statCells('speed', STATS.top.name, statShare(f.topKmh, STATS.top), `${f.topKmh} km/h`), statCells('time', '0-100', statShare(f.zeroTo100, ZERO), `${f.zeroTo100} s`)); } catch { /* a car the race's tables do not hold: no stats */ }
     if (stats.childElementCount) root.append(stats);
     const saved = c.kind === 'saved';

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { pkgData, pkgReady, pkgMesh, type CarPkg, type PkgFile } from '../render/car/pkg';
 import { wheelsOf } from '../render/car/mesh';
 import { poseRig } from '../render/car/suspension';
-import { pkgCarSpec, pkgSusp } from '../race/pkgcars';
+import { pkgCarSpec, pkgSusp, carFigures } from '../race/pkgcars';
 import { stockE46, stockN33Pkg, stockN33, stockAE86 } from '../core/bodies';
 import { designSpec } from '../race/design';
 import { kinOn, kinRig } from '../race/kin';
@@ -42,9 +42,9 @@ describe('a package car on the road', () => {
       expect(carEyes(M).seat).toEqual(pkg.interior!.anchors!.eye); expect(M.flushHull).toBe(true); expect((M.skin as { url?: string } | undefined)?.url).toMatch(/atlas(_frl)?\.png/);
     });
   }
-  it('E46: its published figures over the design (343 hp at 7,900, six speeds, 3.62, a viscous rear differential, limited to 250), class S3', async () => {
+  it('E46: its published figures over the design (343 PS at 7,900, six speeds, 3.62, a viscous rear differential, limited to 250), class S3', async () => {
     const P = (await pkgData('e46', fromTree))!, s = pkgCarSpec(stockE46(), P);
-    expect(s).toMatchObject({ hp: 343, hpRpm: 7900, torquePeak: 365, redline: 8000, final: 3.62, mass: 1645, frontShare: 0.5, limiter: 250 });
+    expect(s).toMatchObject({ hp: 338, hpRpm: 7900, torquePeak: 365, redline: 8000, final: 3.62, mass: 1645, frontShare: 0.5, limiter: 250 });
     expect(s.gears).toEqual([4.23, 2.53, 1.67, 1.23, 1.0, 0.83]); expect(s.tech?.rearVisc).toBe(35); expect(s.tech?.rearLsd).toBeUndefined(); expect(s.tech?.drive).toBeUndefined();
     expect([s.tech?.tyreWF, s.tech?.tyreWR]).toEqual([0.225, 0.255]); expect(s.topKmh).toBe(250); expect(tierOf({ hp: s.hp, topKmh: s.topKmh }).id).toBe(stockE46().tier);
   });
@@ -58,4 +58,21 @@ describe('a package car on the road', () => {
     expect(s.hp).toBe(128); expect(s.hpRpm).toBe(6600); expect(s.redline).toBe(7600); expect(s.gears).toHaveLength(5); expect(s.final).toBe(4.3); expect(s.mass).toBe(1015);
     expect(stockAE86().tier).toBe('N2'); expect(s.topKmh).toBeGreaterThan(170); expect(s.topKmh).toBeLessThan(215);
   });
+  // the garage's figures and the drive against the real cars (the period's tests): a standing start on the flat at full
+  // throttle with the default assists (the gearbox's automatic shifting, the traction control where fitted), 0-100 km/h
+  // within 0.7 s of the real car's range; the garage shows the kerb weight, the power and the times the drive gives
+  const REAL = { ae86: { kerb: 940, hp: 128, zero: [8.5, 9.0], top: [180, 200] }, e46: { kerb: 1570, hp: 338, zero: [5.0, 5.3], top: [245, 251] },
+    n33: { kerb: 1530, hp: 277, zero: [5.0, 5.5], top: [250, 275] } } as const;
+  for (const [id, design] of [['ae86', stockAE86], ['e46', stockE46], ['n33', stockN33Pkg]] as const) {
+    it(`${id}: the garage's figures are the car's own, and it drives like the real one (0-100 km/h, top speed)`, async () => {
+      const R = REAL[id], before = carFigures(design());   /* the package not fetched: the published figures on the real car's geometry */
+      expect(before.kerb).toBeCloseTo(R.kerb, -1); expect(Math.round(before.hp)).toBe(R.hp);
+      const P = (await pkgData(id, fromTree))!, d = design(), s = pkgCarSpec(d, P), f = carFigures(d);
+      expect(f.kerb).toBeCloseTo(R.kerb, -1); expect(f.zeroTo100).toBeGreaterThan(R.zero[0] - 0.7); expect(f.zeroTo100).toBeLessThan(R.zero[1] + 0.7);
+      expect(f.topKmh).toBeGreaterThanOrEqual(R.top[0]); expect(f.topKmh).toBeLessThanOrEqual(R.top[1]);
+      const c = new Vehicle(s, flat).place(100, 0, 0); let t = 0, t100 = 0;
+      for (; t < 15 && !t100; t += 1 / 200) { c.step(1 / 200, { throttle: 1, brake: 0, steer: 0 }); if (c.speed * 3.6 >= 100) t100 = t; }
+      expect(t100).toBeGreaterThan(R.zero[0] - 0.7); expect(t100).toBeLessThan(R.zero[1] + 0.7); expect(Math.abs(t100 - f.zeroTo100)).toBeLessThan(0.5);
+    });
+  }
 });

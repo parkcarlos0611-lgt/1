@@ -297,7 +297,7 @@ export function designCost(d: Design): { cost: number; reliability: number; serv
 
 /** what the builder screen shows: the figures, the class's shares and its label, the body's form, the cost and the
  *  reliability (placeholders), the fit (race/fit.ts) */
-export interface DesignFigures { mass: number; hp: number; torque: number; /** kg a hp */ kgPerHp: number; /** hp a tonne */ hpPerTonne: number;
+export interface DesignFigures { /** with the driver (the physics'), and the kerb weight without him (the figure a maker quotes) */ mass: number; kerb: number; hp: number; torque: number; /** kg a hp */ kgPerHp: number; /** hp a tonne */ hpPerTonne: number;
   front: number; topKmh: number; zeroTo100: number; cdA: number; /** m */ cgH: number;
   perf: Record<PerfClass, number>; perfLabel: string; form: string; cost: number; reliability: number; serviceKm: number; fit: FitResult[];
   /** the class's holds (docs/systems/115 C1): the engine's power before the restrictor and what it takes off (hp, 0:
@@ -305,10 +305,12 @@ export interface DesignFigures { mass: number; hp: number; torque: number; /** k
   hpFree: number; restrictor: number; topFree: number; limiter: number;
   /** the downforce at 200 km/h (kg, every lift area: a wing, an undertray, the placed parts) and the cooling's opening
    *  against the engine's need (1: its body's stock; docs/systems/115 P3) */ down200: number; cooling: number }
-export function designFigures(d: Design): DesignFigures {
-  const s = designSpec(d), r = (x: number, n = 0) => Math.round(x * 10 ** n) / 10 ** n, hpt = s.hp / s.mass * 1000, perf = perfClass(hpt, s.topKmh), c = designCost(d);
-  const free = engineFigures(d).hp, topFree = s.limiter && s.topKmh >= s.limiter ? Math.round(topSpeed(s) * 3.6) : s.topKmh;
-  return { mass: r(s.mass), hp: r(s.hp), torque: r(s.torquePeak!), kgPerHp: r(s.mass / s.hp, 2), hpPerTonne: r(hpt), front: r(s.frontShare, 3),
+/** `spec`: the physics the car really drives on where it is not the design's own (a package car's published figures,
+ *  race/pkgcars.ts pkgSpecOf); its power is then the engine's as it stands (no restrictor) */
+export function designFigures(d: Design, spec?: RaceSpec): DesignFigures {
+  const s = spec ?? designSpec(d), r = (x: number, n = 0) => Math.round(x * 10 ** n) / 10 ** n, hpt = s.hp / s.mass * 1000, perf = perfClass(hpt, s.topKmh), c = designCost(d);
+  const free = spec ? s.hp : engineFigures(d).hp, topFree = s.limiter && s.topKmh >= s.limiter ? Math.round(topSpeed(s) * 3.6) : s.topKmh;
+  return { mass: r(s.mass), kerb: r(s.mass - DRIVER), hp: r(s.hp), torque: r(s.torquePeak!), kgPerHp: r(s.mass / s.hp, 2), hpPerTonne: r(hpt), front: r(s.frontShare, 3),
     topKmh: s.topKmh, zeroTo100: r(zeroTo100(s), 1), cdA: r(dragArea(s), 3), cgH: r(s.cgH, 3),
     perf, perfLabel: perfLabel(perf), form: BODY_FORM, cost: r(c.cost), reliability: r(c.reliability), serviceKm: c.serviceKm, fit: [...fit(d), ...coolingFit(d)],
     hpFree: r(free), restrictor: r(free) - r(s.hp), topFree, limiter: s.limiter && topFree > s.limiter ? s.limiter : 0,

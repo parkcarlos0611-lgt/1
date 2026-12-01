@@ -6,7 +6,8 @@ import { DESIGN_S180 } from '../../core/design';
 import { stockP959, stockN33, stockN33Pkg, stockE46, stockAE86, enabledDesign } from '../../core/bodies';
 import { savedDesigns, currentDesign, type KeyStore } from '../../core/designstore';
 import { CAR_KREMLIN, TRIM_OLYMPIC, TRIM_TSAR, BODY_NAME } from '../../core/names';
-import { designFigures, designSpec } from '../../race/design';
+import { designFigures } from '../../race/design';
+import { pkgSpecOf, PKG_INFO } from '../../race/pkgcars';
 import { engineFigures } from '../../race/designparts';
 import { tierOf, tierLabel } from '../../race/tiers';
 import { withPaint } from './paint';
@@ -48,16 +49,17 @@ const GEARBOX: Record<Design['drive']['gearbox'], string> = { manual: '수동', 
 
 /** the info panel's rows: [label, value] (a row the figures cannot give is left out); `box`: the model's outside size (mm) */
 export function carInfo(d: Design, box?: { l: number; w: number; h: number }): [string, string][] {
-  const rows: [string, string][] = [['이름', d.name], ['차체', BODY_NAME[d.body.base] ?? d.body.base], ['형식', BODY_TYPE[d.body.base] ?? '-']];
+  const K = d.pkg ? PKG_INFO[d.pkg] : undefined;   /* a package car: its own form and tyres, not its design's stand-in base's */
+  const rows: [string, string][] = [['이름', d.name], ['차체', K ? d.name : BODY_NAME[d.body.base] ?? d.body.base], ['형식', K?.form ?? BODY_TYPE[d.body.base] ?? '-']];
   const E = d.engine, at = ENGINE_AT[d.body.base] ?? 'F', wheels = d.drive.awd ? 'AWD' : 'RWD', dims = box ? `${Math.round(box.l).toLocaleString()} × ${Math.round(box.w).toLocaleString()} × ${Math.round(box.h).toLocaleString()} mm` : '';
   const engine = `${E.layout} ${(E.cc / 1000).toFixed(1)} L${E.turbo ? ` · 터보 ${E.turbo}개${E.sequential ? ' (순차)' : ''}` : ' · 자연흡기'}`;
   const tail: [string, string][] = [['레드라인', `${E.redline.toLocaleString()} rpm`], ['구동', `${at === 'R' ? '뒤' : '앞'} 엔진 · ${wheels} (${at}${wheels === 'AWD' ? '4' : 'R'})`],
     ['변속기', `${GEARBOX[d.drive.gearbox]} ${d.drive.gears}단${d.drive.lsd ? ' · LSD' : ''}`]];
-  const tyres: [string, string] = ['타이어', `앞 ${d.kit.tyres[0]} · 뒤 ${d.kit.tyres[1]} mm, ${d.kit.rim}인치 휠`];
-  try { const f = designFigures(d), sp = designSpec(d);
+  const tyres: [string, string] = ['타이어', K?.tyres ?? `앞 ${d.kit.tyres[0]} · 뒤 ${d.kit.tyres[1]} mm, ${d.kit.rim}인치 휠`];
+  try { const sp = pkgSpecOf(d), f = designFigures(d, d.pkg ? sp : undefined);
     rows.splice(1, 0, ['등급', tierLabel(tierOf(f))]); if (dims) rows.push(['크기 (길이×폭×높이)', dims]);
-    rows.push(['축간거리', `${Math.round(sp.wheelbase * 1000).toLocaleString()} mm`], ['무게', `${Math.round(f.mass).toLocaleString()} kg (앞 ${Math.round(f.front * 100)} %)`], ['엔진', engine],
-      ['출력', `${Math.round(f.hp)} hp @ ${sp.hpRpm.toLocaleString()} rpm`], ['토크', `${Math.round(f.torque)} N·m @ ${sp.torqueRpm.toLocaleString()} rpm`], ...tail,
+    rows.push(['축간거리', `${Math.round(sp.wheelbase * 1000).toLocaleString()} mm`], ['무게', `${Math.round(f.kerb).toLocaleString()} kg (공차, 앞 ${Math.round(f.front * 100)} %)`], ['엔진', engine],
+      ['출력', `${Math.round(f.hp)} hp @ ${sp.hpRpm.toLocaleString()} rpm (${Math.round(f.hp * 1.0139)} PS)`], ['토크', `${Math.round(f.torque)} N·m @ ${sp.torqueRpm.toLocaleString()} rpm`], ...tail,
       ['최고 속도 (계산)', `${f.topKmh} km/h${f.limiter ? ` (제한 ${f.limiter})` : ''}`], ['0-100 km/h (계산)', `${f.zeroTo100} s`], tyres); }
   catch {
     // a body the race's tables do not hold yet (its suspension, say): the engine's own figures, no mass or speeds

@@ -107,8 +107,8 @@ F_X = pl([(0, 110), (200, 112), (352, 117), (480, 125), (600, 140), (700, 166), 
 RAKE = 0.35
 def hlx(y, z): return F_X(y) + RAKE * (z - 670) * min(max((786 - y) / 40, 0), 1)
 def hp(y, z): return (hlx(y, z), y, z)
-HL_OUT = [hp(352, 613), hp(352, 729), hp(480, 730), hp(600, 730), hp(700, 729), hp(740, 727), hp(770, 724), hp(786, 720), hp(792, 712),
-          hp(792, 615), hp(789.5, 613), hp(786, 613), hp(740, 613), hp(640, 613), hp(480, 613)]          # inner foot, up, along the top, round the end, back along the foot
+HL_OUT = [hp(362, 616), hp(362, 725), hp(480, 726), hp(600, 726), hp(700, 725), hp(740, 723), hp(770, 720), hp(786, 716), hp(792, 708),
+          hp(792, 618), hp(789.5, 616), hp(786, 616), hp(740, 616), hp(640, 616), hp(480, 616)]          # (BP front: the glass y 365..770, z 622..718 inside a ~6 mm frame)          # inner foot, up, along the top, round the end, back along the foot
 # the bowls (BP front + PH): the main lamp a wide rounded rectangle (y 368..584, z 629..713), the outer clear lamp (y 606..694);
 # (y, z, half width, half height, the floor's depth behind the opening, squareness)
 HL_BOWLS = [(476.0, 671.0, 108.0, 42.0, 22.0, 0.32), (650.0, 671.0, 44.0, 40.0, 22.0, 0.42)]
@@ -117,10 +117,10 @@ HL_SPLIT = 702.0         # the amber corner lamp from here round the end
 def hl_din(y):
     """into the car, square to the lamp band's face in plan: it turns with the corner"""
     e = 3.0; t = Vector((F_X(y + e) - F_X(y - e), 2 * e, 0)).normalized(); return Vector((t.y, -t.x, 0)).normalized()
-LIP_Z = 733.0          # the bonnet's front lip's foot (it stands over the lamps and the garnish)
+LIP_Z = 728.0          # the bonnet's front lip's foot (it stands over the lamps and the garnish)
 BLEAD = [hp(0, 786), hp(200, 786), hp(400, 786), hp(600, 785), hp(700, 784)]          # the bonnet's leading edge (its lip's top)
-LEAD = {3: hp(700, 784), 4: hp(748, 780), 5: (285.0, 790.0, 770.0), 6: hp(792, 712), 7: hp(792, 665), 8: hp(792, 615)}          # the wing's front edge: the corner above the lamp, the lamp's end
-G_BAND = [(0.0, 729.0), (350.0, 729.0), (350.0, 615.0), (0.0, 615.0)]          # the centre garnish (y, z)
+LEAD = {3: hp(700, 784), 4: hp(748, 780), 5: (285.0, 790.0, 770.0), 6: hp(792, 708), 7: hp(792, 665), 8: hp(792, 618)}          # the wing's front edge: the corner above the lamp, the lamp's end
+G_BAND = [(0.0, 725.0), (359.0, 725.0), (359.0, 618.0), (0.0, 618.0)]          # the centre garnish (y, z)
 G_SLOT = [(0.0, 690.0), (160.0, 690.0), (170.0, 684.0), (170.0, 654.0), (160.0, 648.0), (0.0, 648.0)]          # its dark slot
 def gx(y, z): return hlx(y, z)
 FB_OUT = pl([(0, 4), (300, 7), (500, 16), (620, 35), (700, 62), (760, 105), (795, 170), (812, 260), (818, 330)])          # the bumper's face in plan
@@ -132,20 +132,21 @@ def fb_x(y, z): return FB_OUT(y) + _FBSET(z) * fb_nx(y)
 # ------------------------------------------------------------------------------------------------ the tail (BP rear + side)
 _TXC = pl([(600, 4068), (700, 4066), (790, 4058), (870, 4040), (940, 4020), (988, 4005)])          # the tail's centre profile
 def tp(y, z): return (_TXC(z) - 40.0 * (min(abs(y), 780) / 780.0) ** 3, y, z)
-TE = {0: (0, 988), 1: (220, 988), 2: (430, 987), 3: (635, 985), 4: (680, 975), 5: (727, 950), 6: (762, 866), 7: (772, 702), 8: (776, 600)}          # the side rows' ends on the tail
-TL_OUT = [(304.0, 702.0), (304.0, 866.0), (762.0, 866.0), (772.0, 702.0)]          # the tail lamp (its outer side the corner column)
-HATCH_Y = 635.0; HATCH_Z = 872.0; TONGUE_Y = 300.0; TONGUE_Z = 602.0          # the hatch's rear face: full width down to 872, the garnish between the lamps to the bumper
+TE = {0: (0, 988), 1: (220, 988), 2: (430, 987), 3: (635, 985), 4: (680, 975), 5: (727, 950), 6: (762, 866), 7: (772, 700), 8: (776, 600)}          # the side rows' ends on the tail
+TL_OUT = [(304.0, 694.0), (304.0, 861.0), (742.0, 861.0), (752.0, 694.0)]          # the tail lamp (BP rear: red y 300..722 z 690..855, the amber end a little further: PH)
+HATCH_Y = 635.0; HATCH_Z = 867.0; TONGUE_Y = 300.0; TONGUE_Z = 602.0          # the hatch's rear face: full width down to 872, the garnish between the lamps to the bumper
 
 # ------------------------------------------------------------------------------------------------ the columns (shut lines)
-COLS = [('lead', {3: 206}), ('af', {3: 480, 4: 480, 7: 500}), ('ab', {0: 1150, 7: 1150}),
+COLS = [('lead', {3: 206}), ('af', {3: 600, 7: 646}), ('ab', {0: 1004, 7: 1004}),          # af / ab: the front arch's ends at row 8 (columns kept upright over it: no skewed cells)
         ('br', {0: 1340, 1: 1345, 2: 1355, 3: 1365, 4: 1380, 5: 1385, 6: 1372, 7: 1365, 8: 1362, 10: 1364, 11: 1370}),          # rows 0..3: the bonnet's rear edge = the cowl strip's front
         ('sf', {0: 1390, 1: 1395, 2: 1405, 3: 1420, 4: 1420, 5: 1420, 6: 1402, 7: 1396, 8: 1398, 9: 1400, 10: 1402, 11: 1405}),
         ('sa', {0: 1480, 1: 1490, 2: 1500, 3: 1530, 4: 1530}), ('st', {0: 1995, 1: 2000, 2: 2002, 3: 1995, 4: 2010}),
         ('bp', {0: 2600, 3: 2640, 4: 2665, 5: 2700}),          # the door glass's rear (the black sash's front)
         ('dr', {0: 2720, 4: 2745, 5: 2760, 6: 2765, 7: 2768, 8: 2770, 9: 2768, 10: 2765, 11: 2755}),
         ('gt', {0: 2775, 1: 2778, 2: 2782, 3: 2790, 4: 2850, 5: 2855, 6: 2830, 8: 2815}),          # rows 0..3 the roof's rear (the hatch's top), row 4 the quarter glass's front
-        ('qt', {0: 2950}), ('qg', {0: 3825, 3: 3828, 4: 3780, 5: 3700, 7: 3420, 8: 3225}),          # the hatch glass's foot, the quarter glass's rear corner
-        ('b6', {0: 3905, 3: 3905, 4: 3900, 7: 3880}), ('bs', {0: 3960, 7: 3960, 8: 3700}), ('te', {0: 4005})]
+        ('qt', {0: 3036}), ('b6', {0: 3404}),          # the rear arch's ends at row 8, upright above it (rows 9+: the ring)
+        ('qg', {0: 3828, 3: 3828, 4: 3780, 5: 3720, 7: 3720, 8: 3560}),          # the hatch glass's foot, the quarter glass's rear corner
+        ('bs', {0: 3960, 7: 3960, 8: 3700}), ('te', {0: 4005})]
 CI = {n: i for i, (n, _) in enumerate(COLS)}
 OVER = {}
 for r_, z_ in zip((8, 9, 10, 11), (600, 470, 345, 258)): OVER[('bs', r_)] = (3700.0, R7[0](3700) - (2, 3, 6, 14)[r_ - 8], float(z_))          # the rear bumper's side seam
@@ -200,7 +201,13 @@ def stations(cA, cB, rows, step=210.0, turn=14.0):
     n = max(1, math.ceil(best[-1] - 0.25)); out = [0.0]
     for j in range(1, n):
         t = best[-1] * j / n; k = next(i for i in range(41) if best[i] >= t); f = (t - best[k - 1]) / max(best[k] - best[k - 1], 1e-9); out.append((k - 1 + f) / 40)
-    return out + [1.0]
+    # 147 §0-2 #3: no crowd of stations at a kink by a segment's end (a row bending there drew five stations within 20 mm:
+    # sliver triangles down the whole column): stations closer than MIN_STEP mm along the car are dropped
+    L = max(abs(segpt(cA, cB, r, 1.0)[0] - segpt(cA, cB, r, 0.0)[0]) for r in rows); keep = [0.0]
+    for t in out[1:]:
+        if (t - keep[-1]) * L >= MIN_STEP and (1.0 - t) * L >= MIN_STEP: keep.append(t)
+    return keep + [1.0]
+MIN_STEP = 45.0
 
 class Grid:
     """a part's own grid over named columns: per segment its own stations (chosen once for the part), points from the rows"""
@@ -274,7 +281,7 @@ def poly_fill(p, pts, mat, hint, plane=(1, 2)):
     for t in tessellate_polygon([[Vector((q[plane[0]], q[plane[1]], 0)) for q in pts]]): p.face([pts[i] for i in t], mat, hint)
 
 # ================================================================================================ THE BASE CHASSIS
-CH_COLS = ['br', 'sf', 'sa', 'st', 'bp', 'dr', 'gt', 'qt', 'qg', 'b6', 'bs', 'te']
+CH_COLS = ['br', 'sf', 'sa', 'st', 'bp', 'dr', 'gt', 'qt', 'b6', 'qg', 'bs', 'te']
 _G = {}
 def G_line(r, c0, c1):
     if 'g' not in _G: _G['g'] = Grid(CH_COLS, [0, 3, 4, 5])
@@ -320,9 +327,10 @@ def chassis():
 def tail_panel(body, st):
     """the tail's body panels round the hatch and the lamps: beside the hatch's rear face above the lamp (body colour), the
     black under the lamps down to the bumper's top; the lamp's bucket (a dark tray 30 mm behind its outline)"""
-    up = [tp(HATCH_Y, 985.0)] + [tp(*TE[k]) for k in (4, 5, 6)] + [tp(HATCH_Y, 866.0)]
+    (_, zl), (_, zt), (yt, _), (yb, _) = TL_OUT
+    up = [tp(HATCH_Y, 985.0)] + [tp(*TE[k]) for k in (4, 5, 6, 7)] + [tp(yb, zl), tp(yt, zt), tp(HATCH_Y, zt)]          # beside the hatch above the lamp, and the corner beside it
     poly_fill(body, up, 'paint', (1, 0.3, 0.3))
-    low = [tp(304.0, 600.0), tp(*TE[8]), tp(*TE[7]), tp(304.0, 702.0)]
+    low = [tp(304.0, 600.0), tp(*TE[8]), tp(*TE[7]), tp(yb, zl), tp(304.0, zl)]
     poly_fill(body, low, LOWER, (1, 0.1, 0))
     R0 = [tp(*q) for q in TL_OUT]; R1 = [(q[0] - 30, q[1] - (8 if q[1] > 700 else 0), q[2]) for q in K.inset(R0, 6.0)]; c = mid(R0)
     K.bands(st, [R0, R1], ['dark'], lambda m: tuple(Vector(c) - Vector(m))); poly_fill(st, R1, 'dark', (1, 0, 0))
@@ -335,7 +343,7 @@ def lamp_buckets(st):
     K.bands(st, [O, R1], ['dark'], lambda m: tuple(Vector(c) - Vector(m)))
     poly_fill(st, R1, 'dark', (-1, 0.2, 0))
     # behind the centre garnish: the radiator support's face (seen with the garnish off)
-    st.face([(gx(0, 615) + 60, 0, 615), (gx(350, 615) + 60, 350, 615), (gx(350, 729) + 60, 350, 729), (gx(0, 729) + 60, 0, 729)], 'painted.plastic', (-1, 0, 0))
+    st.face([(gx(0, 618) + 60, 0, 618), (gx(359, 618) + 60, 359, 618), (gx(359, 725) + 60, 359, 725), (gx(0, 725) + 60, 0, 725)], 'painted.plastic', (-1, 0, 0))
 
 def structure(b):
     """the chassis behind the parts (147 §4 C2..C6). Left half (the body is mirrored). Paint = body colour (pressed steel),
@@ -507,7 +515,7 @@ def grille():
     """the centre garnish between the lamps (PH front34_red: a smoked clear panel flush with the lamps, a dark slot in its
     middle), the slot sunk 35 mm with dark walls, its vanes painted on the floor"""
     p = Part('grille'); F = lambda y, z: (gx(y, z), y, z)
-    band = [(0.0, 729.0), (350.0, 729.0), (350.0, 615.0), (0.0, 615.0)] + list(G_SLOT[::-1])
+    band = list(G_BAND) + list(G_SLOT[::-1])
     poly_fill(p, [F(*q) for q in band], 'painted.garnish', (-1, 0.1, 0))
     O = [F(y, z) for y, z in G_SLOT]; c = mid(O); Fl = [(q[0] + 35, q[1] * 0.97, q[2] + (2 if q[2] < 670 else -2)) for q in O]
     for k in range(len(O) - 1):
@@ -563,7 +571,7 @@ def hatch():
     """the hatch (socket `boot`): its glass from the roof's rear down to the spoiler lip (sunk in a rubber seal, the hatch's
     body-colour side strips), the lip's deck to the tail, the rear face down to the lamps' top, and between the lamps the
     black garnish down to the bumper; a dark inner frame"""
-    p = Part('boot', hinge='boot'); G = Grid(['gt', 'qg', 'b6', 'te'], [0, 3], step=190)
+    p = Part('boot', hinge='boot'); G = Grid(['gt', 'qg', 'te'], [0, 3], step=190)
     gl = Part('_hg'); G.fill(gl, 0, 2, 'gt', 'qg', 'glass'); G.fill(p, 2, 3, 'gt', 'qg', 'paint'); G.fill(p, 0, 3, 'qg', 'te', 'paint')
     OFFC = lambda e: not (abs(e.verts[0].co.y) < 0.05 and abs(e.verts[1].co.y) < 0.05)
     g, s = CB.glass_and_seal(list(gl.bm.faces), seal=30, recess=4, thick=0, glass='glass', seal_mat='rubber', e_pred=OFFC); CB.join(p.bm, g); CB.join(p.bm, s); g.free(); s.free()
@@ -685,10 +693,10 @@ def front_bumper():
     p = Part('bumperF')
     G = []
     for y in FB_YS:
-        T = (gx(y, 615.0), y, 615.0) if y < 352 else hp(y, 613.0)
+        T = (gx(y, 618.0), y, 618.0) if y < 362 else hp(y, 616.0)
         G.append([tuple(float(v) for v in T)] + [(fb_x(y, z), y, z) for z in FB_Z[1:]])
     for k, ys in enumerate((800.0, 812.0)):          # round the corner: the tops on the lamp's foot as it turns to the side
-        T = hp((786.0, 789.5)[k], 613.0); e = 2.0; t = Vector((FB_OUT(ys + e) - FB_OUT(ys - e), 2 * e)).normalized(); nx, ny = -t.y, t.x
+        T = hp((786.0, 789.5)[k], 616.0); e = 2.0; t = Vector((FB_OUT(ys + e) - FB_OUT(ys - e), 2 * e)).normalized(); nx, ny = -t.y, t.x
         col = [T]
         for m, z in enumerate(FB_Z[1:], 1): dd = _FBSET(z) if m >= 3 else (3.0, 1.0)[m - 1]; col.append((FB_OUT(ys) - nx * dd, ys - ny * dd, z))
         G.append(col)
@@ -788,7 +796,7 @@ def mirror_part():
     return p
 
 # ================================================================================================ the shared shading reference
-REF_COLS = ['lead', 'af', 'ab', 'br', 'sf', 'sa', 'st', 'bp', 'dr', 'gt', 'qt', 'qg', 'b6', 'bs', 'te']
+REF_COLS = ['lead', 'af', 'ab', 'br', 'sf', 'sa', 'st', 'bp', 'dr', 'gt', 'qt', 'b6', 'qg', 'bs', 'te']
 def shading_ref():
     """147 §6 normals, §0-2 #2: one smooth reference skin of the whole car, to every part's end (the loft on one dense grid
     over every named column, the bonnet's sections welded on its shut line, the front bumper's grid)"""

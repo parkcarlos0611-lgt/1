@@ -47,12 +47,13 @@ describe('a car package', () => {
   });
   it('shows in the viewer only behind its flag; without the old cars the package cars alone', () => {
     expect(viewerCars(null).some(c => c.pkg)).toBe(false);
-    expect(viewerCars(null, { pkg: pkgFlag(''), legacy: false }).map(c => c.pkg)).toEqual(['n33', 'e46']);
+    expect(viewerCars(null, { pkg: pkgFlag(''), legacy: false }).map(c => c.pkg)).toEqual(['n33', 'e46', 'ae86']);
     const c = viewerCars(null, { pkg: 'n33' }).find(c => c.pkg); expect(c?.name).toBe('BCNR33'); expect(c?.design().body.base).toBe('bnr33');
   });
-  it('lists the N33 and E46 packages by default, ?pkg=off hides them', () => {
-    expect(pkgFlag('')).toEqual(['n33', 'e46']); expect(pkgFlag('?pkg=off')).toBeNull(); expect(pkgFlag('?pkg=e46')).toEqual(['e46']);
-    const cs = viewerCars(null, { pkg: pkgFlag('') }).filter(c => c.pkg); expect(cs.map(c => c.pkg)).toEqual(['n33', 'e46']);
+  it('lists the N33, E46 and AE86 packages by default, ?pkg=off hides them', () => {
+    expect(pkgFlag('')).toEqual(['n33', 'e46', 'ae86']); expect(pkgFlag('?pkg=off')).toBeNull(); expect(pkgFlag('?pkg=e46')).toEqual(['e46']);
+    const cs = viewerCars(null, { pkg: pkgFlag('') }).filter(c => c.pkg); expect(cs.map(c => c.pkg)).toEqual(['n33', 'e46', 'ae86']);
+    expect(cs[2]!.name).toBe('AE86'); expect(PKG_BASES.ae86).toContain('pkg/ae86/');
     expect(cs[1]!.name).toBe('E46'); expect(cs[1]!.name).not.toContain('블렌더'); expect(PKG_BASES.e46).toContain('pkg/e46/');
   });
   it('reads the E46 package from the source tree (its hinges, sockets and stylized proportions)', () => {

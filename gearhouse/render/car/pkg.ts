@@ -90,7 +90,8 @@ function trisOf(f: PkgFile, each: (a: V, b: V, c: V) => void): void {
   for (let t = 0; t + 2 < I.length; t += 3) each(v(I[t]!), v(I[t + 1]!), v(I[t + 2]!)); }
 
 /** the stock preset a package's car takes when its car.json has no `suspension` block (its own kind of axle, a preset's points) */
-export const PKG_SUSP: Record<string, PkgSusp> = { n33: { preset: 'bnr33' }, e46: { preset: 'f355', front: { type: 'macpherson' }, rear: { type: 'multilink' }, look: SUSPENSION.bnr33!.look } };
+export const PKG_SUSP: Record<string, PkgSusp> = { n33: { preset: 'bnr33' }, e46: { preset: 'f355', front: { type: 'macpherson' }, rear: { type: 'multilink' }, look: SUSPENSION.bnr33!.look },
+  ae86: { preset: 'f355', front: { type: 'macpherson' }, rear: { type: 'multilink' }, look: SUSPENSION.bnr33!.look } };
 const DEFAULT_PRESET = 'f355';
 /** an axle's spec as another type (a strut from a wishbone's lower arm, a multilink's longer upper link: setup.ts axleFor's rule) */
 function retype(A: AxleSpec, t: SuspType | undefined): AxleSpec {
@@ -210,7 +211,7 @@ export function pkgMesh(pkg: CarPkg, files: Record<string, PkgFile>, o: { paint?
 
 /** where a package may be beside the page: the published preview's copy first, then the source tree (dev server) */
 const bases = (id: string) => [`pkg/${id}/`, `render/car/${id}/pkg2/`, `../render/car/${id}/pkg2/`, `/render/car/${id}/pkg2/`];
-export const PKG_BASES: Record<string, string[]> = { n33: bases('n33'), e46: bases('e46') };
+export const PKG_BASES: Record<string, string[]> = { n33: bases('n33'), e46: bases('e46'), ae86: bases('ae86') };
 
 type Fetch = (url: string) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
 const found = new Map<string, Promise<{ base: string; pkg: CarPkg } | null>>();

@@ -7,7 +7,7 @@ import { pkgData, pkgReady, pkgMesh, type CarPkg, type PkgFile } from '../render
 import { wheelsOf } from '../render/car/mesh';
 import { poseRig } from '../render/car/suspension';
 import { pkgCarSpec, pkgSusp } from '../race/pkgcars';
-import { stockE46, stockN33Pkg, stockN33 } from '../core/bodies';
+import { stockE46, stockN33Pkg, stockN33, stockAE86 } from '../core/bodies';
 import { designSpec } from '../race/design';
 import { kinOn, kinRig } from '../race/kin';
 import { Vehicle } from '../race/vehicle';
@@ -22,19 +22,19 @@ const fromTree = (u: string) => { const m = u.match(/^render\/car\/(\w+)\/pkg2\/
   return Promise.resolve({ ok: v !== undefined, json: async () => v }); };
 
 describe('a package car on the road', () => {
-  for (const [id, design] of [['e46', stockE46], ['n33', stockN33Pkg]] as const) {
+  for (const [id, design] of [['e46', stockE46], ['n33', stockN33Pkg], ['ae86', stockAE86]] as const) {
     it(`${id}: a race-ready vehicle on the package's wheels and hardpoints, its mesh's four wheels on the rig`, async () => {
       const P = (await pkgData(id, fromTree))!; expect(P).toBeTruthy(); expect(pkgReady(id)).toBe(P);
       const d = design(), s = pkgCarSpec(d, P), S = pkgSusp(P)!, pkg = P.pkg as CarPkg;
       // the geometry is the package's: its hubs' wheelbase and track, the hub's height the tyre's radius
-      const H = pkg.hubs!; expect(s.wheelbase).toBeCloseTo((H.RL![0] - H.FL![0]) / 1000, 2); expect(s.tyreR).toBeGreaterThan(0.3); expect(s.tyreR).toBeLessThan(0.35);
+      const H = pkg.hubs!; expect(s.wheelbase).toBeCloseTo((H.RL![0] - H.FL![0]) / 1000, 2); expect(s.tyreR).toBeGreaterThan(id === 'ae86' ? 0.28 : 0.3); expect(s.tyreR).toBeLessThan(0.35);
       expect(s.track).toBeGreaterThan(1.3); expect(s.track).toBeLessThan(1.7);
       // the physics' corners are the picture's (the rig's), on the kinematic tables
       expect(s.kin?.corners).toBe(S.corners); expect(kinOn(s)).toBe(true); const K = kinRig(s.kin!, s.cgH, s.wheelbase); expect(K.corners.every(c => c)).toBe(true);
       expect(K.front.tables && K.rear.tables).toBeTruthy();
       // it drives: a standing start on the flat, straight and finite
       const c = new Vehicle(s, flat).place(100, 0, 0); for (let t = 0; t < 8; t += 1 / 200) c.step(1 / 200, { throttle: 1, brake: 0, steer: 0 });
-      expect(Number.isFinite(c.speed)).toBe(true); expect(c.speed * 3.6).toBeGreaterThan(100); expect(Math.abs(c.off)).toBeLessThan(2);
+      expect(Number.isFinite(c.speed)).toBe(true); expect(c.speed * 3.6).toBeGreaterThan(id === 'ae86' ? 80 : 100); expect(Math.abs(c.off)).toBeLessThan(2);
       // the mesh: four wheels named by their corners, each where the rig holds it (race and close-up models), the eye for the cabin camera
       const M = pkgMesh(P.pkg, P.files as Record<string, PkgFile>, { paint: d.body.paint, base: P.base });
       for (const X of [M, M.close!]) { const W = wheelsOf(X); expect(W).toHaveLength(4); const R = poseRig(X.susp!);
@@ -52,5 +52,10 @@ describe('a package car on the road', () => {
     const P = (await pkgData('n33', fromTree))!, s = pkgCarSpec(stockN33Pkg(), P), t = designSpec(stockN33());
     for (const k of ['hp', 'torquePeak', 'mass', 'final', 'redline'] as const) expect(s[k]).toBe(t[k]);
     expect(s.gears).toEqual(t.gears); expect(s.tech?.drive).toEqual(t.tech?.drive); expect(s.wheelbase).not.toBe(t.wheelbase);
+  });
+  it('AE86: its published figures over the design (130 PS gross at 6,600, five speeds, 4.30, about 940 kg), class N2', async () => {
+    const P = (await pkgData('ae86', fromTree))!, s = pkgCarSpec(stockAE86(), P);
+    expect(s.hp).toBe(128); expect(s.hpRpm).toBe(6600); expect(s.redline).toBe(7600); expect(s.gears).toHaveLength(5); expect(s.final).toBe(4.3); expect(s.mass).toBe(1015);
+    expect(stockAE86().tier).toBe('N2'); expect(s.topKmh).toBeGreaterThan(170); expect(s.topKmh).toBeLessThan(215);
   });
 });

@@ -3,7 +3,7 @@
 // made here (the viewer screen, ui/shell/viewer.ts, draws them; tests/viewer.test.ts checks them).
 import type { Design } from '../../core/design';
 import { DESIGN_S180 } from '../../core/design';
-import { stockP959, stockN33, stockN33Pkg, stockE46, enabledDesign } from '../../core/bodies';
+import { stockP959, stockN33, stockN33Pkg, stockE46, stockAE86, enabledDesign } from '../../core/bodies';
 import { savedDesigns, currentDesign, type KeyStore } from '../../core/designstore';
 import { CAR_KREMLIN, TRIM_OLYMPIC, TRIM_TSAR, BODY_NAME } from '../../core/names';
 import { designFigures, designSpec } from '../../race/design';
@@ -18,10 +18,10 @@ export function kremlin(trim: Trim = 'olympic'): Design {
   const d = structuredClone(DESIGN_S180); return { ...d, id: 'kremlinstock', name: CAR_KREMLIN, body: { ...d.body, paint: trim === 'tsar' ? '#e9e6dc' : '#b9bdc3', model: { ...d.body.model!, trim } } }; }
 
 /** the Blender package cars the viewer shows (`?pkg=<id>[,<id>]`; the N33 and E46 packages by default, `?pkg=off` hides them) */
-export const PKG_DEFAULT = ['n33', 'e46'];
+export const PKG_DEFAULT = ['n33', 'e46', 'ae86'];
 export const pkgFlag = (search: string): string[] | null => { const v = new URLSearchParams(search).get('pkg'); return v === 'off' ? null : v ? v.split(',').filter(Boolean) : PKG_DEFAULT; };
 /** the package cars: their stock designs (core/bodies.ts, the ones the drive takes: docs/systems/139 §2-3e), named there */
-const PKG_CARS: Record<string, () => Design> = { n33: stockN33Pkg, e46: stockE46 };
+const PKG_CARS: Record<string, () => Design> = { n33: stockN33Pkg, e46: stockE46, ae86: stockAE86 };
 
 /** the cars the viewer offers: the stock models first (a package car after them when `o.pkg` names one), then the saved
  *  designs (and the one on the bench) on enabled bodies. `legacy` false (ui/features.ts legacyCars): the package cars alone */

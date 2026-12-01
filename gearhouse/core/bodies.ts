@@ -3,7 +3,7 @@
 // car), as the settings' LOOKS_ON does for the looks. A body comes back (or a new one is added) by adding it here.
 import type { BodyBase, Design } from './design';
 import { fromPreset, newDesign, currentDesign, savedDesigns, type KeyStore } from './designstore';
-import { CAR_599, CAR_N33, CAR_E46 } from './names';
+import { CAR_599, CAR_N33, CAR_E46, CAR_AE86 } from './names';
 
 /** the bodies switched on in the game, in the order offered (the first is a new design's; the race field stays the
  *  599's one-make, race/onemake.ts: the N33 is the player's to pick and drive, docs/systems/117 R4) */
@@ -39,7 +39,7 @@ export function stockN33(): Design { if (!stockN) { const d = fromPreset('bnr33'
 /** the Blender package cars (docs/systems/139 §2-3e): driven as designs drawn from their packages (Design.pkg). The N33's
  *  is the stock N33's machinery on the package's wheels; the E46's machinery is its own stock spec (race/pkgcars.ts holds
  *  its published figures, which the drive takes over the design's estimate). Their ids keep their runs apart */
-export const PKG_STOCK_IDS = ['n33pkg', 'e46stock'] as const;
+export const PKG_STOCK_IDS = ['n33pkg', 'e46stock', 'ae86stock'] as const;
 export function stockN33Pkg(): Design { const d = stockN33(); return { ...d, id: 'n33pkg', name: CAR_N33, pkg: 'n33' }; }
 /** the E46 M3 as it left the works: 3.2 L straight six (S54: 87 x 91 mm, individual throttles, 11.5:1, iron block), six-speed
  *  manual, rear drive with its variable limited-slip differential, ABS and stability control, hydraulic steering, 225/45 R18
@@ -53,8 +53,21 @@ export function stockE46(): Design { const d = stockN33(), own = d.susp;
     kit: { ...d.kit, abs: true, tcs: true, steering: 'hydraulic', dampers: 'fixed', wing: false, diffuser: false, tyres: [225, 255], rim: 18 },
     susp: { front: { ...own.front, type: 'macpherson' }, rear: { ...own.rear, type: 'multilink' } } }; }
 
+/** the AE86 (three-door hatchback GT-Apex, fixed lamps) as it left the works: 1.6 L twin-cam four (4A-GE: 81 x 77 mm, 16
+ *  valves, a variable-length intake, 9.4:1, iron block), 130 PS gross at 6,600 rpm, red line 7,600, five-speed manual, rear
+ *  drive on a live axle with a limited-slip differential, unassisted steering, 185/60 R14 (the design holds 16 inch rims: the
+ *  physics takes the package's own 14 inch wheels); class N2. Its body and wheels are the package's, the design stands on the
+ *  N33's base only for the physics' tables (race/pkgcars.ts replaces its geometry and figures) */
+export function stockAE86(): Design { const d = stockN33(), own = d.susp;
+  return { ...d, id: 'ae86stock', name: CAR_AE86, tier: 'N2', pkg: 'ae86',
+    body: { ...d.body, paint: '#c8202a', model: { ...d.body.model!, plate: '86루 8686' } },
+    engine: { ...d.engine, layout: 'I4', cc: 1587, valves: 4, redline: 7600, intake: 'variable', compression: 'mid', sump: 'wet', block: 'iron', turbo: 0, boost: 0, intercooler: false, vtec: false, sequential: false, bs: 1.05 },
+    drive: { gears: 5, gearbox: 'manual', final: 4.3, lsd: true, awd: false },
+    kit: { ...d.kit, abs: false, tcs: false, steering: 'manual', dampers: 'fixed', wing: false, diffuser: false, tyres: [185, 185], rim: 16 },
+    susp: { front: { ...own.front, type: 'macpherson' }, rear: { ...own.rear, type: 'multilink' } } }; }
+
 /** the package cars in the order the lists offer them (the first is the game's car where none is chosen) */
-export const PKG_STOCK: readonly (() => Design)[] = [stockN33Pkg, stockE46];
+export const PKG_STOCK: readonly (() => Design)[] = [stockN33Pkg, stockE46, stockAE86];
 /** the design to show and go on with, from the enabled ones: the one on the bench, else the last saved, else the stock 959.
  *  Without the old cars (`legacy` false, ui/features.ts legacyCars): the package car whose id is on the bench,
  *  else the first package car (a design read back from the store loses its package, so the stock one is made again) */

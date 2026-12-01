@@ -2,6 +2,10 @@
 // geometry over it: the wheelbase, the track and the tyre's radius read off its wheels, and the suspension's hardpoints
 // the picture's own (render/car/pkg.ts pkgSuspension: the same corners the drawn rig moves). A car with published figures
 // (PKG_FIGURES) takes them over the design's estimate of its engine, gearbox and mass.
+//   ae86 the AE86 Levin GT-Apex three-door (1985-87), the maker's published data [v]: 4A-GE 1,587 cc twin-cam four, 130 PS
+//        (gross) at 6,600 rpm, 149 Nm at 5,200, red line 7,600; five-speed manual 3.587 2.022 1.384 1.000 0.861, final 4.30;
+//        about 940 kg; 185/60 R14. [~]: the centre of gravity's height (0.50 m), the drag area (Cd 0.35 on about 1.9 m²),
+//        the turning masses; its limited-slip differential the design's own (a plain LSD).
 //   e46  the E46 M3 (2000-2006), from the maker's published data and the period's road tests [v]: S54 3,246 cc straight six,
 //        343 hp at 7,900 rpm, 365 Nm at 4,900, red line 8,000; six-speed manual 4.23 2.53 1.67 1.23 1.00 0.83, final 3.62;
 //        about 1,570 kg (DIN), 50:50; 225/45 R18 and 255/40 R18; top speed limited to 250 km/h. [~]: the centre of gravity's
@@ -18,7 +22,10 @@ import { pkgSuspension, type PkgData, type PkgSuspBuilt } from '../render/car/pk
 export const PKG_FIGURES: Record<string, Partial<RaceSpec> & { lsd?: 'visc' | 'torsen'; visc?: number }> = {
   e46: { mass: 1570 + 75, frontShare: 0.5, cgH: 0.48, hp: 343, hpRpm: 7900, torquePeak: 365, torqueRpm: 4900, idle: 850, redline: 8000,
     gears: [4.23, 2.53, 1.67, 1.23, 1.0, 0.83], final: 3.62, eff: 0.88, cdA: 0.67, shiftT: 0.27, launchRpm: 4500, limiter: 250,
-    inertia: { engine: 0.14, wheel: 1.55 }, lsd: 'visc', visc: 35 } };
+    inertia: { engine: 0.14, wheel: 1.55 }, lsd: 'visc', visc: 35 },
+  ae86: { mass: 940 + 75, frontShare: 0.53, cgH: 0.50, hp: 128, hpRpm: 6600, torquePeak: 149, torqueRpm: 5200, idle: 900, redline: 7600,
+    gears: [3.587, 2.022, 1.384, 1.0, 0.861], final: 4.3, eff: 0.9, cdA: 0.66, shiftT: 0.3, launchRpm: 4500,
+    inertia: { engine: 0.09, wheel: 1.1 } } };
 
 const built = new WeakMap<PkgData, PkgSuspBuilt | null>();
 /** the package's suspension as built for its picture (once a package) */

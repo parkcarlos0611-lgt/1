@@ -88,8 +88,8 @@ def paint(out, M=None, frl=False):
     sym = lambda L: [(-a, b) for a, b in L[::-1]]
     # ---- the centre garnish (FRONT; ae86_block.grille): a smoked clear panel, a crisp light streak along its top; its slot's
     # floor dark with short dividers; painted a little past the centre and the outline (no white seam)
-    G = [F(-20, 735), F(356, 735), F(356, 609), F(-20, 609)]; poly(FRONT, G, (78, 82, 90))
-    poly(FRONT, [F(-20, 724), F(356, 724), F(356, 716), F(-20, 716)], (104, 108, 116))
+    G = [F(-20, 731), F(366, 731), F(366, 612), F(-20, 612)]; poly(FRONT, G, (78, 82, 90))
+    poly(FRONT, [F(-20, 720), F(366, 720), F(366, 713), F(-20, 713)], (104, 108, 116))
     sl = [F(-20, 696), F(176, 696), F(176, 642), F(-20, 642)]; bars(FRONT, sl, (20, 21, 24), (46, 48, 52), 34, 5, True)
     # ---- the bumper's upper slot (vertical slats), the turn lamps, the lower intake (horizontal slats)
     su = [F(a, b) for a, b in [(-20, 536), (338, 536), (338, 488), (-20, 488)]]; bars(FRONT, su, (16, 17, 19), (44, 46, 50), 30, 5, True, 0.5)
@@ -111,7 +111,7 @@ def paint(out, M=None, frl=False):
     R = lambda y, z: (y + 20, 1000 - z)
     (y0, z0), _, _, (y1, _) = M.TL_OUT; z1 = M.TL_OUT[1][1]
     secs = [(y0 - 10, 433, (170, 28, 32)), (433, 488, (232, 232, 228)), (488, 613, (176, 30, 34)), (613, y1 + 12, (226, 140, 44))]
-    for a, b, col in secs: rect(REAR, a, z0 - 10, b, z1 + 10, col)
+    for a, b, col in secs: rect(REAR, *R(a, z0 - 10), *R(b, z1 + 10), col)
     for k in range(1, 6): zz = z0 + (z1 - z0) * k / 6; line(REAR, [R(y0 - 10, zz), R(y1 + 12, zz)], (120, 20, 24), 2.2)
     line(REAR, [R(433, z0 - 10), R(433, z1 + 10)], (90, 14, 18), 2.0); line(REAR, [R(488, z0 - 10), R(488, z1 + 10)], (90, 14, 18), 2.0); line(REAR, [R(613, z0 - 10), R(613, z1 + 10)], (90, 14, 18), 2.0)
     # ---- the door (SIDE): its handle's recess and pull, the lock under it

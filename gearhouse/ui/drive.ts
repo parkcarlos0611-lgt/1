@@ -54,7 +54,7 @@ import { Race, lapTimes, bestOf, bookFor, type Entrant, type Skill } from '../ra
 import { oneMakeField, pkgField } from '../race/onemake';
 import { DriveFields, mountPanel, PANEL_CSS } from './drivefields';
 import { fieldMesh } from '../render/car/fieldmesh';
-import { stockP959, stockE46, stockN33Pkg, PKG_STOCK } from '../core/bodies';
+import { stockP959, stockE46, stockN33Pkg, stockAE86, PKG_STOCK } from '../core/bodies';
 import { Health, WARN } from '../race/health';
 import { Sound, designVoice, type Skid, type EngineVoiceSpec, type RoadKind } from './sound';
 import { backfire, backfireState } from '../race/backfire';
@@ -262,8 +262,8 @@ function cabinBones(c: Vehicle, rig: DialRig | undefined, v: Float32Array | null
 /** the player's driver's head as the cockpit's camera takes it */
 const headOf = () => { const P = motionOf.get(car)?.pose; return P?.eye ? { eye: P.eye, yaw: P.head[0], pitch: P.head[1] } : undefined; };
 let DESIGN: { d: Design; id: string } | null = H.oneMake ? addDesign(H.design ?? stockOf()) : H.design !== undefined ? (H.design ? addDesign(H.design) : null) : (() => { let q: string | null = null;
-  /* a package car's stock design on the page of its own (docs/systems/139 §2-3e; the preview's pictures): ?pkg=e46 or ?pkg=n33 */
-  try { const k = new URLSearchParams(location.search).get('pkg'); if (k === 'e46' || k === 'n33') return addDesign(k === 'e46' ? stockE46() : stockN33Pkg()); } catch { /* no address */ }
+  /* a package car's stock design on the page of its own (docs/systems/139 §2-3e; the preview's pictures): ?pkg=e46, ?pkg=n33 or ?pkg=ae86 */
+  try { const k = new URLSearchParams(location.search).get('pkg'); if (k === 'e46' || k === 'n33' || k === 'ae86') return addDesign(k === 'e46' ? stockE46() : k === 'ae86' ? stockAE86() : stockN33Pkg()); } catch { /* no address */ }
   try { q = new URLSearchParams(location.search).get('design'); if (q === 'stored' || q === '') q = STORE?.getItem(KEYS.testDrive) ?? null; } catch { q = null; }
   if (!q) return null; const d = decodeDesign(q); if (!d) { console.warn('design: the link holds no design'); return null; } return addDesign(d); })();
 let dTop = 0, dTopKept = 0, dTopAt = -Infinity;

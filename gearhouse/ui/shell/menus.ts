@@ -12,7 +12,7 @@ import { CAM_VIEWS, CABIN_FOV, type CamView } from '../drivecam';
 import { saveSettings, exportAll, importAll, resetAll, loadSettings, DEFAULTS, qualityStep, setQuality, assistStep, setAssist, toCells, fromCells, type Settings } from './settings';
 import { ALPHA, VERSION_NAME } from '../../core/version';
 import type { Design } from '../../core/design';
-import { enabledDesign, stockP959, stockN33, stockN33Pkg, stockE46 } from '../../core/bodies';
+import { enabledDesign, stockP959, stockN33, stockN33Pkg, stockE46, stockAE86 } from '../../core/bodies';
 import { BODY_NAME, CAR_599, CAR_N33 } from '../../core/names';
 import { savedDesigns, saveDesign, deleteDesign, currentDesign, keepCurrent, designJson, parseDesign } from '../../core/designstore';
 import { designFigures } from '../../race/design';
@@ -153,7 +153,7 @@ const p959Stock = (): Design => (p959Own ??= stockP959());
 let n33Own: Design | null = null;
 const n33Stock = (): Design => (n33Own ??= stockN33());
 /** the Blender package cars (docs/systems/139 §2-3e): the N33's package on its stock machinery, the E46 M3 on its own */
-const PKG_PICK = { n33pkg: stockN33Pkg, e46: stockE46 } as const, pkgOwn = new Map<string, Design>();
+const PKG_PICK = { n33pkg: stockN33Pkg, e46: stockE46, ae86: stockAE86 } as const, pkgOwn = new Map<string, Design>();
 const pkgStock = (k: keyof typeof PKG_PICK): Design => { let d = pkgOwn.get(k); if (!d) pkgOwn.set(k, d = PKG_PICK[k]()); return d; };
 /** the mode; the car brought from the garage (else the one last worked on) */
 export interface PickParams { mode: 'test' | 'race'; design?: Design }
@@ -161,16 +161,16 @@ const TRACK_KEY = 'gearhouse.drive.track';
 export function pickScreen(ctx: ShellCtx): Screen<never> {
   let mode: PickParams['mode'] = 'test', brought: Design | undefined;
   const m = menu(ctx, 'pick', root => { const s = ctx.store, d = brought ?? ctx.recent(); let track = (() => { try { return s?.getItem(TRACK_KEY) ?? 'millbrook'; } catch { return 'millbrook'; } })();
-    const race = { opp: 3, lineup: legacyOn(s) ? 'p959' : 'pkg', laps: 2 }; let car: 'design' | 'p959' | 'n33' | keyof typeof PKG_PICK = d.id === 'n33pkg' ? 'n33pkg' : d.id === 'e46stock' ? 'e46' : enabledDesign(d) && d.id !== 'p959stock' && d.id !== 'n33stock' ? 'design' : d.id === 'n33stock' ? 'n33' : 'p959';
+    const race = { opp: 3, lineup: legacyOn(s) ? 'p959' : 'pkg', laps: 2 }; let car: 'design' | 'p959' | 'n33' | keyof typeof PKG_PICK = d.id === 'n33pkg' ? 'n33pkg' : d.id === 'e46stock' ? 'e46' : d.id === 'ae86stock' ? 'ae86' : enabledDesign(d) && d.id !== 'p959stock' && d.id !== 'n33stock' ? 'design' : d.id === 'n33stock' ? 'n33' : 'p959';
     const cards = el('div', 'gh-tracks'), drawTracks = () => { cards.textContent = ''; for (const t of TRACKS) { const c = card({ title: t.title, lines: [t.label], selected: t.id === track, onPick: () => { track = t.id; drawTracks(); (cards.querySelector('[aria-pressed="true"]') as HTMLElement | null)?.focus(); } }); c.dataset.id = `track-${t.id}`; cards.append(c); } }; drawTracks();
     // enabled bodies only (docs/systems/113 V0); without the old cars (ui/features.ts legacyCars) the package cars alone
-    const legacy = legacyOn(s); if (!legacy && car !== 'e46') car = 'n33pkg';
-    const opts = el('div', 'kb-panel kb-group', chips('차', [...(legacy && car === 'design' ? [['design', d.name] as ['design', string]] : []), ...(legacy ? [['p959', CAR_599], ['n33', `${CAR_N33} (옛)`]] as [typeof car, string][] : []), ['n33pkg', pkgStock('n33pkg').name], ['e46', pkgStock('e46').name]], car, v => { car = v; }));
+    const legacy = legacyOn(s); if (!legacy && car !== 'e46' && car !== 'ae86') car = 'n33pkg';
+    const opts = el('div', 'kb-panel kb-group', chips('차', [...(legacy && car === 'design' ? [['design', d.name] as ['design', string]] : []), ...(legacy ? [['p959', CAR_599], ['n33', `${CAR_N33} (옛)`]] as [typeof car, string][] : []), ['n33pkg', pkgStock('n33pkg').name], ['e46', pkgStock('e46').name], ['ae86', pkgStock('ae86').name]], car, v => { car = v; }));
     if (mode === 'race') opts.append(slider('상대', [1, 7, 1], race.opp, v => { race.opp = v; }, v => `${v}`),
       // the field is the package cars' (race/onemake.ts pkgField; the 599's one-make with the old cars on): nothing to choose
       chips('바퀴', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], race.laps, v => { race.laps = v; }));
     const start = goPlate('play', '走', mode === 'race' ? '레이스 시작' : '주행 시작', () => { try { s?.setItem(TRACK_KEY, track); } catch { /* not kept */ }
-      void ctx.router.go('drive', { design: car === 'design' ? d : car === 'n33' ? n33Stock() : car === 'n33pkg' || car === 'e46' ? pkgStock(car) : p959Stock(), track, race: mode === 'race' ? { ...race } : undefined, from: 'pick' }); }, { id: 'start' });
+      void ctx.router.go('drive', { design: car === 'design' ? d : car === 'n33' ? n33Stock() : car === 'n33pkg' || car === 'e46' || car === 'ae86' ? pkgStock(car) : p959Stock(), track, race: mode === 'race' ? { ...race } : undefined, from: 'pick' }); }, { id: 'start' });
     root.append(noren(mode === 'race' ? '레이스' : '시험장', () => ctx.router.back(), { kanji: mode === 'race' ? '競' : '走' }), el('div', 'gh-body', cards, opts), start);
     (cards.querySelector('[aria-pressed="true"]') as HTMLElement | null)?.setAttribute('data-first', ''); });
   return { ...m, enter(p: PickParams, how) { if (how !== 'back') { mode = p?.mode ?? 'test'; brought = p?.design; } return m.enter(p as never, how); } }; }

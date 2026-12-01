@@ -416,7 +416,7 @@ def structure(b):
     for a, c in zip(hp_, hp_[1:]):          # (dark over 720: the kick panel and the dash's end cover it; from the seat it showed body colour by the A-pillar's foot)
         b.face([(a[0] - 4, a[1] - 3, a[2]), (c[0] - 4, c[1] - 3, c[2]), (c[0] - 4, 690, c[2]), (a[0] - 4, 690, a[2])], 'dark' if min(a[2], c[2]) > 720 else 'paint', (1, 0, 0))
     bp_ = [colpt('dr', r) for r in range(5, 12)]
-    for a, c in zip(bp_, bp_[1:]): b.face([(a[0] + 4, a[1] - 3, a[2]), (c[0] + 4, c[1] - 3, c[2]), (c[0] + 4, 690, c[2]), (a[0] + 4, 690, a[2])], 'paint', (-1, 0, 0))
+    for a, c in zip(bp_, bp_[1:]): b.face([(a[0] + 4, a[1] - 3, a[2]), (c[0] + 4, c[1] - 3, c[2]), (c[0] + 4, 690, c[2]), (a[0] + 4, 690, a[2])], 'dark' if min(a[2], c[2]) > 600 else 'paint', (-1, 0, 0))          # (v2: dark over 600: looking back from the seat it showed body colour behind the door card)
     s0, s1 = colpt('sf', 11), colpt('dr', 11)
     b.face([(s0[0], 790, 254), (s1[0], 790, 254), (s1[0], 680, 258), (s0[0], 680, 258)], 'painted.scuff', (0, 0, 1))
     a6 = colpt('ab', 11)[0] + 10; q2 = colpt('qt', 11)[0] - 10
@@ -1021,7 +1021,10 @@ def gap_and_flange(part, gap=GAP, flange=FLANGE, jamb=None, seal=None):
         c = (e.verts[0].co + e.verts[1].co) / 2; return part.name in ('body', 'door_L', 'boot') and 1350.0 < c.x < 4100.0 and c.z > 900.0          # v2: the hatch's and its opening's too (from the seat looking back they showed as body-colour slivers along the hatch glass and the C-pillar)
     low = lambda e: e.link_faces[0][L] == LOWER.encode()
     fc = [e for e in free if cab(e)]; fl = [e for e in free if not cab(e) and low(e)]; fp = [e for e in free if not cab(e) and not low(e)]
-    if fp: K.set_mat(_flange(bm, flange, lambda e: e in set(fp)), L, 'paint')
+    if fp:
+        fs_ = _flange(bm, flange, lambda e: e in set(fp)); K.set_mat(fs_, L, 'paint')
+        if part.name == 'fender_L':          # v2: the wing's rear top return beside the A-pillar's foot dark (from the seat it showed body colour by the windscreen's corner)
+            K.set_mat([f for f in fs_ if f.calc_center_median().x > 1250 and f.calc_center_median().z > 850], L, 'dark')
     if fl: K.set_mat(_flange(bm, flange, lambda e: e in set(fl)), L, LOWER)
     if fc: K.set_mat(_flange(bm, flange, lambda e: e in set(fc)), L, 'rubber')
     if sl: K.set_mat(_flange(bm, seal, lambda e: e in set(sl)), L, 'rubber')

@@ -48,7 +48,7 @@ CAB = {
         # vent) and the clock over the centre pair; the column shroud black
         'vents': [(125.0, 822.0, 42.0, 24.0), (35.0, 822.0, 42.0, 24.0), (640.0, 822.0, 48.0, 24.0)], 'clock': (80.0, 868.0, 44.0, 10.0), 'shroud': 'black',
         'defrost': (60.0, 470.0), 'defrost_at': 0.3,
-        'stack': {'x0': 1700.0, 'z0': 905.0, 'x1': 1850.0, 'z1': 515.0, 'w': 270.0},
+        'stack': {'x0': 1700.0, 'z0': 770.0, 'x1': 1850.0, 'z1': 515.0, 'w': 270.0},          # v2: under the two-tone line (PH: the face's vents over it)
         'vent_y': 470.0, 'vent_z': 865.0,
         'glovebox': {'y': (165.0, 540.0), 'z': (640.0, 755.0)}},
     'door': {'x0': 1470.0, 'x1': 2720.0, 'z0': 275.0, 'zm': 590.0, 'z1': 930.0, 'y': 695.0, 'lean': 9.0, 'arm': (1950.0, 2450.0), 'handle': (1570.0, 830.0),

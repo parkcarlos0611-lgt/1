@@ -82,7 +82,7 @@
    "name": "body",
    "file": "race_body.json",
    "mat": "paint",
-   "tris": 1336
+   "tris": 1160
   },
   {
    "name": "body_glass",
@@ -94,7 +94,7 @@
    "name": "body_rubber",
    "file": "race_body_rubber.json",
    "mat": "rubber",
-   "tris": 156
+   "tris": 332
   },
   {
    "name": "body_dark",
@@ -187,7 +187,7 @@
    "name": "door_L",
    "file": "race_door_L.json",
    "mat": "paint",
-   "tris": 179,
+   "tris": 157,
    "hinge": "doorL",
    "socket": "doorL"
   },
@@ -203,7 +203,7 @@
    "name": "door_L_rubber",
    "file": "race_door_L_rubber.json",
    "mat": "rubber",
-   "tris": 24,
+   "tris": 46,
    "hinge": "doorL",
    "socket": "doorL"
   },
@@ -227,7 +227,7 @@
    "name": "door_R",
    "file": "race_door_R.json",
    "mat": "paint",
-   "tris": 179,
+   "tris": 157,
    "hinge": "doorR",
    "socket": "doorR"
   },
@@ -243,7 +243,7 @@
    "name": "door_R_rubber",
    "file": "race_door_R_rubber.json",
    "mat": "rubber",
-   "tris": 24,
+   "tris": 46,
    "hinge": "doorR",
    "socket": "doorR"
   },
@@ -812,7 +812,7 @@
     "name": "body",
     "file": "close_body.json",
     "mat": "paint",
-    "tris": 2058
+    "tris": 1782
    },
    {
     "name": "body_glass",
@@ -824,13 +824,13 @@
     "name": "body_rubber",
     "file": "close_body_rubber.json",
     "mat": "rubber",
-    "tris": 164
+    "tris": 346
    },
    {
     "name": "body_dark",
     "file": "close_body_dark.json",
     "mat": "dark",
-    "tris": 454
+    "tris": 446
    },
    {
     "name": "body_painted",
@@ -917,7 +917,7 @@
     "name": "door_L",
     "file": "close_door_L.json",
     "mat": "paint",
-    "tris": 281,
+    "tris": 225,
     "hinge": "doorL",
     "socket": "doorL"
    },
@@ -933,7 +933,7 @@
     "name": "door_L_rubber",
     "file": "close_door_L_rubber.json",
     "mat": "rubber",
-    "tris": 26,
+    "tris": 46,
     "hinge": "doorL",
     "socket": "doorL"
    },
@@ -949,7 +949,7 @@
     "name": "door_L_painted",
     "file": "close_door_L_painted.json",
     "mat": "painted",
-    "tris": 12,
+    "tris": 8,
     "hinge": "doorL",
     "socket": "doorL"
    },
@@ -957,7 +957,7 @@
     "name": "door_R",
     "file": "close_door_R.json",
     "mat": "paint",
-    "tris": 281,
+    "tris": 225,
     "hinge": "doorR",
     "socket": "doorR"
    },
@@ -973,7 +973,7 @@
     "name": "door_R_rubber",
     "file": "close_door_R_rubber.json",
     "mat": "rubber",
-    "tris": 26,
+    "tris": 46,
     "hinge": "doorR",
     "socket": "doorR"
    },
@@ -989,7 +989,7 @@
     "name": "door_R_painted",
     "file": "close_door_R_painted.json",
     "mat": "painted",
-    "tris": 12,
+    "tris": 8,
     "hinge": "doorR",
     "socket": "doorR"
    },
@@ -1879,14 +1879,14 @@
    "interior": 2628
   },
   "close": {
-   "body": 3052,
+   "body": 2950,
    "fuellid": 24,
    "bonnet": 580,
    "grille": 114,
    "boot": 466,
    "wing": 226,
-   "door_L": 474,
-   "door_R": 474,
+   "door_L": 434,
+   "door_R": 434,
    "fender_L": 538,
    "fender_R": 538,
    "skirt_L": 136,
@@ -1900,7 +1900,7 @@
    "mirror_L": 180,
    "mirror_R": 180,
    "exhaust_L": 164,
-   "total": 11532,
+   "total": 11350,
    "wheels": 4144,
    "interior": 3464
   }

@@ -892,7 +892,13 @@ def gap_and_flange(part, gap=GAP, flange=FLANGE, jamb=None, seal=None):
     deep = [e for e in paint if jamb and jamb(e)]; free = [e for e in paint if e not in deep and not on_lamp(e, 16.0)]
     if deep:          # the door opening's jamb: body colour below the belt; above it the weatherstrip (rubber)
         fs = _flange(bm, JAMB, lambda e: e in set(deep)); K.set_mat([f for f in fs if f.calc_center_median().z <= 935], L, 'paint'); K.set_mat([f for f in fs if f.calc_center_median().z > 935], L, 'rubber')
-    if free: K.set_mat(_flange(bm, flange, lambda e: e in set(free)), L, 'paint')
+    # the cabin's openings (147 §5-11): a free edge round the glass over the belt (the body's, the door's) turns its flange in
+    # as rubber, not paint: from the seat the flange's face showed as a silver line along the door top and the C-pillar
+    def cab(e):
+        c = (e.verts[0].co + e.verts[1].co) / 2; return part.name in ('body', 'door_L') and 1350.0 < c.x < 4100.0 and c.z > 900.0
+    fc = [e for e in free if cab(e)]; fp = [e for e in free if not cab(e)]
+    if fp: K.set_mat(_flange(bm, flange, lambda e: e in set(fp)), L, 'paint')
+    if fc: K.set_mat(_flange(bm, flange, lambda e: e in set(fc)), L, 'rubber')
     if sl: K.set_mat(_flange(bm, seal, lambda e: e in set(sl)), L, 'rubber')
 def _flange(bm, depth, pred):
     before = set(bm.faces); bm.normal_update(); E = CB.open_edges(bm, pred)

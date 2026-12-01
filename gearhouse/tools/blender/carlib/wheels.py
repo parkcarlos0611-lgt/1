@@ -32,21 +32,72 @@ DESIGNS = {
     'twin':  {'label': 'twin 5-spoke', 'spokes': 5, 'st': [(0.16, 0.058), (0.99, 0.050)], 'pair': (9.0, 15.0), 'hub': 0.27, 'ring': 0.93, 'fillet': 0.018, 'ridge': 0.30,
               'lugs': 5, 'lug_r': 0.165, 'dish': 18.0, 'concave': 26.0},
 }
+# solid designs (docs/systems/147 §0-2 #6, §5-12 "스포크는 입체"): the face still the painting with its windows cut by the
+# alpha, and round every window a wall `solid` mm deep (the spokes' own sides, in the metal's shade): the spokes read as
+# thick metal from any angle and the windows are truly open onto the barrel, disc and caliper. `windows` gives each
+# design's window outlines (face-radius units) as a function of the design; `col` the metal (silver if none); 4 lugs
+# for the period's small cars. The older designs above stay flat cut-outs until their cars are exported again with them.
+def _ring_windows(n, hub, ring, w_in, w_out, phase=0.0, steps=3):
+    """radial-spoke windows: n spokes of half width w_in at the hub and w_out at the ring (face units, constant-width
+    sides), each window the sector between two spokes from the hub circle to the inner ring"""
+    out = []
+    for k in range(n):
+        a0 = phase + math.pi / 2 + 2 * math.pi * k / n; a1 = a0 + 2 * math.pi / n
+        side = lambda a, r, sg, w: (r * math.cos(a) - sg * w * math.sin(a), r * math.sin(a) + sg * w * math.cos(a))
+        P = [side(a0, hub + (ring - hub) * t, 1, w_in + (w_out - w_in) * t) for t in [j / steps for j in range(steps + 1)]]
+        P = [q for q in P if math.hypot(*q) > hub * 1.02 and math.hypot(*q) < ring * 0.995]
+        ang = lambda q: math.atan2(q[1], q[0])
+        e0 = ang(side(a0, ring, 1, w_out)); e1 = ang(side(a1, ring, -1, w_out))
+        while e1 < e0: e1 += 2 * math.pi
+        arc = max(2, round((e1 - e0) / math.radians(9)))
+        P += [(ring * math.cos(e0 + (e1 - e0) * j / arc), ring * math.sin(e0 + (e1 - e0) * j / arc)) for j in range(arc + 1)]
+        Q = [side(a1, hub + (ring - hub) * t, -1, w_in + (w_out - w_in) * t) for t in [j / steps for j in range(steps, -1, -1)]]
+        P += [q for q in Q if math.hypot(*q) > hub * 1.02 and math.hypot(*q) < ring * 0.995]
+        i0 = ang(side(a1, hub, -1, w_in)); i1 = ang(side(a0, hub, 1, w_in))
+        while i0 < i1: i0 += 2 * math.pi
+        arc = max(1, round((i0 - i1) / math.radians(14)))
+        P += [(hub * math.cos(i0 + (i1 - i0) * j / arc), hub * math.sin(i0 + (i1 - i0) * j / arc)) for j in range(arc + 1)]
+        out.append(P)
+    return out
+def _disc_windows(D):
+    """the period's flat disc wheel (docs/reference/ae86/user/wheel_stock_4hole.jpg, read as shapes only): four radial
+    slots on the cross (r 0.40..0.80, half width 0.085, round ends) and four crescent windows between them by the rim"""
+    out = []
+    for k in range(4):
+        a = math.pi / 2 + k * math.pi / 2; ca, sa = math.cos(a), math.sin(a); w = 0.085; r0, r1 = 0.42, 0.80
+        P = [(r0 * ca + w * sa, r0 * sa - w * ca)] + [((r1 - w) * ca + w * math.cos(a - math.pi / 2 + math.pi * j / 4), (r1 - w) * sa + w * math.sin(a - math.pi / 2 + math.pi * j / 4)) for j in range(5)]
+        out.append(P + [(r0 * ca - w * sa, r0 * sa + w * ca)])
+        b = a + math.pi / 4; ro, ri, h = 0.935, 0.74, math.radians(17)          # the crescent: an outer arc by the ring, an inner arc bulging out
+        C = [(ro * math.cos(b + h * j / 3), ro * math.sin(b + h * j / 3)) for j in range(-3, 4)]
+        C += [(ri * math.cos(b + h * 0.55 * j / 2), ri * math.sin(b + h * 0.55 * j / 2)) for j in range(2, -3, -1)]
+        out.append(C)
+    return out
+DESIGNS.update({
+    'disc4': {'label': '4-slot disc', 'windows': _disc_windows, 'hub': 0.30, 'ring': 1.0, 'fillet': 0.012, 'ridge': 0.0, 'lugs': 4, 'lug_r': 0.30, 'lug_phase': 0.0,
+              'dish': 16.0, 'concave': 6.0, 'solid': 14.0, 'flat_face': True},
+    'six':   {'label': '6-spoke', 'windows': lambda D: _ring_windows(6, 0.34, 0.90, 0.115, 0.085), 'hub': 0.30, 'ring': 0.90, 'fillet': 0.03, 'ridge': 0.0, 'lugs': 4, 'lug_r': 0.20,
+              'dish': 20.0, 'concave': 22.0, 'solid': 18.0, 'col': (132, 98, 58)},
+    'fifteen': {'label': '15-spoke', 'windows': lambda D: _ring_windows(15, 0.40, 0.90, 0.030, 0.026, steps=1), 'hub': 0.38, 'ring': 0.90, 'fillet': 0.01, 'ridge': 0.0, 'lugs': 4, 'lug_r': 0.22,
+              'dish': 18.0, 'concave': 8.0, 'solid': 12.0},
+})
+SOLID = ('disc4', 'six', 'fifteen')
 ORDER = ['five', 'mesh', 'multi', 'twin']
 # the catalogue written by --export: the usual tyre for each rim (about 635 mm tall), a car's own script may ask for any other
-STOCK = {16: {'width': 7.0, 'et': 38.0, 'tyre': (205, 55)}, 17: {'width': 7.5, 'et': 40.0, 'tyre': (225, 45)}, 18: {'width': 8.0, 'et': 42.0, 'tyre': (225, 40)}}
+STOCK = {14: {'width': 6.0, 'et': 25.0, 'tyre': (185, 60)}, 16: {'width': 7.0, 'et': 38.0, 'tyre': (205, 55)}, 17: {'width': 7.5, 'et': 40.0, 'tyre': (225, 45)}, 18: {'width': 8.0, 'et': 42.0, 'tyre': (225, 40)}}
 
 # ------------------------------------------------------------------------------------------------ the picture's layout
 N = 1024; CELL = 340                           # the wheel picture and one round cell on it
-CELLS = {'five': (0, 0), 'mesh': (342, 0), 'multi': (684, 0), 'twin': (0, 342), 'tyre': (342, 342), 'disc': (684, 342)}          # left, top
+CELLS = {'five': (0, 0), 'mesh': (342, 0), 'multi': (684, 0), 'twin': (0, 342), 'tyre': (342, 342), 'disc': (684, 342),          # left, top
+         'disc4': (684, 684, 340), 'six': (2, 772, 250), 'fifteen': (256, 772, 250)}          # (the solid designs in the free bottom row; left, top, size)
 HALF = 0.976                                   # the cell's painted radius over half its side (a margin against bleeding)
 FQ, WQ = 0.84, 0.92                            # a design cell's radii: the face inside FQ, the lip's wall FQ..WQ, its flange WQ..1
 TQ = {'bead': 0.56, 'low': 0.64, 'bulge': 0.76, 'high': 0.86, 'shoulder': 0.93, 'edge': 1.0}          # the tyre cell: the sidewall unrolled by its stations
-SWATCH = {'white': 0, 'tread': 1, 'iron': 2, 'red': 3, 'gold': 4, 'blue': 5, 'silver': 6}
-SW_COL = {'white': (255, 255, 255), 'tread': (33, 33, 36), 'iron': (76, 78, 83), 'red': (176, 36, 31), 'gold': (186, 150, 62), 'blue': (38, 78, 150), 'silver': (168, 171, 176)}
+SWATCH = {'white': 0, 'tread': 1, 'iron': 2, 'red': 3, 'gold': 4, 'blue': 5, 'silver': 6, 'wall': 7, 'bronzewall': 8}
+SW_COL = {'white': (255, 255, 255), 'tread': (33, 33, 36), 'iron': (76, 78, 83), 'red': (176, 36, 31), 'gold': (186, 150, 62), 'blue': (38, 78, 150), 'silver': (168, 171, 176),
+          'wall': (128, 131, 138), 'bronzewall': (92, 68, 40)}          # a solid design's window walls (the metal in shade)
 def swatch_px(name): return (40 + 72 * SWATCH[name], 732)
 def polar_px(cell, q, a):
-    l, t = CELLS[cell]; h = CELL / 2 * HALF; return (l + CELL / 2 + q * h * math.cos(a), t + CELL / 2 - q * h * math.sin(a))
+    l, t, S = (CELLS[cell] + (CELL,))[:3]; h = S / 2 * HALF; return (l + S / 2 + q * h * math.cos(a), t + S / 2 - q * h * math.sin(a))
 
 # ------------------------------------------------------------------------------------------------ the size
 def spec(design='five', rim=17, width=None, et=None, tyre=None, brake=True, caliper='iron', caliper_deg=25.0, disc=None):
@@ -137,6 +188,7 @@ def build(s, lod='race'):
     K = 'dark'; w = _sw('white'); yb = yi + 16.0
     turned(wheel, [(yf - 1.0, rb, K, w, True), (yb, rb, K, w, True), (yb, 0.0, None, None, True)], n)
     turned(wheel, [(yi + 10.0, 0.0, K, w, True), (yi + 4.0, rb, K, w, True), (c - by, rf, None, None, True)], n)
+    if D.get('windows'): _walls(wheel, D, s, d, lod)
     out = {'wheel': wheel}
     if s['brake']:
         nd = SEG_DISC[lod]; rd = d['discR']; yd = -10.0; br = {}
@@ -156,6 +208,24 @@ def build(s, lod='race'):
             a = a0 + sg * span; quad(A, (-math.sin(a) * sg, 0.0, math.cos(a) * sg))
         out['brake'] = br
     return out
+
+def _walls(wheel, D, s, d, lod):
+    """a solid design's window walls (147 §5-12): each window's outline (face units: FQ of the cell is the face radius rw)
+    laid on the face's turned surface and drawn back `solid` mm along the axle, looking into the window; the metal's shade
+    (a swatch). The race model takes every other point of a long outline"""
+    rw, yf, yh = d['faceR'], d['faceY'], d['hubY']; rh = rw * D['hub']; t = D['solid']; close = lod == 'close'
+    fy = lambda r: yh if r <= rh else yf if r >= rw else yh + (yf - yh) * (r - rh) / (rw - rh)
+    g = wheel.setdefault('painted', Geom()); uv = swatch_px('bronzewall' if D.get('col') else 'wall')
+    for W in D['windows'](D):
+        if not close and len(W) > 10: W = W[::2]
+        P = [(q[0] * rw, q[1] * rw) for q in W]; n = len(P)
+        area = sum(P[i][0] * P[(i + 1) % n][1] - P[(i + 1) % n][0] * P[i][1] for i in range(n)); sg = 1.0 if area > 0 else -1.0
+        for i in range(n):
+            a, b = P[i], P[(i + 1) % n]; ex, ez = b[0] - a[0], b[1] - a[1]; L = math.hypot(ex, ez) or 1.0
+            nx, nz = -ez / L * sg, ex / L * sg          # into the window (the outline runs round it)
+            ya, yb = fy(math.hypot(*a)) - 0.5, fy(math.hypot(*b)) - 0.5
+            v = [g.vert((a[0], ya, a[1]), (nx, 0.0, nz), uv), g.vert((b[0], yb, b[1]), (nx, 0.0, nz), uv), g.vert((b[0], yb - t, b[1]), (nx, 0.0, nz), uv), g.vert((a[0], ya - t, a[1]), (nx, 0.0, nz), uv)]
+            g.tri(v[0], v[1], v[2]); g.tri(v[0], v[2], v[3])
 
 def tri_counts(built): return {part: sum(g.tris() for g in mats.values()) for part, mats in built.items()}
 
@@ -190,6 +260,7 @@ def car_parts(out_dir, hubs, specs, rect, atlas, anchor='mount', lods=('race', '
 
 # ------------------------------------------------------------------------------------------------ the painting
 SILVER, SILVER_HI, SILVER_LO, LINE = (196, 199, 204), (224, 226, 230), (150, 153, 160), (50, 52, 58)
+_SILVER, _SILVER_HI, _SILVER_LO = SILVER, SILVER_HI, SILVER_LO
 WALL, FLANGE = (136, 139, 146), (212, 214, 219)
 def _spoke_polys(D):
     """each spoke as a polygon in face-radius units (x right, y up)"""
@@ -212,11 +283,17 @@ def _design_cell(D, S):
     from PIL import Image, ImageDraw, ImageFilter, ImageChops
     h = S / 2 * HALF; R = FQ * h; C = S / 2; X = lambda p, k=1.0: (C + p[0] * R * k, C - p[1] * R * k)
     def disc(dr, r, fill): dr.ellipse([C - r, C - r, C + r, C + r], fill=fill)
-    mask = Image.new('L', (S, S), 255); dm = ImageDraw.Draw(mask); disc(dm, D['ring'] * R, 0); disc(dm, D['hub'] * R, 255)
-    polys = _spoke_polys(D)
-    for p in polys: dm.polygon([X(q) for q in p], fill=255)
+    mask = Image.new('L', (S, S), 255); dm = ImageDraw.Draw(mask)
+    if D.get('windows'):          # a solid design: the metal everywhere but its windows
+        polys = []
+        for w in D['windows'](D): dm.polygon([X(q) for q in w], fill=0)
+    else:
+        disc(dm, D['ring'] * R, 0); disc(dm, D['hub'] * R, 255); polys = _spoke_polys(D)
+        for p in polys: dm.polygon([X(q) for q in p], fill=255)
     mask = mask.filter(ImageFilter.GaussianBlur(D['fillet'] * R)).point(lambda v: 255 if v > 127 else 0)          # the corners rounded
     def shrink(px): return mask.filter(ImageFilter.GaussianBlur(px)).point(lambda v: 255 if v > 232 else 0)
+    col = D.get('col'); tint = (lambda c: tuple(min(255, round(v * k / 200.0)) for v, k in zip(c, col))) if col else (lambda c: c)
+    SILVER, SILVER_HI, SILVER_LO = tint(_SILVER), tint(_SILVER_HI), tint(_SILVER_LO)
     face = Image.new('RGB', (S, S), LINE); face.paste(SILVER, mask=mask)
     edge = 0.030 if D['ridge'] else 0.012; inner = shrink(edge * R); face.paste(SILVER_LO, mask=ImageChops.subtract(mask, inner))          # a shaded chamfer along every window
     if D['ridge']:          # a lighter flat down each spoke's middle and round the outer ring
@@ -229,9 +306,9 @@ def _design_cell(D, S):
     face.paste((84, 86, 92), mask=ImageChops.subtract(mask, shrink(0.0055 * R)))          # a thin dark line where the metal ends
     df = ImageDraw.Draw(face)
     for k in range(D['lugs']):          # the nuts in their pockets, between the spokes
-        a = math.pi / 2 + 2 * math.pi * (k + 0.5) / D['lugs']; q = (D['lug_r'] * math.cos(a), D['lug_r'] * math.sin(a)); x, y = X(q)
+        a = math.pi / 2 + 2 * math.pi * (k + D.get('lug_phase', 0.5)) / D['lugs']; q = (D['lug_r'] * math.cos(a), D['lug_r'] * math.sin(a)); x, y = X(q)
         for r, col in ((0.040, (70, 72, 78)), (0.027, (158, 161, 167)), (0.012, (98, 100, 106))): df.ellipse([x - r * R, y - r * R, x + r * R, y + r * R], fill=col)
-    for r, col in ((0.098, (92, 94, 100)), (0.086, SILVER_HI), (0.050, (170, 173, 179))): disc(df, r * R, col)          # the centre cap
+    for r, c_ in ((0.098, (92, 94, 100)), (0.086, SILVER_HI), (0.050, tint((170, 173, 179)))): disc(df, r * R, c_)          # the centre cap
     cell = Image.new('RGB', (S, S), FLANGE); dc = ImageDraw.Draw(cell)
     disc(dc, WQ * h + 0.007 * h, LINE); disc(dc, WQ * h - 0.004 * h, WALL); disc(dc, (FQ + 0.03) * h, (118, 121, 128)); disc(dc, FQ * h + 0.006 * h, LINE)          # the lip: bright flange, shaded wall darker at its foot
     inside = Image.new('L', (S, S), 0); disc(ImageDraw.Draw(inside), FQ * h, 255)
@@ -261,9 +338,10 @@ def paint(out=None, K=3):
     """the wheel picture (RGBA, N px: alpha 0 in the spokes' windows) -> a PIL image, saved to `out` if given"""
     from PIL import Image
     im = Image.new('RGBA', (N, N), (255, 255, 255, 255)); S = CELL * K
-    for name, (l, t) in CELLS.items():
+    for name, cl in CELLS.items():
+        l, t, sz = (cl + (CELL,))[:3]
         c = _tyre_cell(S) if name == 'tyre' else _disc_cell(S) if name == 'disc' else _design_cell(DESIGNS[name], S)
-        im.paste(c.resize((CELL, CELL), Image.LANCZOS), (l, t))
+        im.paste(c.resize((sz, sz), Image.LANCZOS), (l, t))
     for name in SWATCH: x, y = swatch_px(name); im.paste(SW_COL[name] + (255,), (x - 32, y - 32, x + 32, y + 32))
     if out: os.makedirs(os.path.dirname(out), exist_ok=True); im.save(out, optimize=True)
     return im

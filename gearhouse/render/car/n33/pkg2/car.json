@@ -702,31 +702,6 @@
    "interior": true
   },
   {
-   "name": "trim",
-   "file": "race_trim.json",
-   "mat": "painted",
-   "tris": 400,
-   "interior": true
-  },
-  {
-   "name": "trimDoorL",
-   "file": "race_trimDoorL.json",
-   "mat": "painted",
-   "tris": 58,
-   "socket": "doorL",
-   "interior": true,
-   "hinge": "doorL"
-  },
-  {
-   "name": "trimDoorR",
-   "file": "race_trimDoorR.json",
-   "mat": "painted",
-   "tris": 58,
-   "socket": "doorR",
-   "interior": true,
-   "hinge": "doorR"
-  },
-  {
    "name": "seatL",
    "file": "race_seatL.json",
    "mat": "painted",
@@ -1441,31 +1416,6 @@
     "interior": true
    },
    {
-    "name": "trim",
-    "file": "close_trim.json",
-    "mat": "painted",
-    "tris": 400,
-    "interior": true
-   },
-   {
-    "name": "trimDoorL",
-    "file": "close_trimDoorL.json",
-    "mat": "painted",
-    "tris": 58,
-    "socket": "doorL",
-    "interior": true,
-    "hinge": "doorL"
-   },
-   {
-    "name": "trimDoorR",
-    "file": "close_trimDoorR.json",
-    "mat": "painted",
-    "tris": 58,
-    "socket": "doorR",
-    "interior": true,
-    "hinge": "doorR"
-   },
-   {
     "name": "seatL",
     "file": "close_seatL.json",
     "mat": "painted",
@@ -1629,8 +1579,7 @@
     "door_L",
     "door_L_glass",
     "door_L_dark",
-    "door_L_painted",
-    "trimDoorL"
+    "door_L_painted"
    ]
   },
   "doorR": {
@@ -1639,8 +1588,7 @@
     "door_R",
     "door_R_glass",
     "door_R_dark",
-    "door_R_painted",
-    "trimDoorR"
+    "door_R_painted"
    ]
   },
   "fenderL": {
@@ -1894,7 +1842,7 @@
    "exhaust_L": 108,
    "total": 8148,
    "wheels": 2032,
-   "interior": 3144
+   "interior": 2628
   },
   "close": {
    "body": 3110,
@@ -1920,7 +1868,7 @@
    "exhaust_L": 164,
    "total": 11534,
    "wheels": 4144,
-   "interior": 3980
+   "interior": 3464
   }
  },
  "interior": {

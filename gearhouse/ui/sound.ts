@@ -12,6 +12,7 @@
 // Each firing a little different from the last (docs/systems/128 §5): the idle's boil and burble, the exhaust's low
 // body and puffs, a low gurgle on the lift-off.
 import type { Design } from '../core/design';
+import { musicDuck } from './kit/music';
 export interface EngineVoiceSpec { cylinders: number; kind: 'sv' | 'ohv' | 'sleeve'; supercharged: boolean;
   /** a designed engine's (alpha 0.12; the period cars leave these out and sound as before): how its banks stand and
    *  their angle, its turbos, a throttle a cylinder, its red line */
@@ -76,6 +77,7 @@ export class Sound {
   cue(kind: 'beep' | 'go' | 'up' | 'down' | 'bell' | 'finish'): void { const c = this.ctx, t = c.currentTime;
     const tone = (at: number, f: number, dur: number, vol: number, type: OscillatorType = 'square', f1 = f) => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t + at); if (f1 !== f) o.frequency.exponentialRampToValueAtTime(f1, t + at + dur);
       g.gain.setValueAtTime(0, t + at); g.gain.linearRampToValueAtTime(vol, t + at + 0.008); g.gain.setValueAtTime(vol, t + at + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.001, t + at + dur); o.connect(g).connect(this.master); o.start(t + at); o.stop(t + at + dur + 0.05); };
+    if (kind === 'beep' || kind === 'go') musicDuck(kind === 'beep' ? 0.35 : 1);   // the start lights over the music (docs/systems/154 §3)
     if (kind === 'beep') tone(0, 660, 0.22, 0.12);
     else if (kind === 'go') tone(0, 1320, 0.55, 0.14);
     else if (kind === 'up') { tone(0, 880, 0.08, 0.08, 'triangle'); tone(0.08, 1175, 0.12, 0.08, 'triangle'); }

@@ -196,7 +196,8 @@ export function settingsScreen(ctx: ShellCtx): Screen<never> {
         srow('wind', '속도 효과', maru('속도 효과', S().graphics.speedFx !== 'off', v => set(s => { s.graphics.speedFx = v ? 'mid' : 'off'; })))],
       sound: () => [srow('engine', '주행 소리', cells10('주행 소리', S().sound.on ? Math.round(S().sound.volume * 10) : 0, v => set(s => { s.sound.on = v > 0; if (v > 0) s.sound.volume = v / 10; }))),
         srow('wheel', '효과음', cells10('효과음', Math.round(S().sound.fx * 10), v => set(s => { s.sound.fx = v / 10; }))),
-        srow('note', '메뉴 소리', maru('메뉴 소리', S().sound.ui, v => set(s => { s.sound.ui = v; })))],
+        srow('note', '배경 음악', cells10('배경 음악', S().sound.music ? Math.round(S().sound.musicVolume * 10) : 0, v => set(s => { s.sound.music = v > 0; if (v > 0) s.sound.musicVolume = v / 10; }))),   // docs/systems/154 §3
+        srow('speaker', '메뉴 소리', maru('메뉴 소리', S().sound.ui, v => set(s => { s.sound.ui = v; })))],
       controls: () => [srow('pad', '화면 버튼', picks('화면 버튼', [['on', 'pad', '화면 버튼'], ['off', 'keys', '키보드']], S().controls.touch === 'auto' ? (coarse ? 'on' : 'off') : S().controls.touch, v => set(s => { s.controls.touch = v; }))),
         srow('expand', '버튼 크기', cells10('버튼 크기', toCells(S().controls.hudSize, 0.7, 1.4), v => set(s => { s.controls.hudSize = Math.round(fromCells(v, 0.7, 1.4) * 100) / 100; }), String)),
         srow('contrast', '불투명도', cells10('불투명도', toCells(S().controls.hudAlpha, 0.35, 1), v => set(s => { s.controls.hudAlpha = Math.round(fromCells(v, 0.35, 1) * 100) / 100; }), String)),

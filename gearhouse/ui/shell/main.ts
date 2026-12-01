@@ -22,6 +22,7 @@ import { titleScreen, garageScreen, pickScreen, settingsScreen, aboutScreen, kit
 import { installKit, setPalette } from '../kit/style';
 import { installKanban, hideNameTag } from '../kit/kanban';
 import { builderScreen, driveScreen, resultsScreen } from './play';
+import { setMusic, musicScene } from '../kit/music';
 import { engineScreen } from './engine';
 import { viewerScreen } from './viewer';
 import { closeDialog, dialogBox, navKey, padKeys, uiSounds, blip } from './ui';
@@ -67,12 +68,13 @@ function applySettings() { const t = settings.screen.theme; if (t === 'auto') de
   PHYSICS.kinematic = settings.sandbox.physics !== 'old';   // the developers' physics switch (race/kin.ts), for the next car made
   setLineWeight(LINE_WEIGHT[settings.graphics.lineWeight]); setDashGlow(settings.graphics.dashGlow); setBodyShade(new URLSearchParams(location.search).get('shade') ?? settings.graphics.paintShade); setPostAA(new URLSearchParams(location.search).get('aa') === '0' ? false : settings.graphics.fxaa); setInnerLines(new URLSearchParams(location.search).get('lines') ?? settings.graphics.innerLines);   /* ?lines=ink: the old panel lines, for pictures */   /* the body's shading (docs/systems/130); ?shade=soft for screenshots */   // the instruments' night glow (docs/systems/127 §5)   // the toon look's line widths (render/live/style.ts)
   setTier(settings.graphics.tier); setCarStyle(settings.graphics.carLook);   /* the car look trial (?style=frl overrides; docs/systems/143 §8) */ setPartStyle(styleForLook(settings.graphics.look === 'drift' ? 4 : 2));   // look 4: the engines and the suspensions built in their drift look (docs/systems/109 section 10)
-  uiSounds(settings.sound.ui); setSceneryDensity(settings.graphics.scenery); backdrop.calm = settings.screen.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  uiSounds(settings.sound.ui); setMusic(settings.sound.music, settings.sound.musicVolume); setSceneryDensity(settings.graphics.scenery); backdrop.calm = settings.screen.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
   backdrop.look = LOOK_NUM[settings.graphics.look] ?? 4; backdrop.glassRefl = GLASS_REFL[settings.graphics.glassRefl]; backdrop.redraw(); screens.drive?.apply?.(); }   // the title's car in the game's look (drift by default), not PBR (docs/systems/110 G4)
 
 const drive = driveScreen(ctx), builder = builderScreen(ctx), engine = engineScreen(ctx), viewer = viewerScreen(ctx);
 Object.assign(screens, { title: titleScreen(ctx), garage: garageScreen(ctx), pick: pickScreen(ctx), settings: settingsScreen(ctx), about: aboutScreen(ctx), kit: kitScreen(ctx), builder, drive, engine, viewer, results: resultsScreen(ctx) });
-router.onChange = s => { hideNameTag(); if (s.id !== 'builder' && s.id !== 'drive' && s.id !== 'engine') document.title = s.id === 'title' ? 'GEARHOUSE' : `GEARHOUSE · ${({ garage: '차고', pick: '시험장', settings: '설정', about: '정보', kit: '견본', results: '결과', viewer: '전시' } as Record<string, string>)[s.id] ?? ''}`;
+router.onChange = s => { hideNameTag(); musicScene(s.id === 'drive' ? 'race' : s.id === 'results' ? 'results' : 'menu');   // the music by the screen (docs/systems/154 §3)
+  if (s.id !== 'builder' && s.id !== 'drive' && s.id !== 'engine') document.title = s.id === 'title' ? 'GEARHOUSE' : `GEARHOUSE · ${({ garage: '차고', pick: '시험장', settings: '설정', about: '정보', kit: '견본', results: '결과', viewer: '전시' } as Record<string, string>)[s.id] ?? ''}`;
   if (s.id === 'garage') ctx.keepLast({ screen: 'garage' }); };
 
 // ---- keys: Esc back (a dialog first, a text field let go of), the arrows through the menus; a pad's cross the same ----

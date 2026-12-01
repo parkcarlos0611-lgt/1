@@ -419,6 +419,10 @@ def structure(body):
     b.face([(1440, 0, 200), (1440, 780, 200), (1440, 720, 900), (1440, 0, 950)], 'dark', (1, 0, 0))
     b.face([(3590, 0, 200), (3590, 760, 200), (3590, 660, 972), (3590, 0, 972)], 'dark', (-1, 0, 0)); b.face([(3590, 0, 972), (3590, 660, 972), (3900, 540, 1004), (3950, 0, 1008)], 'dark', (0, 0, 1))
     b.face([(2740, 780, 200), (3590, 760, 200), (3590, 660, 972), (2740, 740, 930)], 'dark', (0, -1, 0))
+    # the deck's outer strip beside the parcel shelf: from the deck's edge down to the quarter's inside at the shoulder
+    # crease (the inner skin's foot): no hole there past the shelf's end to the quarter's back (body colour) from the seat
+    q7a, q7b = pt(7, 3590), pt(7, 3900)
+    b.face([(3590, 660, 972), (3900, 540, 1004), (q7b[0], q7b[1] - 12, q7b[2]), (q7a[0], q7a[1] - 12, q7a[2])], 'dark', (0, -0.3, 1))
     # (the headliner, the roof rails' and the A-pillars' inner trim, the headers, the sail's inner panel and the belt's cap
     # are the interior kit's trim over the body: carlib/interior.py trim_parts on the curves cabin_trim() gives)
     # ---- the rear wheel's tub: from the arch liner's end in to y 300, its top flat at z 705 (the multilink's space clear)
@@ -1044,16 +1048,33 @@ def normal_fix(n, me):
 CAR['normal_fix'] = normal_fix
 def objects(parts, lod='race', pose=None): return K.objects(parts, CAR, lod, pose)
 def cabin_trim():
-    """the curves the interior kit's trim follows (carlib/interior.py trim_parts), on the outer skin, left side: the
-    A-pillar between the windscreen's side edge (row 3) and the side glass's front edge (row 5), sb..st; the roof's
-    sections rows 0..5 from the windscreen's top (st) to the rear window's (q3), the rail band from row 3; the door's
-    sail (rows 5..6, sb..sa: its dark triangle) and its belt (row 6, sb..dg); the door card's top inner face (e46_interior)"""
-    L = lambda a, b, t: a + (b - a) * t; n = 8
-    ap = [(pt(3, L(colx('sb', 3), colx('st', 3), k / n)), pt(5, L(colx('sb', 5), colx('st', 5), k / n))) for k in range(n + 1)]
-    roof = [[pt(r, L(colx('st', r), colx('q3', r), k / n)) for r in range(6)] for k in range(n + 1)]
-    G = Grid(['sb', 'sa', 'st', 'dg'], [5, 6, 7, 13]); sail = G.line(5, 'sb', 'sa') + G.line(6, 'sb', 'sa')[::-1]
+    """the cabin's inner skin (carlib/interior.py skin_parts, docs/systems/147 §5-11 "안쪽 덮개는 얇은 연속 껍질 하나"): the
+    chassis's own skin grid (its stations, br..gb, rows 0..7) offset 6 mm into the cabin as one smooth sheet with holes at
+    the windscreen, the rear window, the door's glass and the quarter glass, its edges 8 mm over their seals; zones per
+    cell: the headliner (roof and rails over the door and the quarter glass) lighter, the A, B and C pillars and the
+    quarter's inside under the glass dark. The door's sheet (on its hinge): the mirror sail's inside (rows 5..6, sb..sa)
+    and the belt's top from the glass's inner edge to the door card's top (e46_interior)"""
+    cols = ['br', 'sb', 'sa', 'st', 'dg', 'qf', 'q2', 'q3', 'qt', 'b2', 'gb']; rows = list(range(8))
+    R = [G_line(r, 'br', 'gb') for r in rows]; g = _G['g']; seg = []
+    for a, b in zip(cols, cols[1:]): seg += [a] * (len(g.S[(a, b)]) - 1)
+    roof, cpil = ('st', 'dg', 'qf', 'q2'), ('q3', 'qt', 'b2')
+    def zone(band, a):
+        if band <= 2: return 'liner' if a in roof else None
+        if band == 3: return 'pillar' if a in ('br', 'sb', 'sa') + cpil else 'liner'
+        if band == 4: return 'pillar' if a in ('br', 'sb', 'sa') + cpil else 'liner'
+        if band == 5: return 'pillar' if a in ('dg', 'qt', 'b2') else None
+        if band == 6: return 'pillar' if cols.index(a) >= cols.index('dg') else None
+        return None
+    body = {'part': 'body', 'rows': R, 'zone': [[zone(band, a) for a in seg] for band in rows[:-1]]}
+    # the door: the sail and the belt's cap (row 6 lifted 5 mm clear of the door's own top: 147 선 규칙, no hatched band),
+    # flat across to 125 mm in, then down to the door card's top outer edge (its sill cap carries on inward from there)
+    G = Grid(['sb', 'sa', 'st', 'dg'], [5, 6, 7, 13]); r5, r6 = G.line(5, 'sb', 'dg'), G.line(6, 'sb', 'dg')
     D = IC.CAB['door']; belt_y = D['y'] - (D['z1'] - D['z0']) * math.tan(math.radians(D['lean']))
-    return {'apillar': ap, 'roof': roof, 'rail': 3, 'sail': sail, 'belt': G.line(6, 'sb', 'dg'), 'belt_y': belt_y, 'belt_lift': 5.0, 'belt_lip': False, 'pillar_t': 24.0, 'rail_t': 20.0}
+    r6u = [(p[0], p[1] - 5.0, p[2] + 5.0) for p in r6]; rm = [(p[0], p[1] - 125.0, p[2]) for p in r6u]; rc = [(p[0], belt_y, D['z1']) for p in r6]
+    nd = len(G.S[('sb', 'sa')]) - 1
+    door = {'part': 'door', 'rows': [r5, r6u, rm, rc], 'offset': [5.0, 0.0, 0.0, 0.0], 'over': 0.0, 'in_z': 1100.0,
+            'zone': [['pillar' if k < nd else None for k in range(len(r5) - 1)], ['edge'] * (len(r5) - 1), ['edge'] * (len(r5) - 1)]}
+    return {'skin': {'offset': 6.0, 'over': 8.0, 'sheets': [body, door]}}
 def export(out_dir, style=STYLE):
     AT.paint(os.path.join(out_dir, 'atlas.png'), sys.modules[__name__]); IC.paste(os.path.join(out_dir, 'atlas.png'))
     wheels = lambda d, hubs: WH.car_parts(d, hubs, WSPEC, AT.WHEEL_RECT, AT.N, anchor='mount')

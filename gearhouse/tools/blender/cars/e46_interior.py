@@ -65,7 +65,7 @@ CAB = {
 # stack without gauges (two vents high, the hazard button row, the radio, the climate panel: the photos' order)
 CHOICE = {'seatL': 'sport', 'seatR': 'sport', 'wheel': 'air3', 'shifter': 'stock', 'handbrake': 'stock', 'gauges': None, 'cage': None, 'console': 'stack'}
 # the red leather of the reference photos (plain: one colour, no cloth pleats), a charcoal dash and black lower trim
-COL = {'seat': 'red', 'plain': True, 'trim': 'charcoal', 'trim2': 'black', 'liner': 'charcoal', 'carpet': 'carpet', 'knob': 'black', 'accent': 'charcoal'}
+COL = {'seat': 'red', 'plain': True, 'trim': 'charcoal', 'trim2': 'black', 'liner': 'grey', 'carpet': 'carpet', 'knob': 'black', 'accent': 'charcoal'}
 RECT = (8, 1576, 464)          # left, top, size: the kit's picture on the car's (free bottom-left corner of the 2048 picture)
 
 def paste(atlas_path):

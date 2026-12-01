@@ -123,7 +123,7 @@ class M:
         for fi, (q, m, uv, sm) in enumerate(s.F):
             n = _newell(q); a = length(n); FN.append(unit(n))
             for p in q: at.setdefault((key(p), m), []).append((fi, a))
-        cs = math.cos(math.radians(SHARP)); out = {}; idx = {}
+        cs = math.cos(math.radians(getattr(s, 'sharp', SHARP))); out = {}; idx = {}
         for fi, (q, m, uv, sm) in enumerate(s.F):
             g = out.setdefault(m, Geom()); ix = idx.setdefault(m, {}); nf = FN[fi]; ids = []
             for ci, p in enumerate(q):
@@ -732,8 +732,87 @@ def _strip(m, pairs, inward, t, tone, lip=2.0, mid=(0.18, 0.82), over=(0.0, 0.0)
         a0, b0 = add(a, mul(cu, -over[0])), add(b, mul(cu, over[1]))
         rings.append([add(a0, mul(n, lip)), add(add(a, mul(cv, mid[0])), mul(n, t)), add(add(a, mul(cv, mid[1])), mul(n, t)), add(b0, mul(n, lip + 1.0))])
     return loft(m, rings, 'painted', tone, closed=True, caps=True, smooth=True)
+# ---- the inner skin (the FR Legends way, docs/systems/147 §5-11 "안쪽 덮개는 얇은 연속 껍질 하나"): instead of separate
+# closed pieces (their joints, steps and slivers showed from the driver's eye), ONE thin continuous sheet: the body's own
+# skin grid offset a few mm into the cabin, its corner normals smooth across the whole sheet, its colour zones painted per
+# cell (headliner lighter, pillars dark) on the same vertices (no seam between zones), its open edges pushed `over` mm
+# past the opening along the surface (tucked under the glass's seal). The car gives sheets on its OUTER skin, left side:
+#   skin = {'offset': 6.0, 'over': 8.0, 'in_z': 760.0, 'sharp': 80.0, 'sheets': [sheet...]}
+#   sheet = {'part': 'body' | 'door',          'body' -> the chassis's 'trim'; 'door' -> 'trimDoorL'/'R' (on the hinges)
+#            'rows': [[p...]...],               a structured grid (every row the same length), rows across, points along
+#            'zone': [[name | None]],           per cell (rows-1 x points-1): 'liner', 'pillar', 'edge' or a swatch; None = hole
+#            'offset': d | [d per row],         mm into the cabin along the sheet's smooth normal (0: the point is already in place)
+#            'over': mm | None, 'in_z': z,      the open edges' push (0: none), the cabin's middle height the inside faces
+#            'mirror': True}                    mirrored to the right (welded on the centre line)
+def _cell_n(q, inward):
+    n = _newell(q); c = mul(tuple(map(sum, zip(*q))), 1.0 / len(q))
+    return mul(n, -1.0) if dot(n, inward(c)) < 0 else n
+def skin_parts(S, lod, col=None):
+    """the inner skin's sheets -> {'trim': M, 'trimDoorL'/'R': M}: one smooth sheet per part (see above)"""
+    c = dict(COL, **(col or {})); tone = {'liner': c.get('liner', 'grey'), 'pillar': c.get('trim', 'charcoal'), 'edge': c.get('trim2', 'black')}
+    key = lambda p: (round(p[0] * 4), round(p[1] * 4), round(p[2] * 4)); out = {}
+    for part in ('body', 'door'):
+        sh = [q for q in S['sheets'] if q.get('part', 'body') == part]
+        if not sh: continue
+        cells = []; pos = {}; off = {}; ovr = {}
+        for q in sh:
+            R = q['rows']; inz = q.get('in_z', S.get('in_z', 760.0)); inward = lambda p, inz=inz: (0.0, -p[1], inz - p[2])
+            od = q.get('offset', S.get('offset', 6.0)); od = od if isinstance(od, (list, tuple)) else [od] * len(R); ov = q.get('over', S.get('over', 8.0))
+            for i in range(len(R)):
+                for j in range(len(R[i])):
+                    k = key(R[i][j]); pos.setdefault(k, R[i][j]); off.setdefault(k, od[i]); ovr.setdefault(k, ov)
+            for i in range(len(R) - 1):
+                for j in range(len(R[i]) - 1):
+                    z = q['zone'][i][j]
+                    if z is None: continue
+                    pts = [R[i][j], R[i][j + 1], R[i + 1][j + 1], R[i + 1][j]]
+                    cells.append(([key(p) for p in pts], tone.get(z, z), inward))
+        # the smooth inward normal at each point (area weighted over every cell meeting there, oriented into the cabin)
+        nv = {}; mirror = all(q.get('mirror', True) for q in sh)
+        for ks, _, inward in cells:
+            n = _cell_n([pos[k] for k in ks], inward)
+            for k in ks: nv[k] = add(nv.get(k, (0.0, 0.0, 0.0)), n)
+        for k in nv:
+            n = nv[k]
+            if mirror and abs(pos[k][1]) < 0.05: n = (n[0], 0.0, n[2])          # on the centre line: the mirror's twin the same
+            nv[k] = unit(n)
+        # the open edges (one cell; the centre line is no edge when mirrored): pushed along the surface, out of the cell
+        use = {}
+        for ks, _, _ in cells:
+            for a, b in zip(ks, ks[1:] + ks[:1]): e = (min(a, b), max(a, b)); use[e] = use.get(e, 0) + 1
+        push = {}
+        for ks, _, _ in cells:
+            cc = mul(tuple(map(sum, zip(*[pos[k] for k in ks]))), 0.25)
+            for a, b in zip(ks, ks[1:] + ks[:1]):
+                if use[(min(a, b), max(a, b))] != 1 or (mirror and abs(pos[a][1]) < 0.05 and abs(pos[b][1]) < 0.05): continue
+                t = sub(pos[b], pos[a]); d = unit(cross(t, add(nv[a], nv[b])))
+                if dot(d, sub(pos[a], cc)) < 0: d = mul(d, -1.0)
+                for k in (a, b): push[k] = add(push.get(k, (0.0, 0.0, 0.0)), d)
+        P = {}
+        for k, p in pos.items():
+            if k not in nv: continue
+            q = add(p, mul(nv[k], off[k]))
+            if k in push and ovr[k]: q = add(q, mul(unit(push[k]), ovr[k]))
+            P[k] = q
+        sides = (('L', 1), ('R', -1)) if part == 'door' else (('', 1),)
+        for side, s in sides:
+            m = M(); m.sharp = S.get('sharp', 80.0)
+            for sg in ((1, -1) if part == 'body' and mirror else (s,)):
+                for ks, tn, inward in cells:
+                    pts = [(P[k][0], sg * P[k][1], P[k][2]) for k in ks]; hn = _cell_n([pos[k] for k in ks], inward)
+                    m.poly(pts, 'painted', tn, True, face=(hn[0], sg * hn[1], hn[2]))
+            out['trim' if part == 'body' else 'trimDoor' + side] = m
+    return out
 def trim_parts(T, lod, col=None):
-    """the cabin's trim over the body's inside -> {'trim': M (pillars, headliner, rails, headers), 'trimDoorL'/'R': M}"""
+    """the cabin's trim over the body's inside -> {'trim': M (pillars, headliner, rails, headers), 'trimDoorL'/'R': M}.
+    T['skin'] (see skin_parts): the thin continuous inner skin instead (the separate pieces below only for the curves T
+    still names: a car that gives the skin gives none of them)"""
+    if T.get('skin'):
+        out = skin_parts(T['skin'], lod, col)
+        if not T.get('apillar'): return out
+        legacy = trim_parts({k: v for k, v in T.items() if k != 'skin'}, lod, col)
+        for k, mm in legacy.items(): out[k] = out[k].extend(mm) if k in out else mm
+        return out
     c = dict(COL, **(col or {})); close = lod == 'close'; liner, edge = c.get('liner', 'charcoal'), c.get('trim2', 'black'); out = {}
     m = M(); inward = lambda p: (0.0, -p[1], 760.0 - p[2])          # toward the cabin's middle
     for s in (1, -1):

@@ -24,19 +24,19 @@ class Kit {
   private env(t: number, peak: number, a: number, dur: number, rel: number): GainNode { const g = this.c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setTargetAtTime(peak * 0.6, t + a, dur * 0.5); g.gain.setTargetAtTime(0, t + dur, rel); return g; }
   private osc(type: OscillatorType, f: number, t: number, end: number, detune = 0): OscillatorNode { const o = this.c.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; o.start(t); o.stop(end); return o; }
   private hiss(t: number, end: number, rate = 1): AudioBufferSourceNode { const s = this.c.createBufferSource(); s.buffer = this.noise; s.playbackRate.value = rate; s.start(t, Math.random() * 0.5); s.stop(end); return s; }
-  kick(t: number, v = 1): void { const o = this.osc('sine', 150, t, t + 0.45); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.11);
+  kick(t: number, v = 1, pump = 0.45): void { const o = this.osc('sine', 150, t, t + 0.45); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.11);
     const g = this.c.createGain(); g.gain.setValueAtTime(0.95 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.42); o.connect(g).connect(this.bus);
-    const p = this.pump.gain; p.cancelScheduledValues(t); p.setValueAtTime(0.45, t); p.linearRampToValueAtTime(1, t + 0.2); }
+    const p = this.pump.gain; p.cancelScheduledValues(t); p.setValueAtTime(pump, t); p.linearRampToValueAtTime(1, t + 0.2); }
   snare(t: number, v = 1): void { const s = this.hiss(t, t + 0.25), f = this.c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2200; f.Q.value = 0.6; const g = this.c.createGain(); g.gain.setValueAtTime(0.42 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2); s.connect(f).connect(g).connect(this.bus);
     const o = this.osc('triangle', 210, t, t + 0.12); o.frequency.exponentialRampToValueAtTime(150, t + 0.08); const og = this.c.createGain(); og.gain.setValueAtTime(0.32 * v, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.1); o.connect(og).connect(this.bus);
     const sg = this.c.createGain(); sg.gain.value = 0.18; g.connect(sg).connect(this.send); }
   hat(t: number, v = 1, open = false): void { const len = open ? 0.22 : 0.045, s = this.hiss(t, t + len + 0.02, 1.3), f = this.c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7200;
     const g = this.c.createGain(); g.gain.setValueAtTime(0.16 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); s.connect(f).connect(g).connect(this.bus); }
-  bass(t: number, m: number, dur: number, v = 1, bright = 1): void { const end = t + dur + 0.08, f = this.c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 5;
+  bass(t: number, m: number, dur: number, v = 1, bright = 1): void { const end = t + dur + 0.2, f = this.c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 5;
     f.frequency.setValueAtTime(300 + 1700 * bright, t); f.frequency.exponentialRampToValueAtTime(220 + 200 * bright, t + Math.min(0.18, dur));
     const g = this.env(t, 0.34 * v, 0.005, dur, 0.03); this.osc('sawtooth', mtof(m), t, end).connect(f); this.osc('square', mtof(m - 12), t, end).connect(g); f.connect(g).connect(this.bus); }
   /** a chord: two detuned saws a note through a lowpass, short (a stab) or held (a pad) */
-  chord(t: number, ms: readonly number[], dur: number, v = 1, cut = 2400, pad = false): void { const end = t + dur + (pad ? 0.6 : 0.15), f = this.c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 1.2;
+  chord(t: number, ms: readonly number[], dur: number, v = 1, cut = 2400, pad = false): void { const end = t + dur + (pad ? 1.6 : 0.25), f = this.c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 1.2;
     f.frequency.setValueAtTime(cut * (pad ? 0.6 : 1.6), t); f.frequency.setTargetAtTime(cut * (pad ? 1 : 0.55), t, pad ? dur * 0.4 : 0.06);
     const g = this.env(t, (pad ? 0.05 : 0.07) * v, pad ? dur * 0.25 : 0.004, dur, pad ? 0.25 : 0.05);
     for (const m of ms) for (const d of [-9, 9]) this.osc('sawtooth', mtof(m), t, end, d).connect(f);
@@ -46,7 +46,7 @@ class Kit {
     this.osc('triangle', mtof(m), t, t + dur + 0.02).connect(g); const h = this.c.createGain(); h.gain.value = 0.3; this.osc('sine', mtof(m + 12), t, t + dur + 0.02).connect(h).connect(g);
     g.connect(this.pump); const s = this.c.createGain(); s.gain.value = 0.45; g.connect(s).connect(this.send); }
   /** the lead: a square and a saw a little apart, a touch of bend into the note */
-  lead(t: number, m: number, dur: number, v = 1, soft = false): void { const end = t + dur + 0.2, f = this.c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = soft ? 1800 : 3600; f.Q.value = 0.8;
+  lead(t: number, m: number, dur: number, v = 1, soft = false): void { const end = t + dur + 0.4, f = this.c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = soft ? 1800 : 3600; f.Q.value = 0.8;
     const g = this.env(t, (soft ? 0.07 : 0.075) * v, 0.01, dur * 0.9, 0.06);
     for (const [type, det] of (soft ? [['triangle', 0], ['sine', 6]] : [['square', -6], ['sawtooth', 7]]) as [OscillatorType, number][]) { const o = this.osc(type, mtof(m), t, end, det); o.detune.setValueAtTime(det - 40, t); o.detune.linearRampToValueAtTime(det, t + 0.05); o.connect(f); }
     f.connect(g).connect(this.bus); const s = this.c.createGain(); s.gain.value = 0.35; g.connect(s).connect(this.send); }
@@ -90,7 +90,7 @@ const MENU_LINE: Line = [[0, 78, 4], [4, 81, 2], [6, 76, 6], [12, 74, 2], [14, 7
   [32, 74, 2], [34, 76, 2], [36, 78, 4], [40, 79, 2], [42, 78, 2], [44, 76, 4], [48, 73, 4], [52, 76, 4], [56, 81, 8]];
 const MENU: Song = { bpm: 132, bars: 16, loopTo: 0, step(k, bar, s, t, sd) {
   const c = MC[bar % 8]!, root = M_ROOT[bar % 8]!;
-  if (s === 0 || s === 10) k.kick(t, 0.75); if (s === 8) k.snare(t, 0.55); if (s % 2 === 0) k.hat(t, s % 4 === 2 ? 0.5 : 0.28, s === 14 && bar % 2 === 1); else k.hat(t, 0.12);
+  if (s === 0 || s === 10) k.kick(t, 0.75, 0.8); if (s === 8) k.snare(t, 0.55); if (s % 2 === 0) k.hat(t, s % 4 === 2 ? 0.5 : 0.28, s === 14 && bar % 2 === 1); else k.hat(t, 0.12);
   if (s === 0) k.bass(t, root, sd * 5, 0.9, 0.35); if (s === 6) k.bass(t, root, sd * 2, 0.7, 0.3); if (s === 10) k.bass(t, root + 7, sd * 2, 0.7, 0.3); if (s === 13) k.bass(t, root + 12, sd * 2, 0.6, 0.3);
   if (s === 0 || s === 6) k.chord(t, c, sd * (s ? 9 : 6), 0.8, 1300, true);
   if (s % 2 === 0 || s === 15) k.pluck(t + (s % 4 === 2 ? sd * 0.12 : 0), c[[0, 2, 1, 3, 2, 0, 3, 1][(s >> 1) % 8]!]! + 12, s % 4 === 0 ? 0.7 : 0.45);
@@ -151,6 +151,7 @@ export function setMusic(on: boolean, volume: number): void { const was = want.o
   if (nodes && ac) nodes.level.gain.setTargetAtTime(on ? want.volume * LEVEL : 0, ac.currentTime, 0.1);
   if (on !== was && ac) start(); if (on && (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation?.isActive) wake(); }
 /** what plays for the screen now: the menus' loop, the drive's, the results' sting (then the menus'), or nothing */
-export function musicScene(s: MusicScene): void { if (s === scene) return; scene = s; listen(); if (ac) start(); else wake(); }
+export function musicScene(s: MusicScene): void { if (s === scene) return; scene = s; listen(); if (duckK < 1) musicDuck(1);
+  if (ac) start(); else if ((navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive) wake(); }
 /** the duck (1 = none): the race's start lights take the music down to hear the beeps, the go brings it back */
 export function musicDuck(k: number): void { duckK = Math.max(0, Math.min(1, k)); if (ac && nodes) nodes.duck.gain.setTargetAtTime(duckK, ac.currentTime, duckK < 1 ? 0.08 : 0.6); }

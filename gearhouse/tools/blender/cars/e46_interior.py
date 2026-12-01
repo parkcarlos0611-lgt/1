@@ -31,15 +31,16 @@ CAB = {
     'dash_z': 960.0, 'a_top': (1935.0, 1285.0), 'stay': (3580.0, 520.0, 830.0), 'belt_z': 915.0, 'harness_z': 1020.0,
     'dash': {
         # sections (y, [top under the glass, top, top's rear, leading edge, upper face, lower face, bottom's rear, bottom's front]):
-        # the front point follows the windscreen's foot (it curves back toward the pillars); the full face to y 530, then
+        # the front point follows the windscreen's foot (it curves back toward the pillars), ~5 mm under the glass (lower, a slot
+        # under the glass showed the bonnet's rear edge from the seat); the full face to y 530, then
         # the end turns into the door (its face 1600 at y 565, 1560 at the end), clear of the door card (x0 1610)
-        'rows': [(0.0, [(1272, 940), (1480, 972), (1640, 976), (1708, 948), (1738, 870), (1730, 650), (1672, 560), (1450, 560)]),
-                 (300.0, [(1295, 946), (1480, 972), (1640, 976), (1708, 948), (1738, 870), (1730, 650), (1672, 560), (1450, 560)]),
-                 (450.0, [(1322, 946), (1482, 971), (1640, 975), (1707, 947), (1736, 870), (1728, 655), (1670, 565), (1450, 565)]),
-                 (530.0, [(1350, 946), (1488, 969), (1638, 971), (1702, 944), (1730, 870), (1720, 665), (1662, 580), (1450, 580)]),
-                 (565.0, [(1372, 948), (1495, 967), (1562, 965), (1592, 944), (1602, 880), (1598, 700), (1585, 612), (1450, 612)]),
-                 (640.0, [(1425, 952), (1490, 961), (1530, 959), (1552, 941), (1560, 880), (1556, 720), (1545, 650), (1455, 650)])],
-        'profile': [(1272, 940), (1480, 972), (1640, 976), (1708, 948), (1738, 870), (1730, 650), (1672, 560), (1450, 560)],
+        'rows': [(0.0, [(1272, 969), (1480, 972), (1640, 976), (1708, 948), (1738, 870), (1730, 650), (1672, 560), (1450, 560)]),
+                 (300.0, [(1295, 962), (1480, 972), (1640, 976), (1708, 948), (1738, 870), (1730, 650), (1672, 560), (1450, 560)]),
+                 (450.0, [(1322, 960), (1482, 971), (1640, 975), (1707, 947), (1736, 870), (1728, 655), (1670, 565), (1450, 565)]),
+                 (530.0, [(1350, 959), (1488, 969), (1638, 971), (1702, 944), (1730, 870), (1720, 665), (1662, 580), (1450, 580)]),
+                 (565.0, [(1372, 957), (1495, 967), (1562, 965), (1592, 944), (1602, 880), (1598, 700), (1585, 612), (1450, 612)]),
+                 (640.0, [(1425, 962), (1490, 961), (1530, 959), (1552, 941), (1560, 880), (1556, 720), (1545, 650), (1455, 650)])],
+        'profile': [(1272, 969), (1480, 972), (1640, 976), (1708, 948), (1738, 870), (1730, 650), (1672, 560), (1450, 560)],
         'upper': 3,
         # the twin hoods' two live dials (the game's faces and needles: speedometer at the left, rev counter at the right,
         # each under its hood at a quarter of the plate's width from the middle; R 58 fills the hood's opening)
@@ -65,7 +66,7 @@ CAB = {
 # stack without gauges (two vents high, the hazard button row, the radio, the climate panel: the photos' order)
 CHOICE = {'seatL': 'sport', 'seatR': 'sport', 'wheel': 'air3', 'shifter': 'stock', 'handbrake': 'stock', 'gauges': None, 'cage': None, 'console': 'stack'}
 # the red leather of the reference photos (plain: one colour, no cloth pleats), a charcoal dash and black lower trim
-COL = {'seat': 'red', 'plain': True, 'trim': 'charcoal', 'trim2': 'black', 'liner': 'grey', 'carpet': 'carpet', 'knob': 'black', 'accent': 'charcoal'}
+COL = {'seat': 'red', 'plain': True, 'trim': 'charcoal', 'trim2': 'black', 'liner': 'lightgrey', 'carpet': 'carpet', 'knob': 'black', 'accent': 'charcoal'}
 RECT = (8, 1576, 464)          # left, top, size: the kit's picture on the car's (free bottom-left corner of the 2048 picture)
 
 def paste(atlas_path):

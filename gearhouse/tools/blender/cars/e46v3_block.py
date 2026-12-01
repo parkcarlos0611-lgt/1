@@ -406,6 +406,7 @@ def structure(body):
     for a, c in zip(bp, bp[1:]): b.face([(a[0] + 4, a[1] - 3, a[2]), (c[0] + 4, c[1] - 3, c[2]), (c[0] + 4, 700, c[2]), (a[0] + 4, 700, a[2])], 'paint', (-1, 0, 0))
     s0, s1 = colpt('sb', 13), colpt('dg', 13)
     b.face([(s0[0], 830, 296), (s1[0], 830, 296), (s1[0], 690, 300), (s0[0], 690, 300)], 'painted.scuff', (0, 0, 1))          # the sill's top (the step)
+    b.face([(s0[0], 695, 200), (s1[0], 695, 200), (s1[0], 695, 300), (s0[0], 695, 300)], 'dark', (0, -1, 0))          # the sill's inner wall from the cabin floor to the step (no view down past the carpet's edge to the rocker)
     # ---- the sill (rocker) under the skirt: body colour, its jamb step, down to the floor
     a6 = colpt('ab', 13)[0] + 10; q2 = colpt('q2', 13)[0] - 10
     b.face([(a6, 830, 296), (s0[0], 830, 296), (s0[0], 830, 165), (a6, 830, 165)], 'paint', (0, 1, 0)); b.face([(s1[0], 830, 296), (q2, 830, 296), (q2, 830, 165), (s1[0], 830, 165)], 'paint', (0, 1, 0))
@@ -896,14 +897,15 @@ def gap_and_flange(part, gap=GAP, flange=FLANGE, jamb=None):
     sealv = {gk(v.co) for f in bm.faces if f[L] in (b'rubber', b'dark', b'glass') for v in f.verts}
     def cabin_edge(e):
         c = (e.verts[0].co + e.verts[1].co) / 2
-        return (gk(e.verts[0].co) in sealv and gk(e.verts[1].co) in sealv) or (c.z > 905 and 1380 < c.x < 2870 and abs(c.y) < 700)
+        return (gk(e.verts[0].co) in sealv and gk(e.verts[1].co) in sealv) or (c.z > 905 and 1380 < c.x < 2870)
     cab = {e for e in paint if cabin_edge(e)}
     CB.shrink(bm, list(bm.faces), gap, lambda e: e in set(paint))
     deep = [e for e in paint if jamb and jamb(e)]; free = [e for e in paint if e not in deep and not on_lamp(e, 16.0)]          # 16 mm: the panels' corners at a lamp's end too
     if deep:          # the door opening's jamb: body colour below the belt; above it (round the side glass, up the A-pillar and along
         # the roof rail) the door's weatherstrip covers the pinch flange, as on the real car (from the driver's seat the
         # painted flange showed as a body-colour strip beside the pillar's trim)
-        fs = _flange(bm, JAMB, lambda e: e in set(deep)); K.set_mat([f for f in fs if f.calc_center_median().z <= 905], L, 'paint'); K.set_mat([f for f in fs if f.calc_center_median().z > 905], L, 'rubber')
+        fs = _flange(bm, JAMB, lambda e: e in set(deep)); up = lambda f: f.calc_center_median().z > (840 if f.calc_center_median().x < 1560 else 905)          # at the A-pillar's foot from 840: the corner over the dash's end (body colour there from the seat)
+        K.set_mat([f for f in fs if not up(f)], L, 'paint'); K.set_mat([f for f in fs if up(f)], L, 'rubber')
     fc = [e for e in free if e in cab]; fp = [e for e in free if e not in cab]
     if fp: K.set_mat(_flange(bm, flange, lambda e: e in set(fp)), L, 'paint')
     if fc: K.set_mat(_flange(bm, flange, lambda e: e in set(fc)), L, 'rubber')
@@ -1059,16 +1061,30 @@ CAR['normal_fix'] = normal_fix
 def objects(parts, lod='race', pose=None): return K.objects(parts, CAR, lod, pose)
 def cabin_trim():
     """the cabin's inner skin (carlib/interior.py skin_parts, docs/systems/147 §5-11 "안쪽 덮개는 얇은 연속 껍질 하나"): the
-    chassis's own skin grid (its stations, br..gb, rows 0..7) offset 6 mm into the cabin as one smooth sheet with holes at
+    chassis's own skin grid (its stations, br..bl, rows 0..7) offset 6 mm into the cabin as one smooth sheet with holes at
     the windscreen, the rear window, the door's glass and the quarter glass, its edges 8 mm over their seals; zones per
     cell: the headliner (roof and rails over the door and the quarter glass) lighter, the A, B and C pillars and the
-    quarter's inside under the glass dark. The door's sheet (on its hinge): the mirror sail's inside (rows 5..6, sb..sa)
+    quarter's inside under the glass dark; the deck strip from the rear window's foot to the boot's shut line black. The door's sheet (on its hinge): the mirror sail's inside (rows 5..6, sb..sa)
     and the belt's top from the glass's inner edge to the door card's top (e46_interior)"""
-    cols = ['br', 'sb', 'sa', 'st', 'dg', 'qf', 'q2', 'q3', 'qt', 'b2', 'gb']; rows = list(range(8))
-    R = [G_line(r, 'br', 'gb') for r in rows]; g = _G['g']; seg = []
+    cols = ['br', 'sb', 'sa', 'st', 'dg', 'qf', 'q2', 'q3', 'qt', 'b2', 'gb', 'bl']; rows = list(range(8))
+    R = [G_line(r, 'br', 'bl') for r in rows]; g = _G['g']; seg = []
     for a, b in zip(cols, cols[1:]): seg += [a] * (len(g.S[(a, b)]) - 1)
+    # the roof's body cells take every other station on rows 0..2 (chassis(): cells(..., every=2)): the sheet's points there
+    # on the same chords, or the chord's sag (up to ~8 mm near the headers) stood through the 6 mm skin as body-colour spots
+    k0 = 0
+    for a, b in zip(cols, cols[1:]):
+        T = g.S[(a, b)]; n = len(T) - 1
+        if a in ('st', 'dg', 'qf', 'q2'):
+            keep = sorted(set(list(range(0, n, 2)) + [n]))
+            for r in (0, 1, 2):
+                for k in range(n):
+                    if k in keep: continue
+                    lo = max(q for q in keep if q < k); hi = min(q for q in keep if q > k); t = (T[k] - T[lo]) / (T[hi] - T[lo])
+                    R[r][k0 + k] = lerp(R[r][k0 + lo], R[r][k0 + hi], t)
+        k0 += n
     roof, cpil = ('st', 'dg', 'qf', 'q2'), ('q3', 'qt', 'b2')
     def zone(band, a):
+        if a == 'gb': return 'edge' if band <= 3 else None          # the deck under the rear window's foot (behind the shelf)
         if band <= 2: return 'liner' if a in roof else None
         if band == 3: return 'pillar' if a in ('br', 'sb', 'sa') + cpil else 'liner'
         if band == 4: return 'pillar' if a in ('br', 'sb', 'sa') + cpil else 'liner'

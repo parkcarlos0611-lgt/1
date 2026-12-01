@@ -82,7 +82,7 @@
    "name": "body",
    "file": "race_body.json",
    "mat": "paint",
-   "tris": 1214
+   "tris": 1206
   },
   {
    "name": "body_glass",
@@ -94,13 +94,13 @@
    "name": "body_rubber",
    "file": "race_body_rubber.json",
    "mat": "rubber",
-   "tris": 388
+   "tris": 396
   },
   {
    "name": "body_dark",
    "file": "race_body_dark.json",
    "mat": "dark",
-   "tris": 532
+   "tris": 536
   },
   {
    "name": "body_painted",
@@ -264,7 +264,14 @@
    "name": "fender_L",
    "file": "race_fender_L.json",
    "mat": "paint",
-   "tris": 375,
+   "tris": 367,
+   "socket": "fenderL"
+  },
+  {
+   "name": "fender_L_rubber",
+   "file": "race_fender_L_rubber.json",
+   "mat": "rubber",
+   "tris": 8,
    "socket": "fenderL"
   },
   {
@@ -285,7 +292,14 @@
    "name": "fender_R",
    "file": "race_fender_R.json",
    "mat": "paint",
-   "tris": 375,
+   "tris": 367,
+   "socket": "fenderR"
+  },
+  {
+   "name": "fender_R_rubber",
+   "file": "race_fender_R_rubber.json",
+   "mat": "rubber",
+   "tris": 8,
    "socket": "fenderR"
   },
   {
@@ -766,7 +780,7 @@
    "name": "trim",
    "file": "race_trim.json",
    "mat": "painted",
-   "tris": 520,
+   "tris": 534,
    "interior": true
   },
   {
@@ -882,7 +896,7 @@
     "name": "body",
     "file": "close_body.json",
     "mat": "paint",
-    "tris": 1792
+    "tris": 1768
    },
    {
     "name": "body_glass",
@@ -894,13 +908,13 @@
     "name": "body_rubber",
     "file": "close_body_rubber.json",
     "mat": "rubber",
-    "tris": 392
+    "tris": 396
    },
    {
     "name": "body_dark",
     "file": "close_body_dark.json",
     "mat": "dark",
-    "tris": 532
+    "tris": 536
    },
    {
     "name": "body_painted",
@@ -1064,7 +1078,14 @@
     "name": "fender_L",
     "file": "close_fender_L.json",
     "mat": "paint",
-    "tris": 549,
+    "tris": 545,
+    "socket": "fenderL"
+   },
+   {
+    "name": "fender_L_rubber",
+    "file": "close_fender_L_rubber.json",
+    "mat": "rubber",
+    "tris": 12,
     "socket": "fenderL"
    },
    {
@@ -1085,7 +1106,14 @@
     "name": "fender_R",
     "file": "close_fender_R.json",
     "mat": "paint",
-    "tris": 549,
+    "tris": 545,
+    "socket": "fenderR"
+   },
+   {
+    "name": "fender_R_rubber",
+    "file": "close_fender_R_rubber.json",
+    "mat": "rubber",
+    "tris": 12,
     "socket": "fenderR"
    },
    {
@@ -1566,7 +1594,7 @@
     "name": "trim",
     "file": "close_trim.json",
     "mat": "painted",
-    "tris": 520,
+    "tris": 534,
     "interior": true
    },
    {
@@ -1771,6 +1799,7 @@
    "object": "fender_L",
    "parts": [
     "fender_L",
+    "fender_L_rubber",
     "fender_L_dark",
     "fender_L_painted"
    ]
@@ -1779,6 +1808,7 @@
    "object": "fender_R",
    "parts": [
     "fender_R",
+    "fender_R_rubber",
     "fender_R_dark",
     "fender_R_painted"
    ]
@@ -2025,7 +2055,7 @@
  },
  "budget": {
   "race": {
-   "body": 2510,
+   "body": 2514,
    "bonnet": 494,
    "grille": 192,
    "boot": 276,
@@ -2048,20 +2078,20 @@
    "mirror_R": 100,
    "exhaust_L": 108,
    "exhaust_R": 108,
-   "total": 7750,
+   "total": 7754,
    "wheels": 2032,
-   "interior": 2982
+   "interior": 2996
   },
   "close": {
-   "body": 3094,
+   "body": 3078,
    "bonnet": 656,
    "grille": 192,
    "boot": 376,
    "wing": 74,
    "door_L": 346,
    "door_R": 346,
-   "fender_L": 599,
-   "fender_R": 599,
+   "fender_L": 607,
+   "fender_R": 607,
    "skirt_L": 138,
    "skirt_R": 138,
    "bumperF": 1116,
@@ -2078,7 +2108,7 @@
    "exhaust_R": 164,
    "total": 10170,
    "wheels": 4144,
-   "interior": 3838
+   "interior": 3852
   }
  },
  "interior": {

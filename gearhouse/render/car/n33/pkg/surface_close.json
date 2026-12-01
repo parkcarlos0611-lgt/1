@@ -1,0 +1,349 @@
+{
+ "lod": "close",
+ "grid": [
+  53,
+  27
+ ],
+ "total": {
+  "flat": 963,
+  "smooth": 665,
+  "soft": 627,
+  "mushy": 113,
+  "crease": 107,
+  "folds": 25,
+  "flips": 248
+ },
+ "panels": {
+  "bonnet": {
+   "flat": 51,
+   "smooth": 72,
+   "soft": 39,
+   "mushy": 5,
+   "crease": 3,
+   "folds": 0,
+   "flips": 27,
+   "worst": 28.0
+  },
+  "cowl": {
+   "flat": 3,
+   "smooth": 5,
+   "soft": 1,
+   "mushy": 1,
+   "crease": 1,
+   "folds": 0,
+   "flips": 2,
+   "worst": 22.0
+  },
+  "windscreen": {
+   "flat": 1,
+   "smooth": 32,
+   "soft": 4,
+   "mushy": 6,
+   "crease": 1,
+   "folds": 4,
+   "flips": 6,
+   "worst": 23.7
+  },
+  "roof": {
+   "flat": 107,
+   "smooth": 49,
+   "soft": 23,
+   "mushy": 0,
+   "crease": 1,
+   "folds": 0,
+   "flips": 2,
+   "worst": 19.0
+  },
+  "backlight": {
+   "flat": 82,
+   "smooth": 56,
+   "soft": 14,
+   "mushy": 1,
+   "crease": 1,
+   "folds": 1,
+   "flips": 9,
+   "worst": 21.7
+  },
+  "boot": {
+   "flat": 22,
+   "smooth": 22,
+   "soft": 8,
+   "mushy": 4,
+   "crease": 4,
+   "folds": 1,
+   "flips": 11,
+   "worst": 28.6
+  },
+  "fender": {
+   "flat": 189,
+   "smooth": 127,
+   "soft": 163,
+   "mushy": 30,
+   "crease": 35,
+   "folds": 9,
+   "flips": 45,
+   "worst": 33.9
+  },
+  "pillarA": {
+   "flat": 1,
+   "smooth": 11,
+   "soft": 15,
+   "mushy": 4,
+   "crease": 1,
+   "folds": 0,
+   "flips": 11,
+   "worst": 27.0
+  },
+  "pillarC": {
+   "flat": 27,
+   "smooth": 26,
+   "soft": 27,
+   "mushy": 15,
+   "crease": 5,
+   "folds": 0,
+   "flips": 6,
+   "worst": 34.8
+  },
+  "quarter": {
+   "flat": 274,
+   "smooth": 147,
+   "soft": 209,
+   "mushy": 21,
+   "crease": 24,
+   "folds": 3,
+   "flips": 45,
+   "worst": 31.4
+  },
+  "rail": {
+   "flat": 13,
+   "smooth": 14,
+   "soft": 19,
+   "mushy": 14,
+   "crease": 0,
+   "folds": 1,
+   "flips": 6,
+   "worst": 33.1
+  },
+  "doorGlass": {
+   "flat": 11,
+   "smooth": 12,
+   "soft": 9,
+   "mushy": 3,
+   "crease": 1,
+   "folds": 1,
+   "flips": 9,
+   "worst": 29.3
+  },
+  "doorFrame": {
+   "flat": 1,
+   "smooth": 3,
+   "soft": 0,
+   "mushy": 0,
+   "crease": 0,
+   "folds": 0,
+   "flips": 0,
+   "worst": 6.3
+  },
+  "pillarB": {
+   "flat": 2,
+   "smooth": 1,
+   "soft": 1,
+   "mushy": 0,
+   "crease": 0,
+   "folds": 0,
+   "flips": 0,
+   "worst": 16.1
+  },
+  "quarterGlass": {
+   "flat": 3,
+   "smooth": 15,
+   "soft": 9,
+   "mushy": 1,
+   "crease": 0,
+   "folds": 0,
+   "flips": 6,
+   "worst": 21.6
+  },
+  "door": {
+   "flat": 105,
+   "smooth": 69,
+   "soft": 39,
+   "mushy": 4,
+   "crease": 3,
+   "folds": 5,
+   "flips": 28,
+   "worst": 24.9
+  },
+  "sill": {
+   "flat": 71,
+   "smooth": 4,
+   "soft": 47,
+   "mushy": 4,
+   "crease": 27,
+   "folds": 0,
+   "flips": 35,
+   "worst": 31.0
+  }
+ },
+ "arch_edge_off_circle_mm": {
+  "F": 1.85,
+  "R": 2.44
+ },
+ "fits": [
+  {
+   "n": 14,
+   "rms": 1.97,
+   "max": 7.26
+  },
+  {
+   "n": 9,
+   "rms": 1.96,
+   "max": 5.07
+  },
+  {
+   "n": 23,
+   "rms": 2.0,
+   "max": 6.67
+  },
+  {
+   "n": 5,
+   "rms": 1.55,
+   "max": 4.39
+  },
+  {
+   "n": 10,
+   "rms": 1.99,
+   "max": 5.15
+  },
+  {
+   "n": 17,
+   "rms": 1.98,
+   "max": 7.05
+  },
+  {
+   "n": 5,
+   "rms": 1.12,
+   "max": 4.45
+  },
+  {
+   "n": 18,
+   "rms": 2.0,
+   "max": 8.1
+  },
+  {
+   "n": 8,
+   "rms": 1.99,
+   "max": 9.76
+  },
+  {
+   "n": 4,
+   "rms": 1.55,
+   "max": 5.23
+  },
+  {
+   "n": 7,
+   "rms": 1.68,
+   "max": 5.08
+  },
+  {
+   "n": 17,
+   "rms": 2.0,
+   "max": 7.88
+  },
+  {
+   "n": 126,
+   "rms": 2.0,
+   "max": 5.94
+  },
+  {
+   "n": 65,
+   "rms": 1.98,
+   "max": 4.31
+  },
+  {
+   "n": 6,
+   "rms": 1.99,
+   "max": 6.9
+  },
+  {
+   "n": 9,
+   "rms": 1.99,
+   "max": 7.34
+  },
+  {
+   "n": 12,
+   "rms": 2.0,
+   "max": 10.9
+  },
+  {
+   "n": 9,
+   "rms": 2.0,
+   "max": 5.85
+  },
+  {
+   "n": 126,
+   "rms": 44.31,
+   "max": 152.98
+  },
+  {
+   "n": 9,
+   "rms": 1.95,
+   "max": 6.33
+  },
+  {
+   "n": 9,
+   "rms": 1.98,
+   "max": 5.75
+  },
+  {
+   "n": 22,
+   "rms": 2.0,
+   "max": 10.58
+  },
+  {
+   "n": 20,
+   "rms": 2.0,
+   "max": 6.51
+  },
+  {
+   "n": 12,
+   "rms": 2.0,
+   "max": 7.19
+  },
+  {
+   "n": 33,
+   "rms": 7.84,
+   "max": 30.94
+  },
+  {
+   "n": 65,
+   "rms": 1.1,
+   "max": 4.93
+  },
+  {
+   "n": 13,
+   "rms": 2.0,
+   "max": 7.5
+  },
+  {
+   "n": 9,
+   "rms": 2.0,
+   "max": 6.02
+  },
+  {
+   "n": 8,
+   "rms": 2.0,
+   "max": 7.64
+  },
+  {
+   "n": 32,
+   "rms": 1.97,
+   "max": 7.04
+  },
+  {
+   "n": 18,
+   "rms": 2.0,
+   "max": 5.86
+  }
+ ]
+}

@@ -1,0 +1,46 @@
+{
+ "version": 2,
+ "car": "shifter_stock",
+ "kind": "interior",
+ "units": "mm",
+ "axes": "x back, y to the car's left, z up",
+ "materials": [
+  "painted",
+  "cutout",
+  "dark",
+  "rubber",
+  "glass"
+ ],
+ "texture": "../atlas.png",
+ "parts": [
+  {
+   "name": "shifter",
+   "file": "race_shifter.json",
+   "mat": "painted",
+   "tris": 152,
+   "socket": "shifter",
+   "interior": true
+  }
+ ],
+ "close": {
+  "parts": [
+   {
+    "name": "shifter",
+    "file": "close_shifter.json",
+    "mat": "painted",
+    "tris": 200,
+    "socket": "shifter",
+    "interior": true
+   }
+  ]
+ },
+ "budget": {
+  "race": {
+   "total": 152
+  },
+  "close": {
+   "total": 200
+  }
+ },
+ "origin": "the lever base on the console top"
+}

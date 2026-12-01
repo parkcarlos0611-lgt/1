@@ -1,0 +1,46 @@
+{
+ "version": 2,
+ "car": "console_stack",
+ "kind": "interior",
+ "units": "mm",
+ "axes": "x back, y to the car's left, z up",
+ "materials": [
+  "painted",
+  "cutout",
+  "dark",
+  "rubber",
+  "glass"
+ ],
+ "texture": "../atlas.png",
+ "parts": [
+  {
+   "name": "console",
+   "file": "race_console.json",
+   "mat": "painted",
+   "tris": 168,
+   "socket": "console",
+   "interior": true
+  }
+ ],
+ "close": {
+  "parts": [
+   {
+    "name": "console",
+    "file": "close_console.json",
+    "mat": "painted",
+    "tris": 180,
+    "socket": "console",
+    "interior": true
+   }
+  ]
+ },
+ "budget": {
+  "race": {
+   "total": 168
+  },
+  "close": {
+   "total": 180
+  }
+ },
+ "origin": "demo cabin numbers (DEMO_CAB), car axes"
+}

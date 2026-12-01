@@ -1,0 +1,62 @@
+{
+ "version": 2,
+ "car": "shifter_tall",
+ "kind": "interior",
+ "units": "mm",
+ "axes": "x back, y to the car's left, z up",
+ "materials": [
+  "painted",
+  "cutout",
+  "dark",
+  "rubber",
+  "glass"
+ ],
+ "texture": "../atlas.png",
+ "parts": [
+  {
+   "name": "shifter",
+   "file": "race_shifter.json",
+   "mat": "painted",
+   "tris": 120,
+   "socket": "shifter",
+   "interior": true
+  },
+  {
+   "name": "shifter_rubber",
+   "file": "race_shifter_rubber.json",
+   "mat": "rubber",
+   "tris": 24,
+   "socket": "shifter",
+   "interior": true
+  }
+ ],
+ "close": {
+  "parts": [
+   {
+    "name": "shifter",
+    "file": "close_shifter.json",
+    "mat": "painted",
+    "tris": 176,
+    "socket": "shifter",
+    "interior": true
+   },
+   {
+    "name": "shifter_rubber",
+    "file": "close_shifter_rubber.json",
+    "mat": "rubber",
+    "tris": 24,
+    "socket": "shifter",
+    "interior": true
+   }
+  ]
+ },
+ "budget": {
+  "race": {
+   "total": 144
+  },
+  "close": {
+   "total": 200
+  }
+ },
+ "origin": "the lever base on the console top"
+}

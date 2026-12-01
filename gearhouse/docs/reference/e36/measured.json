@@ -1,0 +1,2355 @@
+{
+ "about": "Numbers measured on a user-supplied 1:1 reference model of the 1997 E36 M3 coupe (third-party work; not in the repository, never traced, converted or exported). Only dimensions, outlines as numbers and method notes are kept here. Plus frl_method: numbers and methods from the FR Legends E36 base chassis (also not in the repository).",
+ "date": "2026-11-30",
+ "variant": "M3 coupe, 1997 (left-hand drive: steering wheel on the +y side; exhaust tips on the left only)",
+ "frame": "mm, x from the nose back (nose = foremost point of the front bumper assembly, its black lower lip), y from the centre line (+y = car LEFT), z up from the ground (tyre bottom). The model sat with ~5 mm roll and ~13 mm pitch in its file; it was levelled on the four hub centres (all tyres on z 0).",
+ "ride_height_note": "tyres are not flattened (radius 317 at the hub), so z is the model stock ride height, unladen. Published height 1335.",
+ "precision": "+-2 mm on extents; +-4 mm on outlines (simplified to 3-5 mm); +-5 mm where values come from 2-3 mm rasters or 50-100 mm sampling",
+ "tags": "every block is MODEL (1:1 reference model) unless it says SPEC (published figure quoted from general knowledge - check against a spec sheet, R2 item 11) or MISSING. No photo cross-check yet: R5 says photo values win, so every line here must be re-checked on straight photos once they exist.",
+ "overall": {
+  "length": {
+   "value": 4442,
+   "how": "nose = foremost point of the front bumper assembly (black lower lip/undertray lip at x 0; painted bumper skin starts x 16) to tail (rear bumper black lower valance x 4442; painted rear bumper skin x 4435). Painted skin to skin 4418. Published 4433 (coupe M3)",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "width_body": {
+   "value": 1724,
+   "how": "max |y| of body shell/bumpers/skirts x2, at x 2957 z 206; published 1710",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "width_mirrors": {
+   "value": 1807,
+   "how": "mirror housings outer |y| x2",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "height_roof": {
+   "value": 1350,
+   "how": "roof max z at x 3034; published 1335 (model is unladen, tyres not flattened)",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "wheelbase": {
+   "value": 2710,
+   "how": "front/rear brake rotor centres (rotor bbox centre; tyre bbox centre agrees within 1 mm). Published 2700",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "track_front": {
+   "value": 1429,
+   "how": "tyre tread centres (left tyre y 600..828); published 1422",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "track_rear": {
+   "value": 1429,
+   "how": "tyre tread centres (left tyre y 600..828); published 1444",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "front_overhang": {
+   "value": 771,
+   "how": "nose (x 0) to front wheel centre; to painted bumper skin: 754",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "rear_overhang": {
+   "value": 961,
+   "how": "rear wheel centre to tail; to painted bumper skin: 954",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "front_wheel_centre_x": {
+   "value": 771,
+   "how": "x of front wheel centre",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "rear_wheel_centre_x": {
+   "value": 3481,
+   "how": "x of rear wheel centre",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "hub_z": {
+   "value": 317,
+   "how": "wheel centre height = tyre radius (car levelled on the hub plane, all four tyres on z 0)",
+   "source": "1:1 reference model (numbers only)"
+  }
+ },
+ "wheels": {
+  "tyre_diameter": {
+   "value": 635,
+   "how": "tyre bbox height; front and rear the same mesh size (17 in rim: 225/45 R17 front = 634, 245/40 R17 rear = 628 published)",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "rim_diameter": {
+   "value": 470,
+   "how": "rim outer lip bbox (17 in = 432 + lip)",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "tyre_section_width": {
+   "value": {
+    "front": 228,
+    "rear": 228
+   },
+   "how": "tyre y extent per side (model uses one tyre size front and rear; the real 1997 Euro M3 is staggered 225/45 R17 F, 245/40 R17 R)",
+   "source": "1:1 reference model (numbers only)"
+  }
+ },
+ "arches": {
+  "front": {
+   "crown_z": 650,
+   "circle_fit": {
+    "centre_x": 768,
+    "centre_z": 287,
+    "radius": 368,
+    "rms": 4.9
+   },
+   "lip_halfwidth_max": 830
+  },
+  "rear": {
+   "crown_z": 655,
+   "circle_fit": {
+    "centre_x": 3477,
+    "centre_z": 265,
+    "radius": 395,
+    "rms": 5.0
+   },
+   "lip_halfwidth_max": 841
+  },
+  "how": "from body.wheel_arches_L lip lines; crown = highest lip point",
+  "source": "1:1 reference model (numbers only)"
+ },
+ "heights": {
+  "sill": {
+   "value": {
+    "skirt_bottom_z": 162,
+    "skirt_top_z": 333,
+    "x": [1126, 3117],
+    "outer_y": 861
+   },
+   "how": "side skirt part extents (left)",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "beltline_z": {
+   "value": {
+    "x1740": 904,
+    "x2060": 909,
+    "x2380": 918,
+    "x2780": 946,
+    "x3100": 957,
+    "x3420": 970
+   },
+   "how": "door glass lower edge (rises toward the rear); quarter glass continues the same line",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "side_glass_top_z": {
+   "value": {
+    "x1740": 1028,
+    "x2060": 1228,
+    "x2380": 1274,
+    "x2780": 981,
+    "x3100": 1261,
+    "x3420": 1094
+   },
+   "how": "top edge of door/quarter glass",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "roof_z": {
+   "value": 1350,
+   "how": "centre-line profile in body.centre_line_top_profile",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "windscreen": {
+   "value": {
+    "x": [1322, 1929],
+    "y": [-652, 652],
+    "z": [914, 1247]
+   },
+   "how": "windscreen glass extents (both sides)",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "rear_window": {
+   "value": {
+    "x": [3309, 3927],
+    "y": [-581, 581],
+    "z": [1023, 1304]
+   },
+   "how": "rear glass extents",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "bonnet": {
+   "value": {
+    "x": [111, 1461],
+    "y": [-719, 719],
+    "z": [672, 925]
+   },
+   "how": "bonnet part extents; its front edge sits on top of the kidney/lamp line at z ~674-686",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "boot_lid": {
+   "value": {
+    "x": [3817, 4361],
+    "y": [-629, 629],
+    "z": [680, 1037]
+   },
+   "how": "boot lid extents; the lid drops between the tail lamps to z 680 and carries the plate recess",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "front_bumper": {
+   "value": {
+    "x": [16, 473],
+    "y": [-815, 815],
+    "z": [220, 514]
+   },
+   "how": "painted front bumper skin extents",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "rear_bumper": {
+   "value": {
+    "x": [3685, 4435],
+    "y": [-828, 828],
+    "z": [274, 640]
+   },
+   "how": "painted rear bumper skin extents",
+   "source": "1:1 reference model (numbers only)"
+  },
+  "mirror": {
+   "value": {
+    "x": [1591, 1809],
+    "y": [734, 904],
+    "z": [897, 1030]
+   },
+   "how": "left mirror housing incl. sail",
+   "source": "1:1 reference model (numbers only)"
+  }
+ },
+ "sections": {
+  "how": "see body.sections_half_yz (12 stations, left half outlines + key points)"
+ },
+ "front_face": {
+  "how": "front view (y,z), depth x = nearest surface; _L = car left (+y). Right side = mirror y.",
+  "source": "1:1 reference model (numbers only)",
+  "kidney_outer_L": [
+   [107, 222, 671],
+   [93, 56, 671],
+   [81, 24, 661],
+   [81, 13, 644],
+   [74, 9, 608],
+   [71, 9, 562],
+   [68, 17, 530],
+   [68, 26, 519],
+   [73, 52, 513],
+   [80, 174, 513],
+   [88, 216, 517],
+   [87, 226, 523],
+   [90, 241, 542],
+   [92, 249, 564],
+   [108, 259, 644],
+   [109, 246, 667]
+  ],
+  "kidney_opening_L": [
+   [97, 202, 659],
+   [85, 56, 657],
+   [88, 36, 651],
+   [84, 27, 638],
+   [120, 23, 608],
+   [114, 23, 562],
+   [72, 31, 536],
+   [76, 40, 529],
+   [105, 64, 525],
+   [80, 190, 525],
+   [82, 208, 531],
+   [86, 223, 548],
+   [84, 233, 574],
+   [144, 241, 634],
+   [98, 230, 655]
+  ],
+  "kidney_extents_L": {
+   "x": [66, 141],
+   "y": [9, 257],
+   "z": [514, 671],
+   "note": "chrome surround; in this model the kidneys belong to the body (grille panel between the lamps), not to the bonnet. Bonnet front edge sits just above them."
+  },
+  "kidney_slats_L": {
+   "x": [72, 331],
+   "note": "dark slat insert behind the chrome surround"
+  },
+  "headlamp_main_lens_L": [
+   [236, 666, 673],
+   [166, 326, 673],
+   [143, 321, 558],
+   [144, 324, 553],
+   [148, 352, 551],
+   [209, 656, 551]
+  ],
+  "corner_indicator_lens_L": [
+   [261, 700, 673],
+   [244, 665, 672],
+   [219, 657, 554],
+   [329, 768, 551],
+   [329, 769, 560],
+   [302, 743, 644],
+   [285, 726, 665]
+  ],
+  "headlamp_case_L": [
+   [169, 324, 675],
+   [144, 319, 554],
+   [151, 326, 549],
+   [161, 408, 553],
+   [353, 769, 552],
+   [320, 741, 642],
+   [303, 724, 665],
+   [286, 710, 671]
+  ],
+  "headlamp_case_extents_L": {
+   "x": [144, 354],
+   "y": [320, 768],
+   "z": [549, 674],
+   "note": "grey lamp case/surround (one piece per side holding both round lamps and the corner indicator)"
+  },
+  "headlamp_round_lamps_L": {
+   "how": "reflector rings (body head_light part) seen from the front, circle fit; E36 = four round lamps behind one flat clear lens per side (inner = high beam, outer = low beam, assumed from the real car). Right side = mirror y.",
+   "lamps": {
+    "inner": {
+     "centre_yz": [413, 613],
+     "dia": 141,
+     "fit_rms": 4.6,
+     "reflector_x_range": [214, 264],
+     "lens_x_in_front": 158
+    },
+    "outer": {
+     "centre_yz": [577, 613],
+     "dia": 140,
+     "fit_rms": 4.2,
+     "reflector_x_range": [245, 304],
+     "lens_x_in_front": 203
+    }
+   },
+   "inner_patterned_glass_x": [197, 271],
+   "note": "layers front to back: clear outer lens, patterned inner glass, reflector bowls"
+  },
+  "bonnet_front_edge_L": [
+   [111, 0, 686],
+   [116, 24, 684],
+   [117, 48, 684],
+   [118, 72, 684],
+   [119, 96, 684],
+   [121, 120, 684],
+   [122, 144, 684],
+   [125, 168, 684],
+   [127, 192, 684],
+   [129, 216, 684],
+   [135, 240, 682],
+   [137, 264, 682],
+   [147, 288, 680],
+   [164, 312, 678],
+   [176, 336, 676],
+   [184, 360, 674],
+   [189, 384, 674],
+   [194, 408, 674],
+   [199, 432, 674],
+   [205, 456, 674],
+   [210, 480, 674],
+   [216, 504, 674],
+   [221, 528, 674],
+   [227, 552, 674],
+   [232, 576, 674],
+   [237, 600, 674],
+   [243, 624, 674],
+   [248, 648, 674],
+   [280, 672, 690],
+   [520, 696, 752]
+  ],
+  "bonnet_shut_line_plan_L": [
+   [115, 91, 687],
+   [175, 337, 678],
+   [235, 604, 679],
+   [295, 673, 699],
+   [355, 679, 717],
+   [415, 685, 732],
+   [475, 691, 745],
+   [535, 697, 755],
+   [595, 700, 769],
+   [655, 703, 781],
+   [715, 706, 791],
+   [775, 709, 800],
+   [835, 712, 807],
+   [895, 715, 814],
+   [955, 715, 823],
+   [1015, 715, 829],
+   [1075, 718, 834],
+   [1135, 718, 840],
+   [1195, 718, 846],
+   [1255, 718, 850],
+   [1315, 718, 855],
+   [1375, 718, 861],
+   [1435, 715, 871],
+   [1455, 712, 878]
+  ],
+  "front_bumper_outline_L": [
+   [328, 796, 219],
+   [373, 801, 224],
+   [361, 789, 248],
+   [370, 789, 262],
+   [405, 799, 332],
+   [428, 811, 484],
+   [419, 817, 510],
+   [419, 814, 515],
+   [134, 430, 515],
+   [74, 290, 509],
+   [53, 270, 503],
+   [24, 156, 501]
+  ],
+  "front_bumper_openings": {
+   "centre_intake": [
+    [82, 278, 249],
+    [74, 291, 260],
+    [57, 299, 280],
+    [43, 301, 356],
+    [38, 290, 377],
+    [34, 264, 383]
+   ],
+   "inner_side_opening_L": [
+    [118, 450, 331],
+    [103, 400, 329],
+    [101, 391, 324],
+    [123, 389, 258],
+    [108, 394, 249],
+    [122, 456, 247],
+    [135, 476, 253],
+    [139, 483, 262],
+    [135, 491, 312],
+    [130, 489, 328]
+   ],
+   "outer_side_opening_L_fog": [
+    [180, 688, 327],
+    [137, 516, 327],
+    [137, 511, 318],
+    [143, 509, 256],
+    [148, 528, 251],
+    [186, 668, 253],
+    [194, 685, 266],
+    [195, 689, 276],
+    [181, 693, 324]
+   ],
+   "full_width_band_slot": {
+    "outline_L": [
+     [22, 138, 415],
+     [22, 145, 418],
+     [23, 152, 435],
+     [24, 166, 437],
+     [313, 790, 435],
+     [333, 796, 491]
+    ],
+    "note": "slot in the painted skin filled by a separate full-width band insert (bumper_top_strip); finish from photo"
+   },
+   "how": "holes through the painted bumper skin, front view (x = depth of the skin edge)"
+  },
+  "centre_intake_mesh": {
+   "x": [65, 104],
+   "y": [-307, 307],
+   "z": [242, 390],
+   "note": "grille mesh insert in the centre intake (lattice is geometry in the model; ours = texture/alpha)"
+  },
+  "fog_lens_L": {
+   "outline": [
+    [186, 688, 327],
+    [142, 514, 327],
+    [151, 509, 254],
+    [193, 668, 253],
+    [196, 685, 266],
+    [195, 689, 276],
+    [189, 693, 324]
+   ],
+   "y": [509, 694],
+   "z": [252, 328],
+   "x_front": 142,
+   "x_back": 200,
+   "note": "rectangular fog lens in the outer side opening"
+  },
+  "fog_reflector_L": {
+   "x": [153, 214],
+   "y": [518, 684],
+   "z": [261, 319]
+  },
+  "bumper_bottom_line_L": [
+   [31, 0, 221],
+   [31, 50, 221],
+   [32, 100, 221],
+   [34, 150, 221],
+   [39, 200, 221],
+   [45, 250, 221],
+   [51, 300, 221],
+   [62, 350, 221],
+   [75, 400, 221],
+   [89, 450, 221],
+   [103, 500, 221],
+   [118, 550, 221],
+   [133, 600, 221],
+   [149, 650, 221],
+   [166, 700, 221],
+   [196, 750, 221],
+   [425, 800, 367],
+   [451, 810, 470]
+  ],
+  "bumper_top_line_L": [
+   [72, 0, 502],
+   [37, 50, 502],
+   [55, 100, 502],
+   [83, 150, 502],
+   [86, 200, 502],
+   [58, 250, 502],
+   [104, 300, 509],
+   [117, 350, 512],
+   [130, 400, 514],
+   [140, 450, 514],
+   [155, 500, 514],
+   [167, 550, 514],
+   [180, 600, 514],
+   [186, 650, 514],
+   [211, 700, 514],
+   [258, 750, 514],
+   [400, 800, 514],
+   [445, 810, 514]
+  ],
+  "lower_black_lip": {
+   "x": [0, 425],
+   "y_max": 801,
+   "z": [201, 261],
+   "note": "black lower lip/undertray under the painted bumper; foremost point of the car (x 0)"
+  },
+  "bumper_top_strip": {
+   "x": [2, 473],
+   "y_max": 813,
+   "z": [434, 514],
+   "note": "dark strip/trim along the bumper top (check with photo)"
+  },
+  "nose_centre_profile": [
+   [0, 0, 200],
+   [55, 0, 240],
+   [2, 0, 480],
+   [78, 0, 520],
+   [80, 0, 560],
+   [105, 0, 680],
+   [265, 0, 760],
+   [620, 0, 840],
+   [927, 0, 880],
+   [1205, 0, 920]
+  ]
+ },
+ "rear_face": {
+  "how": "rear view (y,z), depth x = rearmost surface; _L = car left (+y).",
+  "source": "1:1 reference model (numbers only)",
+  "tail_lamp_lens_L": [
+   [4259, 678, 857],
+   [4296, 516, 857],
+   [4302, 468, 853],
+   [4306, 450, 845],
+   [4309, 435, 834],
+   [4313, 419, 808],
+   [4326, 391, 704],
+   [4218, 710, 703],
+   [4210, 713, 722],
+   [4244, 697, 832],
+   [4251, 689, 852]
+  ],
+  "tail_lamp_extents_L": {
+   "x": [4175, 4326],
+   "y": [391, 712],
+   "z": [702, 856]
+  },
+  "tail_lamp_band_dividers_L": {
+   "z_values": [750, 810],
+   "y": [405, 708],
+   "note": "rubber divider strips across the lens (horizontal band split); colour bands from photo"
+  },
+  "tail_lamp_layer_red_L": {
+   "x": [4175, 4324],
+   "y": [391, 710],
+   "z": [702, 811]
+  },
+  "tail_lamp_layer_reverse_L": {
+   "x": [4273, 4306],
+   "y": [424, 537],
+   "z": [809, 851]
+  },
+  "tail_lamp_layer_clear_top_L": {
+   "x": [4196, 4312],
+   "y": [422, 697],
+   "z": [805, 856]
+  },
+  "boot_lid_rear_view_L": [
+   [4331, 366, 679],
+   [4329, 376, 683],
+   [4328, 385, 694],
+   [4316, 413, 794],
+   [4310, 429, 830],
+   [4304, 450, 847],
+   [4300, 470, 855],
+   [4289, 542, 857],
+   [4306, 589, 972],
+   [3913, 628, 993],
+   [3876, 631, 1004],
+   [3892, 562, 1015],
+   [3952, 416, 1027],
+   [3990, 90, 1037]
+  ],
+  "lamp_vs_lid": {
+   "lid_halfwidth_at_z": [
+    [700, 386],
+    [720, 392],
+    [740, 398],
+    [760, 404],
+    [780, 410],
+    [800, 414],
+    [820, 422],
+    [840, 440]
+   ],
+   "lamp_inner_y": 390,
+   "note": "in this model the whole tail lamp sits on the body quarter; the boot lid has notches around the lamps and fills the space between them down to z 680. CHECK with a straight rear photo (the real E36 coupe lamp may be split body/lid)."
+  },
+  "boot_shut_line_plan_L": {
+   "front_edge": [
+    [3979, 40, 1036],
+    [3979, 80, 1036],
+    [3976, 120, 1035],
+    [3973, 160, 1035],
+    [3970, 200, 1034],
+    [3964, 240, 1033],
+    [3958, 280, 1032],
+    [3952, 320, 1031],
+    [3940, 360, 1028],
+    [3928, 400, 1026],
+    [3916, 440, 1024],
+    [3901, 480, 1022],
+    [3880, 520, 1018],
+    [3859, 560, 1014],
+    [3838, 600, 1010]
+   ],
+   "how": "plan view, front edge of the lid per y"
+  },
+  "tail_centre_profile": [
+   [4382, 0, 350],
+   [4367, 0, 380],
+   [4401, 0, 410],
+   [4410, 0, 440],
+   [4422, 0, 470],
+   [4440, 0, 560],
+   [4442, 0, 590],
+   [4440, 0, 620],
+   [4378, 0, 650],
+   [4353, 0, 680],
+   [4347, 0, 710],
+   [4344, 0, 860],
+   [4339, 0, 890],
+   [4359, 0, 980],
+   [4178, 0, 1010],
+   [4262, 0, 1040],
+   [4360, 0, 1070]
+  ],
+  "tail_profile_y500": [
+   [4318, 500, 380],
+   [4360, 500, 410],
+   [4372, 500, 440],
+   [4387, 500, 470],
+   [4391, 500, 500],
+   [4402, 500, 560],
+   [4404, 500, 590],
+   [4399, 500, 620],
+   [4332, 500, 650],
+   [4311, 500, 680],
+   [4294, 500, 860],
+   [4297, 500, 890],
+   [4302, 500, 920],
+   [4311, 500, 950],
+   [4320, 500, 980],
+   [3952, 500, 1010]
+  ],
+  "rear_bumper_outline_L": [
+   [4374, 234, 641],
+   [4336, 622, 409],
+   [4327, 646, 407],
+   [4331, 651, 402],
+   [4320, 643, 364],
+   [4310, 643, 336],
+   [4281, 625, 328],
+   [4247, 632, 317],
+   [3889, 700, 273],
+   [3882, 776, 273],
+   [3876, 789, 290],
+   [3862, 791, 306],
+   [3876, 783, 344],
+   [3860, 805, 432],
+   [3806, 828, 609],
+   [4080, 776, 615],
+   [4288, 700, 637]
+  ],
+  "rear_bumper_top_line_L": [
+   [4378, 0, 640],
+   [4377, 50, 640],
+   [4387, 100, 640],
+   [4372, 150, 640],
+   [4369, 200, 640],
+   [4379, 250, 640],
+   [4360, 300, 639],
+   [4354, 350, 639],
+   [4348, 400, 639],
+   [4340, 450, 638],
+   [4331, 500, 638],
+   [4322, 550, 638],
+   [4312, 600, 637],
+   [4299, 650, 637],
+   [4286, 700, 636],
+   [4083, 750, 624],
+   [3788, 800, 612],
+   [3745, 820, 610]
+  ],
+  "rear_bumper_bottom_line_L": [
+   [4401, 0, 407],
+   [4400, 50, 407],
+   [4399, 100, 407],
+   [4397, 150, 407],
+   [4394, 200, 407],
+   [4391, 250, 407],
+   [4388, 300, 407],
+   [4382, 350, 407],
+   [4377, 400, 407],
+   [4371, 450, 407],
+   [4360, 500, 407],
+   [4350, 550, 407],
+   [4339, 600, 408],
+   [4141, 650, 305],
+   [3845, 700, 274],
+   [3838, 750, 274],
+   [3826, 800, 415],
+   [3769, 820, 544]
+  ],
+  "rear_bumper_dark_bands": {
+   "bands": [
+    {
+     "z": [326, 408],
+     "y_max": 654,
+     "outline": [
+      [4326, 626, 409],
+      [4394, 2, 407],
+      [4378, -11, 402],
+      [4376, 9, 394],
+      [4369, -11, 386],
+      [4368, 9, 378],
+      [4365, -11, 368],
+      [4372, 5, 362],
+      [4368, -11, 358],
+      [4382, 5, 356],
+      [4383, -1, 354],
+      [4387, 0, 329],
+      [4358, 440, 327],
+      [4358, 451, 330],
+      [4349, 453, 358],
+      [4332, 460, 365],
+      [4297, 602, 365],
+      [4299, 615, 358],
+      [4326, 624, 325],
+      [4328, 626, 329],
+      [4318, 643, 330],
+      [4290, 645, 370],
+      [4316, 655, 402],
+      [4317, 654, 407]
+     ]
+    },
+    {
+     "z": [538, 618],
+     "y_max": 824,
+     "outline": [
+      [4437, 166, 619],
+      [4441, 0, 619],
+      [4441, -1, 564],
+      [4347, 696, 561],
+      [4254, 756, 555],
+      [3886, 814, 537],
+      [3848, 819, 540],
+      [3813, 825, 592],
+      [4310, 738, 613],
+      [4347, 698, 615]
+     ]
+    }
+   ],
+   "note": "dark (matte) parts on the rear bumper face: upper full-width rub strip and lower valance band"
+  },
+  "rear_bumper_holes": [
+   [
+    [4401, 472, 617],
+    [4352, -666, 615],
+    [4275, -744, 611],
+    [3909, -805, 596],
+    [3965, -796, 543],
+    [4297, -736, 559],
+    [4374, -604, 563],
+    [4374, 604, 563],
+    [4297, 736, 559],
+    [3965, 796, 543],
+    [3940, 799, 546],
+    [3909, 804, 599],
+    [4314, 728, 613]
+   ]
+  ],
+  "exhaust_tips_L": {
+   "tips": [
+    {
+     "centre": [4352, 490, 323],
+     "outer_dia": 80,
+     "fit_rms": 1.3
+    },
+    {
+     "centre": [4352, 581, 323],
+     "outer_dia": 80,
+     "fit_rms": 1.2
+    }
+   ],
+   "how": "circle fit on the last 12 mm of the chrome tips",
+   "note": "twin round tips, left side only (none on the right); tip-to-tip spacing 91"
+  },
+  "boot_spoiler": {
+   "x": [4059, 4360],
+   "z": [980, 1090],
+   "halfwidth": 633,
+   "side_view_L": [
+    [4358, 207, 1091],
+    [4246, 340, 1075],
+    [4230, 443, 1069],
+    [4180, 436, 1069],
+    [4150, 494, 1059],
+    [4102, 568, 1035],
+    [4069, 618, 1006],
+    [4057, 633, 988],
+    [4244, 623, 979],
+    [4290, 607, 981],
+    [4301, 565, 986],
+    [4329, 482, 1042],
+    [4351, 366, 1054],
+    [4361, 212, 1072]
+   ],
+   "rear_view_L": [
+    [4358, 84, 1091],
+    [4360, 0, 1091],
+    [4298, 1, 1040],
+    [4319, 412, 1033],
+    [4312, 472, 1019],
+    [4314, 490, 1009],
+    [4303, 512, 985],
+    [4293, 578, 981],
+    [4290, 598, 985],
+    [4280, 622, 979],
+    [4170, 635, 986],
+    [4209, 596, 1017],
+    [4303, 560, 1035],
+    [4326, 480, 1061],
+    [4349, 310, 1081]
+   ],
+   "third_brake_lamp": {
+    "y": [-166, 166],
+    "z": [1054, 1071]
+   },
+   "note": "boot-lid spoiler with a third brake lamp in its trailing edge (separate part)"
+  },
+  "centre_line_depth_steps": {
+   "steps_z_xbelow_xabove": [
+    [332, 4350, 4379],
+    [334, 4379, 4386],
+    [402, 4376, 4392],
+    [408, 4394, 4401],
+    [624, 4430, 4423],
+    [626, 4423, 4417],
+    [628, 4417, 4410],
+    [630, 4410, 4404],
+    [632, 4404, 4397],
+    [634, 4397, 4391],
+    [636, 4391, 4384],
+    [638, 4384, 4378],
+    [848, 4309, 4340],
+    [998, 4352, 4315],
+    [1000, 4315, 4287]
+   ],
+   "note": "z 848: plate-recess top ledge on the lid (31 mm); z 624-640: bumper top rounding; z 330-410: lower dark valance band edges"
+  },
+  "plate_recess_boot_lid": {
+   "value": {
+    "halfwidth": 280,
+    "z": [690, 850],
+    "side_step_depth": "4-12",
+    "top_ledge_overhang": 30,
+    "recess_face_tilt": "x 4347 at z 700 -> 4310 at z 840 (leans forward toward the top)"
+   },
+   "how": "lid depth grid at 20 mm (rear view): side step at y 260-300, ledge at z 850 where x jumps 4310 -> 4342. The E36 coupe rear plate sits on the boot lid between the tail lamps, not on the bumper. Width from the step only (+-20 mm); check on a photo.",
+   "source": "1:1 reference model (numbers only)"
+  }
+ },
+ "body": {
+  "source": "1:1 reference model (numbers only)",
+  "sections_half_yz": {
+   "how": "outer skin (body, bumpers, bonnet, boot, skirts, spoiler, glass, trim) cut at x planes, left half; outermost point per 2 deg ray from (y 0, z 650), simplified to 4 mm. Keys: lowest point, max width, shoulder (max y in z 700-1000), side-glass bottom = belt, glass top, centre-line top. Stations: front axle 771, A-pillar foot 1320, B-pillar 2750, C-pillar 3420, rear axle 3481.",
+   "stations": {
+    "x771": {
+     "outline_yz": [
+      [374, 188],
+      [376, 635],
+      [843, 652],
+      [843, 675],
+      [775, 779],
+      [739, 794],
+      [400, 837],
+      [368, 855],
+      [340, 858],
+      [0, 865]
+     ],
+     "key": {
+      "lowest": [374, 188],
+      "max_width": [843, 675],
+      "shoulder_max_y": [810, 721],
+      "centre_top_z": 865
+     }
+    },
+    "x1000": {
+     "outline_yz": [
+      [375, 173],
+      [376, 577],
+      [842, 580],
+      [843, 610],
+      [818, 722],
+      [797, 782],
+      [782, 802],
+      [733, 824],
+      [423, 867],
+      [389, 884],
+      [0, 894]
+     ],
+     "key": {
+      "lowest": [375, 173],
+      "max_width": [843, 610],
+      "shoulder_max_y": [820, 714],
+      "centre_top_z": 894
+     }
+    },
+    "x1320": {
+     "outline_yz": [
+      [848, 171],
+      [851, 179],
+      [840, 223],
+      [839, 442],
+      [832, 501],
+      [835, 601],
+      [825, 739],
+      [797, 807],
+      [775, 837],
+      [746, 851],
+      [549, 894],
+      [485, 882],
+      [503, 907],
+      [374, 905],
+      [346, 912],
+      [0, 930]
+     ],
+     "key": {
+      "lowest": [848, 171],
+      "max_width": [851, 179],
+      "shoulder_max_y": [825, 739],
+      "centre_top_z": 930
+     }
+    },
+    "x1600": {
+     "outline_yz": [
+      [843, 182],
+      [851, 226],
+      [843, 450],
+      [833, 510],
+      [835, 614],
+      [826, 750],
+      [790, 832],
+      [768, 861],
+      [751, 909],
+      [708, 957],
+      [686, 973],
+      [642, 984],
+      [558, 1020],
+      [403, 1061],
+      [210, 1086],
+      [0, 1093]
+     ],
+     "key": {
+      "lowest": [843, 182],
+      "max_width": [851, 226],
+      "shoulder_max_y": [826, 750],
+      "centre_top_z": 1093
+     }
+    },
+    "x2000": {
+     "outline_yz": [
+      [849, 213],
+      [858, 220],
+      [847, 428],
+      [834, 523],
+      [823, 763],
+      [789, 837],
+      [736, 905],
+      [659, 1073],
+      [591, 1200],
+      [546, 1240],
+      [479, 1267],
+      [426, 1277],
+      [272, 1292],
+      [0, 1300]
+     ],
+     "key": {
+      "lowest": [849, 213],
+      "max_width": [858, 220],
+      "shoulder_max_y": [823, 763],
+      "side_glass_bottom": [730, 908],
+      "side_glass_top": [588, 1196],
+      "centre_top_z": 1300
+     }
+    },
+    "x2400": {
+     "outline_yz": [
+      [859, 206],
+      [852, 258],
+      [845, 476],
+      [834, 538],
+      [819, 777],
+      [793, 838],
+      [733, 917],
+      [659, 1082],
+      [534, 1295],
+      [492, 1325],
+      [410, 1332],
+      [0, 1340]
+     ],
+     "key": {
+      "lowest": [859, 206],
+      "max_width": [859, 217],
+      "shoulder_max_y": [822, 703],
+      "side_glass_bottom": [726, 919],
+      "side_glass_top": [543, 1276],
+      "centre_top_z": 1340
+     }
+    },
+    "x2750": {
+     "outline_yz": [
+      [861, 205],
+      [849, 259],
+      [841, 489],
+      [832, 549],
+      [815, 790],
+      [781, 864],
+      [727, 931],
+      [705, 972],
+      [613, 1182],
+      [535, 1304],
+      [507, 1325],
+      [440, 1336],
+      [0, 1346]
+     ],
+     "key": {
+      "lowest": [861, 205],
+      "max_width": [861, 205],
+      "shoulder_max_y": [818, 716],
+      "side_glass_bottom": [550, 1271],
+      "side_glass_top": [545, 1283],
+      "centre_top_z": 1346
+     }
+    },
+    "x3150": {
+     "outline_yz": [
+      [388, 201],
+      [388, 468],
+      [677, 463],
+      [835, 476],
+      [833, 562],
+      [808, 805],
+      [763, 893],
+      [704, 963],
+      [628, 1138],
+      [552, 1283],
+      [530, 1310],
+      [492, 1321],
+      [346, 1334],
+      [0, 1345]
+     ],
+     "key": {
+      "lowest": [388, 201],
+      "max_width": [836, 502],
+      "shoulder_max_y": [811, 746],
+      "side_glass_bottom": [706, 959],
+      "side_glass_top": [568, 1248],
+      "centre_top_z": 1345
+     }
+    },
+    "x3420": {
+     "outline_yz": [
+      [388, 232],
+      [388, 633],
+      [842, 657],
+      [842, 676],
+      [807, 734],
+      [796, 815],
+      [763, 883],
+      [691, 987],
+      [610, 1166],
+      [584, 1197],
+      [561, 1211],
+      [428, 1240],
+      [329, 1254],
+      [167, 1269],
+      [0, 1274]
+     ],
+     "key": {
+      "lowest": [388, 232],
+      "max_width": [842, 676],
+      "shoulder_max_y": [807, 734],
+      "side_glass_bottom": [697, 970],
+      "side_glass_top": [644, 1094],
+      "centre_top_z": 1274
+     }
+    },
+    "x3481": {
+     "outline_yz": [
+      [388, 239],
+      [388, 599],
+      [840, 662],
+      [840, 681],
+      [810, 724],
+      [793, 818],
+      [757, 891],
+      [688, 989],
+      [659, 1071],
+      [638, 1109],
+      [593, 1168],
+      [461, 1205],
+      [329, 1226],
+      [167, 1241],
+      [0, 1246]
+     ],
+     "key": {
+      "lowest": [388, 239],
+      "max_width": [840, 681],
+      "shoulder_max_y": [810, 724],
+      "side_glass_bottom": [695, 972],
+      "side_glass_top": [663, 1054],
+      "centre_top_z": 1246
+     }
+    },
+    "x3800": {
+     "outline_yz": [
+      [388, 275],
+      [388, 468],
+      [812, 489],
+      [815, 596],
+      [790, 611],
+      [763, 830],
+      [742, 878],
+      [683, 971],
+      [642, 1008],
+      [465, 1055],
+      [329, 1077],
+      [167, 1093],
+      [0, 1098]
+     ],
+     "key": {
+      "lowest": [388, 275],
+      "max_width": [815, 527],
+      "shoulder_max_y": [773, 734],
+      "centre_top_z": 1098
+     }
+    },
+    "x4150": {
+     "outline_yz": [
+      [652, 312],
+      [720, 311],
+      [728, 323],
+      [731, 371],
+      [752, 462],
+      [760, 607],
+      [723, 646],
+      [707, 846],
+      [683, 914],
+      [637, 977],
+      [591, 1015],
+      [548, 1037],
+      [468, 1058],
+      [354, 1003],
+      [0, 1011]
+     ],
+     "key": {
+      "lowest": [720, 311],
+      "max_width": [761, 553],
+      "shoulder_max_y": [721, 703],
+      "centre_top_z": 1011
+     }
+    }
+   }
+  },
+  "shoulder_crease_line_L": {
+   "how": "side view, the single long crease in the skin (closing-minus-depth >0.2 mm), z 700-900 per x; it runs from the front wing (behind the arch) to the tail lamp and rises toward the tail",
+   "points": [
+    [1300, 824, 730],
+    [1400, 825, 734],
+    [1800, 823, 748],
+    [1900, 822, 752],
+    [2000, 821, 756],
+    [2100, 820, 758],
+    [2200, 819, 762],
+    [2300, 818, 766],
+    [2400, 817, 768],
+    [2800, 812, 784],
+    [2900, 811, 788],
+    [3000, 809, 792],
+    [3100, 807, 794],
+    [3200, 803, 798],
+    [3300, 799, 804],
+    [3400, 794, 808],
+    [3500, 790, 810],
+    [3600, 782, 814],
+    [3700, 773, 818],
+    [3800, 761, 822],
+    [3900, 749, 826],
+    [4000, 735, 830],
+    [4100, 718, 834]
+   ]
+  },
+  "lower_swage_band_L": {
+   "how": "side view, recessed/creased band low on doors (z 330-560, >0.3 mm); E36 has only a weak lower crease, empty list = none found",
+   "lower_edge": [
+    [2600, 0, 330]
+   ],
+   "upper_edge": [
+    [2600, 848, 332]
+   ]
+  },
+  "belt_line_L": [
+   [1740, 734, 904],
+   [1820, 732, 905],
+   [1900, 731, 906],
+   [1980, 730, 907],
+   [2060, 729, 909],
+   [2140, 728, 911],
+   [2220, 727, 913],
+   [2300, 727, 915],
+   [2380, 726, 918],
+   [2460, 725, 921],
+   [2540, 724, 925],
+   [2620, 723, 928],
+   [2780, 714, 946],
+   [2860, 713, 949],
+   [2940, 711, 951],
+   [3020, 710, 954],
+   [3100, 707, 957],
+   [3180, 705, 960],
+   [3260, 702, 963],
+   [3340, 700, 966],
+   [3420, 697, 970]
+  ],
+  "side_glass_top_L": [
+   [1740, 678, 1028],
+   [1820, 650, 1082],
+   [1900, 622, 1134],
+   [1980, 595, 1184],
+   [2060, 569, 1228],
+   [2140, 557, 1247],
+   [2220, 550, 1260],
+   [2300, 545, 1269],
+   [2380, 543, 1274],
+   [2460, 542, 1279],
+   [2540, 543, 1281],
+   [2620, 544, 1282],
+   [2780, 701, 981],
+   [2860, 554, 1272],
+   [2940, 556, 1271],
+   [3020, 557, 1269],
+   [3100, 562, 1261],
+   [3180, 574, 1237],
+   [3260, 598, 1194],
+   [3340, 620, 1145],
+   [3420, 644, 1094]
+  ],
+  "side_glass_outlines_L": {
+   "how": "door glass and quarter glass (separate glass parts), side view outline with y. Frameless door glass (coupe)",
+   "loops": [
+    [
+     [2752, 550, 1283],
+     [2494, 545, 1281],
+     [2316, 549, 1271],
+     [2192, 555, 1257],
+     [2062, 572, 1229],
+     [1888, 630, 1127],
+     [1729, 685, 1020],
+     [1739, 734, 904],
+     [2196, 727, 911],
+     [2664, 722, 929]
+    ],
+    [
+     [2878, 557, 1273],
+     [2837, 559, 1270],
+     [2776, 714, 947],
+     [3478, 695, 971],
+     [3495, 693, 980],
+     [3507, 686, 1002],
+     [3511, 679, 1020],
+     [3498, 671, 1043],
+     [3336, 621, 1149],
+     [3174, 575, 1241],
+     [3068, 563, 1267]
+    ]
+   ]
+  },
+  "dlo_black_trim_L": {
+   "how": "side view outline of the black window trim/seal around the side glass (body black + rubber trim parts, z>850)",
+   "loops": [
+    [
+     [2824, 548, 1295],
+     [2530, 544, 1295],
+     [2366, 545, 1287],
+     [2218, 549, 1273],
+     [2082, 567, 1247],
+     [2024, 581, 1223],
+     [1850, 640, 1115],
+     [1519, 749, 886],
+     [1538, 751, 881],
+     [2076, 744, 891],
+     [2666, 739, 913],
+     [2697, 777, 854],
+     [2704, 783, 853],
+     [2681, 744, 906],
+     [2686, 739, 913],
+     [3498, 718, 943],
+     [3511, 715, 950],
+     [3533, 696, 994],
+     [3539, 680, 1028],
+     [3524, 671, 1051],
+     [3292, 598, 1201],
+     [3170, 568, 1267],
+     [3110, 559, 1283],
+     [3058, 553, 1289]
+    ],
+    [
+     [1960, 242, 1287],
+     [1885, 175, 1248],
+     [1914, 418, 1241],
+     [1929, 508, 1228],
+     [1912, 554, 1203],
+     [1526, 668, 937],
+     [1490, 660, 921],
+     [1438, 622, 913],
+     [1326, 249, 931],
+     [1310, 354, 923],
+     [1302, 187, 935],
+     [1296, 229, 915],
+     [1247, 146, 886],
+     [1464, 708, 867],
+     [1732, 625, 1069],
+     [1990, 532, 1241],
+     [2003, 522, 1254],
+     [2003, 504, 1266],
+     [1994, 474, 1275]
+    ],
+    [
+     [3322, 219, 1319],
+     [3282, 444, 1307],
+     [3265, 503, 1296],
+     [3267, 513, 1288],
+     [3597, 590, 1116],
+     [3596, 568, 1131],
+     [3316, 522, 1275],
+     [3309, 506, 1282],
+     [3316, 453, 1289],
+     [3357, 166, 1304]
+    ]
+   ]
+  },
+  "centre_line_top_profile": [
+   [1200, 0, 916],
+   [1300, 0, 934],
+   [2000, 0, 1301],
+   [2300, 0, 1336],
+   [2400, 0, 1340],
+   [3100, 0, 1348],
+   [3200, 0, 1340],
+   [4000, 0, 1032],
+   [4200, 0, 1064],
+   [4300, 0, 1082]
+  ],
+  "windscreen_outline_L": [
+   [1540, 650, 955],
+   [1504, 650, 935],
+   [1468, 632, 924],
+   [1434, 598, 921],
+   [1404, 532, 925],
+   [1374, 439, 928],
+   [1338, 256, 932],
+   [1326, 121, 934],
+   [1322, 1, 937],
+   [1882, 0, 1246],
+   [1896, 262, 1244],
+   [1928, 469, 1231],
+   [1922, 514, 1218],
+   [1909, 528, 1210],
+   [1885, 536, 1193]
+  ],
+  "rear_window_outline_L": [
+   [3796, 582, 1032],
+   [3478, 530, 1197],
+   [3331, 498, 1273],
+   [3308, 481, 1282],
+   [3350, 178, 1301],
+   [3358, 0, 1304],
+   [3926, 1, 1045],
+   [3920, 178, 1042],
+   [3894, 352, 1039],
+   [3842, 508, 1031]
+  ],
+  "windscreen_side_view": [
+   [1897, 392, 1246],
+   [1879, 314, 1246],
+   [1726, 261, 1164],
+   [1326, 193, 932],
+   [1438, 606, 912],
+   [1483, 645, 918],
+   [1531, 651, 940],
+   [1714, 597, 1072],
+   [1909, 529, 1200],
+   [1926, 518, 1217],
+   [1928, 498, 1229],
+   [1918, 473, 1240]
+  ],
+  "rear_window_side_view": [
+   [3361, 242, 1302],
+   [3337, 389, 1300],
+   [3308, 490, 1283],
+   [3316, 491, 1272],
+   [3796, 579, 1024],
+   [3859, 481, 1026],
+   [3926, 144, 1040]
+  ],
+  "wheel_arches_L": {
+   "how": "lip_line: lowest outer-skin point above z 320 with y>620 per x (arch edge); flare_max_y: widest point in z 420-850 per x; circle fit on lip points above z 380. Compare with the door at x 2000.",
+   "data": {
+    "front": {
+     "lip_line": [
+      [340, 781, 321],
+      [390, 790, 321],
+      [440, 791, 431],
+      [490, 803, 541],
+      [540, 809, 586],
+      [590, 814, 614],
+      [640, 819, 634],
+      [690, 823, 645],
+      [740, 825, 650],
+      [790, 827, 650],
+      [840, 828, 645],
+      [890, 829, 633],
+      [940, 828, 613],
+      [990, 826, 586],
+      [1040, 822, 542],
+      [1090, 817, 468],
+      [1140, 830, 336]
+     ],
+     "flare_max_y": [
+      [340, 791, 495],
+      [390, 800, 495],
+      [440, 810, 508],
+      [490, 819, 575],
+      [540, 825, 588],
+      [590, 831, 643],
+      [640, 836, 660],
+      [690, 839, 670],
+      [740, 842, 674],
+      [790, 844, 675],
+      [840, 845, 671],
+      [890, 845, 660],
+      [940, 846, 642],
+      [990, 844, 616],
+      [1040, 841, 580],
+      [1090, 836, 475],
+      [1140, 835, 580]
+     ],
+     "circle_fit_above_z380": {
+      "centre_x": 768,
+      "centre_z": 287,
+      "radius": 368,
+      "rms": 4.9
+     },
+     "crown_z": 650
+    },
+    "rear": {
+     "lip_line": [
+      [3060, 841, 327],
+      [3110, 831, 326],
+      [3160, 803, 493],
+      [3210, 810, 564],
+      [3260, 838, 603],
+      [3310, 840, 626],
+      [3360, 820, 643],
+      [3410, 820, 651],
+      [3460, 819, 655],
+      [3510, 816, 654],
+      [3560, 814, 647],
+      [3610, 811, 636],
+      [3660, 808, 620],
+      [3710, 821, 593],
+      [3760, 821, 552],
+      [3810, 809, 465],
+      [3860, 783, 321]
+     ],
+     "flare_max_y": [
+      [3060, 835, 453],
+      [3110, 835, 501],
+      [3160, 836, 505],
+      [3210, 839, 568],
+      [3260, 841, 626],
+      [3310, 842, 649],
+      [3360, 843, 665],
+      [3410, 842, 675],
+      [3460, 841, 680],
+      [3510, 839, 680],
+      [3560, 837, 674],
+      [3610, 834, 652],
+      [3660, 831, 624],
+      [3710, 827, 620],
+      [3760, 822, 585],
+      [3810, 814, 538],
+      [3860, 806, 540]
+     ],
+     "circle_fit_above_z380": {
+      "centre_x": 3477,
+      "centre_z": 265,
+      "radius": 395,
+      "rms": 5.0
+     },
+     "crown_z": 655
+    },
+    "door_reference_max_y_x2000": [2000, 847, 428]
+   }
+  },
+  "mirror_L": {
+   "side_xz": [
+    [1782, 876, 1031],
+    [1756, 870, 1029],
+    [1720, 868, 1011],
+    [1676, 835, 977],
+    [1636, 801, 935],
+    [1589, 759, 902],
+    [1596, 764, 897],
+    [1712, 774, 899],
+    [1728, 804, 907],
+    [1766, 816, 905],
+    [1794, 873, 921],
+    [1807, 893, 938],
+    [1811, 903, 968],
+    [1803, 897, 1010],
+    [1793, 883, 1026]
+   ],
+   "front_yz": [
+    [1746, 852, 1031],
+    [1731, 784, 1019],
+    [1717, 759, 1002],
+    [1698, 759, 990],
+    [1700, 750, 979],
+    [1704, 733, 974],
+    [1706, 734, 951],
+    [1682, 758, 957],
+    [1655, 765, 948],
+    [1627, 763, 932],
+    [1610, 749, 920],
+    [1591, 756, 897],
+    [1616, 782, 907],
+    [1668, 800, 907],
+    [1724, 858, 921],
+    [1751, 891, 938],
+    [1773, 903, 964],
+    [1763, 901, 1000],
+    [1747, 874, 1027]
+   ],
+   "plan_xy": [
+    [1808, 905, 1007],
+    [1768, 899, 1000],
+    [1722, 881, 1001],
+    [1692, 857, 984],
+    [1661, 820, 965],
+    [1589, 754, 908],
+    [1640, 749, 920],
+    [1698, 751, 978],
+    [1704, 735, 975],
+    [1744, 733, 974],
+    [1743, 752, 998],
+    [1767, 788, 918],
+    [1807, 888, 1015],
+    [1811, 900, 1007]
+   ],
+   "glass_extents": {
+    "x": [1743, 1798],
+    "y": [769, 896],
+    "z": [916, 1020]
+   },
+   "note": "housing on a black triangular sail plate at the door glass front corner (mirrorL_black, x 1591-1742)"
+  },
+  "door_shut_line_L": {
+   "how": "side view grooves in the skin (>1.5 mm deep)",
+   "edges": {
+    "front_edge": [
+     [1448, 841, 360],
+     [1448, 842, 400],
+     [1446, 842, 440],
+     [1442, 833, 520],
+     [1440, 835, 560],
+     [1442, 835, 600],
+     [1442, 833, 640],
+     [1444, 830, 680],
+     [1446, 827, 720],
+     [1450, 821, 760],
+     [1484, 784, 840],
+     [1488, 744, 880]
+    ],
+    "rear_edge": [
+     [2642, 848, 360],
+     [2660, 847, 400],
+     [2670, 846, 440],
+     [2680, 844, 480],
+     [2696, 832, 560],
+     [2700, 828, 600],
+     [2706, 824, 640],
+     [2708, 821, 680],
+     [2712, 818, 720],
+     [2714, 814, 760],
+     [2714, 811, 800],
+     [2708, 793, 840],
+     [2694, 768, 880]
+    ],
+    "bottom_edge": [
+     [1500, 841, 310],
+     [1600, 843, 312],
+     [1700, 844, 314],
+     [1800, 846, 316],
+     [1900, 848, 318],
+     [2000, 849, 320],
+     [2100, 850, 322],
+     [2200, 850, 324],
+     [2300, 849, 324],
+     [2400, 849, 326],
+     [2500, 849, 328],
+     [2600, 849, 330]
+    ],
+    "top_edge": "= belt line (frameless door glass); door skin top follows belt_line_L"
+   }
+  },
+  "part_outlines_side_view_L": {
+   "how": "side-view outline of each separate part; y = outermost skin at that point",
+   "parts": {
+    "front_bumper": [
+     [472, 815, 516],
+     [133, 496, 516],
+     [16, 198, 494],
+     [16, 198, 488],
+     [397, 805, 492],
+     [427, 808, 488],
+     [434, 810, 481],
+     [426, 806, 445],
+     [400, 801, 434],
+     [22, 248, 438],
+     [14, 196, 385],
+     [42, 345, 370],
+     [60, 341, 250],
+     [58, 336, 240],
+     [30, 175, 220],
+     [418, 799, 218],
+     [426, 793, 247],
+     [422, 797, 325],
+     [432, 804, 397],
+     [446, 810, 457]
+    ],
+    "rear_bumper": [
+     [4375, 425, 642],
+     [3684, 828, 607],
+     [3733, 825, 578],
+     [3768, 822, 544],
+     [3806, 813, 478],
+     [3828, 798, 397],
+     [3834, 791, 289],
+     [3841, 783, 272],
+     [4300, 677, 326],
+     [4316, 664, 349],
+     [4326, 678, 394],
+     [4336, 666, 408],
+     [4404, 275, 409],
+     [4418, 337, 463],
+     [4430, 202, 478],
+     [4434, 271, 562],
+     [3805, 817, 540],
+     [3758, 823, 586],
+     [3766, 822, 594],
+     [4436, 214, 616],
+     [4432, 331, 624]
+    ],
+    "side_skirt": [
+     [3115, 842, 336],
+     [1360, 839, 308],
+     [1126, 831, 302],
+     [1124, 835, 286],
+     [1135, 847, 162],
+     [1564, 849, 176],
+     [1999, 858, 212],
+     [2599, 860, 198],
+     [3118, 861, 194]
+    ],
+    "bonnet": [
+     [1240, 234, 926],
+     [1204, 337, 914],
+     [808, 317, 872],
+     [457, 282, 812],
+     [235, 234, 752],
+     [154, 208, 716],
+     [110, 176, 685],
+     [187, 425, 672],
+     [253, 668, 672],
+     [289, 674, 696],
+     [382, 685, 722],
+     [691, 707, 786],
+     [1063, 718, 834],
+     [1432, 717, 860],
+     [1464, 712, 883]
+    ],
+    "boot_lid": [
+     [3982, 292, 1038],
+     [3816, 629, 1006],
+     [3823, 629, 996],
+     [4294, 590, 980],
+     [4302, 589, 970],
+     [4284, 562, 904],
+     [4284, 545, 859],
+     [4298, 492, 847],
+     [4308, 428, 820],
+     [4322, 385, 688],
+     [4330, 378, 678],
+     [4350, 287, 679],
+     [4350, 230, 709],
+     [4332, 398, 760],
+     [4326, 385, 841],
+     [4346, 136, 856],
+     [4346, 130, 880],
+     [4338, 300, 892],
+     [4362, 273, 979],
+     [4357, 273, 996],
+     [4087, 360, 1016]
+    ],
+    "boot_spoiler": [
+     [4357, 303, 1092],
+     [4240, 436, 1070],
+     [4180, 432, 1070],
+     [4114, 560, 1044],
+     [4068, 623, 1006],
+     [4058, 633, 985],
+     [4243, 623, 978],
+     [4300, 596, 984],
+     [4322, 520, 1033],
+     [4352, 366, 1054],
+     [4362, 305, 1072]
+    ]
+   }
+  }
+ },
+ "parts_as_built": {
+  "body_shell_incl_wings_doors_roof_quarters": 51669,
+  "bonnet": 6494,
+  "boot_lid": 4822,
+  "boot_spoiler_incl_third_brake_lamp": 4672,
+  "front_bumper_incl_fogs_grille_mesh": 16158,
+  "rear_bumper": 6232,
+  "bumper_beams_F_R": 1822,
+  "side_skirts_both": 3096,
+  "mirrors_both": 3400,
+  "headlamp_glass_both": 1032,
+  "tail_lamp_glass_both": 3134,
+  "windows": 1270,
+  "exhaust": 1072,
+  "undercarriage": 1990,
+  "wheels_4": 22736,
+  "brakes_4": 6928,
+  "interior": 41007,
+  "other": 0,
+  "total": 177534,
+  "how": "triangle counts per part group of the 1:1 reference model (third-party high-poly game model). Lamp internals (reflectors, inner glass, cases) for both head and tail lamps sit inside the body shell part: 12,806 of its 51,669; painted body skin alone 20,095.",
+  "note": "no separate front wings: the wings are in the body shell. Separate: bonnet, boot lid, boot spoiler, front/rear bumpers, skirts, mirrors, lamp glasses, exhaust."
+ },
+ "part_split_FRL": {
+  "how": "how the FR Legends part list maps onto the measured real-car lines (where each FRL part ends on the real car). x/y/z are MODEL values from this file; FRL boxes are in frl_method.parts (FRL is ~0.91x long, see frl_method.proportions).",
+  "BODY_MAIN": "cabin, roof, A/B/C pillars, rear quarters to the rear bumper top line (rear_face.rear_bumper_top_line_L, z ~637-640) and the tail-lamp holes; doors are islands with 5 mm gaps. Front end = door front shut line (body.door_shut_line_L.front_edge, x ~1440-1490) and the A-pillar foot / cowl (windscreen base x 1322).",
+  "BODY_FENDER_FL/FR": "front wing: front = bumper rear/top edge (front_face.front_bumper_outline_L, top z 514, rear edge x ~430-470 at the arch), top = bonnet shut line (front_face.bonnet_shut_line_plan_L, y 673->718), rear = door front shut line (x ~1440-1490), bottom = skirt front end (x 1126) and the arch lip (body.wheel_arches_L.front). The real car has no separate wing in the reference model; the split follows the real shut lines.",
+  "BODY_HOOD": "bonnet: front edge z 674-686 over the kidneys and lamps, x 111 (centre) to ~230 (outer); plan shut line along the wing tops; rear edge at the cowl x ~1461 (front_face.bonnet_shut_line_plan_L). The roundel sits on its nose (x ~138-218, z 730-768).",
+  "BODY_GRILL_PANEL": "nose panel between and around the lamps from the bumper top (z 514) up to the bonnet front edge (z ~674-686): holds the kidneys (front_face.kidney_*) and frames the headlamp cases (front_face.headlamp_case_L). In the reference model this is part of the body shell.",
+  "BODY_FRONT_BUMPER": "front_face.front_bumper_outline_L + lower_black_lip; openings in front_face.front_bumper_openings (centre intake, inner duct, outer fog). Top band: front_face.bumper_top_strip.",
+  "BODY_REAR_BUMPER": "rear_face.rear_bumper_outline_L; top line z ~637-640 meets BODY_MAIN under the tail lamps / lid; dark bands rear_face.rear_bumper_dark_bands; exhaust cutout under the left side.",
+  "BODY_TRUNK_DOOR": "boot lid: rear_face.boot_lid_rear_view_L (notched around the lamps, drops to z 680 between them), plan front edge rear_face.boot_shut_line_plan_L; plate recess on the lid.",
+  "KIT1_SKIRT_L/R": "heights.sill (x 1126-3117, z 163-334): sits between the arches under the door bottom shut line (body.door_shut_line_L.bottom_edge).",
+  "BODY_MIRROR_R": "body.mirror_L (FRL keeps both mirrors in one part).",
+  "HEAD_LIGHT_CASE_L / GLASS_HEAD_LIGHT_L": "front_face.headlamp_case_L, headlamp_main_lens_L + corner_indicator_lens_L, headlamp_round_lamps_L (FRL keeps both sides in one part each).",
+  "TAIL_LIGHT / GLASS_TAIL_LIGHT_L": "rear_face.tail_lamp_lens_L (+ layers); in the reference model the lamp is one piece on the body quarter.",
+  "boot_spoiler": "rear_face.boot_spoiler: present on the reference model (M3 lid spoiler with third brake lamp); FRL base chassis has no lid spoiler -> make it a separate optional part."
+ },
+ "part_notes": {
+  "body": "single long shoulder crease from behind the front arch to the tail lamp, rising z 730 (x 1300) -> 834 (x 4100) (body.shoulder_crease_line_L); no lower swage band on the doors (only the skirt). Frameless door glass with black window trim (body.dlo_black_trim_L). Door x ~1445-2715.",
+  "front": "four round lamps behind two flat clear lenses (main lens + separate corner indicator lens each side); small low kidneys in chrome surrounds under the bonnet edge; bumper with a wide centre intake (mesh insert), a small inner duct and an outer fog opening each side; separate full-width band on the bumper top.",
+  "rear": "wide, low tail lamps on the quarters with two horizontal dividers (3 bands, reverse lamp in the inner top band); boot lid notched around the lamps carrying the plate recess; bumper with an upper dark rub strip and a lower dark valance; twin round tips on the left only; lid spoiler with third brake lamp.",
+  "mirror": "housing on a black sail at the door glass front corner, glass ~126 x 104.",
+  "wheels": "one tyre/rim mesh front and rear in the model (17 in, 635 dia, 228 wide); the real Euro M3 is staggered (SPEC)."
+ },
+ "photo_crosscheck": {
+  "status": "MISSING",
+  "note": "no E36 photos in the repository yet; see index.md for the list (doc 147 R2). Until then every value is MODEL only."
+ },
+ "frl_method": {
+  "about": "FR Legends E36 base chassis (user-supplied file, likely extracted from the game): numbers and methods only, never geometry. Frame: mm, x from the front bumper nose back, y +left (levelled on the part pairs), z up from the lowest front-bumper point (no wheels in the file, so ground is unknown). Parts were found already assembled; frame fixed by the front/rear bumper centres and the principal up axis (left/right part pairs agree within ~10 mm).",
+  "parts": {
+   "E36_BODY_REAR_BUMPER": {
+    "tris": 408,
+    "verts": 1224,
+    "unique_positions": 237,
+    "bbox_x": [3325, 4027],
+    "bbox_y": [-851, 839],
+    "bbox_z": [330, 749]
+   },
+   "E36_KIT1_SKIRT_R": {
+    "tris": 115,
+    "verts": 109,
+    "unique_positions": 67,
+    "bbox_x": [1043, 2799],
+    "bbox_y": [-837, -749],
+    "bbox_z": [76, 362]
+   },
+   "E36_KIT1_SKIRT_L": {
+    "tris": 115,
+    "verts": 109,
+    "unique_positions": 66,
+    "bbox_x": [1050, 2806],
+    "bbox_y": [739, 835],
+    "bbox_z": [72, 357]
+   },
+   "E36_BODY_FRONT_BUMPER": {
+    "tris": 679,
+    "verts": 830,
+    "unique_positions": 438,
+    "bbox_x": [0, 389],
+    "bbox_y": [-819, 832],
+    "bbox_z": [0, 376]
+   },
+   "E36_Roll_Cage_2": {
+    "tris": 432,
+    "verts": 588,
+    "unique_positions": 288,
+    "bbox_x": [1382, 3155],
+    "bbox_y": [-711, 706],
+    "bbox_z": [172, 1413]
+   },
+   "E36_TAIL_LIGHT": {
+    "tris": 240,
+    "verts": 378,
+    "unique_positions": 200,
+    "bbox_x": [3740, 3914],
+    "bbox_y": [-750, 735],
+    "bbox_z": [786, 964]
+   },
+   "E36_INTERIOR_HAND_BRAKE": {
+    "tris": 58,
+    "verts": 96,
+    "unique_positions": 38,
+    "bbox_x": [1964, 2319],
+    "bbox_y": [-59, -28],
+    "bbox_z": [430, 515]
+   },
+   "E36_INTERIOR_GRILL": {
+    "tris": 440,
+    "verts": 620,
+    "unique_positions": 350,
+    "bbox_x": [18, 78],
+    "bbox_y": [-238, 254],
+    "bbox_z": [343, 511]
+   },
+   "E36_INTERIOR_DOOR_FR": {
+    "tris": 423,
+    "verts": 552,
+    "unique_positions": 242,
+    "bbox_x": [1308, 2421],
+    "bbox_y": [-853, -698],
+    "bbox_z": [233, 957]
+   },
+   "E36_INTERIOR_DOOR_FL": {
+    "tris": 423,
+    "verts": 552,
+    "unique_positions": 242,
+    "bbox_x": [1316, 2428],
+    "bbox_y": [698, 858],
+    "bbox_z": [228, 953]
+   },
+   "E36_INTERIOR_Fuel_Tank_Rear": {
+    "tris": 52,
+    "verts": 82,
+    "unique_positions": 34,
+    "bbox_x": [2773, 3094],
+    "bbox_y": [-518, 508],
+    "bbox_z": [308, 512]
+   },
+   "E36_INTERIOR_DASHBOARD_R": {
+    "tris": 862,
+    "verts": 1233,
+    "unique_positions": 592,
+    "bbox_x": [1113, 2345],
+    "bbox_y": [-728, 740],
+    "bbox_z": [312, 919]
+   },
+   "E36_INTERIOR_Catch_Plate": {
+    "tris": 112,
+    "verts": 140,
+    "unique_positions": 62,
+    "bbox_x": [1010, 1285],
+    "bbox_y": [-720, 728],
+    "bbox_z": [732, 825]
+   },
+   "E36_INTERIOR_BACKSEAT": {
+    "tris": 401,
+    "verts": 534,
+    "unique_positions": 257,
+    "bbox_x": [2324, 3895],
+    "bbox_y": [-747, 745],
+    "bbox_z": [380, 1401]
+   },
+   "E36_HEAD_LIGHT_CASE_L": {
+    "tris": 320,
+    "verts": 444,
+    "unique_positions": 186,
+    "bbox_x": [86, 314],
+    "bbox_y": [-775, 789],
+    "bbox_z": [372, 527]
+   },
+   "E36_INTERIOR_Chassis": {
+    "tris": 4,
+    "verts": 6,
+    "unique_positions": 6,
+    "bbox_x": [1043, 2795],
+    "bbox_y": [-672, 670],
+    "bbox_z": [131, 265]
+   },
+   "E36_HM_ROOF_SPOILER_E36_GLASS_REAR.002": {
+    "tris": 22,
+    "verts": 28,
+    "unique_positions": 24,
+    "bbox_x": [2929, 3093],
+    "bbox_y": [-538, 532],
+    "bbox_z": [1312, 1423]
+   },
+   "E36_GLASS_TAIL_LIGHT_L": {
+    "tris": 52,
+    "verts": 78,
+    "unique_positions": 44,
+    "bbox_x": [3743, 3914],
+    "bbox_y": [-750, 735],
+    "bbox_z": [787, 964]
+   },
+   "E36_GLASS_HEAD_LIGHT_L": {
+    "tris": 80,
+    "verts": 76,
+    "unique_positions": 76,
+    "bbox_x": [81, 307],
+    "bbox_y": [-773, 787],
+    "bbox_z": [378, 525]
+   },
+   "E36_FRAME_SUBFRAME": {
+    "tris": 152,
+    "verts": 258,
+    "unique_positions": 100,
+    "bbox_x": [2039, 3398],
+    "bbox_y": [-578, 565],
+    "bbox_z": [239, 513]
+   },
+   "E36_FRAME_MAIN": {
+    "tris": 2103,
+    "verts": 2552,
+    "unique_positions": 1272,
+    "bbox_x": [206, 3959],
+    "bbox_y": [-853, 849],
+    "bbox_z": [155, 1434]
+   },
+   "E36_FRAME_MAIN.002": {
+    "tris": 1000,
+    "verts": 1341,
+    "unique_positions": 506,
+    "bbox_x": [204, 2533],
+    "bbox_y": [-744, 749],
+    "bbox_z": [133, 818]
+   },
+   "E36_FRAME_MAIN.001": {
+    "tris": 220,
+    "verts": 285,
+    "unique_positions": 115,
+    "bbox_x": [52, 313],
+    "bbox_y": [-369, 383],
+    "bbox_z": [329, 591]
+   },
+   "E36_BODY_TRUNK_DOOR": {
+    "tris": 154,
+    "verts": 183,
+    "unique_positions": 121,
+    "bbox_x": [3412, 3935],
+    "bbox_y": [-643, 632],
+    "bbox_z": [780, 1139]
+   },
+   "E36_BODY_MIRROR_R": {
+    "tris": 192,
+    "verts": 261,
+    "unique_positions": 122,
+    "bbox_x": [1391, 1591],
+    "bbox_y": [-947, 952],
+    "bbox_z": [823, 967]
+   },
+   "E36_BODY_MAIN": {
+    "tris": 960,
+    "verts": 999,
+    "unique_positions": 657,
+    "bbox_x": [1278, 3959],
+    "bbox_y": [-859, 859],
+    "bbox_z": [149, 1443]
+   },
+   "E36_BODY_HOOD": {
+    "tris": 164,
+    "verts": 112,
+    "unique_positions": 112,
+    "bbox_x": [52, 1269],
+    "bbox_y": [-726, 734],
+    "bbox_z": [517, 842]
+   },
+   "E36_BODY_GRILL_PANEL": {
+    "tris": 140,
+    "verts": 138,
+    "unique_positions": 112,
+    "bbox_x": [22, 400],
+    "bbox_y": [-821, 833],
+    "bbox_z": [334, 524]
+   },
+   "E36_BODY_FENDER_FR": {
+    "tris": 193,
+    "verts": 201,
+    "unique_positions": 128,
+    "bbox_x": [202, 1378],
+    "bbox_y": [-853, -675],
+    "bbox_z": [85, 823]
+   },
+   "E36_BODY_FENDER_FL": {
+    "tris": 195,
+    "verts": 202,
+    "unique_positions": 129,
+    "bbox_x": [209, 1385],
+    "bbox_y": [690, 858],
+    "bbox_z": [81, 818]
+   }
+  },
+  "part_list_note": "Painted exterior parts: BODY_MAIN (cabin, roof, doors as islands, rear quarters), BODY_HOOD, BODY_TRUNK_DOOR, BODY_FENDER_FL/FR, BODY_FRONT_BUMPER, BODY_REAR_BUMPER, BODY_GRILL_PANEL (nose panel between the lamps), KIT1_SKIRT_L/R, BODY_MIRROR_R (holds both mirrors). Lamps: HEAD_LIGHT_CASE_L + GLASS_HEAD_LIGHT_L (each holds both sides), TAIL_LIGHT + GLASS_TAIL_LIGHT_L (both sides). Structure: FRAME_MAIN (+ .001 nose/radiator support, .002 front floor/firewall), FRAME_SUBFRAME. Interior: DASHBOARD_R, DOOR_FL/FR cards, BACKSEAT, GRILL (kidney slats, 440), Catch_Plate, Fuel_Tank_Rear, HAND_BRAKE, Chassis (4-tri floor), Roll_Cage_2, roof-spoiler/rear-glass piece.",
+  "overall": {
+   "length": 4027,
+   "width_body": 1718,
+   "width_mirrors": 1898,
+   "height_from_bumper_bottom": 1443
+  },
+  "arches_L": {
+   "front": {
+    "lip_points_xz": [
+     [150, 150],
+     [190, 150],
+     [230, 150],
+     [270, 150],
+     [310, 150],
+     [350, 150],
+     [390, 369],
+     [430, 435],
+     [470, 474],
+     [510, 501],
+     [550, 528],
+     [590, 540],
+     [630, 555],
+     [670, 561],
+     [710, 558],
+     [750, 558],
+     [790, 546],
+     [830, 534],
+     [870, 516],
+     [910, 489],
+     [950, 456],
+     [990, 405],
+     [1030, 309],
+     [1070, 150],
+     [1110, 150],
+     [1150, 150],
+     [1190, 150],
+     [1230, 150],
+     [1270, 150],
+     [1310, 150]
+    ],
+    "circle": {
+     "centre_x": 699,
+     "centre_z": 212,
+     "radius": 347,
+     "rms": 1.7
+    },
+    "crown_z": 561
+   },
+   "rear": {
+    "lip_points_xz": [
+     [2700, 210],
+     [2740, 213],
+     [2780, 213],
+     [2820, 516],
+     [2860, 594],
+     [2900, 636],
+     [2940, 672],
+     [2980, 693],
+     [3020, 714],
+     [3060, 726],
+     [3100, 732],
+     [3140, 738],
+     [3180, 732],
+     [3220, 726],
+     [3260, 717],
+     [3300, 699],
+     [3340, 678],
+     [3380, 648],
+     [3420, 609],
+     [3460, 543],
+     [3500, 426],
+     [3540, 339],
+     [3580, 348],
+     [3620, 360],
+     [3660, 369],
+     [3700, 381],
+     [3740, 390],
+     [3780, 402],
+     [3820, 417],
+     [3860, 429]
+    ],
+    "circle": {
+     "centre_x": 3146,
+     "centre_z": 381,
+     "radius": 354,
+     "rms": 1.5
+    },
+    "crown_z": 738
+   },
+   "wheelbase_from_arch_centres": 2447
+  },
+  "body_main_islands": {
+   "how": "connected pieces inside BODY_MAIN (welded at 0.1 mm)",
+   "islands": [
+    {
+     "tris": 728,
+     "x": [1278, 3959],
+     "y": [-859, 858],
+     "z": [149, 1443]
+    },
+    {
+     "tris": 54,
+     "x": [2197, 2344],
+     "y": [-847, -826],
+     "z": [770, 823]
+    },
+    {
+     "tris": 54,
+     "x": [2204, 2351],
+     "y": [824, 845],
+     "z": [765, 818]
+    },
+    {
+     "tris": 38,
+     "x": [1308, 2421],
+     "y": [-854, -757],
+     "z": [233, 926]
+    },
+    {
+     "tris": 38,
+     "x": [1316, 2428],
+     "y": [759, 859],
+     "z": [228, 922]
+    },
+    {
+     "tris": 28,
+     "x": [3393, 3591],
+     "y": [-801, -768],
+     "z": [746, 892]
+    },
+    {
+     "tris": 10,
+     "x": [2309, 2333],
+     "y": [-845, -838],
+     "z": [793, 817]
+    },
+    {
+     "tris": 10,
+     "x": [2316, 2341],
+     "y": [836, 843],
+     "z": [788, 812]
+    }
+   ],
+   "count": 8
+  },
+  "gaps_mm": {
+   "how": "boundary vertices of part A -> nearest boundary vertex of part B, only pairs closer than 40 mm (median / p10 / p90). Open gaps, no jamb walls.",
+   "pairs": {
+    "BODY_HOOD__BODY_FENDER_FL": {
+     "median": 15.0,
+     "p10": 0.2,
+     "p90": 33.7,
+     "n": 8
+    },
+    "BODY_HOOD__BODY_GRILL_PANEL": {
+     "median": 0.2,
+     "p10": 0.2,
+     "p90": 0.4,
+     "n": 7
+    },
+    "BODY_HOOD__BODY_MAIN": {
+     "median": 24.1,
+     "p10": 18.0,
+     "p90": 34.8,
+     "n": 9
+    },
+    "BODY_FENDER_FL__BODY_MAIN": {
+     "median": 2.7,
+     "p10": 0.2,
+     "p90": 36.9,
+     "n": 24
+    },
+    "BODY_FENDER_FL__BODY_FRONT_BUMPER": {
+     "median": 29.5,
+     "p10": 26.4,
+     "p90": 35.1,
+     "n": 6
+    },
+    "BODY_FENDER_FL__KIT1_SKIRT_L": {
+     "median": 8.9,
+     "p10": 1.9,
+     "p90": 18.8,
+     "n": 13
+    },
+    "BODY_GRILL_PANEL__BODY_FRONT_BUMPER": {
+     "median": 24.9,
+     "p10": 0.0,
+     "p90": 35.1,
+     "n": 43
+    },
+    "HEAD_LIGHT_CASE_L__BODY_HOOD": {
+     "median": 0.4,
+     "p10": 0.2,
+     "p90": 28.7,
+     "n": 16
+    },
+    "HEAD_LIGHT_CASE_L__BODY_FRONT_BUMPER": {
+     "median": 34.1,
+     "p10": 30.5,
+     "p90": 37.0,
+     "n": 14
+    },
+    "BODY_TRUNK_DOOR__BODY_MAIN": {
+     "median": 1.5,
+     "p10": 0.0,
+     "p90": 7.1,
+     "n": 58
+    },
+    "BODY_REAR_BUMPER__BODY_MAIN": {
+     "median": 22.8,
+     "p10": 0.3,
+     "p90": 31.0,
+     "n": 16
+    },
+    "KIT1_SKIRT_L__BODY_MAIN": {
+     "median": 2.4,
+     "p10": 1.3,
+     "p90": 7.8,
+     "n": 3
+    },
+    "TAIL_LIGHT__BODY_MAIN": {
+     "median": 28.6,
+     "p10": 3.9,
+     "p90": 30.8,
+     "n": 58
+    },
+    "TAIL_LIGHT__BODY_TRUNK_DOOR": {
+     "median": 3.3,
+     "p10": 1.9,
+     "p90": 6.1,
+     "n": 30
+    },
+    "GLASS_HEAD_LIGHT_L__HEAD_LIGHT_CASE_L": {
+     "median": 5.5,
+     "p10": 2.9,
+     "p90": 19.8,
+     "n": 52
+    },
+    "GLASS_TAIL_LIGHT_L__TAIL_LIGHT": {
+     "median": 2.1,
+     "p10": 0.1,
+     "p90": 3.0,
+     "n": 32
+    },
+    "door_L__BODY_MAIN_rest": {
+     "median": 5.0,
+     "p10": 1.0,
+     "p90": 6.4,
+     "n": 32
+    }
+   }
+  },
+  "lamps": {
+   "how": "per car side (left). Depths along x from the glass to the case behind it, sampled on a 3 mm front/rear-view grid.",
+   "headlamp_L": {
+    "glass_tris_side": 40,
+    "case_tris_side": 160,
+    "glass_y": [317, 787],
+    "glass_z": [378, 521],
+    "glass_x_span": 223,
+    "glass_to_nearest_case_surface": {
+     "p10": 5,
+     "median": 49,
+     "p90": 80,
+     "max": 102
+    },
+    "glass_to_deepest_case_surface": {
+     "median": 49,
+     "p90": 80,
+     "max": 102
+    }
+   },
+   "tail_lamp_L": {
+    "glass_tris_side": 26,
+    "case_tris_side": 120,
+    "glass_y": [390, 735],
+    "glass_z": [787, 960],
+    "glass_x_span": 164,
+    "glass_to_nearest_case_surface": {
+     "p10": 0,
+     "median": 2,
+     "p90": 2,
+     "max": 56
+    },
+    "glass_to_deepest_case_surface": {
+     "median": 30,
+     "p90": 41,
+     "max": 102
+    }
+   }
+  },
+  "proportions": {
+   "length_ratio_frl_to_real": 0.907,
+   "width_ratio": 0.997,
+   "wheelbase_frl_from_arch_centres": 2447,
+   "wheelbase_ratio": 0.903,
+   "front_overhang_frl": 699,
+   "front_overhang_real": 771,
+   "rear_overhang_frl": 881,
+   "rear_overhang_real": 961,
+   "note": "FRL keeps full width but shortens length and wheelbase ~9-10 %; no wheels in the file, so arch centres stand in for the axles (+-15 mm)."
+  },
+  "method_notes": {
+   "density": "painted exterior ~3,100 tris (BODY_MAIN 960 incl. doors, front bumper 679, rear bumper 408, fenders 193/195, mirrors 192 both, hood 164, trunk 154, grill panel 140, skirts 115 each); whole chassis 10,711.",
+   "edges": "unique positions are 50-70 % of vertex count: hard edges by split vertices; hood is one smooth group (112 verts = 112 positions). Auto-smooth threshold ~30-35 deg (doc 141).",
+   "gaps": "panel gaps are open geometry, no jamb walls: door 5 mm, trunk-body ~1.5 mm, fender-body ~2.7 mm, skirt-body ~2.4 mm, hood-fender wide (median 15 mm over a few points; the hood sits over the fender top), tail lamp to trunk ~3 mm (frl_method.gaps_mm).",
+   "doors": "each door skin is a 38-triangle island inside BODY_MAIN (x 1316-2428), plus a 54-tri handle recess island each side.",
+   "headlamp": "case 160 + glass 40 tris per side; glass 5-100 mm in front of the case (median 49, p90 80): two shallow bowls per side, glass a separate shell close to the case rim (median boundary gap 5.5 mm).",
+   "tail_lamp": "case 120 + glass 26 tris per side; band plates 0-2 mm behind the glass (median 2), tray floor ~30-41 mm behind, wrap-around corner up to ~100 mm.",
+   "kidneys": "kidney slats are geometry (INTERIOR_GRILL 440 tris both kidneys) behind the GRILL_PANEL openings."
+  }
+ }
+}

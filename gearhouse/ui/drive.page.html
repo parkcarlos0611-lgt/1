@@ -1,0 +1,159 @@
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Millbrook 시험 주행</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Noto+Sans+KR:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@800&text=%E9%80%9F%E7%B5%82%E5%84%AA&display=swap">
+<style>
+  /* the drive's page (docs/systems/145 §4-5 (5), U4): the picture fills the window; over it the minimal HUD in the kanban
+     manner (ui/kit/kanban.ts: sumi plates, washi figures, one vermilion accent, square corners). The game's page puts
+     the kanban tokens on :root; the page of its own falls back to the same values. The drive's settings are plain state
+     (ui/drivefields.ts): the old drawer is gone, its debug panel made by the script on the page of its own and in the
+     developers' mode */
+  :root { --hw: var(--kb-washi, #f3eee4); --hs: var(--kb-sumi, #121212); --hv: var(--kb-veil, rgba(18,18,18,0.72)); --hh: var(--kb-hai, #7d7a73); --hr: var(--kb-shu, #e0401c); --hy: var(--kb-kiiro, #f7b500); --hg: var(--kb-midori, #0a7b53);
+    --hn: var(--kb-num, 'Oswald', 'Arial Narrow', sans-serif); --hk: var(--kb-kan, 'Dela Gothic One', sans-serif);
+    /* the silhouettes' soft dark backing: they read on a bright road (no outline) */
+    --hshadow: drop-shadow(0 0 1.5px rgba(18,18,18,0.7)) drop-shadow(0 2px 6px rgba(18,18,18,0.4)); }
+  html, body { height: 100%; }
+  body { margin: 0; background: #111; color: var(--hw); font-family: 'Noto Sans KR', system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; cursor: grab; touch-action: none; max-width: none; }
+  canvas:active { cursor: grabbing; }
+  .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #111; line-height: 0; overflow: hidden; }
+  .hsvg { width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none; }
+  /* ---- top left: my place over the field, the laps under it (practice: the lap count alone) ---- */
+  .hpos { position: absolute; left: 8px; top: 6px; z-index: 3; display: grid; grid-template-columns: auto auto; align-items: end; column-gap: 2px; padding: 4px 12px 6px 14px; background: var(--hv); box-shadow: inset 5px 0 0 var(--hr); line-height: 1; pointer-events: none; }
+  .hpos #hposn { font: 600 44px/0.95 var(--hn); color: var(--hw); } .hpos #hposof { font: 600 20px/1 var(--hn); color: var(--hh); padding-bottom: 4px; }
+  .hpos .hlap { grid-column: 1 / -1; display: flex; align-items: center; gap: 5px; margin-top: 4px; font: 600 19px/1 var(--hn); color: var(--hw); }
+  .hpos .hlap .kb-ic { width: 17px; height: 17px; }
+  .hpos.practice #hposn, .hpos.practice #hposof { display: none; } .hpos.practice .hlap { margin-top: 0; font-size: 24px; } .hpos.practice .hlap .kb-ic { width: 22px; height: 22px; }
+  .hwarn { position: absolute; left: 8px; top: 86px; z-index: 3; width: 40px; height: 40px; display: grid; place-items: center; background: var(--hr); color: var(--hw); pointer-events: none; animation: hblink 0.9s steps(2) infinite; }
+  .hwarn[hidden] { display: none; } .hwarn .kb-ic { width: 26px; height: 26px; }
+  /* ---- top middle: the lap's time, its delta to the best lap; the kanji 速 its accent ---- */
+  .htime { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px 0 0; background: var(--hs); line-height: 1; pointer-events: none; white-space: nowrap; }
+  .htime > i { display: grid; place-items: center; width: 40px; height: 40px; background: var(--hr); color: var(--hw); font: 400 22px/1 var(--hk); font-style: normal; }
+  .htime #htimev { font: 600 27px/1 var(--hn); color: var(--hy); font-variant-numeric: tabular-nums; min-width: 5.2ch; }
+  .htime #hdelta { font: 600 17px/1 var(--hn); font-variant-numeric: tabular-nums; min-width: 3.6ch; } .htime #hdelta[data-sign="gain"] { color: #3fc98a; } .htime #hdelta[data-sign="lose"] { color: var(--hr); } .htime #hdelta:empty { display: none; }
+  .hlaptoast { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: var(--hv); line-height: 1; pointer-events: none; animation: cardin 0.18s ease-out; }
+  .hlaptoast[hidden] { display: none; } .hlaptoast b { font: 600 22px/1 var(--hn); color: var(--hw); } .hlaptoast.best b { color: var(--hy); }
+  .hlaptoast .kb-hanko { width: 26px; height: 26px; font-size: 16px; font-style: normal; display: inline-grid; place-items: center; background: var(--hr); color: var(--hw); font-family: var(--kb-stamp, 'Shippori Mincho B1', serif); font-weight: 800; transform: rotate(-4deg); }
+  /* ---- top right: the minimap (the shell's pause tile beside it) ---- */
+  /* no disc behind it (the line and the dots carry their own dark edge); large: --mz its size, beside the pause tile on
+     its side, under it upright (clear of the lap's time). What sits under it (the inspector, the pedal gauges) follows --mz */
+  .screen { --mz: 160px; --mt: 6px; }
+  .mini { position: absolute; top: var(--mt); right: 58px; width: var(--mz); height: var(--mz); z-index: 2; pointer-events: none; }
+  .screen:not(:has(.gh-pausebtn)) .mini { right: 6px; }
+  body.hud-portrait .screen { --mz: 150px; --mt: 54px; } body.hud-portrait .mini { right: 6px; }
+  .mini ~ .insp, .mini ~ .pedals { top: calc(var(--mt) + var(--mz) + 6px); }
+  /* the inspector (docs/systems/152): the car from above under the minimap, its tyres and brakes by temperature; a tap shows the figures */
+  .insp { position: absolute; top: 104px; right: 6px; z-index: 2; cursor: pointer; touch-action: none; image-rendering: auto; }
+  .insp[hidden] { display: none; } body.progressive .insp { right: 30px; }
+  /* the progressive throttle's gauges (its setting on) */
+  .pedals { position: absolute; right: 8px; top: 104px; display: none; gap: 4px; z-index: 2; pointer-events: none; }
+  .pedals div { width: 8px; height: 70px; background: var(--hv); position: relative; overflow: hidden; }
+  .pedals i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--hw); } #brakebar { background: var(--hr); }
+  body.progressive .pedals { display: flex; }
+  /* ---- the touch controls (docs/systems/110 G3 layout; the kanban surface): paper-coloured silhouettes at the setting's
+     opacity (55 % by default), the one pressed at 90 %; each placed by the layout (a phone upright, on its side) with
+     inline sides so the left-handed layout mirrors them (direction: rtl); their size from the settings (--hud-k) ---- */
+  .pad { --u: calc(clamp(38px, 14vmin, 74px) * var(--hud-k, 1)); --gw: calc(var(--u) * 2.5 * 0.536); --bw: calc(var(--u) * 2.5 * 0.732); --ph: calc(var(--u) * 2.5); --ws: calc(var(--u) * 2.7);
+    position: absolute; inset: 0; display: none; pointer-events: none; direction: ltr; z-index: 2; }
+  body.hud-left .pad { direction: rtl; }
+  .pad > *, .pad .shift > * { color: var(--hw); filter: var(--hshadow); }
+  .pad > * { position: absolute; pointer-events: auto; opacity: var(--hud-a, 0.55); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: none; border: 0; padding: 0; margin: 0; line-height: 0; -webkit-tap-highlight-color: transparent; transition: opacity 0.08s; }
+  .pad > .on, .pad > .lit, .pad > .pulled, .pad .shift:has(.on) { opacity: 0.9; }
+  .pad .wheel { inset-inline-start: 14px; bottom: 10px; width: var(--ws); height: var(--ws); }
+  /* the icon alone turns, by the car's own steering wheel angle (its lock-to-lock range: at full lock a 540° wheel shows 270°); the touch zone stays put */
+  .pad .wheel > svg { display: block; width: 100%; height: 100%; transform: rotate(var(--a, 0deg)); transition: transform 70ms linear; will-change: transform; }
+  .pad .pedal { bottom: 8px; height: var(--ph); }
+  .pad .pedal.gas { inset-inline-end: 12px; width: var(--gw); }
+  .pad .pedal.brake { inset-inline-end: calc(22px + var(--gw)); width: var(--bw); }
+  .pad .hand { inset-inline-end: calc(42px + var(--gw) + var(--bw) + var(--u) * 0.9); bottom: 8px; height: calc(var(--u) * 2.1); width: calc(var(--u) * 2.1 * 0.47); }
+  .pad .hand .hb { transition: transform 0.06s; transform-box: view-box; transform-origin: 50% 80%; }
+  .pad .hand.on .hb, .pad .hand.pulled .hb { transform: translateY(14px) scale(1, 0.8); }
+  .pad .shift { inset-inline-end: calc(30px + var(--gw) + var(--bw)); bottom: 8px; display: flex; gap: 6px; align-items: flex-end; direction: ltr; opacity: var(--hud-a, 0.55); }
+  .pad .lever { width: calc(var(--u) * 2 * 0.45); height: calc(var(--u) * 2); position: relative; }
+  .pad .paddle { width: calc(var(--u) * 0.8); height: calc(var(--u) * 1.1); background: none; border: 0; padding: 0; }
+  .pad .gbtn { width: calc(var(--u) * 0.9); height: calc(var(--u) * 0.9); background: none; border: 0; padding: calc(var(--u) * 0.12); }
+  .pad .shift > * { display: none; } .pad[data-shifter="lever"] .lever, .pad[data-shifter="paddles"] .paddle { display: block; }
+  .pad[data-shifter="buttons"] .shift { flex-direction: column; } .pad[data-shifter="buttons"] .gbtn { display: block; position: static; }
+  body.hud-portrait .pad .shift { inset-inline-end: calc(22px + var(--gw)); bottom: calc(16px + var(--ph)); }
+  /* the start button only while the engine is off; the reset only while the car is stuck */
+  .pad .start { width: calc(var(--u) * 1.1); height: calc(var(--u) * 1.1); inset-inline-start: 14px; bottom: calc(18px + var(--ws)); display: none; }
+  .pad[data-eng="off"] .start { display: block; animation: hpulse 1.4s ease-in-out infinite; }
+  .pad .reset { width: calc(var(--u) * 0.8); height: calc(var(--u) * 0.8); inset-inline-start: calc(24px + var(--u) * 1.1); bottom: calc(22px + var(--ws)); display: none; }
+  .pad[data-stuck] .reset { display: block; }
+  /* the mirror (the look back, held): over the accelerator, under the right thumb, clear of the pedals; upright above the reset's place */
+  .pad .look { width: calc(var(--u) * 0.95); height: calc(var(--u) * 0.95); inset-inline-end: 12px; bottom: calc(20px + var(--ph)); }
+  body.hud-portrait .pad .look { bottom: calc(42px + var(--ph) + var(--u) * 0.8); }
+  .pad[data-noback] .look { display: none; }
+  @keyframes hpulse { 50% { opacity: 0.95; } }
+  @keyframes hblink { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) { .pad .start, .hwarn { animation: none !important; } }
+  /* a phone held upright: the wheel and the pedals at the bottom, the shifter and the start above the pedals, the gauges above the wheel */
+  body.hud-portrait .pad { --u: calc(clamp(36px, 12.5vmin, 70px) * var(--hud-k, 1)); --ph: calc(var(--u) * 2.3); --gw: calc(var(--u) * 2.3 * 0.536); --bw: calc(var(--u) * 2.3 * 0.732); --ws: calc(var(--u) * 2.4); }
+  body.hud-portrait .pad .hand { height: calc(var(--u) * 1.9); width: calc(var(--u) * 1.9 * 0.47); inset-inline-end: auto; inset-inline-start: calc(24px + var(--ws)); }
+  body.hud-portrait .pad .start { inset-inline-start: auto; inset-inline-end: calc(22px + var(--gw)); bottom: calc(26px + var(--ph) + var(--u) * 2); width: var(--u); height: var(--u); }
+  body.hud-portrait .pad .reset { inset-inline-start: auto; inset-inline-end: 12px; bottom: calc(30px + var(--ph)); }
+  @media (pointer: coarse) { .pad { display: block; } }
+  body.touch .pad { display: block; }
+  body.hud-keys .pad { display: none !important; }
+  /* ---- the gauges: the segmented arc (30 cells, the last 5 vermilion), the gear in big figures in it, the speed under ---- */
+  .hcl { --t: calc(clamp(110px, 34vmin, 170px) * var(--hud-k, 1)); position: absolute; z-index: 2; bottom: 4px; left: 50%; transform: translateX(-50%); width: var(--t); height: calc(var(--t) * 0.93); pointer-events: none; line-height: 1; filter: var(--hshadow); }
+  .htach { position: absolute; inset: 0; }
+  .htach .sg { fill: var(--hw); opacity: 0.25; } .htach .sg.hot { fill: var(--hr); opacity: 0.35; } .htach .sg.on { opacity: 1; }
+  .hcl.off .htach .sg { opacity: 0.18; } .hcl.limit .htach .sg.hot.on { animation: hblink 0.25s steps(2) infinite; }
+  .hgear { position: absolute; left: 0; right: 0; top: 24%; text-align: center; font: 700 calc(var(--t) * 0.42)/1 var(--hn); color: var(--hw); }
+  .hgear[data-mode="A"]::after { content: 'A'; font-size: 0.3em; margin-left: 2px; color: var(--hh); }
+  .hspd { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: baseline; gap: 4px; color: var(--hw); }
+  .hspd b { font: 600 calc(var(--t) * 0.21)/1 var(--hn); font-variant-numeric: tabular-nums; } .hspd small { font: 600 calc(var(--t) * 0.075)/1 var(--hn); letter-spacing: 0.08em; color: var(--hw); opacity: 0.8; }
+  .hcl.off .hspd b, .hcl.off .hgear { opacity: 0.5; }
+  .hgear.pop { animation: gearpop 0.16s ease-out; } @keyframes gearpop { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+  /* the computer's wheel readout (no touch controls) */
+  .hwheel { position: absolute; left: 14px; bottom: 12px; width: 92px; height: 92px; display: none; pointer-events: none; z-index: 2; color: var(--hw); opacity: 0.7; filter: var(--hshadow); }
+  .hwheel .hw { width: 100%; height: 100%; transform: rotate(var(--a, 0deg)); }
+  body.hud-portrait .hcl { --t: calc(clamp(100px, 30vmin, 150px) * var(--hud-k, 1)); left: 10px; transform: none; bottom: calc(22px + clamp(36px, 12.5vmin, 70px) * var(--hud-k, 1) * 2.4); }
+  body.hud-left.hud-portrait .hcl { left: auto; right: 10px; }
+  body.hud-pc .hcl { --t: clamp(150px, 26vh, 230px); }
+  body.hud-pc .hwheel { display: block; }
+  body.hud-landscape .pad { --u: calc(clamp(34px, 12vmin, 64px) * var(--hud-k, 1)); }
+  body.hud-landscape .hcl { --t: calc(clamp(100px, 33vmin, 150px) * var(--hud-k, 1)); }
+  body.cab-nowheel .hwheel { display: none; }   /* docs/systems/118 D1: the cockpit shows the real wheel */
+  /* ---- the race's cards (docs/systems/142 item 4), top middle over the sky, below the clock: sumi plates, square lamps ---- */
+  .rcard { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); z-index: 4; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 6px; line-height: 1; color: var(--hw); }
+  .rcard[hidden] { display: none; }
+  .rcard.in { animation: cardin 0.18s ease-out; } @keyframes cardin { 0% { transform: translateX(-50%) scale(1.25); opacity: 0; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
+  .rlights { display: flex; gap: clamp(5px, 1.6vmin, 10px); padding: clamp(6px, 1.6vmin, 10px); background: var(--hs); }
+  .rlights i { width: clamp(18px, 6vmin, 38px); height: clamp(18px, 6vmin, 38px); background: #3a1a12; }
+  .rlights i.on { background: var(--hr); } .rlights.go i { background: #3fc98a; }
+  .rword { font: 700 clamp(26px, 8vmin, 52px)/1 var(--hn); letter-spacing: 0.04em; } .rgo { color: #3fc98a; padding: 4px 18px; background: var(--hs); }
+  .rplate { display: flex; align-items: center; gap: 10px; height: clamp(46px, 13vmin, 70px); padding: 0 18px 0 0; background: var(--hs); box-shadow: inset 0 -4px 0 var(--hr); }
+  .rplate > b { font: 700 clamp(30px, 9vmin, 52px)/1 var(--hn); } .rplate > small { font: 600 clamp(13px, 3.6vmin, 20px)/1 var(--hn); color: var(--hh); letter-spacing: 0.08em; }
+  .rplate .rtri { width: clamp(46px, 13vmin, 70px); height: 100%; padding: 12px; box-sizing: border-box; }
+  .rup .rtri { background: var(--hg); color: var(--hw); } .rdown .rtri { background: var(--hr); color: var(--hw); } .rup, .rdown { box-shadow: none; }
+  .rfinal { padding-left: 0; } .rfinal > i { display: grid; place-items: center; width: clamp(46px, 13vmin, 70px); height: 100%; background: var(--hr); font: 400 clamp(24px, 7vmin, 40px)/1 var(--hk); font-style: normal; } .rfinal .rword { color: var(--hy); }
+  .rfin { padding-left: 14px; } .rfin .rflag { width: clamp(30px, 9vmin, 46px); height: clamp(30px, 9vmin, 46px); color: var(--hw); }
+  .rfin .kb-hanko { display: inline-grid; place-items: center; width: clamp(40px, 11vmin, 58px); height: clamp(40px, 11vmin, 58px); background: var(--hr); color: var(--hw); font: 800 clamp(24px, 7vmin, 34px)/1 var(--kb-stamp, 'Shippori Mincho B1', serif); font-style: normal; transform: rotate(-4deg); }
+  @media (prefers-reduced-motion: reduce) { .rcard.in, .hgear.pop, .hlaptoast, .hcl.limit .htach .sg { animation: none !important; } }
+  @media (max-height: 420px) { .hpos #hposn { font-size: 38px; } .htime { height: 36px; } .htime > i { width: 36px; height: 36px; font-size: 20px; } .htime #htimev { font-size: 24px; } .screen { --mz: 140px; } .insp { top: 92px; } .hwarn { top: 78px; } }
+</style>
+<div class="screen">
+  <canvas id="view" width="768" height="432" aria-label="주행 화면"></canvas>
+  <div class="hpos practice" id="hpos" aria-label="순위와 바퀴"><b id="hposn"></b><span id="hposof"></span><span class="hlap"><span id="hlapi"></span><span id="hlapn">1</span></span></div>
+  <div class="hwarn" id="hwarn" hidden></div>
+  <div class="htime" id="htime" aria-label="랩 시간"><i aria-hidden="true">速</i><b id="htimev">-:--.--</b><span id="hdelta"></span></div>
+  <div class="hlaptoast" id="hlaptoast" aria-live="polite" hidden></div>
+  <canvas id="mini" class="mini" width="300" height="300" aria-label="미니맵"></canvas>
+  <canvas id="insp" class="insp" width="64" height="112" aria-label="타이어·브레이크 온도" hidden></canvas>
+  <div class="pedals" id="pedals" aria-hidden="true"><div><i id="gasbar"></i></div><div><i id="brakebar"></i></div></div>
+  <div class="hcl off" id="hcl" aria-hidden="true"><div class="htach" id="htach"></div><div class="hgear" id="hgear">1</div><div class="hspd"><b id="hspd">0</b><small>KM/H</small></div></div>
+  <div class="hwheel" id="hwheel" aria-hidden="true"><div class="hw"></div></div>
+  <div class="pad" id="pad" aria-label="터치 조작" data-shifter="lever" data-eng="off">
+    <div class="wheel" id="tw" role="slider" aria-label="핸들 (돌려서 조향)" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"></div>
+    <button type="button" data-key="i" class="start" id="startbtn" aria-label="시동 (길게 눌러 크랭킹)"></button><button type="button" data-key="r" class="reset" aria-label="트랙으로 복귀"></button><button type="button" data-key="v" class="look" aria-label="룸미러 (누르는 동안 뒤 보기)"></button>
+    <div class="shift"><div class="lever" id="hlever" role="slider" aria-label="기어 레버 (위로 밀면 올림, 아래로 당기면 내림)" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"></div><button type="button" data-key="q" class="paddle" id="hpadL" aria-label="기어 내림 (왼쪽 패들)"></button><button type="button" data-key="e" class="paddle" id="hpadR" aria-label="기어 올림 (오른쪽 패들)"></button><button type="button" data-key="e" class="gbtn up" aria-label="기어 올림"></button><button type="button" data-key="q" class="gbtn down" aria-label="기어 내림"></button></div>
+    <button type="button" data-key=" " class="hand" id="hhand" aria-label="핸드브레이크 (누르는 동안 뒷바퀴 잠김)"></button>
+    <button type="button" class="pedal brake" role="slider" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0" aria-label="브레이크 (위로 갈수록 세게, 멈춘 채 길게: 후진)"></button><button type="button" class="pedal gas" role="slider" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0" aria-label="가속 (위로 갈수록 많이)"></button>
+  </div>
+  <div id="rcard" class="rcard" aria-live="polite" hidden></div>
+</div>
+<script>/*BUNDLE*/</script>

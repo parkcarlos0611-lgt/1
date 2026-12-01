@@ -1,0 +1,94 @@
+{
+ "version": 2,
+ "car": "wheel_dish",
+ "kind": "interior",
+ "units": "mm",
+ "axes": "x back, y to the car's left, z up",
+ "materials": [
+  "painted",
+  "cutout",
+  "dark",
+  "rubber",
+  "glass"
+ ],
+ "texture": "../atlas.png",
+ "parts": [
+  {
+   "name": "wheel",
+   "file": "race_wheel.json",
+   "mat": "painted",
+   "tris": 38,
+   "socket": "wheel",
+   "interior": true
+  },
+  {
+   "name": "wheel_cutout",
+   "file": "race_wheel_cutout.json",
+   "mat": "cutout",
+   "tris": 24,
+   "socket": "wheel",
+   "interior": true
+  },
+  {
+   "name": "wheel_dark",
+   "file": "race_wheel_dark.json",
+   "mat": "dark",
+   "tris": 32,
+   "socket": "wheel",
+   "interior": true
+  },
+  {
+   "name": "wheel_rubber",
+   "file": "race_wheel_rubber.json",
+   "mat": "rubber",
+   "tris": 192,
+   "socket": "wheel",
+   "interior": true
+  }
+ ],
+ "close": {
+  "parts": [
+   {
+    "name": "wheel",
+    "file": "close_wheel.json",
+    "mat": "painted",
+    "tris": 82,
+    "socket": "wheel",
+    "interior": true
+   },
+   {
+    "name": "wheel_cutout",
+    "file": "close_wheel_cutout.json",
+    "mat": "cutout",
+    "tris": 64,
+    "socket": "wheel",
+    "interior": true
+   },
+   {
+    "name": "wheel_dark",
+    "file": "close_wheel_dark.json",
+    "mat": "dark",
+    "tris": 32,
+    "socket": "wheel",
+    "interior": true
+   },
+   {
+    "name": "wheel_rubber",
+    "file": "close_wheel_rubber.json",
+    "mat": "rubber",
+    "tris": 384,
+    "socket": "wheel",
+    "interior": true
+   }
+  ]
+ },
+ "budget": {
+  "race": {
+   "total": 286
+  },
+  "close": {
+   "total": 562
+  }
+ },
+ "origin": "the rim centre, facing +x (tilt at placement)"
+}

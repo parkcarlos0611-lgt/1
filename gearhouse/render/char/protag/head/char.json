@@ -1,0 +1,82 @@
+{
+ "version": 2,
+ "char": "protag",
+ "units": "mm",
+ "axes": "x back from the face, y to the left, z up (the cars' axes)",
+ "length": 294,
+ "texture": "face.png",
+ "cells": {
+  "cols": 3,
+  "rows": 2
+ },
+ "expressions": {
+  "neutral": [
+   0,
+   0
+  ],
+  "smile": [
+   1,
+   1
+  ],
+  "angry": [
+   2,
+   2
+  ],
+  "surprised": [
+   3,
+   3
+  ]
+ },
+ "blink": 4,
+ "talk": 4,
+ "parts": [
+  {
+   "name": "face_eyes",
+   "file": "world_face_eyes.json",
+   "mat": "face",
+   "tris": 130,
+   "region": "eyes"
+  },
+  {
+   "name": "face_mouth",
+   "file": "world_face_mouth.json",
+   "mat": "face",
+   "tris": 148,
+   "region": "mouth"
+  },
+  {
+   "name": "hair",
+   "file": "world_hair.json",
+   "mat": "hair",
+   "tris": 390
+  }
+ ],
+ "close": {
+  "parts": [
+   {
+    "name": "face_eyes",
+    "file": "close_face_eyes.json",
+    "mat": "face",
+    "tris": 400,
+    "region": "eyes"
+   },
+   {
+    "name": "face_mouth",
+    "file": "close_face_mouth.json",
+    "mat": "face",
+    "tris": 446,
+    "region": "mouth"
+   },
+   {
+    "name": "hair",
+    "file": "close_hair.json",
+    "mat": "hair",
+    "tris": 862
+   }
+  ]
+ },
+ "budget": {
+  "world": 668,
+  "close": 1708
+ }
+}

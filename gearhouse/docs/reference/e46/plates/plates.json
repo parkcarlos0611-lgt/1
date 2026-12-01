@@ -1,0 +1,241 @@
+{
+ "frame": "mm; x from the nose back (front wheel centre 754, rear 3485), y from the centre line (+y = the car's LEFT), z up from the ground",
+ "blender": "the car frame is left-handed; in Blender use X = x, Y = -y, Z = z (metres = mm/1000). Corners are image top-left/top-right/bottom-right/bottom-left in the car frame; each plane sits behind the car as seen from its view.",
+ "handedness": "side photo shows the car's left; front plate image right = car's left; rear plate image left = car's left; plan top = car's right. No plate is mirrored.",
+ "dims": {
+  "length": 4492,
+  "wheelbase": 2731,
+  "width": 1780,
+  "width_mirrors": 1888,
+  "height": 1379,
+  "track_front": 1508,
+  "track_rear": 1525,
+  "front_overhang": 754,
+  "rear_overhang": 1007,
+  "uncertain": "length: published 4492 kept (the blueprint agrees); the 1:1 reference model measures 4470 bumper to bumper, the 22 mm all at the rear (its rear overhang 986 vs 1007 here; dimension sheet 1000 +-17). Height 1379 and front wheel centre 754 are measured (measured.json); published height 1372 is likely a loaded figure. Blueprint side view is 1429 tall on its wheelbase scale (+50 mm vs 1379) -> side shape comes from the photo, not the blueprint"
+ },
+ "plates": {
+  "side": {
+   "file": "side.png",
+   "source": "photo_side_base_yellow.jpg",
+   "size_px": [
+    1250,
+    425
+   ],
+   "mm_per_px": 4.0,
+   "view": "from the car's left (+y), nose to the left",
+   "px_to_mm": "x = -200.0 + col*4.0 ; z = 1600.0 - row*4.0",
+   "source_scale_mm_per_px": 4.3626,
+   "source_roll_deg": 0.0,
+   "fit": "scale: wheelbase 2731 between the two wheel-badge centres; z: ground = tyre contact row 548 (both tyres); no roll correction (contacts level; hub centres differ 5 px = 22 mm, rear higher: rake or reading error)",
+   "checks": {
+    "roof_z": 1344,
+    "roof_spec": 1379,
+    "hub_z": [
+     305,
+     327
+    ],
+    "hub_spec": "~330 (225/40R19, 255/35R19 unloaded)",
+    "rim_dia": 502,
+    "rim_dia_spec": "19 in = 483 + lip",
+    "nose_x": 252,
+    "nose_spec": 0,
+    "tail_x": 4589,
+    "tail_spec": 4492
+   },
+   "end_offset": {
+    "why": "the nose and tail tips are on the centre line, ~0.9 m behind the wheel plane. The camera sits a little behind the car's middle (the tail lamp's rear face and the exhaust tip show; the front rim reads 4% narrow), so both tips shift rearward on the plate, on top of the usual perspective pull toward the camera axis (x 2315, centre-line factor 1.040).",
+    "observed": {
+     "front_overhang": 502,
+     "rear_overhang": 1104
+    },
+    "drawings": {
+     "front_overhang_blueprint": 776,
+     "front_overhang_measured": 754,
+     "front_overhang_dim_sheet": "750 +-17",
+     "rear_overhang_blueprint": 985,
+     "rear_overhang_measured": 986,
+     "rear_overhang_dim_sheet": "1000 +-17"
+    },
+    "use": "do NOT take the overhangs or the nose/tail profile x from this plate; take them from measured.json (front wheel centre 754 from the nose) and the plan plate. The side surface between the arches is good."
+   },
+   "blender_plane_corners_mm": {
+    "tl": [
+     -200.0,
+     -1300,
+     1600.0
+    ],
+    "tr": [
+     4800.0,
+     -1300,
+     1600.0
+    ],
+    "br": [
+     4800.0,
+     -1300,
+     -100.0
+    ],
+    "bl": [
+     -200.0,
+     -1300,
+     -100.0
+    ]
+   }
+  },
+  "front": {
+   "file": "front.png",
+   "source": "photo_front_m3_straight.webp (user, 3000x2000, studio, straight on; replaces the yellow 3/4-ish front)",
+   "size_px": [
+    1100,
+    800
+   ],
+   "mm_per_px": 2.0,
+   "view": "from in front, image right = the car's left (+y); not mirrored",
+   "px_to_mm": "y = -1100.0 + col*2.0 ; z = 1500.0 - row*2.0",
+   "fit": "pinhole camera fitted on 12 stock-part points (kidney edges, roundel, headlamp tips, mirror tips/top) whose positions come from measured.json; the photo is resampled onto the plane x = 150 (between the kidney face x 65-100 and the lamp lenses x 115-380).",
+   "camera": {
+    "pos_mm": [
+     -7541,
+     19,
+     835
+    ],
+    "yaw_pitch_roll_deg": [
+     -0.16,
+     -1.23,
+     0.01
+    ],
+    "f_px": 12019,
+    "principal_px": [
+     1500,
+     1000
+    ]
+   },
+   "fit_rms": "~15 px (~10 mm)",
+   "perspective": "camera ~7.8 m ahead, ~0.84 m high, nearly level. Exact on x = 150; a point at depth x shows on the plate scaled about (y 19, z 841) by (7948)/(7798 + x): kidneys +1%, lamp tips -3% (~20 mm at y 770), mirrors -17%, A-pillars ~-20%. Use the plate for the face (grille, lamps, bumper top, bonnet edge); widths of things behind the face from the plan plate or measured.json.",
+   "car_in_photo": "CSL-style aftermarket front bumper with carbon splitter and aluminium undertray, vented bonnet, lowered (body ~30 mm closer to the ground than the model), aftermarket wheels. Kidneys, headlamps, bonnet outline, wings and mirrors are stock M3. Ground on this plate is the model ground (z 0) from the body fit; the tyres sink ~30 mm below it.",
+   "blender_plane_corners_mm": {
+    "tl": [
+     5000,
+     -1100.0,
+     1500.0
+    ],
+    "tr": [
+     5000,
+     1100.0,
+     1500.0
+    ],
+    "br": [
+     5000,
+     1100.0,
+     -100.0
+    ],
+    "bl": [
+     5000,
+     -1100.0,
+     -100.0
+    ]
+   }
+  },
+  "rear": {
+   "file": "rear.png",
+   "source": "photo_rear_m3_straight.jpg (user, 623x492, street, straight on; replaces the blueprint rear view)",
+   "size_px": [
+    550,
+    400
+   ],
+   "mm_per_px": 4.0,
+   "view": "from behind, image left = the car's left (+y); not mirrored",
+   "px_to_mm": "y = 1100.0 - col*4.0 ; z = 1500.0 - row*4.0",
+   "fit": "pinhole camera fitted on 9 points (tail lamp corners, lid-lamp inner tips, quad-tip pair centres, roundel, rear glass top, lip crest); resampled onto the plane x = 4380 (boot lid / lamp face).",
+   "camera": {
+    "pos_mm": [
+     15563,
+     0,
+     400
+    ],
+    "yaw_pitch_roll_deg": [
+     -0.07,
+     1.88,
+     -0.42
+    ],
+    "f_px": 3440,
+    "principal_px": [
+     311.5,
+     246
+    ]
+   },
+   "fit_rms": "~2.5 px (~8 mm)",
+   "perspective": "the photo looks slightly from above by eye (boot deck and bumper top ledge show) but the fit finds a near-level camera ~11 m back; camera height trades against pitch and is weakly determined. Exact on x = 4380; exhaust tips (x 4415) +0.3%, tail-lamp outer corners (x 4180) -2%, roof/C-pillars (x 3300-3500) up to -10%. Source is 0.3 px/mm: +-10 mm.",
+   "car_in_photo": "stock M3 rear (bumper, tail lamps, boot lid with plate recess, quad exhaust); lowered (~10-30 mm), wide aftermarket tyres, exhaust tips look larger than stock. Ground on this plate is the model ground from the body fit.",
+   "blender_plane_corners_mm": {
+    "tl": [
+     -300,
+     1100.0,
+     1500.0
+    ],
+    "tr": [
+     -300,
+     -1100.0,
+     1500.0
+    ],
+    "br": [
+     -300,
+     -1100.0,
+     -100.0
+    ],
+    "bl": [
+     -300,
+     1100.0,
+     -100.0
+    ]
+   }
+  },
+  "plan": {
+   "file": "plan.png",
+   "source": "bp_line_4view_coupe.gif (plan view)",
+   "size_px": [
+    1000,
+    440
+   ],
+   "mm_per_px": 5.0,
+   "view": "from above, nose to the left; top = the car's right (-y), bottom = the car's left (+y)",
+   "px_to_mm": "x = -200.0 + col*5.0 ; y = -1100.0 + row*5.0",
+   "source_scale_mm_per_px": [
+    4.3953,
+    4.3735
+   ],
+   "fit": "x: length 4492 over the scanned nose/tail cols 3..1025; y: width 1780 over the widest body column (col 780, 407 px, mirrors excluded)",
+   "checks": {
+    "x_scale_vs_side_view": [
+     4.395,
+     4.398
+    ],
+    "xy_aspect_pct": 0.5
+   },
+   "residual": "+-9 mm (one drawing px ~4.4 mm). Symmetric line drawing; fuel lid not drawn, so handedness follows from the view geometry only. Wheel positions are not drawn in plan: take x from the side plate.",
+   "blender_plane_corners_mm": {
+    "tl": [
+     -200.0,
+     -1100.0,
+     -50
+    ],
+    "tr": [
+     4800.0,
+     -1100.0,
+     -50
+    ],
+    "br": [
+     4800.0,
+     1100.0,
+     -50
+    ],
+    "bl": [
+     -200.0,
+     1100.0,
+     -50
+    ]
+   }
+  }
+ },
+ "check": "check_v2.jpg: measured.json points/lines drawn over the user front/rear photos (through the fitted cameras) and over the side and plan plates. check.png is the older plate check."
+}

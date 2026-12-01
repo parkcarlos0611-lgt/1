@@ -1,0 +1,3302 @@
+{
+ "frame": "mm; x from the nose back (front wheel centre 950), y from the centre line (+y = the car's left), z up",
+ "sources": "see tools/drawings/n33/data.py",
+ "counts": {
+  "SPEC": 9,
+  "BP-S": 145,
+  "BP-F": 12,
+  "BP-P": 58,
+  "MISSING": 22,
+  "BP-R": 30,
+  "photo": 64,
+  "BP + photo": 8,
+  "SPEC~": 5,
+  "BP (two views)": 26
+ },
+ "counts_by_tag": {
+  "SPEC": 9,
+  "BP-S": 145,
+  "BP-F": 12,
+  "BP-P": 58,
+  "MISSING": 22,
+  "BP-R": 30,
+  "PH-M": 56,
+  "BP-F+PH-R": 5,
+  "PH-M+PH-R": 2,
+  "SPEC~": 5,
+  "BP-S+BP-P": 1,
+  "BP-S+BP-F": 1,
+  "BP-P+BP-R": 1,
+  "BP-S+BP-R": 1,
+  "PH-B": 2,
+  "PH-T": 4,
+  "BP-R+PH-T": 2,
+  "BP-S+PH-M": 1,
+  "BP-P+BP-S": 22
+ },
+ "sheets": [
+  {
+   "no": 1,
+   "name": "general_side_plan",
+   "file": "01_general_side_plan.png",
+   "title": "전체 배치도 — 측면 · 평면",
+   "dims": [
+    "ga.arch.gap",
+    "ga.archF.r",
+    "ga.archF.top",
+    "ga.archR.r",
+    "ga.archR.top",
+    "ga.backFoot.x",
+    "ga.backTop.x",
+    "ga.belt",
+    "ga.bonnetLead.x",
+    "ga.bonnetRear.x",
+    "ga.bootSide.y",
+    "ga.deck.z",
+    "ga.deckEnd.x",
+    "ga.dlo.door",
+    "ga.dlo.q",
+    "ga.door.len",
+    "ga.doorF.x",
+    "ga.doorR.x",
+    "ga.flare",
+    "ga.fuel.x",
+    "ga.fuel.z",
+    "ga.glass.top",
+    "ga.handle.x",
+    "ga.handle.z",
+    "ga.height",
+    "ga.hubZ",
+    "ga.length",
+    "ga.lipZ",
+    "ga.lower",
+    "ga.mirror.x",
+    "ga.mirror.z",
+    "ga.ohF",
+    "ga.ohR",
+    "ga.rep.x",
+    "ga.rep.z",
+    "ga.roof.w",
+    "ga.screenFoot.x",
+    "ga.screenFoot.z",
+    "ga.screenTop.x",
+    "ga.seamF.z",
+    "ga.seamR.x",
+    "ga.seamR.z",
+    "ga.seamRs.z",
+    "ga.sill",
+    "ga.skirtZ",
+    "ga.trackF",
+    "ga.trackR",
+    "ga.waist",
+    "ga.wheelbase",
+    "ga.width",
+    "ga.widthDoor",
+    "ga.wing.top"
+   ]
+  },
+  {
+   "no": 2,
+   "name": "general_front_rear",
+   "file": "02_general_front_rear.png",
+   "title": "전체 배치도 — 정면 · 후면",
+   "dims": [
+    "ga.arch.gap",
+    "ga.archF.r",
+    "ga.archF.top",
+    "ga.archR.r",
+    "ga.archR.top",
+    "ga.backFoot.x",
+    "ga.backTop.x",
+    "ga.belt",
+    "ga.bonnetLead.x",
+    "ga.bonnetRear.x",
+    "ga.bootRear.z",
+    "ga.bootSide.y",
+    "ga.deck.z",
+    "ga.deckEnd.x",
+    "ga.dlo.door",
+    "ga.dlo.q",
+    "ga.door.len",
+    "ga.doorF.x",
+    "ga.doorR.x",
+    "ga.flare",
+    "ga.fuel.x",
+    "ga.fuel.z",
+    "ga.glass.top",
+    "ga.handle.x",
+    "ga.handle.z",
+    "ga.height",
+    "ga.hubZ",
+    "ga.length",
+    "ga.lipZ",
+    "ga.lower",
+    "ga.mirror.span",
+    "ga.mirror.x",
+    "ga.mirror.z",
+    "ga.ohF",
+    "ga.ohR",
+    "ga.rep.x",
+    "ga.rep.z",
+    "ga.roof.w",
+    "ga.screenFoot.x",
+    "ga.screenFoot.z",
+    "ga.screenTop.x",
+    "ga.seamF.z",
+    "ga.seamR.x",
+    "ga.seamR.z",
+    "ga.seamRs.z",
+    "ga.sill",
+    "ga.skirtZ",
+    "ga.trackF",
+    "ga.trackR",
+    "ga.tyreOut.F",
+    "ga.tyreOut.R",
+    "ga.waist",
+    "ga.wheelbase",
+    "ga.width",
+    "ga.widthDoor",
+    "ga.wing.top",
+    "gr.wTop",
+    "hl.yout",
+    "hl.ytip",
+    "hl.z1",
+    "rb.plW",
+    "rb.t1",
+    "rb.t2",
+    "rw.span",
+    "rw.t",
+    "tp.pitch",
+    "tp.z"
+   ]
+  },
+  {
+   "no": 3,
+   "name": "body_sections",
+   "file": "03_body_sections.png",
+   "title": "차체 단면 — 스테이션 15개와 평면 곡률",
+   "dims": [
+    "sec.1250.out",
+    "sec.1250.보닛 닫힘선.y",
+    "sec.1250.보닛 선.y",
+    "sec.1250.중심선 윗면",
+    "sec.1250.펜더 능선",
+    "sec.1250.허리 크리스.z",
+    "sec.1560.out",
+    "sec.1560.스커트 아랫변.z",
+    "sec.1560.아래 선.z",
+    "sec.1560.중심선 윗면",
+    "sec.1560.허리 크리스.z",
+    "sec.1900.out",
+    "sec.1900.문 아랫변.z",
+    "sec.1900.벨트",
+    "sec.1900.스커트 아랫변.z",
+    "sec.1900.아래 선.z",
+    "sec.1900.앞 유리 옆.y",
+    "sec.1900.유리 윗변.y",
+    "sec.1900.중심선 윗면",
+    "sec.1900.허리 크리스.z",
+    "sec.2200.out",
+    "sec.2200.문 아랫변.z",
+    "sec.2200.벨트",
+    "sec.2200.스커트 아랫변.z",
+    "sec.2200.아래 선.z",
+    "sec.2200.유리 윗변.y",
+    "sec.2200.중심선 윗면",
+    "sec.2200.지붕 레일",
+    "sec.2200.허리 크리스.z",
+    "sec.250.out",
+    "sec.250.립 아래.z",
+    "sec.250.립 윗선.z",
+    "sec.250.범퍼 이음.z",
+    "sec.250.보닛 선.y",
+    "sec.250.중심선 윗면",
+    "sec.2500.out",
+    "sec.2500.문 아랫변.z",
+    "sec.2500.벨트",
+    "sec.2500.스커트 아랫변.z",
+    "sec.2500.아래 선.z",
+    "sec.2500.유리 윗변.y",
+    "sec.2500.중심선 윗면",
+    "sec.2500.지붕 레일",
+    "sec.2500.허리 크리스.z",
+    "sec.2790.out",
+    "sec.2790.벨트",
+    "sec.2790.스커트 아랫변.z",
+    "sec.2790.아래 선.z",
+    "sec.2790.유리 윗변.y",
+    "sec.2790.중심선 윗면",
+    "sec.2790.지붕 레일",
+    "sec.2790.허리 크리스.z",
+    "sec.3100.out",
+    "sec.3100.벨트.y",
+    "sec.3100.스커트 아랫변.z",
+    "sec.3100.유리 윗변.y",
+    "sec.3100.중심선 윗면",
+    "sec.3100.지붕 레일",
+    "sec.3100.허리 크리스",
+    "sec.3400.out",
+    "sec.3400.뒤 유리 옆.y",
+    "sec.3400.벨트.y",
+    "sec.3400.유리 윗변.y",
+    "sec.3400.중심선 윗면",
+    "sec.3400.지붕 레일",
+    "sec.3400.허리 크리스",
+    "sec.3670.out",
+    "sec.3670.뒤 어깨",
+    "sec.3670.뒤 유리 옆.y",
+    "sec.3670.중심선 윗면",
+    "sec.3670.지붕 레일",
+    "sec.3670.허리 크리스",
+    "sec.3950.out",
+    "sec.3950.뒤 어깨",
+    "sec.3950.뒤 유리 옆.y",
+    "sec.3950.중심선 윗면",
+    "sec.3950.지붕 레일",
+    "sec.3950.허리 크리스",
+    "sec.4250.out",
+    "sec.4250.뒤 어깨",
+    "sec.4250.범퍼 아래.z",
+    "sec.4250.범퍼 옆 이음.z",
+    "sec.4250.중심선 윗면",
+    "sec.4250.지붕 레일.y",
+    "sec.4250.허리 크리스",
+    "sec.4470.out",
+    "sec.4470.범퍼 아래.z",
+    "sec.4470.중심선 윗면",
+    "sec.600.out",
+    "sec.600.보닛 닫힘선.y",
+    "sec.600.보닛 선.y",
+    "sec.600.중심선 윗면",
+    "sec.600.펜더 능선",
+    "sec.600.허리 크리스.z",
+    "sec.950.out",
+    "sec.950.보닛 닫힘선.y",
+    "sec.950.보닛 선.y",
+    "sec.950.중심선 윗면",
+    "sec.950.펜더 능선"
+   ]
+  },
+  {
+   "no": 4,
+   "name": "head_lamp",
+   "file": "04_head_lamp.png",
+   "title": "헤드램프 (왼쪽, 정면 · 측면 · 평면)",
+   "dims": [
+    "hl.crown",
+    "hl.div",
+    "hl.h",
+    "hl.len",
+    "hl.rake",
+    "hl.rise",
+    "hl.s1",
+    "hl.s2",
+    "hl.s3",
+    "hl.s4",
+    "hl.s5",
+    "hl.x0",
+    "hl.x1",
+    "hl.xin",
+    "hl.yin0",
+    "hl.yin1",
+    "hl.yout",
+    "hl.ytip",
+    "hl.z0",
+    "hl.z1"
+   ]
+  },
+  {
+   "no": 5,
+   "name": "grille",
+   "file": "05_grille.png",
+   "title": "그릴 (정면 · 측면 · 평면)",
+   "dims": [
+    "gr.bar",
+    "gr.depth",
+    "gr.emH",
+    "gr.emW",
+    "gr.emZ",
+    "gr.h",
+    "gr.pillar",
+    "gr.pitch",
+    "gr.rake",
+    "gr.wBot",
+    "gr.wTop",
+    "gr.zBot",
+    "gr.zTop"
+   ]
+  },
+  {
+   "no": 6,
+   "name": "front_bumper",
+   "file": "06_front_bumper.png",
+   "title": "앞 범퍼 (박물관 차의 후기형: 정면 · 측면 · 평면)",
+   "dims": [
+    "fb.bpInZ1",
+    "fb.bpPocket",
+    "fb.cX0",
+    "fb.cX1",
+    "fb.cZ0",
+    "fb.cZ1",
+    "fb.cornerX",
+    "fb.dRim",
+    "fb.dY0",
+    "fb.dY1",
+    "fb.dZ0",
+    "fb.dZ1",
+    "fb.faceX",
+    "fb.fogD",
+    "fb.fogY",
+    "fb.fogZ",
+    "fb.hZ0",
+    "fb.hZ1",
+    "fb.inR",
+    "fb.inStep",
+    "fb.inW0",
+    "fb.inW1",
+    "fb.inZ0",
+    "fb.inZ1",
+    "fb.lY0",
+    "fb.lY1",
+    "fb.lipX",
+    "fb.lipZ0",
+    "fb.lipZ1",
+    "fb.mY0",
+    "fb.mY1",
+    "fb.midZ",
+    "fb.pR",
+    "fb.pRim",
+    "fb.pY0",
+    "fb.pY1",
+    "fb.pZ0",
+    "fb.pZ1",
+    "fb.plH",
+    "fb.plW",
+    "fb.plZ",
+    "fb.sDiv",
+    "fb.sY0",
+    "fb.sY1",
+    "fb.sZ0",
+    "fb.sZ1",
+    "fb.shelfZ",
+    "fb.trW"
+   ]
+  },
+  {
+   "no": 7,
+   "name": "bonnet",
+   "file": "07_bonnet.png",
+   "title": "보닛 (평면 · 측면 · 정면)",
+   "dims": [
+    "bn.crF",
+    "bn.crR",
+    "bn.crown",
+    "bn.gap",
+    "bn.len",
+    "bn.sideBack",
+    "bn.vents",
+    "bn.wAxle",
+    "bn.wFront",
+    "bn.wRear",
+    "bn.wash.x",
+    "bn.wash.y",
+    "bn.zAxle",
+    "bn.zLead",
+    "bn.zRear"
+   ]
+  },
+  {
+   "no": 8,
+   "name": "front_wing",
+   "file": "08_front_wing.png",
+   "title": "앞 펜더(윙)와 옆 리피터 (측면 · 평면 · 정면)",
+   "dims": [
+    "fw.crestY",
+    "fw.crestZ0",
+    "fw.crestZ1",
+    "fw.len",
+    "fw.outY",
+    "fw.rearTop",
+    "fw.repH",
+    "fw.repR",
+    "fw.repW",
+    "fw.seamX",
+    "fw.shutY",
+    "fw.tumble",
+    "fw.waistZ",
+    "ga.arch.gap",
+    "ga.archF.r",
+    "ga.archF.top",
+    "ga.flare",
+    "ga.rep.x",
+    "ga.rep.z"
+   ]
+  },
+  {
+   "no": 9,
+   "name": "door",
+   "file": "09_door.png",
+   "title": "문 (측면 · 평면 · 단면 x 2200)",
+   "dims": [
+    "dr.beltY",
+    "dr.frame",
+    "dr.frameSec",
+    "dr.frontBot",
+    "dr.glassH",
+    "dr.glassL",
+    "dr.h",
+    "dr.hFlapZ",
+    "dr.hH",
+    "dr.hW",
+    "dr.key",
+    "dr.rearBot",
+    "dr.rearTop",
+    "dr.sail",
+    "dr.tumble",
+    "dr.y",
+    "dr.zBot",
+    "dr.zTop",
+    "fw.rearTop",
+    "ga.door.len",
+    "ga.doorF.x",
+    "ga.doorR.x",
+    "ga.handle.x",
+    "ga.lower",
+    "ga.waist"
+   ]
+  },
+  {
+   "no": 10,
+   "name": "mirror",
+   "file": "10_mirror.png",
+   "title": "도어 미러 (정면 · 측면 · 평면)",
+   "dims": [
+    "ga.mirror.span",
+    "ga.mirror.x",
+    "ga.mirror.z",
+    "mr.d",
+    "mr.faceRake",
+    "mr.glass",
+    "mr.h",
+    "mr.r",
+    "mr.repeater",
+    "mr.stalk",
+    "mr.stalkZ",
+    "mr.sweep",
+    "mr.w",
+    "mr.y0",
+    "mr.y1",
+    "mr.z0"
+   ]
+  },
+  {
+   "no": 11,
+   "name": "rear_wing",
+   "file": "11_rear_wing.png",
+   "title": "리어 윙 (측면 · 후면 · 평면)",
+   "dims": [
+    "rw.bulge",
+    "rw.chord",
+    "rw.footX0",
+    "rw.footX1",
+    "rw.headX",
+    "rw.headZ",
+    "rw.lip",
+    "rw.recess",
+    "rw.s1",
+    "rw.s2",
+    "rw.s3",
+    "rw.sec",
+    "rw.span",
+    "rw.stop",
+    "rw.t",
+    "rw.tFoot",
+    "rw.tTop",
+    "rw.z0",
+    "rw.z1"
+   ]
+  },
+  {
+   "no": 12,
+   "name": "tail_panel",
+   "file": "12_tail_panel.png",
+   "title": "테일 패널과 테일램프 (후면 · 측면 · 평면)",
+   "dims": [
+    "tp.amber",
+    "tp.d",
+    "tp.depth",
+    "tp.emZ",
+    "tp.gap",
+    "tp.garW",
+    "tp.hH",
+    "tp.hTop",
+    "tp.pitch",
+    "tp.rIn",
+    "tp.rOut",
+    "tp.rake",
+    "tp.sH",
+    "tp.sZ0",
+    "tp.sZ1",
+    "tp.yIn",
+    "tp.yInBot",
+    "tp.yInTop",
+    "tp.yOut",
+    "tp.yOutEnd",
+    "tp.z"
+   ]
+  },
+  {
+   "no": 13,
+   "name": "rear_bumper",
+   "file": "13_rear_bumper.png",
+   "title": "뒤 범퍼 (후면 · 측면 · 평면)",
+   "dims": [
+    "ga.seamRs.z",
+    "rb.botZ",
+    "rb.cornerR",
+    "rb.creaseZ2",
+    "rb.exY0",
+    "rb.exY1",
+    "rb.exZ",
+    "rb.maxZ",
+    "rb.plStep",
+    "rb.plW",
+    "rb.plZ0",
+    "rb.plZ1",
+    "rb.rearX",
+    "rb.seamX",
+    "rb.sideBot",
+    "rb.t1",
+    "rb.t2",
+    "rb.tD",
+    "rb.tX",
+    "rb.tZ",
+    "rb.topZ",
+    "rb.tuck",
+    "rb.tuckX"
+   ]
+  },
+  {
+   "no": 14,
+   "name": "wheels",
+   "file": "14_wheels.png",
+   "title": "휠과 타이어 (측면 · 정면 · 뒤 아치)",
+   "dims": [
+    "ga.arch.gap",
+    "ga.archF.r",
+    "ga.archR.r",
+    "ga.flare",
+    "ga.trackF",
+    "ga.trackR",
+    "ga.tyreOut.F",
+    "ga.tyreOut.R",
+    "wh.cap",
+    "wh.disc",
+    "wh.hubZ",
+    "wh.offset",
+    "wh.pcd",
+    "wh.rimD",
+    "wh.rimEdge",
+    "wh.rimIn",
+    "wh.rimW",
+    "wh.spokeW",
+    "wh.spokes",
+    "wh.tyreD",
+    "wh.tyreW"
+   ]
+  },
+  {
+   "no": 15,
+   "name": "side_skirts",
+   "file": "15_side_skirts.png",
+   "title": "사이드 스커트 (측면 · 정면 실루엣 · 단면)",
+   "dims": [
+    "ga.lower",
+    "ga.sill",
+    "ga.skirtZ",
+    "sk.crease",
+    "sk.env",
+    "sk.h",
+    "sk.kick",
+    "sk.len",
+    "sk.under",
+    "sk.y",
+    "sk.zBot",
+    "sk.zTop"
+   ]
+  },
+  {
+   "no": 16,
+   "name": "missing_and_conflicts",
+   "file": "16_missing_and_conflicts.png",
+   "title": "없는 자료(요청)와 자료끼리의 충돌",
+   "dims": [
+    "bn.crown",
+    "bn.gap",
+    "dr.frameSec",
+    "dr.key",
+    "fb.inStep",
+    "fb.sDiv",
+    "fw.repR",
+    "ga.fuel.z",
+    "gr.depth",
+    "gr.emH",
+    "gr.pitch",
+    "hl.crown",
+    "mr.glass",
+    "mr.sweep",
+    "rb.cornerR",
+    "rb.plStep",
+    "rw.bulge",
+    "rw.sec",
+    "sk.y",
+    "tp.depth",
+    "wh.disc",
+    "wh.spokeW"
+   ]
+  }
+ ],
+ "measures": {
+  "ga.length": {
+   "v": 4675,
+   "src": "SPEC",
+   "label": "전장",
+   "note": "도면 측면·평면은 4,638 (코끝 12.0 px, 꼬리 855.4 px, 5.495 mm/px)",
+   "c": "C1"
+  },
+  "ga.width": {
+   "v": 1780,
+   "src": "SPEC",
+   "label": "전폭(미러 제외)",
+   "note": "정면·후면·평면의 가로 축척을 이 값에 맞춤"
+  },
+  "ga.height": {
+   "v": 1360,
+   "src": "SPEC",
+   "label": "전고",
+   "note": "측면도의 세로 축척을 이 값에 맞춤 (가로 축척으로 재면 1,363)"
+  },
+  "ga.wheelbase": {
+   "v": 2720,
+   "src": "SPEC",
+   "label": "휠베이스",
+   "note": "측면도 타이어 원 맞춤 중심 183.25 / 678.25 px, 가로 축척의 기준"
+  },
+  "ga.trackF": {
+   "v": 1480,
+   "src": "SPEC",
+   "label": "앞 윤거",
+   "chk": "도면 정면: 타이어 안/밖 모서리 620/862 → 1,482"
+  },
+  "ga.trackR": {
+   "v": 1490,
+   "src": "SPEC",
+   "label": "뒤 윤거",
+   "chk": "도면 후면: 타이어 624/862 → 1,486"
+  },
+  "ga.ohF": {
+   "v": 940,
+   "src": "BP-S",
+   "label": "앞 오버행(코끝→앞 축)",
+   "note": "공표 전장과 37 mm 차이는 배분하지 않음",
+   "c": "C1"
+  },
+  "ga.ohR": {
+   "v": 978,
+   "src": "BP-S",
+   "label": "뒤 오버행(뒤 축→꼬리)",
+   "c": "C1"
+  },
+  "ga.hubZ": {
+   "v": 326,
+   "src": "BP-S",
+   "label": "휠 중심 높이",
+   "note": "앞 326, 뒤 324 (타이어 반지름 제원 326)"
+  },
+  "ga.archF.r": {
+   "v": 398,
+   "src": "BP-S",
+   "label": "앞 아치 개구부 반지름",
+   "note": "중심 x 952, z 290 (허브보다 36 낮음). 최소제곱 401, 현 3개 390~399",
+   "c": "C15"
+  },
+  "ga.archR.r": {
+   "v": 368,
+   "src": "BP-S",
+   "label": "뒤 아치 개구부 반지름",
+   "note": "중심 x 3678, z 322. 현 2개가 ±4 안",
+   "c": "C15"
+  },
+  "ga.archF.top": {
+   "v": 688,
+   "src": "BP-S",
+   "label": "앞 아치 꼭대기 높이"
+  },
+  "ga.archR.top": {
+   "v": 694,
+   "src": "BP-S",
+   "label": "뒤 아치 꼭대기 높이"
+  },
+  "ga.arch.gap": {
+   "v": 38,
+   "src": "BP-S",
+   "label": "타이어 위 ~ 아치 틈",
+   "note": "타이어 꼭대기 652 (제원 반지름), 앞 36 / 뒤 42"
+  },
+  "ga.flare": {
+   "v": 25,
+   "src": "BP-S",
+   "label": "아치 플레어 띠(립 오프셋)",
+   "note": "개구부 선 바깥의 둘째 선까지. 둘레에서 17~44로 변함 (±12)"
+  },
+  "ga.belt": {
+   "v": 916,
+   "src": "BP-S",
+   "label": "벨트라인 높이(문 윗변, x 2600)",
+   "note": "x 2000에서 906, 유리 아랫선은 +14~17"
+  },
+  "ga.waist": {
+   "v": 756,
+   "src": "BP-S",
+   "label": "허리 크리스 높이(x 2600)",
+   "note": "x 1560에서 730 → x 3400에서 772"
+  },
+  "ga.lower": {
+   "v": 394,
+   "src": "BP-S",
+   "label": "아래 캐릭터 라인(x 2600)",
+   "note": "두 줄 377 / 394"
+  },
+  "ga.sill": {
+   "v": 270,
+   "src": "BP-S",
+   "label": "문 아랫변 높이"
+  },
+  "ga.skirtZ": {
+   "v": 204,
+   "src": "BP-S",
+   "label": "스커트 아랫변 높이",
+   "note": "x 1560에서 181, x 3100에서 186"
+  },
+  "ga.screenFoot.x": {
+   "v": 1398,
+   "src": "BP-S",
+   "label": "앞 유리 발 x",
+   "note": "z 970"
+  },
+  "ga.screenTop.x": {
+   "v": 2060,
+   "src": "BP-S",
+   "label": "앞 유리 윗변 x",
+   "note": "z 1305"
+  },
+  "ga.backTop.x": {
+   "v": 3203,
+   "src": "BP-S",
+   "label": "뒤 유리 윗변 x",
+   "note": "z 1325"
+  },
+  "ga.backFoot.x": {
+   "v": 4050,
+   "src": "BP-S",
+   "label": "뒤 유리 발 x",
+   "note": "z 1024"
+  },
+  "ga.deckEnd.x": {
+   "v": 4472,
+   "src": "BP-S",
+   "label": "데크 뒤끝 x",
+   "note": "z 994"
+  },
+  "ga.screenFoot.z": {
+   "v": 970,
+   "src": "BP-S",
+   "label": "카울(앞 유리 발) 높이"
+  },
+  "ga.deck.z": {
+   "v": 1003,
+   "src": "BP-S",
+   "label": "데크 높이(x 4300)"
+  },
+  "ga.bonnetLead.x": {
+   "v": 123,
+   "src": "BP-S",
+   "label": "보닛 앞끝 x",
+   "note": "z 700"
+  },
+  "ga.doorF.x": {
+   "v": 1517,
+   "src": "BP-S",
+   "label": "문 앞 절단선 x (z 600)",
+   "note": "z 900에서 1583, z 300에서 1556"
+  },
+  "ga.doorR.x": {
+   "v": 2861,
+   "src": "BP-S",
+   "label": "문 뒤 절단선 x (z 600)",
+   "note": "z 900에서 2872, z 300에서 2740"
+  },
+  "ga.door.len": {
+   "v": 1344,
+   "src": "BP-S",
+   "label": "문 길이(z 600)"
+  },
+  "ga.dlo.door": {
+   "v": "1714~2771",
+   "src": "BP-S",
+   "label": "문 유리 x 범위",
+   "note": "z 916~1288"
+  },
+  "ga.dlo.q": {
+   "v": "2827~3348",
+   "src": "BP-S",
+   "label": "쿼터 유리 x 범위",
+   "note": "z 976~1265"
+  },
+  "ga.glass.top": {
+   "v": 1288,
+   "src": "BP-S",
+   "label": "옆 유리 윗변 높이"
+  },
+  "ga.handle.x": {
+   "v": 2619,
+   "src": "BP-S",
+   "label": "손잡이 앞끝 x"
+  },
+  "ga.handle.z": {
+   "v": 815,
+   "src": "BP-S",
+   "label": "손잡이 중심 높이"
+  },
+  "ga.mirror.x": {
+   "v": 1868,
+   "src": "BP-S",
+   "label": "미러 하우징 중심 x",
+   "note": "1804~1932"
+  },
+  "ga.mirror.z": {
+   "v": 980,
+   "src": "BP-S",
+   "label": "미러 하우징 중심 높이",
+   "note": "916~1043",
+   "c": "C6"
+  },
+  "ga.mirror.span": {
+   "v": 1923,
+   "src": "BP-F",
+   "label": "미러 끝~끝 폭"
+  },
+  "ga.rep.x": {
+   "v": 1452,
+   "src": "BP-S",
+   "label": "옆 리피터 중심 x"
+  },
+  "ga.rep.z": {
+   "v": 619,
+   "src": "BP-S",
+   "label": "옆 리피터 중심 높이"
+  },
+  "ga.fuel.x": {
+   "v": 4000,
+   "src": "BP-P",
+   "label": "주유구 뚜껑 중심 x (차의 오른쪽)",
+   "note": "3913~4086. 4차는 사진 어림 3850~4010",
+   "c": "C8"
+  },
+  "ga.fuel.z": {
+   "v": null,
+   "src": "MISSING",
+   "label": "주유구 뚜껑 높이·세로 크기",
+   "note": "평면도에만 있음. 오른쪽 옆 직각 사진 필요"
+  },
+  "ga.seamF.z": {
+   "v": 577,
+   "src": "BP-S",
+   "label": "앞 범퍼 윗 이음선 높이"
+  },
+  "ga.seamR.z": {
+   "v": 687,
+   "src": "BP-S",
+   "label": "뒤 범퍼 윗 이음선 높이(꼬리)",
+   "note": "후면도 669, 확대 사진은 띠 바로 아래",
+   "c": "C11"
+  },
+  "ga.seamRs.z": {
+   "v": 500,
+   "src": "BP-S",
+   "label": "뒤 범퍼 옆 이음선 높이",
+   "note": "아치에서 482 → x 4405에서 509, 거기서 수직으로 687까지"
+  },
+  "ga.seamR.x": {
+   "v": 4405,
+   "src": "BP-S",
+   "label": "뒤 범퍼 세로 이음선 x"
+  },
+  "ga.wing.top": {
+   "v": 1190,
+   "src": "BP-S",
+   "label": "윙 지주 머리 높이"
+  },
+  "ga.widthDoor": {
+   "v": 1690,
+   "src": "BP-P",
+   "label": "문 구간 폭",
+   "note": "반폭 845"
+  },
+  "ga.bonnetRear.x": {
+   "v": 1306,
+   "src": "BP-P",
+   "label": "보닛 뒤끝 x (중심선)",
+   "note": "옆에서는 1542까지 뒤로 감"
+  },
+  "ga.bootSide.y": {
+   "v": 606,
+   "src": "BP-P",
+   "label": "트렁크 옆 닫힘선 반폭",
+   "note": "윙 지주 바깥선과 겹쳐 그려짐"
+  },
+  "ga.bootRear.z": {
+   "v": 665,
+   "src": "BP-R",
+   "label": "트렁크 뚜껑 아랫변 높이(후면)"
+  },
+  "ga.roof.w": {
+   "v": 1014,
+   "src": "BP-P",
+   "label": "지붕 레일 사이 폭(x 2500)",
+   "note": "레일 반폭 507~517"
+  },
+  "ga.lipZ": {
+   "v": 162,
+   "src": "BP-S",
+   "label": "앞 립 최저 높이"
+  },
+  "ga.tyreOut.F": {
+   "v": 28,
+   "src": "BP-F",
+   "label": "앞 타이어 바깥면 ~ 차폭선",
+   "note": "타이어 바깥 862, 차체 890"
+  },
+  "ga.tyreOut.R": {
+   "v": 22,
+   "src": "BP-R",
+   "label": "뒤 타이어 바깥면 ~ 차폭선",
+   "note": "윤거 1490 + 단면 245"
+  },
+  "hl.z0": {
+   "v": 590,
+   "src": "PH-M",
+   "label": "램프 띠 아랫변 높이",
+   "note": "측면도 580, 정면도 566",
+   "c": "C2",
+   "via": "§23"
+  },
+  "hl.z1": {
+   "v": 700,
+   "src": "PH-M",
+   "label": "램프 띠 윗변 높이",
+   "note": "측면도 707, 정면도 690",
+   "c": "C2",
+   "via": "§23"
+  },
+  "hl.h": {
+   "v": 113,
+   "src": "BP-F+PH-R",
+   "label": "렌즈 높이",
+   "note": "정면 두 자료 110~117. 측면도는 감긴 윤곽이라 127",
+   "via": "§23",
+   "chk": "정면도 재판독 566~690 = 124 (윤곽선 포함)"
+  },
+  "hl.yin0": {
+   "v": 297,
+   "src": "PH-M",
+   "label": "안쪽 끝 아래 반폭",
+   "note": "정면도 305",
+   "via": "§23",
+   "chk": "정면도 305"
+  },
+  "hl.yin1": {
+   "v": 340,
+   "src": "PH-M",
+   "label": "안쪽 끝 위 반폭",
+   "note": "정면도 345",
+   "via": "§23",
+   "chk": "정면도 345"
+  },
+  "hl.yout": {
+   "v": 780,
+   "src": "PH-M+PH-R",
+   "label": "렌즈 바깥 끝 반폭",
+   "note": "도면은 835까지 그림(끝점 조각 포함)",
+   "c": "C17",
+   "via": "§23"
+  },
+  "hl.ytip": {
+   "v": 835,
+   "src": "BP-F",
+   "label": "펜더 끝점(차체색) 반폭"
+  },
+  "hl.len": {
+   "v": 440,
+   "src": "PH-M+PH-R",
+   "label": "렌즈 길이(윗변, 정면 투영)",
+   "note": "340 → 780"
+  },
+  "hl.x0": {
+   "v": 124,
+   "src": "BP-S",
+   "label": "렌즈 앞끝 x (z 640)"
+  },
+  "hl.x1": {
+   "v": 451,
+   "src": "BP-S",
+   "label": "렌즈 뒤끝 x (옆으로 감긴 끝)"
+  },
+  "hl.rake": {
+   "v": 23,
+   "src": "BP-S",
+   "label": "앞면 기울기(수직에서, 도)",
+   "note": "아래 (100, 585) → 위 (150, 705)"
+  },
+  "hl.xin": {
+   "v": 105,
+   "src": "BP-P",
+   "label": "안쪽 끝의 x (평면)"
+  },
+  "hl.s1": {
+   "v": 57,
+   "src": "PH-M",
+   "label": "그을린 안쪽 끝 길이 (0~0.13)",
+   "via": "§21"
+  },
+  "hl.s2": {
+   "v": 88,
+   "src": "PH-M",
+   "label": "상향등 네모 그릇 길이 (0.13~0.33)",
+   "via": "§21"
+  },
+  "hl.s3": {
+   "v": 101,
+   "src": "PH-M",
+   "label": "프로젝터 그릇 길이 (0.40~0.63)",
+   "note": "중심 0.55 (242 mm)",
+   "via": "§23"
+  },
+  "hl.s4": {
+   "v": 92,
+   "src": "PH-M",
+   "label": "코너등 길이 (0.67~0.88)",
+   "note": "주황 전구 포함",
+   "via": "§23"
+  },
+  "hl.s5": {
+   "v": 53,
+   "src": "PH-M",
+   "label": "어두운 바깥 끝 (0.88~1.0)",
+   "via": "§21"
+  },
+  "hl.div": {
+   "v": 31,
+   "src": "PH-M",
+   "label": "상향등~프로젝터 칸막이 (0.33~0.40)",
+   "via": "§21"
+  },
+  "hl.crown": {
+   "v": null,
+   "src": "MISSING",
+   "label": "렌즈 볼록 깊이(평탄도)",
+   "note": "4차는 20 mm로 가정. 위나 옆에서 본 확대 사진 필요",
+   "generic": {
+    "hl_lens_crown": {
+     "value": [
+      5,
+      10
+     ],
+     "unit": "mm",
+     "how": "lens profile over 115 mm height; straight across in plan",
+     "part": "headlamp outer lens",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "hl_housing_depth": {
+     "value": {
+      "inner_glass": [
+       30,
+       35
+      ],
+      "reflector": [
+       50,
+       95
+      ],
+      "back": [
+       105,
+       115
+      ]
+     },
+     "unit": "mm",
+     "how": "rays through each lamp, depth behind the outer lens",
+     "part": "headlamp",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "hl_housing_depth_frl": {
+     "value": {
+      "bowl": [
+       70,
+       90
+      ],
+      "divider": 45,
+      "rim": [
+       25,
+       35
+      ]
+     },
+     "unit": "mm",
+     "how": "rays through the case behind the glass",
+     "part": "headlamp case",
+     "ref": "FR Legends-style reference chassis"
+    }
+   }
+  },
+  "hl.rise": {
+   "v": 10,
+   "src": "PH-M",
+   "label": "보닛 앞면으로 올라선 높이",
+   "via": "§21"
+  },
+  "gr.wTop": {
+   "v": 596,
+   "src": "BP-F+PH-R",
+   "label": "구멍 위 폭",
+   "via": "§23",
+   "chk": "정면도 재판독 600"
+  },
+  "gr.wBot": {
+   "v": 510,
+   "src": "BP-F+PH-R",
+   "label": "구멍 아래 폭",
+   "via": "§23",
+   "chk": "정면도 재판독 510"
+  },
+  "gr.h": {
+   "v": 85,
+   "src": "BP-F+PH-R",
+   "label": "구멍 높이",
+   "via": "§23",
+   "chk": "정면도 재판독 88"
+  },
+  "gr.zTop": {
+   "v": 692,
+   "src": "PH-M",
+   "label": "구멍 윗변 높이",
+   "note": "카메라 재판독 ±10",
+   "c": "C2",
+   "chk": "새로 읽음"
+  },
+  "gr.zBot": {
+   "v": 607,
+   "src": "PH-M",
+   "label": "구멍 아랫변 높이",
+   "note": "카메라 재판독 ±10",
+   "c": "C2",
+   "chk": "새로 읽음"
+  },
+  "gr.pillar": {
+   "v": 42,
+   "src": "PH-M",
+   "label": "기운 기둥 폭",
+   "note": "위 298→340, 아래 255→297",
+   "via": "§21"
+  },
+  "gr.rake": {
+   "v": 27,
+   "src": "BP-F+PH-R",
+   "label": "기둥 기울기(정면, 수직에서, 도)",
+   "note": "(298-255)/85"
+  },
+  "gr.emW": {
+   "v": 100,
+   "src": "PH-M",
+   "label": "엠블럼 자리 폭",
+   "via": "§23"
+  },
+  "gr.emZ": {
+   "v": 641,
+   "src": "PH-M",
+   "label": "엠블럼 자리 중심 높이",
+   "note": "카메라 맞춤 표식"
+  },
+  "gr.emH": {
+   "v": null,
+   "src": "MISSING",
+   "label": "엠블럼 자리 높이",
+   "note": "4차는 구멍 높이의 0.68로 가정"
+  },
+  "gr.depth": {
+   "v": null,
+   "src": "MISSING",
+   "label": "그물 판이 물러난 깊이",
+   "note": "4차는 42~75 mm로 가정. 그릴을 위·옆에서 본 확대 사진 필요",
+   "generic": {
+    "intake_mesh_recess": {
+     "value": {
+      "mesh": [
+       48,
+       60
+      ],
+      "dark_back": [
+       70,
+       85
+      ]
+     },
+     "unit": "mm",
+     "how": "ray through the front bumper centre intake: mesh behind the bumper face, dark backing behind the mesh",
+     "part": "front bumper intake",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "kidney_recess": {
+     "value": {
+      "slats": [
+       20,
+       35
+      ],
+      "dark_back": [
+       45,
+       60
+      ]
+     },
+     "unit": "mm",
+     "how": "ray through the kidney grille: slats behind the chrome rim, dark backing behind that",
+     "part": "kidney grille",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    }
+   }
+  },
+  "gr.pitch": {
+   "v": null,
+   "src": "MISSING",
+   "label": "그물 무늬 간격",
+   "note": "마름모 무늬라는 것만 사진에서 확인. 그릴 확대 사진 필요"
+  },
+  "gr.bar": {
+   "v": 8,
+   "src": "PH-M",
+   "label": "보닛 아래 윗막대 두께",
+   "note": "700 - 692"
+  },
+  "fb.faceX": {
+   "v": 12,
+   "src": "BP-S",
+   "label": "범퍼 얼굴 x (중심선)",
+   "note": "z 450~540"
+  },
+  "fb.shelfZ": {
+   "v": 545,
+   "src": "BP-S",
+   "label": "선반 앞 모서리 높이"
+  },
+  "fb.inW0": {
+   "v": 762,
+   "src": "PH-M",
+   "label": "흡기구 아래 폭",
+   "note": "±381",
+   "via": "§21"
+  },
+  "fb.inW1": {
+   "v": 692,
+   "src": "PH-M",
+   "label": "흡기구 위 폭",
+   "note": "±346",
+   "via": "§21",
+   "chk": "윗모서리 재판독 y 376"
+  },
+  "fb.inZ0": {
+   "v": 262,
+   "src": "PH-M",
+   "label": "흡기구 아랫변(립 윗선)",
+   "via": "§21"
+  },
+  "fb.inZ1": {
+   "v": 458,
+   "src": "PH-M",
+   "label": "흡기구 윗변",
+   "via": "§21",
+   "chk": "재판독 456"
+  },
+  "fb.inR": {
+   "v": 26,
+   "src": "PH-M",
+   "label": "흡기구 윗모서리 반지름",
+   "via": "§23"
+  },
+  "fb.inStep": {
+   "v": null,
+   "src": "MISSING",
+   "label": "번호판 밑 윗변의 단 높이",
+   "note": "박물관 차는 번호판에 가림. 번호판 없는 정면 사진 필요"
+  },
+  "fb.plW": {
+   "v": 330,
+   "src": "SPEC~",
+   "label": "번호판 폭",
+   "note": "일본 중형판 330 × 165",
+   "chk": "도면 정면 336"
+  },
+  "fb.plH": {
+   "v": 165,
+   "src": "SPEC~",
+   "label": "번호판 높이",
+   "chk": "도면 정면 160, 사진 126(기운 면)"
+  },
+  "fb.plZ": {
+   "v": 417,
+   "src": "PH-M",
+   "label": "번호판 중심 높이",
+   "note": "재판독 354~480. 도면 정면 400",
+   "chk": "새로 읽음"
+  },
+  "fb.dY0": {
+   "v": 176,
+   "src": "PH-M",
+   "label": "가로대 덕트 안쪽 반폭",
+   "via": "§21",
+   "chk": "재판독 175"
+  },
+  "fb.dY1": {
+   "v": 364,
+   "src": "PH-M",
+   "label": "가로대 덕트 바깥 반폭",
+   "via": "§21",
+   "chk": "재판독 352 (12 차이)"
+  },
+  "fb.dZ0": {
+   "v": 478,
+   "src": "PH-M",
+   "label": "가로대 덕트 아랫변",
+   "via": "§21",
+   "chk": "재판독 473"
+  },
+  "fb.dZ1": {
+   "v": 518,
+   "src": "PH-M",
+   "label": "가로대 덕트 윗변",
+   "via": "§21",
+   "chk": "재판독 511"
+  },
+  "fb.dRim": {
+   "v": 15,
+   "src": "PH-M",
+   "label": "덕트 둘레 테 폭",
+   "via": "§23",
+   "chk": "재판독 11~15"
+  },
+  "fb.pY0": {
+   "v": 410,
+   "src": "PH-M",
+   "label": "포그 주머니 둘레 안쪽 반폭",
+   "via": "§21",
+   "chk": "재판독 401"
+  },
+  "fb.pY1": {
+   "v": 750,
+   "src": "PH-M",
+   "label": "포그 주머니 둘레 바깥 반폭",
+   "via": "§21"
+  },
+  "fb.pZ0": {
+   "v": 276,
+   "src": "PH-M",
+   "label": "주머니 둘레 아랫변",
+   "via": "§21"
+  },
+  "fb.pZ1": {
+   "v": 438,
+   "src": "PH-M",
+   "label": "주머니 둘레 윗변",
+   "via": "§21",
+   "chk": "재판독 438"
+  },
+  "fb.pRim": {
+   "v": 24,
+   "src": "PH-M",
+   "label": "주머니 솟은 테 폭",
+   "via": "§21"
+  },
+  "fb.pR": {
+   "v": 24,
+   "src": "PH-M",
+   "label": "주머니 모서리 반지름",
+   "via": "§23"
+  },
+  "fb.mY0": {
+   "v": 438,
+   "src": "PH-M",
+   "label": "안쪽 반(그물) 안 변",
+   "via": "§21",
+   "chk": "재판독 423"
+  },
+  "fb.mY1": {
+   "v": 572,
+   "src": "PH-M",
+   "label": "안쪽 반 바깥 변",
+   "via": "§21",
+   "chk": "재판독 564"
+  },
+  "fb.lY0": {
+   "v": 602,
+   "src": "PH-M",
+   "label": "바깥 반(등) 안 변",
+   "via": "§21",
+   "chk": "재판독 591"
+  },
+  "fb.lY1": {
+   "v": 732,
+   "src": "PH-M",
+   "label": "바깥 반 바깥 변",
+   "via": "§21"
+  },
+  "fb.hZ0": {
+   "v": 298,
+   "src": "PH-M",
+   "label": "두 반의 아랫변",
+   "via": "§21",
+   "chk": "재판독 317"
+  },
+  "fb.hZ1": {
+   "v": 420,
+   "src": "PH-M",
+   "label": "두 반의 윗변",
+   "via": "§21",
+   "chk": "재판독 407~425"
+  },
+  "fb.fogY": {
+   "v": 667,
+   "src": "PH-M",
+   "label": "둥근 주황 등 중심 반폭",
+   "via": "§21",
+   "chk": "재판독 681"
+  },
+  "fb.fogZ": {
+   "v": 359,
+   "src": "PH-M",
+   "label": "둥근 주황 등 중심 높이",
+   "via": "§21",
+   "chk": "재판독 364"
+  },
+  "fb.fogD": {
+   "v": 80,
+   "src": "PH-M",
+   "label": "둥근 주황 등 지름(테 포함)",
+   "note": "렌즈 64",
+   "via": "§21",
+   "chk": "사진 13 px × 2.9 = 76"
+  },
+  "fb.cX0": {
+   "v": 436,
+   "src": "PH-M",
+   "label": "구석 세로 덕트 앞 변 x",
+   "note": "옆면에 있음. 맞춤 오차 15 mm",
+   "via": "§21"
+  },
+  "fb.cX1": {
+   "v": 538,
+   "src": "PH-M",
+   "label": "구석 세로 덕트 뒤 변 x",
+   "via": "§21"
+  },
+  "fb.cZ0": {
+   "v": 290,
+   "src": "PH-M",
+   "label": "구석 덕트 아랫변",
+   "via": "§21"
+  },
+  "fb.cZ1": {
+   "v": 446,
+   "src": "PH-M",
+   "label": "구석 덕트 윗변",
+   "via": "§21"
+  },
+  "fb.lipZ1": {
+   "v": 262,
+   "src": "PH-M",
+   "label": "립 윗선 높이",
+   "note": "측면도 250",
+   "via": "§21",
+   "chk": "측면도 250"
+  },
+  "fb.lipZ0": {
+   "v": 172,
+   "src": "PH-M",
+   "label": "립 앞끝(최저) 높이",
+   "note": "측면도 160~170",
+   "via": "§21",
+   "chk": "측면도 162"
+  },
+  "fb.lipX": {
+   "v": 40,
+   "src": "BP-S",
+   "label": "립 앞끝 x"
+  },
+  "fb.trW": {
+   "v": 744,
+   "src": "PH-M",
+   "label": "립 가운데 받침 폭",
+   "note": "±372, z 186~250",
+   "via": "§23"
+  },
+  "fb.sY0": {
+   "v": 598,
+   "src": "PH-M",
+   "label": "립 브레이크 덕트 슬롯 안 변",
+   "via": "§23"
+  },
+  "fb.sY1": {
+   "v": 716,
+   "src": "PH-M",
+   "label": "슬롯 바깥 변",
+   "via": "§23"
+  },
+  "fb.sZ0": {
+   "v": 198,
+   "src": "PH-M",
+   "label": "슬롯 아랫변",
+   "note": "실차 립이 더 길어 약 20 mm 높게 읽혔을 수 있음",
+   "via": "§23"
+  },
+  "fb.sZ1": {
+   "v": 232,
+   "src": "PH-M",
+   "label": "슬롯 윗변",
+   "via": "§23",
+   "chk": "재판독 232"
+  },
+  "fb.sDiv": {
+   "v": null,
+   "src": "MISSING",
+   "label": "슬롯 칸막이 수와 자리",
+   "note": "실차는 둘로 보이나 사진이 어둡다. 립을 낮은 정면에서 본 사진 필요"
+  },
+  "fb.cornerX": {
+   "v": 260,
+   "src": "BP-P",
+   "label": "범퍼 구석이 옆면으로 넘어가는 x",
+   "note": "평면 윤곽: (12, 0) (18, 202) (45, 375) (70, 459) (100, 540) (260, 770)"
+  },
+  "fb.midZ": {
+   "v": 420,
+   "src": "BP-S",
+   "label": "옆면 꺾임선 높이",
+   "note": "둘째 선 400"
+  },
+  "fb.bpInZ1": {
+   "v": 432,
+   "src": "BP-F",
+   "label": "(도면의 초기형) 흡기구 윗변",
+   "note": "모델링에 쓰지 않음",
+   "c": "C3"
+  },
+  "fb.bpPocket": {
+   "v": "470~745 × 262~405",
+   "src": "BP-F",
+   "label": "(도면의 초기형) 포그 주머니",
+   "note": "둥근 등 중심 (668, 332) r 35. 쓰지 않음",
+   "c": "C3"
+  },
+  "bn.len": {
+   "v": 1183,
+   "src": "BP-S+BP-P",
+   "label": "보닛 길이(중심선)",
+   "note": "앞끝 123 → 뒤끝 1306"
+  },
+  "bn.wRear": {
+   "v": 1386,
+   "src": "BP-P",
+   "label": "뒤끝 폭",
+   "note": "닫힘선 반폭 693"
+  },
+  "bn.wAxle": {
+   "v": 1428,
+   "src": "BP-P",
+   "label": "앞 축 위 폭",
+   "note": "닫힘선 반폭 714"
+  },
+  "bn.wFront": {
+   "v": 1316,
+   "src": "BP-P",
+   "label": "앞쪽 폭(x 302)",
+   "note": "닫힘선 반폭 658"
+  },
+  "bn.crF": {
+   "v": 684,
+   "src": "BP-P",
+   "label": "가운데 솟은 면의 선 간격(x 250)",
+   "note": "반폭 342"
+  },
+  "bn.crR": {
+   "v": 868,
+   "src": "BP-P",
+   "label": "가운데 솟은 면의 선 간격(x 1250)",
+   "note": "반폭 434. 정면도에서는 341~459"
+  },
+  "bn.zLead": {
+   "v": 700,
+   "src": "BP-S",
+   "label": "앞끝 높이"
+  },
+  "bn.zAxle": {
+   "v": 925,
+   "src": "BP-S",
+   "label": "앞 축 위 높이",
+   "note": "x 250: 777, x 600: 877, x 1250: 951"
+  },
+  "bn.zRear": {
+   "v": 970,
+   "src": "BP-S",
+   "label": "뒤끝(카울) 높이"
+  },
+  "bn.sideBack": {
+   "v": 1542,
+   "src": "BP-P",
+   "label": "뒤 구석이 뒤로 간 x"
+  },
+  "bn.crown": {
+   "v": null,
+   "src": "MISSING",
+   "label": "가로 볼록(중심선 솟음)",
+   "note": "4차는 10 mm로 가정. 도면에 단면 없음"
+  },
+  "bn.vents": {
+   "v": "없음",
+   "src": "PH-M",
+   "label": "통풍구",
+   "note": "박물관·은색·보라 차 모두 민 보닛"
+  },
+  "bn.wash.x": {
+   "v": 1195,
+   "src": "BP-P",
+   "label": "워셔 노즐 x",
+   "note": "좌우 한 개씩"
+  },
+  "bn.wash.y": {
+   "v": 590,
+   "src": "BP-P",
+   "label": "워셔 노즐 간격",
+   "note": "반폭 295"
+  },
+  "bn.gap": {
+   "v": null,
+   "src": "MISSING",
+   "label": "보닛 틈 폭·안쪽 판 단면",
+   "note": "보닛을 연 사진 필요",
+   "generic": {
+    "gap_bonnet": {
+     "value": 2,
+     "unit": "mm",
+     "how": "vertical ray scan across the bonnet side and front shut lines, 0.5 mm step: dark groove 1-2 mm wide",
+     "part": "bonnet vs fender / front panel",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "bonnet_edge_return": {
+     "value": [
+      40,
+      60
+     ],
+     "unit": "mm",
+     "how": "distance of the bonnet return/inner-panel vertices from the outer skin (p90 42, max 60)",
+     "part": "bonnet",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    }
+   }
+  },
+  "fw.len": {
+   "v": 927,
+   "src": "BP-S",
+   "label": "윙 길이(범퍼 이음 → 문 앞선, z 600)",
+   "note": "590 → 1517"
+  },
+  "fw.crestZ0": {
+   "v": 796,
+   "src": "BP-S",
+   "label": "능선 높이(x 600)"
+  },
+  "fw.crestZ1": {
+   "v": 890,
+   "src": "BP-S",
+   "label": "능선 높이(x 1250)",
+   "note": "앞 축 위 857"
+  },
+  "fw.crestY": {
+   "v": 752,
+   "src": "BP-P",
+   "label": "능선 반폭(앞 축)",
+   "note": "x 600에서 733"
+  },
+  "fw.shutY": {
+   "v": 714,
+   "src": "BP-P",
+   "label": "보닛 닫힘선 반폭(앞 축)"
+  },
+  "fw.outY": {
+   "v": 887,
+   "src": "BP-P",
+   "label": "아치 위 최대 반폭",
+   "note": "차폭 1780에 맞춘 축척으로는 890"
+  },
+  "fw.waistZ": {
+   "v": 720,
+   "src": "BP-S",
+   "label": "허리 크리스 높이(x 1250)",
+   "note": "x 600에서 682"
+  },
+  "fw.repW": {
+   "v": 71,
+   "src": "BP-S",
+   "label": "옆 리피터 길이",
+   "note": "x 1416~1487"
+  },
+  "fw.repH": {
+   "v": 38,
+   "src": "BP-S",
+   "label": "옆 리피터 높이",
+   "note": "z 600~638"
+  },
+  "fw.repR": {
+   "v": null,
+   "src": "MISSING",
+   "label": "리피터 모서리 반지름·돌출",
+   "note": "도면 1픽셀 = 5.5 mm. 확대 사진 필요"
+  },
+  "fw.rearTop": {
+   "v": 1583,
+   "src": "BP-S",
+   "label": "뒤 변 위쪽 x (z 900)"
+  },
+  "fw.seamX": {
+   "v": 590,
+   "src": "BP-S",
+   "label": "범퍼 이음선이 끝나는 x"
+  },
+  "fw.tumble": {
+   "v": 135,
+   "src": "BP-P",
+   "label": "능선 → 최대 폭의 가로 차",
+   "note": "887 - 752"
+  },
+  "dr.zTop": {
+   "v": 916,
+   "src": "BP-S",
+   "label": "문 윗변(벨트) 높이",
+   "note": "x 2000: 906 → x 2600: 916"
+  },
+  "dr.zBot": {
+   "v": 270,
+   "src": "BP-S",
+   "label": "문 아랫변 높이"
+  },
+  "dr.h": {
+   "v": 646,
+   "src": "BP-S",
+   "label": "문 판 높이"
+  },
+  "dr.glassH": {
+   "v": 372,
+   "src": "BP-S",
+   "label": "문 유리 높이",
+   "note": "916 → 1288"
+  },
+  "dr.glassL": {
+   "v": 1057,
+   "src": "BP-S",
+   "label": "문 유리 길이",
+   "note": "1714 → 2771"
+  },
+  "dr.frame": {
+   "v": 13,
+   "src": "BP-S",
+   "label": "유리 둘레 이중선 간격(창틀·고무)",
+   "note": "윗변 1283 / 1296"
+  },
+  "dr.frameSec": {
+   "v": null,
+   "src": "MISSING",
+   "label": "창틀 단면·문 두께·잼",
+   "note": "파일럿은 115 / 24 × 32로 가정. 문을 연 사진 필요",
+   "generic": {
+    "door_shell_thickness": {
+     "value": [
+      105,
+      190
+     ],
+     "unit": "mm",
+     "how": "ray across the door at x 2200: outer skin to inner door card, 105 at the belt, 160-190 at mid height",
+     "part": "door (outer skin to trim panel)",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "window_frame_section": {
+     "value": null,
+     "unit": "mm",
+     "how": "the reference has frameless door glass, so no frame section; belt rubber sits 9 mm inboard of the door skin",
+     "part": "door belt",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "glass_setin_side": {
+     "value": [
+      15,
+      20
+     ],
+     "unit": "mm",
+     "how": "side glass plane vs door skin at the belt",
+     "part": "side glass",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "gap_door": {
+     "value": 2,
+     "unit": "mm",
+     "how": "horizontal ray scans along the body side at z 450 and 650, 1 mm step: door cut lines show as 1-2 mm grooves lined with a dark material, 10-40 mm deep",
+     "part": "front and rear door shut lines",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "door_jamb_depth": {
+     "value": [
+      10,
+      40
+     ],
+     "unit": "mm",
+     "how": "depth of the dark-lined door cut grooves (the jamb itself is not modelled as an open door)",
+     "part": "door cut lines",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    }
+   }
+  },
+  "dr.hW": {
+   "v": 187,
+   "src": "BP-S",
+   "label": "손잡이 둘레 길이",
+   "note": "x 2619~2806"
+  },
+  "dr.hH": {
+   "v": 71,
+   "src": "BP-S",
+   "label": "손잡이 둘레 높이",
+   "note": "z 779~850"
+  },
+  "dr.hFlapZ": {
+   "v": "790~840",
+   "src": "BP-S",
+   "label": "손잡이 플랩 높이 범위"
+  },
+  "dr.key": {
+   "v": null,
+   "src": "MISSING",
+   "label": "열쇠 구멍 자리",
+   "note": "도면은 둘레 안 뒤쪽 원, 박물관 사진은 손잡이 위 따로",
+   "c": "C16"
+  },
+  "dr.sail": {
+   "v": 131,
+   "src": "BP-S",
+   "label": "미러 삼각 자리 길이",
+   "note": "1583 → 1714"
+  },
+  "dr.rearTop": {
+   "v": 2872,
+   "src": "BP-S",
+   "label": "뒤 절단선 위쪽 x (z 900)"
+  },
+  "dr.rearBot": {
+   "v": 2740,
+   "src": "BP-S",
+   "label": "뒤 절단선 아래쪽 x (z 300)"
+  },
+  "dr.frontBot": {
+   "v": 1556,
+   "src": "BP-S",
+   "label": "앞 절단선 아래쪽 x (z 300)"
+  },
+  "dr.y": {
+   "v": 845,
+   "src": "BP-P",
+   "label": "문 구간 최대 반폭"
+  },
+  "dr.beltY": {
+   "v": 737,
+   "src": "BP-P",
+   "label": "벨트선 반폭",
+   "note": "728~739"
+  },
+  "dr.tumble": {
+   "v": 227,
+   "src": "BP-P",
+   "label": "벨트 → 지붕 레일의 가로 차(텀블홈)",
+   "note": "737 - 510 (x 2790)"
+  },
+  "mr.w": {
+   "v": 200,
+   "src": "BP-F",
+   "label": "하우징 폭",
+   "note": "y 764~964",
+   "chk": "후면도 195"
+  },
+  "mr.h": {
+   "v": 128,
+   "src": "BP-S+BP-F",
+   "label": "하우징 높이",
+   "note": "측면도 127 (916~1043), 정면도 131, 후면도 140. 박물관 사진은 108로 읽히나 그 거리에서 카메라 오차 ±20 이상",
+   "c": "C6",
+   "chk": "새로 읽음"
+  },
+  "mr.d": {
+   "v": 128,
+   "src": "BP-S",
+   "label": "하우징 앞뒤 길이",
+   "note": "x 1804~1932"
+  },
+  "mr.z0": {
+   "v": 916,
+   "src": "BP-S",
+   "label": "하우징 아랫변 높이",
+   "note": "벨트 916과 같은 높이"
+  },
+  "mr.y0": {
+   "v": 764,
+   "src": "BP-F",
+   "label": "하우징 안쪽 끝 반폭"
+  },
+  "mr.y1": {
+   "v": 964,
+   "src": "BP-F",
+   "label": "하우징 바깥 끝 반폭"
+  },
+  "mr.r": {
+   "v": 40,
+   "src": "BP-F",
+   "label": "모서리 반지름(정면)",
+   "note": "±10. 사진에서는 달걀꼴로 둥글다"
+  },
+  "mr.stalk": {
+   "v": 64,
+   "src": "BP-F",
+   "label": "목 길이(문 → 하우징)",
+   "note": "y 700~764"
+  },
+  "mr.stalkZ": {
+   "v": 955,
+   "src": "BP-F",
+   "label": "목 높이"
+  },
+  "mr.faceRake": {
+   "v": 16,
+   "src": "BP-S",
+   "label": "거울면 기울기(도)",
+   "note": "앞 선 x 1900 → 위 1932"
+  },
+  "mr.sweep": {
+   "v": null,
+   "src": "MISSING",
+   "label": "평면에서 뒤로 젖힌 각·하우징 평면 모양",
+   "note": "평면도는 측면도와 45 mm 어긋남",
+   "c": "C6",
+   "generic": {
+    "mirror_housing": {
+     "value": {
+      "length": 217,
+      "outboard": 171,
+      "height": 133,
+      "glass_w": 128,
+      "glass_h": 104,
+      "top_above_belt": 130,
+      "rel_car_length": 0.049,
+      "rel_car_height": 0.098
+     },
+     "unit": "mm",
+     "how": "bounding box of the housing and glass in the car frame",
+     "part": "door mirror",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    }
+   }
+  },
+  "mr.glass": {
+   "v": null,
+   "src": "MISSING",
+   "label": "거울 유리 크기·테 폭",
+   "note": "뒤에서 본 미러 확대 사진 필요",
+   "generic": {
+    "mirror_housing": {
+     "value": {
+      "length": 217,
+      "outboard": 171,
+      "height": 133,
+      "glass_w": 128,
+      "glass_h": 104,
+      "top_above_belt": 130,
+      "rel_car_length": 0.049,
+      "rel_car_height": 0.098
+     },
+     "unit": "mm",
+     "how": "bounding box of the housing and glass in the car frame",
+     "part": "door mirror",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    }
+   }
+  },
+  "mr.repeater": {
+   "v": "없음",
+   "src": "PH-M",
+   "label": "하우징의 리피터 슬롯",
+   "note": "박물관·보라·은색 차 사진과 도면 어디에도 없음. 파일럿의 슬롯은 근거 없음"
+  },
+  "rw.span": {
+   "v": 1172,
+   "src": "BP-P+BP-R",
+   "label": "날개 길이",
+   "note": "±586"
+  },
+  "rw.chord": {
+   "v": 233,
+   "src": "BP-P",
+   "label": "날개 시위",
+   "note": "x 4312~4545"
+  },
+  "rw.z0": {
+   "v": 1107,
+   "src": "BP-R",
+   "label": "날개 아랫면 높이",
+   "note": "4차는 1134~1181",
+   "c": "C7"
+  },
+  "rw.z1": {
+   "v": 1154,
+   "src": "BP-R",
+   "label": "날개 윗면 높이",
+   "c": "C7"
+  },
+  "rw.t": {
+   "v": 47,
+   "src": "BP-R",
+   "label": "뒤에서 본 날개 두께(기울기 포함)"
+  },
+  "rw.sec": {
+   "v": null,
+   "src": "MISSING",
+   "label": "날개의 에어로포일 단면",
+   "note": "측면도에서는 지주에 가림. 윙을 옆에서 본 사진 필요"
+  },
+  "rw.headZ": {
+   "v": 1190,
+   "src": "BP-S",
+   "label": "지주 머리 높이"
+  },
+  "rw.lip": {
+   "v": 36,
+   "src": "BP-S+BP-R",
+   "label": "날개 위로 올라온 끝 턱",
+   "note": "1190 - 1154"
+  },
+  "rw.footX0": {
+   "v": 4084,
+   "src": "BP-S",
+   "label": "지주 발 앞끝 x",
+   "note": "z 1030"
+  },
+  "rw.footX1": {
+   "v": 4495,
+   "src": "BP-S",
+   "label": "지주 발 뒤끝 x",
+   "note": "데크 z 1003"
+  },
+  "rw.s1": {
+   "v": "4084~4512",
+   "src": "BP-S",
+   "label": "지주 옆 윤곽 z 1030"
+  },
+  "rw.s2": {
+   "v": "4198~4529",
+   "src": "BP-S",
+   "label": "지주 옆 윤곽 z 1100"
+  },
+  "rw.s3": {
+   "v": "4361~4542",
+   "src": "BP-S",
+   "label": "지주 옆 윤곽 z 1170"
+  },
+  "rw.headX": {
+   "v": 4540,
+   "src": "BP-S",
+   "label": "지주 머리 뒤끝 x"
+  },
+  "rw.tTop": {
+   "v": 23,
+   "src": "BP-R",
+   "label": "지주 머리 두께",
+   "note": "y 585~608"
+  },
+  "rw.tFoot": {
+   "v": 95,
+   "src": "BP-R",
+   "label": "지주 발 두께",
+   "note": "y 560~655. 4차는 546~708, 평면도는 505~600",
+   "c": "C7"
+  },
+  "rw.bulge": {
+   "v": null,
+   "src": "MISSING",
+   "label": "지주의 부푼 단면(높이마다)",
+   "note": "세 그림이 서로 다르다. 윙 지주를 뒤·위에서 본 확대 사진 필요"
+  },
+  "rw.recess": {
+   "v": "4255~4520 × 1080~1165",
+   "src": "BP-S",
+   "label": "지주 바깥면의 오목(글자 자리)",
+   "note": "글자는 쓰지 않음"
+  },
+  "rw.stop": {
+   "v": 400,
+   "src": "PH-B",
+   "label": "트렁크 뒤끝 보조 제동등 폭",
+   "note": "카메라 오차 ±70",
+   "chk": "새로 읽음"
+  },
+  "tp.yIn": {
+   "v": 432,
+   "src": "BP-R",
+   "label": "안쪽 등 중심 반폭",
+   "via": "§18",
+   "chk": "재판독 432"
+  },
+  "tp.yOut": {
+   "v": 600,
+   "src": "BP-R",
+   "label": "바깥 등 중심 반폭",
+   "via": "§18",
+   "chk": "재판독 600"
+  },
+  "tp.z": {
+   "v": 817,
+   "src": "BP-R",
+   "label": "등 중심 높이",
+   "note": "측면도 838",
+   "c": "C5",
+   "chk": "재판독 815~819"
+  },
+  "tp.d": {
+   "v": 140,
+   "src": "PH-T",
+   "label": "등 지름(테 포함)",
+   "note": "확대 사진: 간격/지름 = 1.20, 중심 간격 168. 도면 고리 128, 4차 160",
+   "c": "C4",
+   "chk": "새로 읽음"
+  },
+  "tp.pitch": {
+   "v": 168,
+   "src": "BP-R",
+   "label": "두 등의 중심 간격"
+  },
+  "tp.gap": {
+   "v": 28,
+   "src": "PH-T",
+   "label": "두 등 사이 틈"
+  },
+  "tp.hTop": {
+   "v": 904,
+   "src": "BP-R",
+   "label": "하우징 윗변 높이"
+  },
+  "tp.hH": {
+   "v": 168,
+   "src": "BP-R+PH-T",
+   "label": "하우징 높이(띠 윗선까지)",
+   "note": "도면 169, 사진 163"
+  },
+  "tp.yInBot": {
+   "v": 300,
+   "src": "BP-R",
+   "label": "하우징 안쪽 변 아래 반폭"
+  },
+  "tp.yInTop": {
+   "v": 395,
+   "src": "BP-R",
+   "label": "하우징 안쪽 위 구석 반폭"
+  },
+  "tp.yOutEnd": {
+   "v": 745,
+   "src": "BP-R",
+   "label": "하우징 바깥 끝 반폭"
+  },
+  "tp.rIn": {
+   "v": 12,
+   "src": "PH-T",
+   "label": "안쪽 위 구석 반지름(뾰족한 쪽)",
+   "note": "확대 사진 10 px",
+   "c": "C14"
+  },
+  "tp.rOut": {
+   "v": 100,
+   "src": "PH-T",
+   "label": "바깥 위 구석 반지름(크게 둥근 쪽)",
+   "note": "확대 사진 80 px",
+   "c": "C14"
+  },
+  "tp.sZ0": {
+   "v": 690,
+   "src": "BP-R",
+   "label": "맑은 띠 아랫변"
+  },
+  "tp.sZ1": {
+   "v": 735,
+   "src": "BP-R",
+   "label": "맑은 띠 윗변"
+  },
+  "tp.sH": {
+   "v": 46,
+   "src": "BP-R+PH-T",
+   "label": "맑은 띠 높이",
+   "note": "도면 45, 사진 46~50. 4차 36"
+  },
+  "tp.amber": {
+   "v": 45,
+   "src": "PH-B",
+   "label": "띠의 주황 구획(바깥쪽 비율 %)",
+   "note": "카메라 오차 큼 (±10 %)",
+   "chk": "새로 읽음"
+  },
+  "tp.garW": {
+   "v": 600,
+   "src": "BP-R",
+   "label": "가운데 가니시 판 폭",
+   "note": "±300, 띠와 같은 높이"
+  },
+  "tp.emZ": {
+   "v": 812,
+   "src": "BP-R",
+   "label": "둥근 엠블럼 자리 중심 높이",
+   "note": "지름 약 65"
+  },
+  "tp.rake": {
+   "v": 21,
+   "src": "BP-S",
+   "label": "꼬리 판 기울기(수직에서, 도)",
+   "note": "(4472, 994) → (4585, 700)"
+  },
+  "tp.depth": {
+   "v": null,
+   "src": "MISSING",
+   "label": "하우징의 얕은 단 깊이",
+   "note": "확대 사진에서 얕다는 것만 확인",
+   "generic": {
+    "tl_housing_depth": {
+     "value": {
+      "red_layer": [
+       3,
+       7
+      ],
+      "reflector": [
+       16,
+       23
+      ],
+      "back": [
+       64,
+       86
+      ]
+     },
+     "unit": "mm",
+     "how": "rays through the tail lamp, depth behind the outer lens",
+     "part": "tail lamp",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "tl_housing_depth_frl": {
+     "value": {
+      "face_strips": [
+       2,
+       3
+      ],
+      "tray": [
+       26,
+       31
+      ],
+      "corner": 85
+     },
+     "unit": "mm",
+     "how": "rays through the case behind the glass",
+     "part": "tail lamp case",
+     "ref": "FR Legends-style reference chassis"
+    },
+    "tl_lens_crown": {
+     "value": [
+      3,
+      8
+     ],
+     "unit": "mm",
+     "how": "lens profile (lens raked 12 mm over 150 mm, nearly flat; wraps round the corner)",
+     "part": "tail lamp lens",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    }
+   }
+  },
+  "rb.rearX": {
+   "v": 4648,
+   "src": "BP-S",
+   "label": "가장 나온 면 x",
+   "note": "z 500~640"
+  },
+  "rb.maxZ": {
+   "v": 505,
+   "src": "BP-S",
+   "label": "가장 나온 선(크리스) 높이"
+  },
+  "rb.topZ": {
+   "v": 687,
+   "src": "BP-S",
+   "label": "윗 이음선 높이",
+   "c": "C11"
+  },
+  "rb.tuckX": {
+   "v": 4590,
+   "src": "BP-S",
+   "label": "말려 든 아랫면 x (z 440)",
+   "note": "58 mm 안쪽"
+  },
+  "rb.botZ": {
+   "v": 345,
+   "src": "BP-S",
+   "label": "뒤 아랫변 높이"
+  },
+  "rb.sideBot": {
+   "v": 290,
+   "src": "BP-S",
+   "label": "옆 아랫변 높이",
+   "note": "x 4400에서 300 → x 4080에서 280"
+  },
+  "rb.tuck": {
+   "v": 58,
+   "src": "BP-S",
+   "label": "턱이 안으로 든 깊이"
+  },
+  "rb.plW": {
+   "v": 373,
+   "src": "BP-R",
+   "label": "번호판 홈 폭",
+   "note": "4차 400",
+   "c": "C9",
+   "chk": "새로 읽음"
+  },
+  "rb.plZ0": {
+   "v": 355,
+   "src": "BP-R",
+   "label": "번호판 홈 아랫변",
+   "note": "판 362~528"
+  },
+  "rb.plZ1": {
+   "v": 540,
+   "src": "BP-R",
+   "label": "번호판 홈 윗변",
+   "c": "C9"
+  },
+  "rb.plStep": {
+   "v": null,
+   "src": "MISSING",
+   "label": "번호판 홈의 단 깊이",
+   "note": "4차 13~22로 가정. 뒤 범퍼를 3/4 위에서 본 확대 사진 필요",
+   "generic": {
+    "bumper_proud_of_rear_panel": {
+     "value": 22,
+     "unit": "mm",
+     "how": "ray along the length over the rear bumper top",
+     "part": "rear bumper top vs rear panel",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    }
+   }
+  },
+  "rb.exY0": {
+   "v": 234,
+   "src": "BP-R",
+   "label": "배기 주머니 안쪽 변(차의 왼쪽)",
+   "note": "4차 270"
+  },
+  "rb.exY1": {
+   "v": 554,
+   "src": "BP-R",
+   "label": "배기 주머니 바깥 변",
+   "note": "4차 520"
+  },
+  "rb.exZ": {
+   "v": 375,
+   "src": "BP-R",
+   "label": "배기 주머니 꼭대기 높이",
+   "note": "4차 404"
+  },
+  "rb.t1": {
+   "v": 333,
+   "src": "BP-R",
+   "label": "안쪽 팁 중심 반폭(왼쪽)",
+   "note": "파란 차 359",
+   "c": "C10",
+   "chk": "새로 읽음"
+  },
+  "rb.t2": {
+   "v": 449,
+   "src": "BP-R",
+   "label": "바깥 팁 중심 반폭(왼쪽)",
+   "note": "파란 차 460",
+   "c": "C10",
+   "chk": "새로 읽음"
+  },
+  "rb.tZ": {
+   "v": 305,
+   "src": "BP-R",
+   "label": "팁 중심 높이",
+   "note": "파란 차 303, 4차 345",
+   "c": "C10",
+   "chk": "새로 읽음"
+  },
+  "rb.tD": {
+   "v": 76,
+   "src": "BP-R",
+   "label": "팁 지름",
+   "note": "파란 차 약 80, 4차 86",
+   "c": "C10"
+  },
+  "rb.tX": {
+   "v": 4592,
+   "src": "BP-S",
+   "label": "팁 끝 x",
+   "note": "범퍼 뒤 면에서 56 안쪽"
+  },
+  "rb.cornerR": {
+   "v": null,
+   "src": "MISSING",
+   "label": "구석의 평면 반지름",
+   "note": "평면도 윤곽 점: (4646, 0) … (4530, 700), (4470, 722). 후면도 세로선 700, 사진 780"
+  },
+  "rb.seamX": {
+   "v": 4405,
+   "src": "BP-S",
+   "label": "옆 세로 이음선 x"
+  },
+  "rb.creaseZ2": {
+   "v": 475,
+   "src": "BP-R",
+   "label": "후면도의 둘째 가로선 높이",
+   "note": "첫째 500"
+  },
+  "wh.tyreW": {
+   "v": 245,
+   "src": "SPEC",
+   "label": "타이어 단면 폭",
+   "note": "245/45 R17",
+   "chk": "도면 정면 242"
+  },
+  "wh.tyreD": {
+   "v": 652,
+   "src": "SPEC",
+   "label": "타이어 바깥 지름",
+   "note": "17 × 25.4 + 2 × 0.45 × 245",
+   "chk": "도면 측면 원 맞춤 651"
+  },
+  "wh.rimD": {
+   "v": 432,
+   "src": "SPEC",
+   "label": "림 지름(17인치)"
+  },
+  "wh.rimEdge": {
+   "v": 480,
+   "src": "BP-S",
+   "label": "보이는 림 가장자리 지름",
+   "note": "반지름 239~247 (플랜지)"
+  },
+  "wh.rimIn": {
+   "v": 418,
+   "src": "BP-S",
+   "label": "림 안쪽 턱 지름",
+   "note": "반지름 207~211"
+  },
+  "wh.rimW": {
+   "v": 229,
+   "src": "SPEC~",
+   "label": "림 폭(9J)",
+   "note": "17 × 9JJ, 저장소 밖 값"
+  },
+  "wh.offset": {
+   "v": 30,
+   "src": "SPEC~",
+   "label": "오프셋(+)",
+   "note": "저장소 밖 값"
+  },
+  "wh.pcd": {
+   "v": 114.3,
+   "src": "SPEC~",
+   "label": "너트 피치원 지름(5구)",
+   "chk": "도면 측면 너트 반지름 55~63"
+  },
+  "wh.cap": {
+   "v": 60,
+   "src": "BP-S",
+   "label": "센터 캡 지름",
+   "note": "반지름 22~36 (±8)"
+  },
+  "wh.spokes": {
+   "v": "5쌍(10)",
+   "src": "BP-S+PH-M",
+   "label": "살",
+   "note": "쌍살 5개, 쌍 사이 슬롯"
+  },
+  "wh.spokeW": {
+   "v": null,
+   "src": "MISSING",
+   "label": "살의 폭·슬롯 폭·디시 깊이",
+   "note": "도면 1픽셀 5.5 mm로는 못 잼. 순정 휠 정면·3/4 확대 사진 필요"
+  },
+  "wh.disc": {
+   "v": null,
+   "src": "MISSING",
+   "label": "브레이크 디스크·캘리퍼 크기",
+   "note": "도면에 캘리퍼 윤곽만"
+  },
+  "wh.hubZ": {
+   "v": 326,
+   "src": "BP-S",
+   "label": "중심 높이"
+  },
+  "sk.len": {
+   "v": 1964,
+   "src": "BP-S",
+   "label": "스커트 길이(아치 사이, z 330)",
+   "note": "1342 → 3306"
+  },
+  "sk.zTop": {
+   "v": 270,
+   "src": "BP-S",
+   "label": "문 아랫변(스커트 윗선)"
+  },
+  "sk.zBot": {
+   "v": 204,
+   "src": "BP-S",
+   "label": "스커트 아랫변",
+   "note": "앞 181, 뒤 186"
+  },
+  "sk.h": {
+   "v": 66,
+   "src": "BP-S",
+   "label": "보이는 스커트 높이"
+  },
+  "sk.under": {
+   "v": 160,
+   "src": "BP-S",
+   "label": "그 아래 밑판 선",
+   "note": "187, 160 두 줄"
+  },
+  "sk.crease": {
+   "v": 394,
+   "src": "BP-S",
+   "label": "문 아래 캐릭터 라인",
+   "note": "두 줄 377 / 394 (17 간격)"
+  },
+  "sk.y": {
+   "v": null,
+   "src": "MISSING",
+   "label": "스커트 단면(가로 위치·단 깊이)",
+   "note": "평면도는 최대 폭만 보임. 낮은 3/4 또는 문턱 확대 사진 필요",
+   "generic": {
+    "skirt_section": {
+     "value": {
+      "face_height": [
+       110,
+       130
+      ],
+      "proud": [
+       0,
+       6
+      ],
+      "underside_return": "turns under the floor"
+     },
+     "unit": "mm",
+     "how": "side ray profile z 160-460",
+     "part": "side skirt",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    },
+    "sill_step": {
+     "value": [
+      0,
+      6
+     ],
+     "unit": "mm",
+     "how": "side ray profile at x 1500 and 2200: skirt face 0-6 mm proud of the door bottom, seam groove 2 mm at the top of the skirt",
+     "part": "sill / skirt to door bottom",
+     "ref": "1:1 reference coupe (same era/class, 4,443 mm long), ray casts in the car frame"
+    }
+   }
+  },
+  "sk.env": {
+   "v": 864,
+   "src": "BP-F",
+   "label": "정면 실루엣의 아래쪽 반폭(z 205)",
+   "note": "스커트·아치 아래는 이보다 안쪽"
+  },
+  "sk.kick": {
+   "v": "3141~3300",
+   "src": "BP-S",
+   "label": "뒤 아치 앞의 올라가는 구간 x"
+  },
+  "sec.250.중심선 윗면": {
+   "v": "y 0, z 777",
+   "src": "BP-S",
+   "label": "x 250 중심선 윗면"
+  },
+  "sec.250.보닛 선.y": {
+   "v": 342,
+   "src": "BP-P",
+   "label": "x 250 보닛 선 반폭 (높이 MISSING)"
+  },
+  "sec.250.out": {
+   "v": 761,
+   "src": "BP-P",
+   "label": "x 250 평면 최대 반폭 (높이 MISSING)"
+  },
+  "sec.250.범퍼 이음.z": {
+   "v": 577,
+   "src": "BP-S",
+   "label": "x 250 범퍼 이음 높이 (가로 위치 MISSING)"
+  },
+  "sec.250.립 윗선.z": {
+   "v": 250,
+   "src": "BP-S",
+   "label": "x 250 립 윗선 높이 (가로 위치 MISSING)"
+  },
+  "sec.250.립 아래.z": {
+   "v": 171,
+   "src": "BP-S",
+   "label": "x 250 립 아래 높이 (가로 위치 MISSING)"
+  },
+  "sec.600.중심선 윗면": {
+   "v": "y 0, z 877",
+   "src": "BP-S",
+   "label": "x 600 중심선 윗면"
+  },
+  "sec.600.펜더 능선": {
+   "v": "y 733, z 796",
+   "src": "BP-P+BP-S",
+   "label": "x 600 펜더 능선"
+  },
+  "sec.600.보닛 선.y": {
+   "v": 384,
+   "src": "BP-P",
+   "label": "x 600 보닛 선 반폭 (높이 MISSING)"
+  },
+  "sec.600.보닛 닫힘선.y": {
+   "v": 695,
+   "src": "BP-P",
+   "label": "x 600 보닛 닫힘선 반폭 (높이 MISSING)"
+  },
+  "sec.600.out": {
+   "v": 884,
+   "src": "BP-P",
+   "label": "x 600 평면 최대 반폭 (높이 MISSING)"
+  },
+  "sec.600.허리 크리스.z": {
+   "v": 682,
+   "src": "BP-S",
+   "label": "x 600 허리 크리스 높이 (가로 위치 MISSING)"
+  },
+  "sec.950.중심선 윗면": {
+   "v": "y 0, z 925",
+   "src": "BP-S",
+   "label": "x 950 중심선 윗면"
+  },
+  "sec.950.펜더 능선": {
+   "v": "y 752, z 857",
+   "src": "BP-P+BP-S",
+   "label": "x 950 펜더 능선"
+  },
+  "sec.950.보닛 선.y": {
+   "v": 415,
+   "src": "BP-P",
+   "label": "x 950 보닛 선 반폭 (높이 MISSING)"
+  },
+  "sec.950.보닛 닫힘선.y": {
+   "v": 714,
+   "src": "BP-P",
+   "label": "x 950 보닛 닫힘선 반폭 (높이 MISSING)"
+  },
+  "sec.950.out": {
+   "v": 887,
+   "src": "BP-P",
+   "label": "x 950 평면 최대 반폭 (높이 MISSING)"
+  },
+  "sec.1250.중심선 윗면": {
+   "v": "y 0, z 951",
+   "src": "BP-S",
+   "label": "x 1250 중심선 윗면"
+  },
+  "sec.1250.펜더 능선": {
+   "v": "y 752, z 890",
+   "src": "BP-P+BP-S",
+   "label": "x 1250 펜더 능선"
+  },
+  "sec.1250.보닛 선.y": {
+   "v": 434,
+   "src": "BP-P",
+   "label": "x 1250 보닛 선 반폭 (높이 MISSING)"
+  },
+  "sec.1250.보닛 닫힘선.y": {
+   "v": 714,
+   "src": "BP-P",
+   "label": "x 1250 보닛 닫힘선 반폭 (높이 MISSING)"
+  },
+  "sec.1250.out": {
+   "v": 877,
+   "src": "BP-P",
+   "label": "x 1250 평면 최대 반폭 (높이 MISSING)"
+  },
+  "sec.1250.허리 크리스.z": {
+   "v": 720,
+   "src": "BP-S",
+   "label": "x 1250 허리 크리스 높이 (가로 위치 MISSING)"
+  },
+  "sec.1560.중심선 윗면": {
+   "v": "y 0, z 1061",
+   "src": "BP-S",
+   "label": "x 1560 중심선 윗면"
+  },
+  "sec.1560.out": {
+   "v": 845,
+   "src": "BP-P",
+   "label": "x 1560 평면 최대 반폭 (높이 MISSING)"
+  },
+  "sec.1560.허리 크리스.z": {
+   "v": 730,
+   "src": "BP-S",
+   "label": "x 1560 허리 크리스 높이 (가로 위치 MISSING)"
+  },
+  "sec.1560.아래 선.z": {
+   "v": 387,
+   "src": "BP-S",
+   "label": "x 1560 아래 선 높이 (가로 위치 MISSING)"
+  },
+  "sec.1560.스커트 아랫변.z": {
+   "v": 181,
+   "src": "BP-S",
+   "label": "x 1560 스커트 아랫변 높이 (가로 위치 MISSING)"
+  },
+  "sec.1900.중심선 윗면": {
+   "v": "y 0, z 1239",
+   "src": "BP-S",
+   "label": "x 1900 중심선 윗면"
+  },
+  "sec.1900.벨트": {
+   "v": "y 728, z 916",
+   "src": "BP-P+BP-S",
+   "label": "x 1900 벨트"
+  },
+  "sec.1900.앞 유리 옆.y": {
+   "v": 598,
+   "src": "BP-P",
+   "label": "x 1900 앞 유리 옆 반폭 (높이 MISSING)"
+  },
+  "sec.1900.유리 윗변.y": {
+   "v": 664,
+   "src": "BP-P",
+   "label": "x 1900 유리 윗변 반폭 (높이 MISSING)"
+  },
+  "sec.1900.out": {
+   "v": 845,
+   "src": "BP-P",
+   "label": "x 1900 평면 최대 반폭 (높이 MISSING)"
+  },
+  "sec.1900.허리 크리스.z": {
+   "v": 741,
+   "src": "BP-S",
+   "label": "x 1900 허리 크리스 높이 (가로 위치 MISSING)"
+  },
+  "sec.1900.아래 선.z": {
+   "v": 388,
+   "src": "BP-S",
+   "label": "x 1900 아래 선 높이 (가로 위치 MISSING)"
+  },
+  "sec.1900.문 아랫변.z": {
+   "v": 269,
+   "src": "BP-S",
+   "label": "x 1900 문 아랫변 높이 (가로 위치 MISSING)"
+  },
+  "sec.1900.스커트 아랫변.z": {
+   "v": 204,
+   "src": "BP-S",
+   "label": "x 1900 스커트 아랫변 높이 (가로 위치 MISSING)"
+  },
+  "sec.2200.중심선 윗면": {
+   "v": "y 0, z 1340",
+   "src": "BP-S",
+   "label": "x 2200 중심선 윗면"
+  },
+  "sec.2200.지붕 레일": {
+   "v": "y 517, z 1338",
+   "src": "BP-P+BP-S",
+   "label": "x 2200 지붕 레일"
+  },
+  "sec.2200.벨트": {
+   "v": "y 739, z 921",
+   "src": "BP-P+BP-S",
+   "label": "x 2200 벨트"
+  },
+  "sec.2200.유리 윗변.y": {
+   "v": 562,
+   "src": "BP-P",
+   "label": "x 2200 유리 윗변 반폭 (높이 MISSING)"
+  },
+  "sec.2200.out": {
+   "v": 845,
+   "src": "BP-P",
+   "label": "x 2200 평면 최대 반폭 (높이 MISSING)"
+  },
+  "sec.2200.허리 크리스.z": {
+   "v": 750,
+   "src": "BP-S",
+   "label": "x 2200 허리 크리스 높이 (가로 위치 MISSING)"
+  },
+  "sec.2200.아래 선.z": {
+   "v": 392,
+   "src": "BP-S",
+   "label": "x 2200 아래 선 높이 (가로 위치 MISSING)"
+  },
+  "sec.2200.문 아랫변.z": {
+   "v": 268,
+   "src": "BP-S",
+   "label": "x 2200 문 아랫변 높이 (가로 위치 MISSING)"
+  },
+  "sec.2200.스커트 아랫변.z": {
+   "v": 204,
+   "src": "BP-S",
+   "label": "x 2200 스커트 아랫변 높이 (가로 위치 MISSING)"
+  },
+  "sec.2500.중심선 윗면": {
+   "v": "y 0, z 1360",
+   "src": "BP-S",
+   "label": "x 2500 중심선 윗면"
+  },
+  "sec.2500.지붕 레일": {
+   "v": "y 508, z 1358",
+   "src": "BP-P+BP-S",
+   "label": "x 2500 지붕 레일"
+  },
+  "sec.2500.벨트": {
+   "v": "y 736, z 925",
+   "src": "BP-P+BP-S",
+   "label": "x 2500 벨트"
+  },
+  "sec.2500.유리 윗변.y": {
+   "v": 537,
+   "src": "BP-P",
+   "label": "x 2500 유리 윗변 반폭 (높이 MISSING)"
+  },
+  "sec.2500.out": {
+   "v": 845,
+   "src": "BP-P",
+   "label": "x 2500 평면 최대 반폭 (높이 MISSING)"
+  },
+  "sec.2500.허리 크리스.z": {
+   "v": 754,
+   "src": "BP-S",
+   "label": "x 2500 허리 크리스 높이 (가로 위치 MISSING)"
+  },
+  "sec.2500.아래 선.z": {
+   "v": 396,
+   "src": "BP-S",
+   "label": "x 2500 아래 선 높이 (가로 위치 MISSING)"
+  },
+  "sec.2500.문 아랫변.z": {
+   "v": 273,
+   "src": "BP-S",
+   "label": "x 2500 문 아랫변 높이 (가로 위치 MISSING)"
+  },
+  "sec.2500.스커트 아랫변.z": {
+   "v": 202,
+   "src": "BP-S",
+   "label": "x 2500 스커트 아랫변 높이 (가로 위치 MISSING)"
+  },
+  "sec.2790.중심선 윗면": {
+   "v": "y 0, z 1356",
+   "src": "BP-S",
+   "label": "x 2790 중심선 윗면"
+  },
+  "sec.2790.지붕 레일": {
+   "v": "y 507, z 1355",
+   "src": "BP-P+BP-S",
+   "label": "x 2790 지붕 레일"
+  },
+  "sec.2790.벨트": {
+   "v": "y 738, z 952",
+   "src": "BP-P+BP-S",
+   "label": "x 2790 벨트"
+  },
+  "sec.2790.유리 윗변.y": {
+   "v": 510,
+   "src": "BP-P",
+   "label": "x 2790 유리 윗변 반폭 (높이 MISSING)"
+  },
+  "sec.2790.out": {
+   "v": 845,
+   "src": "BP-P",
+   "label": "x 2790 평면 최대 반폭 (높이 MISSING)"
+  },
+  "sec.2790.허리 크리스.z": {
+   "v": 757,
+   "src": "BP-S",
+   "label": "x 2790 허리 크리스 높이 (가로 위치 MISSING)"
+  },
+  "sec.2790.아래 선.z": {
+   "v": 396,
+   "src": "BP-S",
+   "label": "x 2790 아래 선 높이 (가로 위치 MISSING)"
+  },
+  "sec.2790.스커트 아랫변.z": {
+   "v": 204,
+   "src": "BP-S",
+   "label": "x 2790 스커트 아랫변 높이 (가로 위치 MISSING)"
+  },
+  "sec.3100.중심선 윗면": {
+   "v": "y 0, z 1333",
+   "src": "BP-S",
+   "label": "x 3100 중심선 윗면"
+  },
+  "sec.3100.지붕 레일": {
+   "v": "y 517, z 1297",
+   "src": "BP-P+BP-S",
+   "label": "x 3100 지붕 레일"
+  },
+  "sec.3100.허리 크리스": {
+   "v": "y 843, z 763",
+   "src": "BP-P+BP-S",
+   "label": "x 3100 허리 크리스"
+  },
+  "sec.3100.유리 윗변.y": {
+   "v": 604,
+   "src": "BP-P",
+   "label": "x 3100 유리 윗변 반폭 (높이 MISSING)"
+  },
+  "sec.3100.벨트.y": {
+   "v": 732,
+   "src": "BP-P",
+   "label": "x 3100 벨트 반폭 (높이 MISSING)"
+  },
+  "sec.3100.out": {
+   "v": 864,
+   "src": "BP-P",
+   "label": "x 3100 평면 최대 반폭 (높이 MISSING)"
+  },
+  "sec.3100.스커트 아랫변.z": {
+   "v": 186,
+   "src": "BP-S",
+   "label": "x 3100 스커트 아랫변 높이 (가로 위치 MISSING)"
+  },
+  "sec.3400.중심선 윗면": {
+   "v": "y 0, z 1276",
+   "src": "BP-S",
+   "label": "x 3400 중심선 윗면"
+  },
+  "sec.3400.지붕 레일": {
+   "v": "y 577, z 1219",
+   "src": "BP-P+BP-S",
+   "label": "x 3400 지붕 레일"
+  },
+  "sec.3400.허리 크리스": {
+   "v": "y 843, z 772",
+   "src": "BP-P+BP-S",
+   "label": "x 3400 허리 크리스"
+  },
+  "sec.3400.유리 윗변.y": {
+   "v": 695,
+   "src": "BP-P",
+   "label": "x 3400 유리 윗변 반폭 (높이 MISSING)"
+  },
+  "sec.3400.뒤 유리 옆.y": {
+   "v": 541,
+   "src": "BP-P",
+   "label": "x 3400 뒤 유리 옆 반폭 (높이 MISSING)"
+  },
+  "sec.3400.벨트.y": {
+   "v": 734,
+   "src": "BP-P",
+   "label": "x 3400 벨트 반폭 (높이 MISSING)"
+  },
+  "sec.3400.out": {
+   "v": 883,
+   "src": "BP-P",
+   "label": "x 3400 평면 최대 반폭 (높이 MISSING)"
+  },
+  "sec.3670.중심선 윗면": {
+   "v": "y 0, z 1160",
+   "src": "BP-S",
+   "label": "x 3670 중심선 윗면"
+  },
+  "sec.3670.지붕 레일": {
+   "v": "y 625, z 1101",
+   "src": "BP-P+BP-S",
+   "label": "x 3670 지붕 레일"
+  },
+  "sec.3670.뒤 어깨": {
+   "v": "y 732, z 951",
+   "src": "BP-P+BP-S",
+   "label": "x 3670 뒤 어깨"
+  },
+  "sec.3670.허리 크리스": {
+   "v": "y 841, z 773",
+   "src": "BP-P+BP-S",
+   "label": "x 3670 허리 크리스"
+  },
+  "sec.3670.뒤 유리 옆.y": {
+   "v": 589,
+   "src": "BP-P",
+   "label": "x 3670 뒤 유리 옆 반폭 (높이 MISSING)"
+  },
+  "sec.3670.out": {
+   "v": 887,
+   "src": "BP-P",
+   "label": "x 3670 평면 최대 반폭 (높이 MISSING)"
+  },
+  "sec.3950.중심선 윗면": {
+   "v": "y 0, z 1082",
+   "src": "BP-S",
+   "label": "x 3950 중심선 윗면"
+  },
+  "sec.3950.지붕 레일": {
+   "v": "y 643, z 1027",
+   "src": "BP-P+BP-S",
+   "label": "x 3950 지붕 레일"
+  },
+  "sec.3950.뒤 어깨": {
+   "v": "y 716, z 948",
+   "src": "BP-P+BP-S",
+   "label": "x 3950 뒤 어깨"
+  },
+  "sec.3950.허리 크리스": {
+   "v": "y 842, z 770",
+   "src": "BP-P+BP-S",
+   "label": "x 3950 허리 크리스"
+  },
+  "sec.3950.뒤 유리 옆.y": {
+   "v": 500,
+   "src": "BP-P",
+   "label": "x 3950 뒤 유리 옆 반폭 (높이 MISSING)"
+  },
+  "sec.3950.out": {
+   "v": 875,
+   "src": "BP-P",
+   "label": "x 3950 평면 최대 반폭 (높이 MISSING)"
+  },
+  "sec.4250.중심선 윗면": {
+   "v": "y 0, z 1005",
+   "src": "BP-S",
+   "label": "x 4250 중심선 윗면"
+  },
+  "sec.4250.뒤 어깨": {
+   "v": "y 666, z 939",
+   "src": "BP-P+BP-S",
+   "label": "x 4250 뒤 어깨"
+  },
+  "sec.4250.허리 크리스": {
+   "v": "y 787, z 763",
+   "src": "BP-P+BP-S",
+   "label": "x 4250 허리 크리스"
+  },
+  "sec.4250.지붕 레일.y": {
+   "v": 618,
+   "src": "BP-P",
+   "label": "x 4250 지붕 레일 반폭 (높이 MISSING)"
+  },
+  "sec.4250.out": {
+   "v": 804,
+   "src": "BP-P",
+   "label": "x 4250 평면 최대 반폭 (높이 MISSING)"
+  },
+  "sec.4250.범퍼 옆 이음.z": {
+   "v": 494,
+   "src": "BP-S",
+   "label": "x 4250 범퍼 옆 이음 높이 (가로 위치 MISSING)"
+  },
+  "sec.4250.범퍼 아래.z": {
+   "v": 297,
+   "src": "BP-S",
+   "label": "x 4250 범퍼 아래 높이 (가로 위치 MISSING)"
+  },
+  "sec.4470.중심선 윗면": {
+   "v": "y 0, z 993",
+   "src": "BP-S",
+   "label": "x 4470 중심선 윗면"
+  },
+  "sec.4470.out": {
+   "v": 722,
+   "src": "BP-P",
+   "label": "x 4470 평면 최대 반폭 (높이 MISSING)"
+  },
+  "sec.4470.범퍼 아래.z": {
+   "v": 314,
+   "src": "BP-S",
+   "label": "x 4470 범퍼 아래 높이 (가로 위치 MISSING)"
+  }
+ },
+ "conflicts": {
+  "C1": {
+   "what": "전장",
+   "values": "공표 4,675 / 도면 측면·평면 4,638 (-37)",
+   "rule": "전체 치수는 공표값. 부품 자리는 가까운 축에서 도면 축척으로 잰다. 37 mm는 배분하지 않고 둔다(오버행 공표값이나 옆 직각 사진으로 확정)"
+  },
+  "C2": {
+   "what": "램프·그릴 띠 높이",
+   "values": "정면도 566~690 / 측면도 580~707 / 박물관 사진 590~700",
+   "rule": "세 자료 중 둘(측면도, 사진)이 일치 → 590~700. 정면·후면도의 높이는 참고만"
+  },
+  "C3": {
+   "what": "앞 범퍼 변형",
+   "values": "도면 = 초기형(가로대 덕트 없음, 흡기구 윗변 432, 주머니에 흰 둥근 등) / 박물관 = 후기형 / 빨간 차 = 낮춘 차 + 다른 립, 주황 등이 안쪽",
+   "rule": "문서 117 §21의 결정대로 박물관 차. 도면은 범퍼 겉 윤곽에만 쓴다"
+  },
+  "C4": {
+   "what": "테일램프 지름",
+   "values": "4차 160 / 도면 고리 128 / 확대 사진 비례 140",
+   "rule": "확대 사진(카메라 맞춤이 필요 없는 비례) → 140"
+  },
+  "C5": {
+   "what": "테일램프 중심 높이",
+   "values": "후면도 817 / 측면도 838",
+   "rule": "직각으로 보이는 후면도 → 817 (±15)"
+  },
+  "C6": {
+   "what": "미러",
+   "values": "높이: 측면도 127·정면도 131·후면도 140 / 박물관 사진 108. 자리: 평면도가 측면도보다 45 앞",
+   "rule": "도면 두 그림이 일치 → 높이 128(사진 카메라는 x 1500 뒤에서 ±80 mm라 버림). 자리는 측면도. 폭은 정면도 200(후면도 195)"
+  },
+  "C7": {
+   "what": "윙",
+   "values": "날개 높이: 4차 1134~1181(지주 오목에서 유도) / 후면도 1107~1154. 지주 발 두께: 후면도 95 / 4차 162 / 평면도 다름",
+   "rule": "날개는 후면도(파란 차가 4차보다 낮게 보인 것과 같은 방향). 지주 단면은 미정 → 자료 요청"
+  },
+  "C8": {
+   "what": "주유구",
+   "values": "4차 x 3850~4010(사진 어림) / 평면도 3913~4086",
+   "rule": "평면도. 오른쪽에 있다(평면도 위쪽 = 오른쪽, 파란 차 사진)"
+  },
+  "C9": {
+   "what": "뒤 번호판 홈",
+   "values": "4차 폭 400, z 345~500 / 후면도 폭 373, z 355~540",
+   "rule": "후면도(파란 차 카메라는 ±45~70 mm)"
+  },
+  "C10": {
+   "what": "배기 팁",
+   "values": "4차 지름 86, z 345 / 후면도 지름 76, z 305 / 파란 차 재판독 z 303",
+   "rule": "후면도(사진과 일치). 차의 왼쪽"
+  },
+  "C11": {
+   "what": "뒤 범퍼 윗 이음선",
+   "values": "후면도 669 / 측면도 687 / 확대 사진: 띠 아래 약 8 mm",
+   "rule": "측면도 687"
+  },
+  "C12": {
+   "what": "도면 축척",
+   "values": "파일럿: 정면·후면·평면 가로 4.9 % 한 값",
+   "rule": "그림마다 다르다: 정면 4.6 %, 후면 3.8 %, 평면 4.7 % 넓고, 정면·후면은 세로로 1.2~1.4 % 낮다 → 그림별 축척(refs.json)"
+  },
+  "C13": {
+   "what": "좌우",
+   "values": "관문 도구 카메라 좌표는 +y = 오른쪽. 파일럿 bp.py는 평면도 위쪽을 왼쪽이라 적음",
+   "rule": "이 도면 세트는 +y = 왼쪽. 평면도 위쪽 = 오른쪽(핸들·주유구). 카메라는 y만 뒤집어 쓴다"
+  },
+  "C14": {
+   "what": "테일 하우징 구석",
+   "values": "\"바깥 위 구석이 뾰족\"이라는 기록 / 확대 사진·파란 차·후면도",
+   "rule": "뾰족한(반지름 12) 쪽은 안쪽 위 구석, 바깥 위는 크게 둥글다(반지름 100)"
+  },
+  "C15": {
+   "what": "아치 반지름",
+   "values": "4차 362(타이어 쪽 고리) / 도면 개구부 앞 398, 뒤 368",
+   "rule": "도면 개구부 선"
+  },
+  "C16": {
+   "what": "문 손잡이",
+   "values": "도면: 둘레 안에 플랩과 원 / 박물관 사진: 손잡이 위에 열쇠 자리가 따로",
+   "rule": "자리와 둘레 크기는 도면, 구성은 미정 → 자료 요청"
+  },
+  "C17": {
+   "what": "헤드램프 바깥 끝",
+   "values": "정면도는 835까지 한 덩어리 / 사진은 렌즈가 780에서 끝나고 그 밖은 차체색 끝점",
+   "rule": "사진(§23)"
+  }
+ },
+ "missing": [
+  {
+   "photo": "옆 직각 사진(왼쪽, 순정 차고)",
+   "fills": "전장 37 mm 차이(C1), 오버행, 벨트·스커트·윙 높이의 최종 확인",
+   "ids": "측면도만으로 정함"
+  },
+  {
+   "photo": "오른쪽 옆 직각 사진(뒤 쿼터)",
+   "fills": "주유구 뚜껑의 높이·크기·모서리",
+   "ids": "ga.fuel.z"
+  },
+  {
+   "photo": "정면 직각 사진, 순정 차고·순정 범퍼(후기형), 번호판 없음",
+   "fills": "램프·그릴 띠 절대 높이(C2), 흡기구 윗변의 번호판 단, 립 슬롯 칸막이",
+   "ids": "fb.inStep, fb.sDiv"
+  },
+  {
+   "photo": "후면 직각 사진, 순정",
+   "fills": "번호판 홈, 배기 주머니, 범퍼 구석, 윙 지주 두께(C7, C9)",
+   "ids": "rb.cornerR, rw.bulge"
+  },
+  {
+   "photo": "헤드램프 확대(위 또는 옆에서)",
+   "fills": "렌즈 볼록 깊이·테 폭",
+   "ids": "hl.crown"
+  },
+  {
+   "photo": "그릴 확대(정면 + 위에서)",
+   "fills": "그물 간격, 물러난 깊이, 엠블럼 자리 높이",
+   "ids": "gr.depth, gr.pitch, gr.emH"
+  },
+  {
+   "photo": "미러 확대 2장(위에서, 뒤에서)",
+   "fills": "평면 모양·젖힘 각, 거울 유리와 테",
+   "ids": "mr.sweep, mr.glass"
+  },
+  {
+   "photo": "윙 확대 2장(옆에서 날개 끝 단면이 보이게, 뒤·위에서 지주)",
+   "fills": "날개 에어로포일 단면, 지주의 부푼 단면",
+   "ids": "rw.sec, rw.bulge"
+  },
+  {
+   "photo": "테일램프 하우징을 비스듬히 본 확대",
+   "fills": "하우징의 얕은 단 깊이",
+   "ids": "tp.depth"
+  },
+  {
+   "photo": "뒤 범퍼 3/4 위에서(번호판 홈·배기구 쪽)",
+   "fills": "번호판 홈의 단 깊이, 주머니 모양",
+   "ids": "rb.plStep"
+  },
+  {
+   "photo": "순정 17인치 휠 정면 + 3/4 확대",
+   "fills": "살 폭, 슬롯, 디시 깊이, 림 폭·오프셋 확인, 디스크·캘리퍼",
+   "ids": "wh.spokeW, wh.disc"
+  },
+  {
+   "photo": "문턱·스커트를 낮게 본 3/4 또는 문을 연 문턱 사진",
+   "fills": "스커트 단면, 문 두께, 창틀 단면, 잼",
+   "ids": "sk.y, dr.frameSec"
+  },
+  {
+   "photo": "문 손잡이 확대",
+   "fills": "플랩·열쇠 자리 구성(C16)",
+   "ids": "dr.key"
+  },
+  {
+   "photo": "옆 리피터 확대",
+   "fills": "모서리 반지름, 돌출",
+   "ids": "fw.repR"
+  },
+  {
+   "photo": "보닛을 연 사진",
+   "fills": "보닛 틈·안쪽 판, 가로 볼록",
+   "ids": "bn.gap, bn.crown"
+  },
+  {
+   "photo": "차체 단면 자료(공장 도면의 단면이나 위에서 본 직각 사진)",
+   "fills": "유리·지붕·데크의 가로 볼록, 문·문턱의 가로 위치(텀블홈 아래쪽)",
+   "ids": "03 단면의 MISSING 구간"
+  }
+ ]
+}

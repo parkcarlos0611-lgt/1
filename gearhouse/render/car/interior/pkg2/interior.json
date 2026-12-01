@@ -1,0 +1,241 @@
+{
+ "version": 2,
+ "units": "mm",
+ "axes": "x back, y to the car's left, z up",
+ "texture": "atlas.png",
+ "materials": [
+  "painted",
+  "cutout",
+  "dark",
+  "rubber",
+  "glass"
+ ],
+ "items": [
+  {
+   "id": "seat_sport",
+   "dir": "seat_sport/",
+   "kind": "seat",
+   "variant": "sport",
+   "label": "stock sports seat",
+   "budget": {
+    "race": 280,
+    "close": 400
+   }
+  },
+  {
+   "id": "seat_bucket",
+   "dir": "seat_bucket/",
+   "kind": "seat",
+   "variant": "bucket",
+   "label": "bucket seat",
+   "budget": {
+    "race": 332,
+    "close": 460
+   }
+  },
+  {
+   "id": "wheel_stock4",
+   "dir": "wheel_stock4/",
+   "kind": "wheel",
+   "variant": "stock4",
+   "label": "stock 4-spoke wheel",
+   "budget": {
+    "race": 312,
+    "close": 544
+   }
+  },
+  {
+   "id": "wheel_sport3",
+   "dir": "wheel_sport3/",
+   "kind": "wheel",
+   "variant": "sport3",
+   "label": "3-spoke sport wheel",
+   "budget": {
+    "race": 286,
+    "close": 562
+   }
+  },
+  {
+   "id": "wheel_dish",
+   "dir": "wheel_dish/",
+   "kind": "wheel",
+   "variant": "dish",
+   "label": "deep-dish wheel",
+   "budget": {
+    "race": 286,
+    "close": 562
+   }
+  },
+  {
+   "id": "wheel_air3",
+   "dir": "wheel_air3/",
+   "kind": "wheel",
+   "variant": "air3",
+   "label": "late-90s 3-spoke airbag sport wheel (split lower spoke)",
+   "budget": {
+    "race": 440,
+    "close": 704
+   }
+  },
+  {
+   "id": "wheel_air4",
+   "dir": "wheel_air4/",
+   "kind": "wheel",
+   "variant": "air4",
+   "label": "90s 4-spoke airbag wheel (big square pad)",
+   "budget": {
+    "race": 440,
+    "close": 704
+   }
+  },
+  {
+   "id": "shifter_stock",
+   "dir": "shifter_stock/",
+   "kind": "shifter",
+   "variant": "stock",
+   "label": "stock short shifter",
+   "budget": {
+    "race": 152,
+    "close": 200
+   }
+  },
+  {
+   "id": "shifter_tall",
+   "dir": "shifter_tall/",
+   "kind": "shifter",
+   "variant": "tall",
+   "label": "tall drift lever",
+   "budget": {
+    "race": 144,
+    "close": 200
+   }
+  },
+  {
+   "id": "handbrake_stock",
+   "dir": "handbrake_stock/",
+   "kind": "handbrake",
+   "variant": "stock",
+   "label": "stock lever",
+   "budget": {
+    "race": 116,
+    "close": 168
+   }
+  },
+  {
+   "id": "handbrake_hydro",
+   "dir": "handbrake_hydro/",
+   "kind": "handbrake",
+   "variant": "hydro",
+   "label": "hydraulic handbrake",
+   "budget": {
+    "race": 140,
+    "close": 224
+   }
+  },
+  {
+   "id": "gauges_pillar2",
+   "dir": "gauges_pillar2/",
+   "kind": "gauges",
+   "variant": "pillar2",
+   "label": "A-pillar pod, 2 gauges",
+   "budget": {
+    "race": 180,
+    "close": 308
+   }
+  },
+  {
+   "id": "gauges_pillar3",
+   "dir": "gauges_pillar3/",
+   "kind": "gauges",
+   "variant": "pillar3",
+   "label": "A-pillar pod, 3 gauges",
+   "budget": {
+    "race": 238,
+    "close": 430
+   }
+  },
+  {
+   "id": "gauges_dash3",
+   "dir": "gauges_dash3/",
+   "kind": "gauges",
+   "variant": "dash3",
+   "label": "dash-top row, 3 gauges",
+   "budget": {
+    "race": 286,
+    "close": 478
+   }
+  },
+  {
+   "id": "cage_half",
+   "dir": "cage_half/",
+   "kind": "cage",
+   "variant": "half",
+   "label": "half cage",
+   "budget": {
+    "race": 132,
+    "close": 332
+   }
+  },
+  {
+   "id": "cage_full",
+   "dir": "cage_full/",
+   "kind": "cage",
+   "variant": "full",
+   "label": "full cage",
+   "budget": {
+    "race": 372,
+    "close": 924
+   }
+  },
+  {
+   "id": "console_stack",
+   "dir": "console_stack/",
+   "kind": "console",
+   "variant": "stack",
+   "label": "centre stack (vents, radio, climate) + console",
+   "budget": {
+    "race": 168,
+    "close": 180
+   }
+  },
+  {
+   "id": "console_stack3",
+   "dir": "console_stack3/",
+   "kind": "console",
+   "variant": "stack3",
+   "label": "centre stack with 3 round gauges + console",
+   "budget": {
+    "race": 404,
+    "close": 416
+   }
+  },
+  {
+   "id": "console_kit",
+   "dir": "console_kit/",
+   "kind": "console",
+   "variant": "kit",
+   "label": "simple stack slab + console (fallback)",
+   "budget": {
+    "race": 42,
+    "close": 42
+   }
+  }
+ ],
+ "demo": {
+  "dir": "demo/",
+  "choice": {
+   "seatL": "bucket",
+   "seatR": "bucket",
+   "wheel": "dish",
+   "shifter": "tall",
+   "handbrake": "hydro",
+   "gauges": "pillar3",
+   "cage": "full",
+   "console": "stack3"
+  },
+  "budget": {
+   "race": 2818,
+   "close": 4374
+  }
+ }
+}

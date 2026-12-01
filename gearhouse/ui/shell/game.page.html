@@ -1,0 +1,41 @@
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>GEARHOUSE</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>
+  /* the game's one page (docs/systems/101 part 3): the shared 3D canvas at the back, the builder's and the drive's pages
+     over it while they show, the menu screens over those, a pause menu, dialogs, a toast, the fade and the loading cover
+     on top. The parts' look is the kanban design language's (docs/systems/145, ui/kit/kanban.ts, put on the page with its
+     fonts by ui/shell/main.ts); only the layers and the loading cover are here. The old --gh- tokens stay mapped onto
+     the cartoon kit's for the engine workshop, which still reads them (docs/systems/145 U5) */
+  :root { --gh-ink: var(--gk-text); --gh-soft: var(--gk-soft); --gh-line: var(--gk-rule); --gh-accent: var(--gk-y0); --gh-good: var(--gk-g0); --gh-warn: var(--gk-r0); --gh-display: var(--gk-head); --gh-body: var(--gk-body); }
+  html, body { height: 100%; margin: 0; }
+  body { background: #121212; color: #f3eee4; font-family: 'Noto Sans KR', system-ui, sans-serif; overflow: hidden; -webkit-text-size-adjust: 100%; }
+  #gh-gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; visibility: hidden; touch-action: none; }
+  #gh-gl.gh-on { visibility: visible; }
+  .gh-screen { position: fixed; inset: 0; z-index: 30; overflow: hidden; box-sizing: border-box; font-size: 15px; line-height: 1.45; color: #f3eee4; }
+  .gh-screen *, #gh-over *, .kb-shade * { box-sizing: border-box; }
+  #gh-over { position: fixed; inset: 0; z-index: 40; pointer-events: none; font-size: 15px; color: #f3eee4; }
+  #gh-over > * { pointer-events: auto; }
+  #gh-fade { position: fixed; inset: 0; z-index: 70; background: #121212; opacity: 0; pointer-events: none; transition: opacity 0.16s ease; }
+  #gh-fade.gh-on { opacity: 1; pointer-events: auto; }
+  /* ---- loading: the sign board and one vermilion bar ---- */
+  #gh-loading { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: #121212; transition: opacity 0.3s; }
+  #gh-loading[hidden] { display: none; }
+  .gh-load { display: grid; gap: 22px; justify-items: center; }
+  .gh-load-sign { display: flex; gap: 6px; padding: 12px 14px 14px; background: #1d1d1b; border-bottom: 6px solid #e0401c; font: 34px/1 'Dela Gothic One', sans-serif; color: #f3eee4; }
+  .gh-load-o { width: min(260px, 60vw); height: 6px; background: #1d1d1b; }
+  .gh-load-i { height: 100%; width: 0; background: #e0401c; transition: width 0.25s ease; }
+  @media (prefers-reduced-motion: reduce) { #gh-fade, .gh-load-i { transition: none; } }
+</style>
+<div id="gh-app">
+  <canvas id="gh-gl" aria-label="3D"></canvas>
+  <div id="gh-pages"></div>
+  <div id="gh-layer"></div>
+  <div id="gh-over"></div>
+  <div id="gh-fade"></div>
+  <div id="gh-loading" role="progressbar" aria-label="GEARHOUSE" aria-valuemin="0" aria-valuemax="100">
+    <div class="gh-load"><div class="gh-load-sign" aria-hidden="true">歯車屋</div><div class="gh-load-o"><div class="gh-load-i" id="gh-loadbar"></div></div></div>
+  </div>
+</div>
+<script>/*BUNDLE*/</script>

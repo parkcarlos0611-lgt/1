@@ -1,0 +1,252 @@
+{
+ "headlamp_vs_blueprint_mm": {
+  "left": {
+   "mean": 8.0,
+   "p95": 23.6,
+   "px": 182
+  },
+  "right": {
+   "mean": 15.6,
+   "p95": 61.7,
+   "px": 150
+  }
+ },
+ "face_edges_mm": {
+  "blueprint_glass_runs_y_at_z670": [
+   [
+    360,
+    590
+   ],
+   [
+    608,
+    694
+   ],
+   [
+    723,
+    734
+   ],
+   [
+    752,
+    769
+   ]
+  ],
+  "blueprint_glass_z_at_y480": [
+   [
+    721,
+    619
+   ]
+  ],
+  "model_glass_y": [
+   368,
+   786
+  ],
+  "model_glass_z": [
+   610,
+   720
+  ],
+  "model_bowls_y": [
+   [
+    368,
+    584
+   ],
+   [
+    606,
+    694
+   ]
+  ],
+  "model_amber_from_y": 702.0,
+  "note": "the drawing ~5.8 mm a pixel; the right lamp is crossed by the watermark (its numbers worse for that)"
+ },
+ "taillamp_vs_blueprint_mm": {
+  "left": {
+   "mean": 9.6,
+   "p95": 34.8,
+   "px": 185
+  },
+  "right": {
+   "mean": 9.7,
+   "p95": 32.5,
+   "px": 187
+  }
+ },
+ "hygiene": {
+  "body": {
+   "winding": 0,
+   "zero_area": 0,
+   "skin_slivers": 2,
+   "skin_under_150mm2": 0
+  },
+  "engine": {
+   "winding": 0,
+   "zero_area": 0,
+   "skin_slivers": 0,
+   "skin_under_150mm2": 0
+  },
+  "bonnet": {
+   "winding": 0,
+   "zero_area": 0,
+   "skin_slivers": 0,
+   "skin_under_150mm2": 0
+  },
+  "grille": {
+   "winding": 0,
+   "zero_area": 0,
+   "skin_slivers": 0,
+   "skin_under_150mm2": 0
+  },
+  "boot": {
+   "winding": 0,
+   "zero_area": 0,
+   "skin_slivers": 0,
+   "skin_under_150mm2": 0
+  },
+  "door_L": {
+   "winding": 0,
+   "zero_area": 3,
+   "skin_slivers": 0,
+   "skin_under_150mm2": 0
+  },
+  "door_R": {
+   "winding": 0,
+   "zero_area": 3,
+   "skin_slivers": 0,
+   "skin_under_150mm2": 0
+  },
+  "fender_L": {
+   "winding": 0,
+   "zero_area": 0,
+   "skin_slivers": 1,
+   "skin_under_150mm2": 0
+  },
+  "fender_R": {
+   "winding": 0,
+   "zero_area": 0,
+   "skin_slivers": 1,
+   "skin_under_150mm2": 0
+  },
+  "skirt_L": {
+   "winding": 0,
+   "zero_area": 0,
+   "skin_slivers": 0,
+   "skin_under_150mm2": 0
+  },
+  "skirt_R": {
+   "winding": 0,
+   "zero_area": 0,
+   "skin_slivers": 0,
+   "skin_under_150mm2": 0
+  },
+  "bumperF": {
+   "winding": 0,
+   "zero_area": 0,
+   "skin_slivers": 0,
+   "skin_under_150mm2": 0
+  },
+  "bumperR": {
+   "winding": 0,
+   "zero_area": 0,
+   "skin_slivers": 0,
+   "skin_under_150mm2": 0
+  },
+  "headlamp_L": {
+   "winding": 0,
+   "zero_area": 0,
+   "skin_slivers": 0,
+   "skin_under_150mm2": 0
+  },
+  "headlamp_R": {
+   "winding": 0,
+   "zero_area": 0,
+   "skin_slivers": 0,
+   "skin_under_150mm2": 0
+  },
+  "taillamp_L": {
+   "winding": 0,
+   "zero_area": 0,
+   "skin_slivers": 0,
+   "skin_under_150mm2": 0
+  },
+  "taillamp_R": {
+   "winding": 0,
+   "zero_area": 0,
+   "skin_slivers": 0,
+   "skin_under_150mm2": 0
+  },
+  "mirror_L": {
+   "winding": 0,
+   "zero_area": 0,
+   "skin_slivers": 0,
+   "skin_under_150mm2": 0
+  },
+  "mirror_R": {
+   "winding": 0,
+   "zero_area": 0,
+   "skin_slivers": 0,
+   "skin_under_150mm2": 0
+  },
+  "exhaust_L": {
+   "winding": 0,
+   "zero_area": 0,
+   "skin_slivers": 0,
+   "skin_under_150mm2": 0
+  }
+ },
+ "skin_flaws": [
+  [
+   "body",
+   "sliver",
+   3456,
+   -813,
+   600,
+   3.7
+  ],
+  [
+   "body",
+   "sliver",
+   3456,
+   813,
+   600,
+   3.7
+  ],
+  [
+   "fender_L",
+   "sliver",
+   1327,
+   705,
+   914,
+   4.9
+  ],
+  [
+   "fender_R",
+   "sliver",
+   1327,
+   -705,
+   914,
+   4.9
+  ]
+ ],
+ "tris_race": {
+  "body": 1732,
+  "engine": 154,
+  "bonnet": 384,
+  "grille": 44,
+  "boot": 464,
+  "door_L": 392,
+  "door_R": 392,
+  "fender_L": 280,
+  "fender_R": 280,
+  "skirt_L": 78,
+  "skirt_R": 78,
+  "bumperF": 1016,
+  "bumperR": 280,
+  "headlamp_L": 234,
+  "headlamp_R": 234,
+  "taillamp_L": 28,
+  "taillamp_R": 28,
+  "mirror_L": 100,
+  "mirror_R": 100,
+  "exhaust_L": 54,
+  "total": 6352,
+  "shell": 6198
+ }
+}

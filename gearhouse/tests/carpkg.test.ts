@@ -82,6 +82,7 @@ describe('a car package', () => {
     const files: Record<string, PkgFile> = {}; for (const p of [...pkg.parts, ...(pkg.close?.parts ?? [])]) files[p.file] = JSON.parse(readFileSync(join(dir, p.file), 'utf8')) as PkgFile; return { pkg, files }; };
   it('builds the linkage under the N33 package: four wheels on the rig, its brakes on the uprights, the wheels steer and travel', () => {
     const { pkg, files } = readPkg('n33'), M = pkgMesh(pkg, files);
+    for (const X of [M, M.close!]) { const C = X.cabPaint!; expect(C.parts.map(i => X.names![i])).toEqual(['body', 'door_L', 'door_R']); expect(C.rail).toBeGreaterThan(C.belt); }   /* the cabin painted, not lined (docs/systems/147 §5-11) */
     for (const X of [M, M.close!]) { const rig = X.susp!; expect(rig.corners).toHaveLength(4); const W = wheelsOfMesh(X); expect(W).toHaveLength(4);
       // each wheel's hub is where the rig holds it at the static ride, within a millimetre
       const P = poseRig(rig); for (const w of W) { const k = (w.front ? 0 : 2) + (w.hy > 0 ? 0 : 1), f = P.wheels[k]!.from; expect(Math.hypot(f[0] - w.hx, f[1] - w.hy, f[2] - w.hz)).toBeLessThan(2); }

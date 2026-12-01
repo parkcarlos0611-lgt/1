@@ -866,14 +866,26 @@ def on_lamp(e, tol=3.5): return any(_near_poly(e.verts[0], L, tol) and _near_pol
 def on_ring(v):
     return abs(v.co.y) > 600 and v.co.z < 780 and any(abs(math.hypot(v.co.x - A[0], v.co.z - A[1]) - A[2]) < 4.0 for A in (RING_F, RING_R))
 def centre(e): return abs(e.verts[0].co.y) < 0.05 and abs(e.verts[1].co.y) < 0.05
-def gap_and_flange(part, gap=GAP, flange=FLANGE, jamb=None):
+def gap_and_flange(part, gap=GAP, flange=FLANGE, jamb=None, seal=None):
     """147 §5: the part's whole border pulled back (half the gap) along its surface, then turned in as a return flange (none
-    on the centre line, on an arch's edge (it gets the lip), or over a lamp's outline); jamb(e): the door opening's deeper flange"""
+    on the centre line, on an arch's edge (it gets the lip), or over a lamp's outline); jamb(e): the door opening's deeper flange;
+    seal (mm): the door's glass edges up the A- and B-pillars (its seal's and sails' dark edges over the belt) turned in as
+    rubber this deep: from the driver's seat the line of sight through the door gap beside the pillar's jamb flange was a
+    bright hairline (147 §5-11 "껍데기는 안에서 닫혀야 한다")"""
     bm = part.bm; L = part.L; bm.normal_update()
     E = [e for e in bm.edges if len(e.link_faces) == 1 and not centre(e) and not (on_ring(e.verts[0]) and on_ring(e.verts[1]))]
     paint = [e for e in E if e.link_faces[0][L] in (b'paint',)]
+    def steep(e):
+        d = e.verts[1].co - e.verts[0].co; return abs(d.z) > 0.3 * abs(d.x) and min(v.co.z for v in e.verts) > 940
+    sl = [e for e in E if seal and e.link_faces[0][L] in (b'dark', b'painted.seal') and steep(e)]
+    # an edge on a fixed glass's seal is no panel gap: not pulled back (a 1 mm slit there let the sky through along the A-pillar)
+    gk = lambda co: (round(co.x, 1), round(co.y, 1), round(co.z, 1))
+    sealv = {gk(v.co) for f in bm.faces if f[L] in (b'rubber', b'dark', b'glass') for v in f.verts}
+    def on_seal(e):          # the body's own fixed glass round the cabin only (no other part's look changes)
+        c = (e.verts[0].co + e.verts[1].co) / 2
+        return part.name == 'body' and 1350.0 < c.x < 4100.0 and c.z > 900.0 and gk(e.verts[0].co) in sealv and gk(e.verts[1].co) in sealv
     on_c = {v: v.co.copy() for v in bm.verts if abs(v.co.y) < 0.05}
-    CB.shrink(bm, list(bm.faces), gap, lambda e: e in set(paint))
+    CB.shrink(bm, list(bm.faces), gap, lambda e: e in set(paint) and not on_seal(e))
     for v, co in on_c.items():          # a mirrored part's centre points: on the centre plane, pulled back only as their neighbour (the
         # shrink took a centre point for a corner and moved it far along the edge's inward line: a V notch under the grille)
         v.co = Vector((v.co.x, 0.0, v.co.z)) if (v.co - co).length <= gap * 1.5 else co
@@ -881,6 +893,7 @@ def gap_and_flange(part, gap=GAP, flange=FLANGE, jamb=None):
     if deep:          # the door opening's jamb: body colour below the belt; above it the weatherstrip (rubber)
         fs = _flange(bm, JAMB, lambda e: e in set(deep)); K.set_mat([f for f in fs if f.calc_center_median().z <= 935], L, 'paint'); K.set_mat([f for f in fs if f.calc_center_median().z > 935], L, 'rubber')
     if free: K.set_mat(_flange(bm, flange, lambda e: e in set(free)), L, 'paint')
+    if sl: K.set_mat(_flange(bm, seal, lambda e: e in set(sl)), L, 'rubber')
 def _flange(bm, depth, pred):
     before = set(bm.faces); bm.normal_update(); E = CB.open_edges(bm, pred)
     if not E: return []
@@ -972,7 +985,7 @@ def build(close=False):
     for n, f in (('fender', fender), ('door', door), ('skirt', skirt), ('headlamp', head_lamp), ('mirror', mirror_part), ('taillamp', tail_lamp)): P[n + '_L'] = f()
     door_open = lambda e: all(abs(v.co.y) > 600 and 1500 < v.co.x < 2920 and v.co.z < 1330 for v in e.verts) and any(v.co.z > 340 for v in e.verts)
     for n in ('body', 'bonnet', 'boot', 'fender_L', 'door_L', 'skirt_L', 'bumperF', 'bumperR', 'grille'):
-        gap_and_flange(P[n], GAP_BUMPER if n.startswith('bumper') else GAP, jamb=door_open if n == 'body' else None)
+        gap_and_flange(P[n], GAP_BUMPER if n.startswith('bumper') else GAP, jamb=door_open if n == 'body' else None, seal=24.0 if n == 'door_L' else None)
     for n in ('body', 'fender_L', 'skirt_L', 'bumperF'): arch_lip(P[n])
     CB.join(body.bm, struct.bm)
     for p in P.values(): consistent(p)

@@ -902,7 +902,12 @@ def gap_and_flange(part, gap=GAP, flange=FLANGE, jamb=None, seal=None):
         c = (e.verts[0].co + e.verts[1].co) / 2
         return (gk(e.verts[0].co) in sealv and gk(e.verts[1].co) in sealv) or (c.z > 905 and 1380 < c.x < 2870)
     cab = {e for e in paint if cabin_edge(e)}
-    CB.shrink(bm, list(bm.faces), gap, lambda e: e in set(paint) or e in set(sl))
+    # an edge on a fixed glass's seal is no panel gap: not pulled back (a 1 mm slit there let the sky through as a dotted
+    # hairline along the A-pillar from the seat, 147 §5-11 "껍데기는 안에서 닫혀야 한다")
+    def on_seal(e):          # the body's own fixed glass round the cabin only (no other part's look changes)
+        c = (e.verts[0].co + e.verts[1].co) / 2
+        return part.name == 'body' and 1200.0 < c.x < 4100.0 and c.z > 880.0 and gk(e.verts[0].co) in sealv and gk(e.verts[1].co) in sealv
+    CB.shrink(bm, list(bm.faces), gap, lambda e: (e in set(paint) and not on_seal(e)) or e in set(sl))
     deep = [e for e in paint if jamb and jamb(e)]; free = [e for e in paint if e not in deep and not on_lamp(e, 16.0)]          # 16 mm: the panels' corners at a lamp's end too
     if deep:          # the door opening's jamb: body colour below the belt; above it (round the side glass, up the A-pillar and along
         # the roof rail) the door's weatherstrip covers the pinch flange, as on the real car (from the driver's seat the

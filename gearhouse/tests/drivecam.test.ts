@@ -113,6 +113,17 @@ describe('the views', () => {
     const low = new DriveCam().step('near', car(0), E, () => 3, 16 / 9, 1 / 60); expect(low.eye[2]).toBeGreaterThanOrEqual(3.7 - 1e-9);   // a rise behind the car
     const hood = new DriveCam().step('hood', car(0), E, () => 0, 16 / 9, 1 / 60); expect(hood.eye[0]).toBeGreaterThan(0); expect(hood.eye[2]).toBeGreaterThan(1.3); expect(hood.near).toBeLessThan(0.1);
   });
+  it('looks back while the mirror is held: the chase from in front, the bonnet over the tail, the driver over the middle', () => {
+    const b = new Build(); b.name('body').mat('#888888').box(0, 4000, -400, 400, 200, 1300); const E = carEyes(b.mesh(4000)), Es = { ...E, seat: [2400, 350, 1100] as [number, number, number] };
+    const car = (speed: number): CamCar => ({ x: 0, y: 0, z: 0, yaw: 0, vx: speed, vy: 0, speed, r: 0, pitch: 0, roll: 0 });
+    const cam = new DriveCam(); cam.back = true; const fwd = new DriveCam();
+    for (const v of ['near', 'far'] as const) { const S = cam.step(v, car(20), E, () => 0, 16 / 9, 1 / 60), F = fwd.step(v, car(20), E, () => 0, 16 / 9, 1 / 60);
+      expect(S.eye[0]).toBeCloseTo(-F.eye[0], 6); expect(Math.cos(S.ang)).toBeCloseTo(-1, 6); expect(S.eye[2]).toBeCloseTo(F.eye[2], 6); }
+    const h = cam.step('hood', car(20), E, () => 0, 16 / 9, 1 / 60); expect(h.eye[0]).toBeLessThan(-1); expect(Math.cos(h.ang)).toBeCloseTo(-1, 6);
+    const c = cam.step('cabin', car(20), Es, () => 0, 16 / 9, 1 / 60), c0 = fwd.step('cabin', car(20), Es, () => 0, 16 / 9, 1 / 60);
+    expect(Math.cos(c.ang)).toBeCloseTo(-1, 6); expect(Math.abs(c.eye[1])).toBeLessThan(1e-6); expect(c0.eye[1]).toBeCloseTo(0.35, 6); expect(c.eye[0]).toBeCloseTo(c0.eye[0], 6);
+    cam.back = false; expect(Math.cos(cam.step('near', car(20), E, () => 0, 16 / 9, 1 / 60).ang)).toBeCloseTo(1, 3);
+  });
 });
 
 describe('the camera kept in the settings', () => {
@@ -187,6 +198,10 @@ describe('the camera shake (docs/systems/142 item 2)', () => {
     expect(amp({ ...calm, kmh: 220, kerb: 2 }, 1, 'near')).toBeGreaterThan(fast); expect(amp({ ...calm, crash: 4 }, 1, 'near')).toBeGreaterThan(0.05);
     expect(amp({ ...calm, kmh: 220 }, 1, 'hood')).toBeGreaterThan(amp({ ...calm, kmh: 220 }, 1, 'far')); expect(amp({ ...calm, kmh: 220 }, 0.5, 'near')).toBeCloseTo(fast / 2, 6);
     expect(amp({ t: 0, kmh: 250, kerb: 4, heave: 3, crash: 9 }, 1, 'hood')).toBeLessThan(0.4);
+  });
+  it('keeps the driver\'s seat calm: well under the chase\'s shake, a trace of road feel left', () => {
+    const peak = (v: 'near' | 'cabin') => { let m = 0; for (let t = 0; t < 2; t += 0.013) m = Math.max(m, Math.abs(camShake({ t, kmh: 220, kerb: 2, heave: 1, crash: 0 }, 1, v).pitch)); return m; };
+    expect(peak('cabin')).toBeLessThan(peak('near') * 0.6); expect(peak('cabin')).toBeGreaterThan(0);
   });
   it('moves the eye across the view and turns it', () => { const S: CamShot = { eye: [0, 0, 2], ang: 0, pitch: 5, fov: 60, near: 0.5, at: [0, 0, 0] };
     const q = shaken(S, { x: 0.1, z: 0.05, yaw: 0.01, pitch: 0.5 }); expect(q.eye[1]).toBeCloseTo(-0.1, 9); expect(q.eye[0]).toBeCloseTo(0, 9); expect(q.eye[2]).toBeCloseTo(2.05, 9); expect(q.pitch).toBeCloseTo(5.5, 9); expect(shaken(S, { x: 0, z: 0, yaw: 0, pitch: 0 })).toBe(S); });

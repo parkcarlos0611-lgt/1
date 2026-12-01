@@ -158,6 +158,32 @@ export function voiceBurble(s: EngineVoiceSpec): VoiceBurble {
   if (cyl >= 10) return b({ burble: cyl === 12 ? 0.07 : 0.12, jitter: 4, puff: 0.25, body: 130, bodyDb: 3, crank: 0.2, wobble: 0.25 });
   return b({ burble: 0.3, jitter: 10, puff: 0.55, body: 112, bodyDb: 5.5, crank: 0.55, pattern: Array.from({ length: cyl }, (_, i) => i % 2 ? 0.86 : 1) });   // a V6: a mild lope
 }
+/** the engine's note as orders of the crank (docs/systems/154, pure: the tests read it). One oscillator runs at the
+ *  cycle's rate (half the crank's, order 0.5), so harmonic h is engine order h/2 and every order an engine makes can be
+ *  set: the firing order (cylinders/2: a straight six's 3rd) and its multiples, the half orders between them (each
+ *  cylinder a little different: the rasp and the thickness), the crank's own low orders (the rumble). Two spectra, the
+ *  light (idle, cruise, overrun: firing order dominant, its harmonics falling fast, the rest low) and the load (full
+ *  throttle: the harmonics and the half orders up near the firing order's own, as a recording under load shows); the
+ *  voice crossfades them by the load. `firing` the firing order's harmonic index */
+export interface VoiceOrders { light: Float32Array; load: Float32Array; phase: Float32Array; firing: number }
+export function voiceOrders(s: EngineVoiceSpec): VoiceOrders {
+  const ch = voiceCharacter(s), F = Math.max(1, Math.round(s.cylinders)), H = Math.max(64, F * 8), light = new Float32Array(H), load = new Float32Array(H), phase = new Float32Array(H);
+  const turbo = (s.turbos ?? 0) > 0, itb = !!s.itb;
+  // the firing harmonics' fall: fast when light (a round, heavy note, no buzz), slow under load (the rasp); an engine
+  // breathing through a throttle a cylinder keeps them highest, turbines in the exhaust take the top off
+  const fL = ch.fall * 1.75, fH = ch.fall * (itb ? 0.45 : turbo ? 0.8 : 0.6);
+  // the orders between: the cylinders' unevenness (the half-order beat: a V8's lope far stronger than a six's) and the
+  // crank's rumble low down
+  const bL = 0.05 + 0.7 * ch.beat, bH = (itb ? 0.5 : turbo ? 0.25 : 0.35) + 0.7 * ch.beat;
+  let seed = F * 7919 + (itb ? 13 : 0) + (turbo ? 29 : 0); const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let h = 1; h < H; h++) { const o = h / 2, k = h / F, wob = 10 ** ((rnd() - 0.5) * 6 / 20);   // +-3 dB, the same each time for an engine
+    if (h % F === 0) { const e = k % 2 ? 1 : Math.sqrt(ch.even) * 1.15; light[h] = e * k ** -fL; load[h] = e * k ** -fH; phase[h] = 0; continue; }
+    // between: falling away above the firing order; the half-firing order (a six's 1.5th) and the crank's 0.5 and 1st
+    // stronger by the sub-note's weight
+    const above = Math.max(1, k) ** -1.1, half = h * 2 === F ? 1.8 : 1, crank = h <= 2 ? 1 + ch.sub * 1.6 : 1;
+    // under load the orders above the firing order come up (the rasp), those below stay where they were
+    light[h] = bL * above * half * crank * wob; load[h] = (k < 1 ? bH * 0.55 * (h <= 2 ? 1 + 0.5 * ch.sub : 1) : bH * k ** -(itb ? 0.35 : turbo ? 0.8 : 0.6)) * wob; phase[h] = rnd() * Math.PI * 2; }
+  return { light, load, phase, firing: F }; }
 /** how much the burble shows now (pure): `calm` 1 at idle and light load, falling towards full throttle and the red line
  *  (the firings even out); `overrun` 0..1 with the throttle shut at speed (the lift-off's low burble) */
 export function burbleAt(rpm: number, throttle: number, redline = 7500): { calm: number; overrun: number } {
@@ -173,29 +199,37 @@ function wobbleBuffer(c: BaseAudioContext): AudioBuffer { let b = wobbles.get(c)
   wobbles.set(c, b); return b; }
 /** a voice's firing buffer: firing cycles, samples a firing */
 const EV_CYCLES = 24, EV_S = 64;
-/** one engine: the firing note (a band-limited pulse through a soft clip, a lowpass, the exhaust's body resonance and a
- *  downward tilt), the crank's half-order sub-note; one looped 3-channel buffer played at the firing rate drives the
+/** one engine: the note as the engine's orders (voiceOrders: a light and a load spectrum crossfaded by the load, through a
+ *  soft clip driven by the load, a lowpass, a low shelf, the exhaust's body resonance and a downward tilt); one looped 3-channel buffer played at the firing rate drives the
  *  cycle's fixed unevenness, each firing's own random size (also wandering its timing) and the exhaust's puffs (a pulsed
  *  noise band under the note); a slow random wobble on the loudness and the tone */
 export class Voice {
-  private osc: OscillatorNode; private sub: OscillatorNode; private subG: GainNode; private lp: BiquadFilterNode; private body: BiquadFilterNode; private tilt: BiquadFilterNode; private g: GainNode; private pan: StereoPannerNode;
+  /** osc the light spectrum, sub the load's (both at the cycle's rate), their crossfade, the soft clip's drive */
+  private osc: OscillatorNode; private sub: OscillatorNode; private oscG: GainNode; private subG: GainNode; private drive: GainNode; private cyl: number;
+  private lp: BiquadFilterNode; private low: BiquadFilterNode; private body: BiquadFilterNode; private tilt: BiquadFilterNode; private g: GainNode; private pan: StereoPannerNode;
   private tick: { g: GainNode; f: BiquadFilterNode }; private tickLfo: OscillatorNode; private tickDepth: GainNode;
-  private whine: OscillatorNode | null = null; private whineG: GainNode | null = null; private crackle: { g: GainNode; f: BiquadFilterNode };
+  private rasp: { g: GainNode; f: BiquadFilterNode }; private whine: OscillatorNode | null = null; private whineG: GainNode | null = null; private crackle: { g: GainNode; f: BiquadFilterNode };
   private ev: AudioBufferSourceNode; private evRate: number; private patD: GainNode; private rndD: GainNode; private jitD: GainNode; private puff: { g: GainNode; f: BiquadFilterNode }; private puffD: GainNode;
   private wob: AudioBufferSourceNode; private wobG: GainNode; private wobF: GainNode;
   private whoosh: { g: GainNode; f: BiquadFilterNode } | null = null; private whistle: OscillatorNode | null = null; private whistleG: GainNode | null = null; private roar: { g: GainNode; f: BiquadFilterNode } | null = null;
   private ch: VoiceCharacter; private bu: VoiceBurble; private lastThr = 0; private spool = 0; private lastT = 0;
   constructor(readonly snd: Sound, readonly spec: EngineVoiceSpec) { const c = snd.ctx, ch = this.ch = voiceCharacter(spec), bu = this.bu = voiceBurble(spec);
     this.pan = c.createStereoPanner(); this.pan.connect(snd.master); this.g = c.createGain(); this.g.gain.value = 0; this.g.connect(this.pan);
-    // the firing note: a pulse, harmonics falling slowly; a four adds its half-orders (it buzzes), an eight is rounder
-    const n = 24, re = new Float32Array(n), im = new Float32Array(n); for (let k = 1; k < n; k++) im[k] = (1 / k ** ch.fall) * (k % 2 ? 1 : ch.even);
-    this.osc = c.createOscillator(); this.osc.setPeriodicWave(c.createPeriodicWave(re, im)); this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.Q.value = 0.9;
-    const shaper = c.createWaveShaper(), curve = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curve[i] = Math.tanh(x * 2.2); } shaper.curve = curve;
-    // the exhaust's body: a resonance low in the pipes (lower for a bigger, lumpier engine), and the top tilted down
-    this.body = c.createBiquadFilter(); this.body.type = 'peaking'; this.body.frequency.value = bu.body; this.body.Q.value = 1.3; this.body.gain.value = bu.bodyDb;
-    this.tilt = c.createBiquadFilter(); this.tilt.type = 'highshelf'; this.tilt.frequency.value = 1400; this.tilt.gain.value = -3;
-    this.osc.connect(shaper).connect(this.lp).connect(this.body).connect(this.tilt).connect(this.g);
-    this.sub = c.createOscillator(); this.sub.type = 'sine'; this.subG = c.createGain(); this.subG.gain.value = ch.sub; this.sub.connect(this.subG).connect(this.lp);   // the half-speed thump of the crank
+    // the note (docs/systems/154): two oscillators at the cycle's rate, the light and the load spectra of the engine's
+    // orders (voiceOrders), crossfaded by the load into a soft clip (driven harder under load: the growl)
+    const ord = voiceOrders(spec), wave = (a: Float32Array) => { const re = new Float32Array(a.length), im = new Float32Array(a.length);
+      for (let h = 1; h < a.length; h++) { re[h] = a[h]! * Math.sin(ord.phase[h]!); im[h] = a[h]! * Math.cos(ord.phase[h]!); } return c.createPeriodicWave(re, im); };
+    this.cyl = ord.firing; this.osc = c.createOscillator(); this.osc.setPeriodicWave(wave(ord.light)); this.sub = c.createOscillator(); this.sub.setPeriodicWave(wave(ord.load));
+    this.oscG = c.createGain(); this.subG = c.createGain(); this.drive = c.createGain(); this.oscG.gain.value = 1; this.subG.gain.value = 0;
+    this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.Q.value = 0.7;
+    const shaper = c.createWaveShaper(), curve = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curve[i] = Math.tanh(x * 1.6); } shaper.curve = curve;
+    // the weight: a low shelf (the crank's rumble, the body's thump), the exhaust's body resonance low in the pipes
+    // (lower for a bigger, lumpier engine), and the top tilted well down (no fizz)
+    this.low = c.createBiquadFilter(); this.low.type = 'lowshelf'; this.low.frequency.value = 170; this.low.gain.value = 5;
+    this.body = c.createBiquadFilter(); this.body.type = 'peaking'; this.body.frequency.value = bu.body; this.body.Q.value = 1.1; this.body.gain.value = bu.bodyDb;
+    this.tilt = c.createBiquadFilter(); this.tilt.type = 'highshelf'; this.tilt.frequency.value = 1200; this.tilt.gain.value = -5;
+    this.osc.connect(this.oscG).connect(this.drive); this.sub.connect(this.subG).connect(this.drive);
+    this.drive.connect(shaper).connect(this.lp).connect(this.low).connect(this.body).connect(this.tilt).connect(this.g);
     // the firings: channel 0 the cycle's fixed unevenness (its pattern and the half-order beat, mean 0), 1 a random size a
     // firing (mean 0, now and then a weak one), 2 each firing's puff (a short envelope, its own random size)
     const cyl = Math.max(1, spec.cylinders), E = cyl * EV_CYCLES, buf = c.createBuffer(3, E * EV_S, c.sampleRate), D = buf.getChannelData(0), R = buf.getChannelData(1), P = buf.getChannelData(2);
@@ -217,6 +251,9 @@ export class Voice {
     this.tick = snd.band(3200, 2.5, 'bandpass', this.g); this.tickLfo = c.createOscillator(); this.tickLfo.type = 'square'; this.tickDepth = c.createGain(); this.tickLfo.connect(this.tickDepth).connect(this.tick.g.gain);
     this.tick.g.gain.value = spec.kind === 'ohv' ? 0.05 : spec.kind === 'sv' ? 0.025 : 0.006; this.tickDepth.gain.value = this.tick.g.gain.value;
     this.crackle = snd.band(700, 1.5, 'bandpass', this.pan);
+    // the rasp: the intake's and the valve gear's broadband noise over the note, pulsed by the firings through the voice's
+    // gain (a recording's top is mostly this, not the note's harmonics)
+    this.rasp = snd.band(1800, 0.6, 'bandpass', this.g);
     if (spec.supercharged) { this.whine = c.createOscillator(); this.whine.type = 'sine'; this.whineG = c.createGain(); this.whineG.gain.value = 0; this.whine.connect(this.whineG).connect(this.pan); this.whine.start(); }
     // the turbos: the air rushing through the compressors, the shafts' whistle; a throttle a cylinder's roar at the trumpets
     if (ch.whoosh) { this.whoosh = snd.band(2400, 1.2, 'bandpass', this.pan); this.whistle = c.createOscillator(); this.whistle.type = 'sine'; this.whistleG = c.createGain(); this.whistleG.gain.value = 0; this.whistle.connect(this.whistleG).connect(this.pan); this.whistle.start(); }
@@ -226,12 +263,18 @@ export class Voice {
   set(rpm: number, throttle: number, loud: number, pan: number, running: boolean): void { const c = this.snd.ctx, t = c.currentTime, cyl = this.spec.cylinders, fire = Math.max(4, rpm / 60 * cyl / 2), ch = this.ch, bu = this.bu;
     const dt = Math.min(0.1, Math.max(0, t - this.lastT)); this.lastT = t;
     const red = this.spec.redline ?? 7500, r = Math.min(1, rpm / red), { calm, overrun } = burbleAt(rpm, throttle, red), load = Math.min(1, 0.65 * throttle + 0.35 * r);
-    this.osc.frequency.setTargetAtTime(fire, t, 0.03); this.sub.frequency.setTargetAtTime(fire / 2, t, 0.03); this.ev.playbackRate.setTargetAtTime(fire / this.evRate, t, 0.03); this.tickLfo.frequency.setTargetAtTime(rpm / 120 * 2, t, 0.05);
+    const cycle = fire / this.cyl; this.osc.frequency.setTargetAtTime(cycle, t, 0.03); this.sub.frequency.setTargetAtTime(cycle, t, 0.03); this.ev.playbackRate.setTargetAtTime(fire / this.evRate, t, 0.03); this.tickLfo.frequency.setTargetAtTime(rpm / 120 * 2, t, 0.05);
     // the tone: darker at low revs and load, opening with the throttle; duller still on the overrun
-    const cut = Math.min(5000, (170 + fire * (1.1 + throttle * 4.2)) * (this.spec.kind === 'sleeve' ? 0.6 : 1) * ch.bright * (1 - 0.25 * overrun));
+    const cut = Math.min(4500, (160 + fire * (1.4 + throttle * 5)) * (this.spec.kind === 'sleeve' ? 0.6 : 1) * ch.bright * (1 - 0.3 * overrun));
     this.lp.frequency.setTargetAtTime(cut, t, 0.05); this.wobF.gain.setTargetAtTime(cut * 0.12 * bu.wobble * calm, t, 0.1);
-    this.subG.gain.setTargetAtTime(ch.sub * (1 + bu.crank * (1 - load)), t, 0.08);
-    this.body.gain.setTargetAtTime(bu.bodyDb * (0.55 + 0.45 * (1 - load)), t, 0.1); this.tilt.gain.setTargetAtTime(-1 - 3 * (1 - load), t, 0.1);
+    // the load: the throttle's spectrum in with the throttle (and a little with the revs), the clip driven harder (the
+    // growl); shut, the light spectrum alone, softer (a smooth overrun)
+    const ld = Math.min(1, throttle * (0.75 + 0.35 * r)), x = ld * ld * (3 - 2 * ld);
+    this.oscG.gain.setTargetAtTime(Math.cos(x * Math.PI / 2), t, 0.06); this.subG.gain.setTargetAtTime(Math.sin(x * Math.PI / 2), t, 0.06);
+    this.drive.gain.setTargetAtTime((0.75 + 0.9 * ld) * (1 - 0.2 * overrun), t, 0.06);
+    this.rasp.f.frequency.setTargetAtTime(Math.min(4500, 1100 + fire * 5) * ch.bright, t, 0.05); this.rasp.g.gain.setTargetAtTime((0.05 + 0.22 * ld) * (0.35 + 0.65 * r) * (1 - 0.5 * overrun), t, 0.06);
+    this.low.gain.setTargetAtTime((2 + 4 * ch.sub + 3 * bu.crank) * (1 - 0.5 * ld), t, 0.1);
+    this.body.gain.setTargetAtTime(bu.bodyDb * (0.7 + 0.5 * (1 - load)), t, 0.1); this.tilt.gain.setTargetAtTime(-3 - 4 * (1 - load), t, 0.1);
     const base = running ? (0.12 + throttle * 0.22 + Math.min(0.15, rpm / 6000 * 0.15)) * loud : 0; this.g.gain.setTargetAtTime(base, t, 0.04);
     // the firings' unevenness, each one's own size and timing, the puffs, the wobble: all by the base (a quiet or
     // stopped engine's are too)
@@ -245,7 +288,7 @@ export class Voice {
     // blow-off valve dumps the charge (a hiss)
     if (this.whoosh && this.whistle && this.whistleG) { const want = running ? Math.min(1, throttle * Math.max(0, (r - 0.25) / 0.45)) : 0; this.spool += (want - this.spool) * Math.min(1, dt / (want > this.spool ? 0.5 : 0.2));
       this.whoosh.f.frequency.setTargetAtTime(1500 + 3500 * this.spool, t, 0.08); this.whoosh.g.gain.setTargetAtTime(0.09 * ch.whoosh * this.spool * loud, t, 0.06);
-      this.whistle.frequency.setTargetAtTime(2500 + 7000 * this.spool * (0.6 + 0.4 * r), t, 0.08); this.whistleG.gain.setTargetAtTime(0.018 * ch.whistle * this.spool * loud, t, 0.06);
+      this.whistle.frequency.setTargetAtTime(2200 + 5200 * this.spool * (0.6 + 0.4 * r), t, 0.08); this.whistleG.gain.setTargetAtTime(0.026 * ch.whistle * this.spool * loud, t, 0.06);
       if (this.lastThr > 0.5 && throttle < 0.15 && this.spool > 0.35) this.blowOff(this.spool * loud); }
     if (this.roar) { this.roar.f.frequency.setTargetAtTime(Math.min(3500, 300 + fire * 2.2), t, 0.05); this.roar.g.gain.setTargetAtTime(running ? 0.14 * throttle * (0.3 + 0.7 * r) * loud : 0, t, 0.04); }
     this.lastThr = throttle;
@@ -269,9 +312,15 @@ export class Voice {
     burst(0, 180, 0.45 * k, 0.14, 0.4);                                              // the thump
     for (let i = 0, m = 1 + Math.floor(Math.random() * 3); i < m; i++) burst(0.04 + Math.random() * 0.16, 260 + Math.random() * 220, (0.12 + Math.random() * 0.14) * k, 0.06 + Math.random() * 0.05, 0.35 + Math.random() * 0.2); }
   private popped = false;
-  /** the blow-off valve's hiss */
-  private blowOff(k: number): void { const c = this.snd.ctx, t = c.currentTime, s = c.createBufferSource(); s.buffer = this.snd.noiseBuffer; const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500; const g = c.createGain();
-    g.gain.setValueAtTime(0.22 * k, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.45); s.connect(f).connect(g).connect(this.pan); s.start(t); s.stop(t + 0.5); }
+  /** the blow-off valve (docs/systems/154): the charge dumped in a hiss through a band falling as the pressure goes, and
+   *  the compressor's flutter behind it (the throttle shut on a spinning turbine: a fast stutter slowing as it dies) */
+  private blowOff(k: number): void { const c = this.snd.ctx, t = c.currentTime, s = c.createBufferSource(); s.buffer = this.snd.noiseBuffer; s.playbackRate.value = 0.9 + Math.random() * 0.2;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.8; f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(1400, t + 0.45);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.26 * k, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5); s.connect(f).connect(g).connect(this.pan);
+    const fl = c.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = 650; fl.Q.value = 1.2; const fg = c.createGain(); fg.gain.value = 0; const env = c.createGain();
+    env.gain.setValueAtTime(0.0001, t + 0.03); env.gain.exponentialRampToValueAtTime(0.3 * k, t + 0.06); env.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+    const lfo = c.createOscillator(); lfo.type = 'square'; lfo.frequency.setValueAtTime(24, t); lfo.frequency.linearRampToValueAtTime(13, t + 0.4); lfo.connect(env).connect(fg.gain);
+    s.connect(fl).connect(fg).connect(this.pan); s.start(t); s.stop(t + 0.55); lfo.start(t); lfo.stop(t + 0.5); }
   stop(): void { for (const o of [this.osc, this.sub, this.ev, this.wob, this.tickLfo, this.whine, this.whistle, this.st?.o, this.st?.lfo]) try { o?.stop(); } catch { /* stopped */ } this.pan.disconnect(); }
 }
 /** around the track (temporary: synthesised) */

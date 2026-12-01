@@ -100,7 +100,7 @@
    "name": "body_dark",
    "file": "race_body_dark.json",
    "mat": "dark",
-   "tris": 528
+   "tris": 532
   },
   {
    "name": "body_painted",
@@ -758,14 +758,14 @@
    "name": "trim",
    "file": "race_trim.json",
    "mat": "painted",
-   "tris": 640,
+   "tris": 520,
    "interior": true
   },
   {
    "name": "trimDoorL",
    "file": "race_trimDoorL.json",
    "mat": "painted",
-   "tris": 136,
+   "tris": 54,
    "socket": "doorL",
    "interior": true,
    "hinge": "doorL"
@@ -774,7 +774,7 @@
    "name": "trimDoorR",
    "file": "race_trimDoorR.json",
    "mat": "painted",
-   "tris": 136,
+   "tris": 54,
    "socket": "doorR",
    "interior": true,
    "hinge": "doorR"
@@ -892,7 +892,7 @@
     "name": "body_dark",
     "file": "close_body_dark.json",
     "mat": "dark",
-    "tris": 528
+    "tris": 532
    },
    {
     "name": "body_painted",
@@ -1550,14 +1550,14 @@
     "name": "trim",
     "file": "close_trim.json",
     "mat": "painted",
-    "tris": 640,
+    "tris": 520,
     "interior": true
    },
    {
     "name": "trimDoorL",
     "file": "close_trimDoorL.json",
     "mat": "painted",
-    "tris": 136,
+    "tris": 54,
     "socket": "doorL",
     "interior": true,
     "hinge": "doorL"
@@ -1566,7 +1566,7 @@
     "name": "trimDoorR",
     "file": "close_trimDoorR.json",
     "mat": "painted",
-    "tris": 136,
+    "tris": 54,
     "socket": "doorR",
     "interior": true,
     "hinge": "doorR"
@@ -2008,7 +2008,7 @@
  },
  "budget": {
   "race": {
-   "body": 2506,
+   "body": 2510,
    "bonnet": 494,
    "grille": 192,
    "boot": 276,
@@ -2031,12 +2031,12 @@
    "mirror_R": 100,
    "exhaust_L": 108,
    "exhaust_R": 108,
-   "total": 7746,
+   "total": 7750,
    "wheels": 2032,
-   "interior": 3266
+   "interior": 2982
   },
   "close": {
-   "body": 3350,
+   "body": 3354,
    "bonnet": 648,
    "grille": 192,
    "boot": 376,
@@ -2059,9 +2059,9 @@
    "mirror_R": 182,
    "exhaust_L": 164,
    "exhaust_R": 164,
-   "total": 10418,
+   "total": 10422,
    "wheels": 4144,
-   "interior": 4122
+   "interior": 3838
   }
  },
  "interior": {

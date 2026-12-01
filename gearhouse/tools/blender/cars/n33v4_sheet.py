@@ -33,7 +33,7 @@ ROWS = [('3/4 front', P('photo_front34_silver_studio.jpg'), None, False, 'f34', 
         ('rear straight', P('photo_rear_straight_white.jpg'), (0.0, 0.1, 1.0, 0.95), False, 'rear', (0.2, 0.1, 0.8, 0.95)),
         ('side (game: FR Legends proportions)', P('photo_side_straight_silver.webp'), (0.03, 0.08, 0.97, 0.95), False, 'side', (0.12, 0.22, 0.88, 0.85))]
 rows = [[('photo: ' + la, cell(ph, pc, flip=fl)), ('GAME (FRL look)', cell(G(A, sh), gc))] for la, ph, pc, fl, sh, gc in ROWS]
-if os.path.exists(G(A, 'door_open')): rows.append([('GAME: doors open, the cabin (one inner skin, kit dash and gauges)', cell(G(A, 'door_open'), (0.1, 0.05, 0.9, 0.95))), ('GAME: front wheel, close', cell(G(A, 'wheel_z'), (0.1, 0.05, 0.9, 0.95)))])
+if os.path.exists(G(A, 'door_open')): rows.append([('GAME: doors open, the cabin (kit; no trim layer: shell painted by the renderer later)', cell(G(A, 'door_open'), (0.1, 0.05, 0.9, 0.95))), ('GAME: front wheel, close', cell(G(A, 'wheel_z'), (0.1, 0.05, 0.9, 0.95)))])
 sheet(rows, 'BCNR33 v4: in-game viewer pictures (CLEAN, phone landscape, FRL look) beside the photographs (doc 147 G8); render/car/n33/pkg2', os.path.join(OUT, 'final_sheet.jpg'))
 C = lambda n, c=(0.1, 0.05, 0.9, 0.95): cell(G(RM, n), c, 760, 352)
 sheet([[('GAME: bumperF + bonnet + grille + head lamps off, 3/4', C('hf_f34')), ('GAME: the same, front', C('hf_front', (0.22, 0.05, 0.78, 0.95)))],

@@ -39,6 +39,23 @@ from carlib.block import Part, pl, row, lerp, mid
 import ae86_atlas as AT
 GAP = 2.0; GAP_BUMPER = 2.5; FLANGE = 10.0; JAMB = 50.0          # 147 §0-2 #8: 10 mm returns (the seam is the drawn line's)
 LOWER = 'painted.lower'          # the two-tone's black (lower body, bumpers, sill, mirrors): a fixed colour whatever the paint
+def TWO_TONE(r): return LOWER if r in (8, 10) else 'paint'          # rows 8..9 the moulding's black band, 9..10 the stripe, 10..11 the black lower body
+
+# ------------------------------------------------------------------------------------------------ the tail (BP rear + side + plan)
+# v2: the tail stands where the blueprint has it (side: the lamp's face x ~4116..4139 at z 700..840, the spoiler's tip x
+# ~4040 at z 988; plan: the lamps' tops ~4050..4110), ~70 mm further back than v1, and its corners wrap round to the side
+# (side view: the lamp seen from x ~4040 to 4148; rear34_red2: the lamp turns round the corner): a gentle bow across the
+# middle, a round corner (radius 110) from y 666 to the side
+_TXC = pl([(530, 4152), (600, 4150), (700, 4142), (790, 4132), (866, 4114), (940, 4085), (988, 4045)])          # the tail's centre profile
+WRAP_R = 110.0; WRAP_Y0 = 666.0
+def wrap(y):
+    y = abs(y); a = 15.0 * (min(y, WRAP_Y0) / WRAP_Y0) ** 2
+    if y > WRAP_Y0: d = min(y - WRAP_Y0, WRAP_R); a += WRAP_R - math.sqrt(WRAP_R ** 2 - d * d)
+    return a
+def tp(y, z): return (_TXC(z) - wrap(y), y, z)
+# the side rows' ends on the tail; rows 8 / 9: the black band's top / the rear bumper's top (the stripe's top)
+TE = {0: (0, 988), 1: (220, 988), 2: (430, 987), 3: (635, 985), 4: (680, 975), 5: (727, 950), 6: (762, 866), 7: (772, 700), 8: (774, 625), 9: (775, 590)}
+def te_x(k): return tp(*TE[k])[0]
 
 # ------------------------------------------------------------------------------------------------ the side's feature lines
 # rows run along the car: 0 the centre line, 1 2 across the screens, roof and hatch, 3 the bonnet's shut line / the
@@ -47,23 +64,27 @@ LOWER = 'painted.lower'          # the two-tone's black (lower body, bumpers, si
 # foot), 6 the shoulder's roll, 7 the waist line (the widest), 8 the two-tone line and the bumpers' tops (over a wheel:
 # the arch's ring), 9 10 lower lines, 11 the door's bottom, 12 the sill's bottom, 13 turned under
 Z0 = pl([(150, 786), (300, 808), (600, 850), (900, 891), (1200, 929), (1340, 947), (1390, 957), (1600, 1083), (1800, 1196), (1950, 1278), (2000, 1295), (2100, 1318),
-         (2300, 1332), (2500, 1335), (2650, 1330), (2780, 1316), (3000, 1262), (3300, 1180), (3600, 1094), (3825, 1024), (3870, 1022), (3920, 1015), (3970, 1001), (4005, 988)])
-Y1 = pl([(1300, 250), (2000, 185), (2500, 180), (3000, 200), (3800, 220), (4005, 220)])
-Y2 = pl([(1300, 470), (2000, 350), (2500, 345), (3000, 380), (3800, 420), (4005, 430)])
+         (2300, 1332), (2500, 1335), (2650, 1330), (2780, 1316), (3000, 1262), (3300, 1180), (3600, 1094), (3825, 1024), (3880, 1022), (3940, 1015), (4000, 1003), (te_x(0), 988)])
+Y1 = pl([(1300, 250), (2000, 185), (2500, 180), (3000, 200), (3800, 220), (4045, 220)])
+Y2 = pl([(1300, 470), (2000, 350), (2500, 345), (3000, 380), (3800, 420), (4045, 430)])
 R3 = row([(150, 700, 784), (600, 702, 834), (1000, 705, 878), (1340, 705, 914), (1390, 697, 944), (1600, 640, 1074), (1800, 582, 1182), (1990, 522, 1278), (2100, 508, 1302),
-          (2400, 505, 1314), (2700, 508, 1305), (2780, 512, 1296), (3000, 545, 1243), (3300, 590, 1162), (3600, 624, 1076), (3825, 638, 1012), (3900, 640, 1004), (4005, 635, 985)])
+          (2400, 505, 1314), (2700, 508, 1305), (2780, 512, 1296), (3000, 545, 1243), (3300, 590, 1162), (3600, 624, 1076), (3825, 638, 1012), (3900, 640, 1006), (3980, 639, 997), (te_x(3), 635, 985)])
 R5 = row([(285, 790, 770), (600, 797, 821), (1000, 800, 866), (1300, 797, 902), (1420, 782, 928), (1520, 770, 936), (2200, 768, 939), (2700, 768, 941), (3200, 765, 946),
-          (3600, 752, 950), (3800, 740, 952), (3985, 727, 950)])
+          (3600, 752, 950), (3800, 742, 952), (3950, 735, 951), (te_x(5), 727, 950)])
 R6 = row([(330, 802, 735), (600, 806, 772), (1000, 808, 815), (1300, 806, 848), (1520, 800, 875), (2200, 800, 878), (2700, 800, 880), (3200, 797, 885), (3600, 788, 888),
-          (3850, 776, 880), (4003, 762, 866)])
-R7 = row([(330, 806, 690), (600, 812, 700), (1000, 816, 704), (1400, 812, 705), (2200, 812, 708), (2800, 812, 710), (3225, 818, 712), (3700, 812, 712), (3900, 796, 708), (4027, 772, 702)])
-Z8 = pl([(330, 600), (4030, 600)])
-Z9 = pl([(1150, 470), (3700, 470)]); Z10 = pl([(1150, 345), (3700, 345)])
-ZLOW = {11: 258.0, 12: 205.0, 13: 190.0}; DROP = {8: 2.0, 9: 3.0, 10: 6.0, 11: 14.0, 12: 8.0, 13: 60.0}
+          (3850, 778, 881), (3980, 770, 872), (te_x(6), 762, 866)])
+R7 = row([(330, 806, 690), (600, 812, 700), (1000, 816, 704), (1400, 812, 705), (2200, 812, 708), (2800, 812, 710), (3225, 818, 712), (3700, 812, 712), (3900, 800, 709), (4000, 790, 705), (te_x(7), 772, 700)])
+# v2 the two-tone (PH rear34_red2, the door read at its own scale: belt 938 .. bottom 258; BP side: the grey from z ~556; the
+# user: the black too tall): row 8 the side moulding's black band's top (in front of the front arch the bumper's top, the
+# lamp's foot), row 9 its foot = the body-colour stripe's top (the rear bumper's top), row 10 the stripe's foot = the black
+# lower body's top (~40 % of the door, as the photo; v1 had ~50 %)
+Z8 = pl([(330, 616), (700, 620), (1000, 625), (4060, 625)])
+Z9 = pl([(330, 590), (4060, 590)]); Z10 = pl([(330, 530), (4060, 530)])
+ZLOW = {11: 258.0, 12: 205.0, 13: 190.0}; DROP = {8: 2.0, 9: 3.0, 10: 5.0, 11: 14.0, 12: 8.0, 13: 60.0}
 _R4Z = pl([(1420, 942), (1500, 988), (1600, 1048), (1800, 1160), (1990, 1262), (2100, 1286), (2400, 1296), (2700, 1288), (2790, 1280), (3000, 1222), (3300, 1143),
            (3600, 1055), (3780, 1004)])
 LEAN = 0.58          # the side glass's lean in: mm inward a mm of height (front view: belt 768 at 935, the glass's top ~560 at 1296)
-_R4T = pl([(3780, 1004), (3900, 993), (4005, 975)])
+_R4T = pl([(3780, 1004), (3900, 993), (te_x(4), 975)])
 def _r4(x):
     """row 4: on the wing midway between the shut line and the crest (a level ledge), then the side glass's top, behind the
     quarter glass the hatch side's lower edge: a convex arc between rows 3 and 5"""
@@ -75,7 +96,8 @@ def _r4(x):
     w = min(max((x - 1380.0) / 90.0, 0.0), 1.0); w = w * w * (3 - 2 * w)
     return front[0] + (cab[0] - front[0]) * w, front[1] + (cab[1] - front[1]) * w
 # the arches (BP): the ring the panels end on is the opening + LIP (the black lip rolled in at export)
-LIP = 14.0
+LIP = 44.0          # v2: the black arch flare's band (PH rear34_red2: ~60 mm proud flares round both arches)
+FLARE_OUT = 12.0          # how far the flare's lower edge stands out of the body side
 RING_F = (825.0, 289.0, 340.0 + LIP); RING_R = (3225.0, 289.0, 345.0 + LIP)
 def ringpt(A, deg):
     x = A[0] - A[2] * math.cos(math.radians(deg)); return (x, R7[0](x) - 2.0, A[1] + A[2] * math.sin(math.radians(deg)))
@@ -124,17 +146,13 @@ G_BAND = [(0.0, 725.0), (359.0, 725.0), (359.0, 618.0), (0.0, 618.0)]          #
 G_SLOT = [(0.0, 690.0), (160.0, 690.0), (170.0, 684.0), (170.0, 654.0), (160.0, 648.0), (0.0, 648.0)]          # its dark slot
 def gx(y, z): return hlx(y, z)
 FB_OUT = pl([(0, 4), (300, 7), (500, 16), (620, 35), (700, 62), (760, 105), (795, 170), (812, 260), (818, 330)])          # the bumper's face in plan
-_FBSET = pl([(200, 90), (215, 60), (262, 25), (330, 4), (470, 0), (560, 0), (597, 2)])          # its profile: set back with height
+_FBSET = pl([(240, 80), (250, 55), (282, 20), (330, 4), (470, 0), (574, 0.5), (600, 2)])          # its profile: set back with height
 def fb_nx(y):
     e = 2.0; t = Vector((FB_OUT(y + e) - FB_OUT(max(y - e, 0.0)), 2 * e if y > 2 else e)).normalized(); return abs(t.y)
 def fb_x(y, z): return FB_OUT(y) + _FBSET(z) * fb_nx(y)
 
-# ------------------------------------------------------------------------------------------------ the tail (BP rear + side)
-_TXC = pl([(600, 4068), (700, 4066), (790, 4058), (870, 4040), (940, 4020), (988, 4005)])          # the tail's centre profile
-def tp(y, z): return (_TXC(z) - 40.0 * (min(abs(y), 780) / 780.0) ** 3, y, z)
-TE = {0: (0, 988), 1: (220, 988), 2: (430, 987), 3: (635, 985), 4: (680, 975), 5: (727, 950), 6: (762, 866), 7: (772, 700), 8: (776, 600)}          # the side rows' ends on the tail
 TL_OUT = [(304.0, 694.0), (304.0, 861.0), (742.0, 861.0), (752.0, 694.0)]          # the tail lamp (BP rear: red y 300..722 z 690..855, the amber end a little further: PH)
-HATCH_Y = 635.0; HATCH_Z = 867.0; TONGUE_Y = 300.0; TONGUE_Z = 602.0          # the hatch's rear face: full width down to 872, the garnish between the lamps to the bumper
+HATCH_Y = 635.0; HATCH_Z = 867.0; TONGUE_Y = 300.0; TONGUE_Z = 594.0          # the hatch's rear face: full width down to 872, the garnish between the lamps to the bumper
 
 # ------------------------------------------------------------------------------------------------ the columns (shut lines)
 COLS = [('lead', {3: 206}), ('af', {3: 600, 7: 646}), ('ab', {0: 1004, 7: 1004}),          # af / ab: the front arch's ends at row 8 (columns kept upright over it: no skewed cells)
@@ -149,7 +167,7 @@ COLS = [('lead', {3: 206}), ('af', {3: 600, 7: 646}), ('ab', {0: 1004, 7: 1004})
         ('bs', {0: 3960, 7: 3960, 8: 3700}), ('te', {0: 4005})]
 CI = {n: i for i, (n, _) in enumerate(COLS)}
 OVER = {}
-for r_, z_ in zip((8, 9, 10, 11), (600, 470, 345, 258)): OVER[('bs', r_)] = (3700.0, R7[0](3700) - (2, 3, 6, 14)[r_ - 8], float(z_))          # the rear bumper's side seam
+for r_ in (8, 9, 10, 11): OVER[('bs', r_)] = (3700.0, R7[0](3700) - DROP[r_], float(Z8(3700) if r_ == 8 else Z9(3700) if r_ == 9 else Z10(3700) if r_ == 10 else ZLOW[11]))          # the rear bumper's side seam
 
 def colx(c, r):
     d = COLS[CI[c]][1]; ks = sorted(d)
@@ -163,7 +181,7 @@ def _zfix(r, back, A):
 def colpt(c, r):
     """a named column's point on row r"""
     if c == 'lead' and r in LEAD: return LEAD[r]
-    if c == 'te': y, z = TE[min(r, 8)]; return tp(y, z)
+    if c == 'te': y, z = TE[min(r, 9)]; return tp(y, z)
     if (c, r) in OVER: return OVER[(c, r)]
     if c == 'af' and r == 8: return AF8
     if c == 'ab' and r == 8: return AB8
@@ -309,8 +327,10 @@ def chassis():
     put(lambda r, c: 'paint', 5, 7, 'dr', 'te')
     for q, _, _ in G.cells(7, 8, 'dr', 'qt') + G.cells(7, 8, 'b6', 'te'): body.face(q, 'paint')
     put(lambda r, c: 'paint', 7, 8, 'qt', 'b6')          # over the rear arch: every station (the ring)
-    for q, _, _ in G.cells(8, 11, 'dr', 'qt', fine_top=False): body.face(q, LOWER)          # the two-tone's black under row 8
-    put(lambda r, c: LOWER, 8, 11, 'b6', 'bs')
+    for r in (8, 9, 10):          # the two-tone (v2): the moulding's black band, the body-colour stripe, the black lower body
+        for q, _, _ in G.cells(r, r + 1, 'dr', 'qt', fine_top=False): body.face(q, TWO_TONE(r))
+    put(lambda r, c: TWO_TONE(r), 8, 11, 'b6', 'bs')
+    put(lambda r, c: LOWER, 8, 9, 'bs', 'te')          # behind the rear bumper's side the black band runs on round the corner into the tail's band under the lamps
     OFFC = lambda e: not (abs(e.verts[0].co.y) < 0.05 and abs(e.verts[1].co.y) < 0.05)
     def ws_seal(e):
         a, b = e.verts[0].co, e.verts[1].co
@@ -330,12 +350,12 @@ def tail_panel(body, st):
     (_, zl), (_, zt), (yt, _), (yb, _) = TL_OUT
     up = [tp(HATCH_Y, 985.0)] + [tp(*TE[k]) for k in (4, 5, 6, 7)] + [tp(yb, zl), tp(yt, zt), tp(HATCH_Y, zt)]          # beside the hatch above the lamp, and the corner beside it
     poly_fill(body, up, 'paint', (1, 0.3, 0.3))
-    low = [tp(304.0, 600.0), tp(*TE[8]), tp(*TE[7]), tp(yb, zl), tp(304.0, zl)]
+    low = [tp(304.0, TE[9][1]), tp(*TE[9]), tp(*TE[8]), tp(*TE[7]), tp(yb, zl), tp(304.0, zl)]
     poly_fill(body, low, LOWER, (1, 0.1, 0))
     R0 = [tp(*q) for q in TL_OUT]; R1 = [(q[0] - 30, q[1] - (8 if q[1] > 700 else 0), q[2]) for q in K.inset(R0, 6.0)]; c = mid(R0)
     K.bands(st, [R0, R1], ['dark'], lambda m: tuple(Vector(c) - Vector(m))); poly_fill(st, R1, 'dark', (1, 0, 0))
     # the gap between the garnish and the lamp: a dark wall
-    st.face([tp(300, 602), tp(304, 602), (tp(304, 860)[0] - 30, 304, 860), (tp(300, 860)[0] - 30, 300, 860)], 'dark', (1, 0, 0))
+    st.face([tp(300, TONGUE_Z), tp(304, TONGUE_Z), (tp(304, 860)[0] - 30, 304, 860), (tp(300, 860)[0] - 30, 300, 860)], 'dark', (1, 0, 0))
 
 def lamp_buckets(st):
     """the head lamp's bucket: its outline taken 60 mm back into the car, a back wall (seen with the lamp off)"""
@@ -415,7 +435,7 @@ def structure(b):
     box(b, xb_ + 10, xb_ + 50, 0, 600, 440, 520, 'painted.alu', skip=('z0',))
     box(b, 3700, xb_ + 10, 380, 460, 300, 420, 'paint', skip=('x0', 'z0', 'z1'))
     b.face([(xb_ + 50, 0, 300), (xb_ + 50, 740, 300), (3600, 740, 300), (3600, 0, 300)], 'dark', (0, 0, -1))
-    b.face([(3700, 760, 600), (4030, 772, 600), (4030, 772, 300), (3700, 760, 300)], LOWER, (0, 1, 0))          # the quarter's corner behind the bumper's side
+    b.face([(3700, 760, 590), (4030, 772, 590), (4030, 772, 330), (3700, 760, 330)], LOWER, (0, 1, 0))          # the quarter's corner behind the bumper's side
     # ---- the front corner behind the bumper's side: a dark splash shield
     b.face([(330, 680, 600), (480, 780, 600), (480, 780, 220), (330, 680, 220)], 'dark', (-0.3, 1, 0))
 
@@ -448,7 +468,7 @@ def fender():
     top and the arch, behind the arch to the door's bottom (the two-tone's black under row 8); the corner over the lamp's
     end (front facing, between the bonnet's lip and the crest)"""
     p = Part('fender_L', mirror=False); G = Grid(['lead', 'af', 'ab', 'br', 'sf'], [3, 4, 7, 8], step=180)
-    G.fill(p, 3, 5, 'lead', 'br', 'paint'); G.fill(p, 5, 8, 'lead', 'sf', 'paint'); G.fill(p, 8, 11, 'ab', 'sf', LOWER)
+    G.fill(p, 3, 5, 'lead', 'br', 'paint'); G.fill(p, 5, 8, 'lead', 'sf', 'paint'); G.fill(p, 8, 11, 'ab', 'sf', lambda r, c: TWO_TONE(r))
     patch = [LEAD[3], LEAD[4], LEAD[5], LEAD[6]] + [HL_OUT[k] for k in (7, 6, 5, 4)]
     poly_fill(p, patch, 'paint', (-1, 0.3, 0.2))
     return p
@@ -460,7 +480,8 @@ def door():
     G.fill(gl, 4, 5, 'sa', 'bp', 'glass')
     G.fill(p, 4, 5, 'sf', 'sa', 'painted.seal'); G.fill(p, 4, 5, 'bp', 'dr', 'painted.seal')
     G.fill(p, 5, 8, 'sf', 'dr', 'paint')
-    for q, _, _ in G.cells(8, 11, 'sf', 'dr'): p.face(q, LOWER)
+    for r in (8, 9, 10):
+        for q, _, _ in G.cells(r, r + 1, 'sf', 'dr'): p.face(q, TWO_TONE(r))
     g, s = CB.glass_and_seal(list(gl.bm.faces), seal=28, recess=4, thick=0, glass='glass', seal_mat='dark'); CB.join(p.bm, g); CB.join(p.bm, s); g.free(); s.free()
     out = G.line(5) + [colpt('dr', r) for r in range(6, 12)] + G.coarse_line(11)[-2::-1] + [colpt('sf', r) for r in range(10, 5, -1)]
     inner(p, out, (0, -100, 0), (0, -14, 0))
@@ -683,7 +704,11 @@ SLOT = fillet([(480.0, 302.0), (700.0, 302.0), (700.0, 262.0), (480.0, 262.0)], 
 SLOT_U = fillet([(0.0, 528.0), (330.0, 528.0), (330.0, 496.0), (0.0, 496.0)], [0, 10, 10, 0], step=110.0, arc=(2, 2))
 TURN = fillet([(388.0, 529.0), (578.0, 529.0), (578.0, 497.0), (388.0, 497.0)], [8, 8, 8, 8], step=100.0, arc=(2, 2))
 INTAKE = fillet([(0.0, 425.0), (352.0, 425.0), (352.0, 335.0), (0.0, 335.0)], [0, 14, 14, 0], step=110.0, arc=(2, 3))
-FB_Z = [None, 597.0, 548.0, 470.0, 440.0, 320.0, 262.0, 212.0, 200.0]          # top (the lamp band's foot), the shelf's front edge, round the slots, round the intake, the lip, its foot, turned under
+# v2 (the user: too thick; PH front_straight_white: a body-colour band ~40 mm under the lamps, then the black bumper):
+# top (the lamp band's foot), the shelf's front edge, the band's foot (body colour above), round the slots, round the
+# intake, the lip, its foot (~282: v1 went to 262 / 212 and read heavy), turned under
+FB_Z = [None, 600.0, 574.0, 470.0, 440.0, 325.0, 282.0, 250.0, 240.0]
+FB_PAINT = 2          # rows 0..1 body colour
 FB_DD = (0, 0, 0, 0, 0, 0, 4, 14, 50)          # on the side: the lip's tuck
 FB_YS = [0.0, 175.0, 350.0, 372.0, 480.0, 595.0, 690.0, 745.0, 778.0]
 _RAW = {}
@@ -724,7 +749,7 @@ def front_bumper():
         for c in cells:
             if 0 <= c[0] < len(G) - 1 and 0 <= c[1] < len(G[0]) - 1 and not inb(*c): cell_e.setdefault(c, {})[(a, b)] = pts
     hint = lambda i, j: tuple(x - q for x, q in zip(G[i][j], (700, G[i][j][1] * 0.45, 420)))
-    p.grid(G, LOWER, hint, skip=lambda i, j: inb(i, j) or (i, j) in cell_e)
+    p.grid(G, lambda i, j: 'paint' if j < FB_PAINT else LOWER, hint, skip=lambda i, j: inb(i, j) or (i, j) in cell_e)
     for (i, j), E in cell_e.items():
         cor = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]; loop = []
         for k in range(4):
@@ -749,11 +774,15 @@ def _inset2(loop, w):
 # ---- the rear bumper (black resin; BP rear + side): its top a deep shelf from the tail's foot (z 600) out to its face
 # (x 4200), the face down to its lip and tucked under; on the side to the seam behind the rear arch (x 3700)
 XR = pl([(0, 4200), (400, 4197), (600, 4188), (700, 4168), (760, 4135), (800, 4075), (815, 4000)])
-RB_Z = [600.0, 597.0, 560.0, 470.0, 380.0, 320.0, 292.0]
-_RBSET = pl([(292, 70), (320, 30), (380, 4), (470, 0), (560, 0), (597, 2)])
+# v2 (the user: the bumpers too thick): the top at the stripe's top (590: the tail now stands ~70 mm further back, so the
+# shelf is ~50 mm, not ~130), its top band body colour down to the stripe's foot (530: PH rear34_red2, the red moulding on
+# the black bumper), the face's foot 340 (BP side ~323 + the lip), tucked under to 318
+RB_Z = [590.0, 587.0, 560.0, 530.0, 440.0, 360.0, 318.0]
+RB_PAINT = 3          # rows 0..2 (the shelf, its rounded edge, the band) body colour
+_RBSET = pl([(318, 48), (360, 6), (440, 0), (560, 0), (587, 3)])
 RB_YS = [0.0, 150.0, 304.0, 450.0, 600.0, 700.0, 760.0, 772.0]
 def rear_bumper():
-    p = Part('bumperR', mirror=False); seam = [colpt('bs', r) for r in (8, 9, 10, 11)]
+    p = Part('bumperR', mirror=False); seam = [colpt('bs', r) for r in (9, 10, 11)]
     def seam_at(z):
         for a, b in zip(seam, seam[1:]):
             if b[2] <= z <= a[2]: return lerp(a, b, (a[2] - z) / (a[2] - b[2]))
@@ -762,12 +791,12 @@ def rear_bumper():
         G = []
         for y in RB_YS:
             e = 2.0; t = Vector((XR(y + e) - XR(y - e) if y > 2 else 0.0, 2 * e)).normalized(); n = (t.y, -t.x) if y > 2 else (1.0, 0.0)
-            col = [tp(y, 600.0) if y < 772 else tp(*TE[8])]
+            col = [tp(y, RB_Z[0]) if y < 772 else tp(*TE[9])]
             for z in RB_Z[1:]: d = _RBSET(z); col.append((XR(y) - n[0] * d, y - n[1] * d, z))
             G.append(col)
         G.append([seam_at(max(z, 300.0)) if k else seam[0] for k, z in enumerate(RB_Z)])
         G = [[(q[0], q[1] * side, q[2]) for q in col] for col in G]
-        p.grid(G, LOWER, lambda i, j: (1, 0.25 * side, 0.1) if i < len(RB_YS) - 1 else (0.3, side, 0))
+        p.grid(G, lambda i, j: 'paint' if j < RB_PAINT else LOWER, lambda i, j: (1, 0.25 * side, 0.1) if i < len(RB_YS) - 1 else (0.3, side, 0))
     return p
 
 def exhaust():
@@ -890,8 +919,8 @@ def arch_lip(part):
         E_ = [e for e in bm.edges if len(e.link_faces) == 1 and on(e.verts[0]) and on(e.verts[1])]
         if not E_: continue
         inw = lambda v: Vector((0, 1 if v.co.y < 0 else -1, 0)); rad = lambda v: Vector((A[0] - v.co.x, 0, A[1] - v.co.z)).normalized()
-        nf0, ne0 = CB.extrude_boundary(bm, E_, lambda v: rad(v) * LIP - inw(v) * 4); K.set_mat(nf0, L, LOWER)
-        nf1, ne1 = CB.extrude_boundary(bm, ne0, lambda v: inw(v) * 16 + rad(v) * 3); K.set_mat(nf1, L, LOWER)
+        nf0, ne0 = CB.extrude_boundary(bm, E_, lambda v: rad(v) * LIP - inw(v) * FLARE_OUT); K.set_mat(nf0, L, LOWER)          # the flare's face, standing out to its lower edge
+        nf1, ne1 = CB.extrude_boundary(bm, ne0, lambda v: inw(v) * (16 + FLARE_OUT) + rad(v) * 3); K.set_mat(nf1, L, LOWER)          # its edge rolled in
         nf2, _ = CB.extrude_boundary(bm, ne1, lambda v: inw(v) * 230 + Vector(((A[0] - v.co.x) * 0.04, 0, (A[1] - v.co.z) * 0.04))); K.set_mat(nf2, L, 'dark')
 
 def consistent(part):

@@ -230,6 +230,8 @@ export function pkgData(id: string, get: Fetch = u => fetch(u)): Promise<PkgData
   let p = fetched.get(id); if (p) return p;
   p = (async () => { const at = await pkgIndex(id, get); if (!at) return null;
     const names = [...new Set([...at.pkg.parts, ...(at.pkg.close?.parts ?? [])].map(p => p.file))], files: Record<string, PkgFile> = {};
+    /* a published preview may carry every part file in one bundle (parts.json: file name -> part), one request instead of hundreds */
+    try { const r = await get(at.base + 'parts.json'); if (r.ok) { const B = await r.json() as Record<string, PkgFile>; if (B && names.every(f => B[f])) { for (const f of names) files[f] = B[f]!; const D: PkgData = { id, base: at.base, pkg: at.pkg, files }; held.set(id, D); return D; } } } catch { /* no bundle: the files one by one */ }
     try { await Promise.all(names.map(async f => { const r = await get(at.base + f); if (!r.ok) throw new Error(f); files[f] = await r.json() as PkgFile; })); }
     catch (e) { console.warn('car package', id, e); return null; }
     const D: PkgData = { id, base: at.base, pkg: at.pkg, files }; held.set(id, D); return D; })();

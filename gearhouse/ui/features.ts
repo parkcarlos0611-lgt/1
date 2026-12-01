@@ -14,6 +14,12 @@ export const FEATURES = {
    *  game's cars. Off, they are left out of the car pick, the garage, the showcase, the title and the race's field (its
    *  opponents are package cars, race/onemake.ts pkgField). The developers' mode brings them back (ui/shell/dev.ts legacyOn) */
   legacyCars: false,
+  /** the old making tools the garage opened (its engine tile: the engine workshop; its wrench: the parts builder with its
+   *  paint step, the one place a car's colour is changed): off since 2026-12-01, the garage picks a car and goes driving.
+   *  Off, the garage shows only the showcase beside the drive, the title's "continue" never reopens the builder and the
+   *  drive's way back to the builder is gone; the screens stay registered (ui/shell/main.ts). The developers' mode
+   *  brings them back (ui/shell/dev.ts workshopOn) */
+  workshop: false,
 };
 /** what shows where the new-car button was while it is off */
 export const NEW_BUILDER_OFF = '새 차 제작은 준비 중입니다';

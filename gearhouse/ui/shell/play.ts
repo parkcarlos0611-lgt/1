@@ -9,7 +9,7 @@ import type { ShellCtx } from './ctx';
 import { PageScreen } from './stage';
 import { el, button, toast, tile, menuBar, goPlate, hanko, steps3, chips, toggle } from './ui';
 import { silEl, type SilName } from '../kit/sil';
-import { isDev, legacyOn } from './dev';
+import { isDev, legacyOn, workshopOn } from './dev';
 import { mountBuilder, type BuilderApi } from '../builder3d';
 import { mountDrive, type DriveApi } from '../drive';
 import builderPage from '../builder3d.page.html';
@@ -95,7 +95,7 @@ export function driveScreen(ctx: ShellCtx): Screen<DriveParams> & { readonly api
       if (params.race && !legacy) { const want = PKG_STOCK.map(f => f().pkg!).filter(k => !pkgShown(k)); if (want.length) { ctx.loading(true, '상대 차를 불러오는 중', 0.15); await Promise.all(want.map(k => preloadPkg(k))); ctx.loading(false); } }
       document.title = `GEARHOUSE · 시험 주행${params.design ? ` · ${params.design.name}` : ''}`;
       if (!api) { ctx.loading(true, '트랙을 준비하는 중', 0.2); await nextFrame();
-        api = mountDrive({ root: page.root, renderer: ctx.stage.L, design: params.design ?? null, oneMake: true, field: legacy ? 'p959' : 'pkg', panel: isDev(ctx.store), onDesign: toDesign, camera: ctx.settings.camera.view,
+        api = mountDrive({ root: page.root, renderer: ctx.stage.L, design: params.design ?? null, oneMake: true, field: legacy ? 'p959' : 'pkg', panel: isDev(ctx.store), onDesign: workshopOn(ctx.store) ? toDesign : undefined, camera: ctx.settings.camera.view,
           onCamera: v => { if (ctx.settings.camera.view !== v) { ctx.settings.camera.view = v; ctx.changed(); } } }); shellize(page.root); apply(); ctx.loading(true, '트랙 재질과 소품을 불러오는 중', 0.6);
         await Promise.race([api.ready, new Promise(r => setTimeout(r, 20000))]); ctx.loading(false);
         if (params.track) api.setTrack(params.track); if (params.race) api.race(params.race); }

@@ -21,7 +21,7 @@ import { SMOKE_SETTINGS } from '../../race/smoke';
 import { titleCar } from './titleset';
 import { viewerCars, pkgFlag, PKG_DEFAULT, type ViewerCar } from './viewercars';
 import { Showroom } from './showroom';
-import { isDev, setDev, tapCounter, legacyOn } from './dev';
+import { isDev, setDev, tapCounter, legacyOn, workshopOn } from './dev';
 import pbrMeta from '../../assets/textures/pbr/pbr.json';
 import groundMeta from '../../assets/textures/ground/ground.json';
 import buildMeta from '../../assets/textures/buildings/buildings.json';
@@ -85,7 +85,7 @@ function menu(ctx: ShellCtx, id: string, build: (root: HTMLElement) => void, o: 
 export function titleScreen(ctx: ShellCtx): Screen<never> {
   return menu(ctx, 'title', root => { const r = ctx.router, last = ctx.last(), c0 = currentDesign(ctx.store), cur = c0 && enabledDesign(c0) ? c0 : null, d = ctx.recent();
     const go = (screen: string, p?: unknown) => () => void r.go(screen, p);
-    const legacy = legacyOn(ctx.store);   // without the old cars there is no builder to go back to: the drive again with the package car
+    const legacy = legacyOn(ctx.store) && workshopOn(ctx.store);   // without the old cars or the builder (ui/features.ts workshop) there is no builder to go back to: the drive again with the package car
     const cont = () => { const l = ctx.last(), c1 = currentDesign(ctx.store), des = c1 && enabledDesign(c1) ? c1 : d; void (async () => { await r.go('garage');
       if (!legacy) { if (l?.screen === 'drive') await r.go('drive', { design: d, track: l.track }); return; }
       if (l?.screen === 'builder' || l?.screen === 'drive') await r.go('builder', { design: des });
@@ -102,9 +102,12 @@ export function titleScreen(ctx: ShellCtx): Screen<never> {
 // ---- the garage (docs/systems/145 §4-5 (2)): one car at a time, the whole screen, in the garage's 3D room
 // (ui/shell/garageroom.ts); the arrows and a swipe go from car to car (the stock cars, the package cars, the saved
 // designs), the last page an empty floor with "+" (bring a design in from a file). Top: the band with the car's name.
-// Right: the car's stats as ten cells. Bottom: the tools (the engine workshop, the builder for a design, the showcase),
+// Right: the car's stats as ten cells. Bottom: the showcase (the engine workshop and the builder too with ui/features.ts workshop),
 // the page dots, the main action 走 (the test track with this car). A long press on a saved design: delete, export ----
 const ZERO = { min: 2, max: 12, low: true };
+/** the garage's tiles at the bottom left: the engine workshop and the builder (a saved design's) only with the making
+ *  tools on (ui/features.ts workshop); the showcase always */
+export const garageTools = (workshop: boolean, saved: boolean): ('engine' | 'builder' | 'showcase')[] => [...(workshop ? ['engine' as const] : []), ...(workshop && saved ? ['builder' as const] : []), 'showcase'];
 export function garageScreen(ctx: ShellCtx): Screen<never> {
   const s = ctx.store; let root: HTMLElement, free: HTMLElement, cars: ViewerCar[] = [], at = 0, menuEl: HTMLElement | null = null, legacy = false;
   /** the pages: the cars, and the empty floor with "+" (a design brought in) only with the old cars (ui/features.ts legacyCars) */
@@ -123,9 +126,9 @@ export function garageScreen(ctx: ShellCtx): Screen<never> {
       statCells('speed', STATS.top.name, statShare(f.topKmh, STATS.top), `${f.topKmh} km/h`), statCells('time', '0-100', statShare(f.zeroTo100, ZERO), `${f.zeroTo100} s`)); } catch { /* a car the race's tables do not hold: no stats */ }
     if (stats.childElementCount) root.append(stats);
     const saved = c.kind === 'saved';
-    root.append(el('div', 'gh-gtools', tile('engine', '엔진', () => void ctx.router.go('engine', {}), { id: 'engine' }),
-      saved ? tile('wrench', '빌더', () => { keepCurrent(s, D); void ctx.router.go('builder', { design: D }); }, { id: 'builder' }) : null,
-      tile('eye', '전시', () => void ctx.router.go('viewer', { car: c.id }), { id: 'showcase' })));
+    root.append(el('div', 'gh-gtools', ...garageTools(workshopOn(s), saved).map(t => t === 'engine' ? tile('engine', '엔진', () => void ctx.router.go('engine', {}), { id: 'engine' })
+      : t === 'builder' ? tile('wrench', '빌더', () => { keepCurrent(s, D); void ctx.router.go('builder', { design: D }); }, { id: 'builder' })
+      : tile('eye', '전시', () => void ctx.router.go('viewer', { car: c.id }), { id: 'showcase' }))));
     const go = goPlate('play', '走', '주행', () => { if (saved) keepCurrent(s, D); void ctx.router.go('pick', { mode: 'test', design: D }); }, { id: 'drive' }); go.setAttribute('data-first', ''); root.append(go); }
   function show(i: number) { const n = Math.max(1, pages()); at = ((i % n) + n) % n; const c = pick(); if (c) room.use(c); else room.clear(); draw(); }
   const importOne = () => void pickFile().then(t => { if (t === null) return; const d = parseDesign(t); if (!d) { toast('', { stamp: '✕' }); return; } saveDesign(s, d); toast(d.name, { stamp: '確' }); load(d.id); });

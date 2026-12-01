@@ -14,3 +14,5 @@ export function tapCounter(n = 7, gapMs = 1500): (now?: number) => boolean { let
   return (now = performance.now()) => { count = now - last < gapMs ? count + 1 : 1; last = now; if (count >= n) { count = 0; return true; } return false; }; }
 /** the old cars on the lists (ui/features.ts legacyCars): by the switch, or in the developers' mode */
 export const legacyOn = (st: KeyStore | null, search?: string): boolean => FEATURES.legacyCars || isDev(st, search);
+/** the garage's making tools, the engine workshop and the builder with its paint (ui/features.ts workshop): by the switch, or in the developers' mode */
+export const workshopOn = (st: KeyStore | null, search?: string): boolean => FEATURES.workshop || isDev(st, search);

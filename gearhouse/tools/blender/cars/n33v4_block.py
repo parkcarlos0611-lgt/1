@@ -9,7 +9,7 @@
 # flange (none over a lamp). Lamps are assemblies (147 §5-2): the head lamp a dark bezel, a case wall, a back plate,
 # a rounded-square reflector bowl and the second (smoked) bowl, the corner lamp, one smooth crowned lens; the tail lamps
 # four round cups in body-colour housings over a smoked strip, each with its own crowned lens. The big rear wing on the
-# boot lid. The cabin's trim is ONE thin inner skin (cabin_skin: the body's own surface 5 mm in, headliner and pillars
+# boot lid. The cabin's trim is ONE thin inner skin (cabin_trim -> carlib/interior.py skin_parts, the body grid 6 mm in; headliner, pillars
 # in trim tones; no separate trim pieces), the rest of the cabin the shared interior kit (n33v4_interior.py).
 #
 # Every number is the car's (mm: x back from the nose, y to the car's LEFT, z up), at the real proportions; the FR
@@ -400,7 +400,7 @@ def structure(b):
     # ---- the underbody: one dark floor, nose to tail, between the sills
     b.face([(330, 0, 200), (4320, 0, 200), (4320, 640, 200), (330, 640, 200)], 'dark', (0, 0, -1))          # (kept inside the bumpers' tucked feet: seen from above behind the car it showed as a black slab)
     # ---- the cabin box (dark) round the interior kit (n33v4_interior: floor 270): floor, the dash's wall, the quarter's
-    # inner wall, the wall behind the rear seat, the deck under the parcel shelf (the inner skin above the belt: cabin_skin)
+    # inner wall, the wall behind the rear seat, the deck under the parcel shelf (the inner skin above the belt: cabin_trim)
     b.face([(1400, 0, 220), (3290, 0, 220), (3290, 790, 220), (1400, 790, 220)], 'dark', (0, 0, 1))
     b.face([(3290, 0, 220), (3290, 780, 220), (3290, 720, 960), (3290, 0, 960)], 'dark', (-1, 0, 0)); b.face([(3290, 0, 960), (3290, 720, 960), (4000, 560, 1020), (4030, 0, 1022)], 'dark', (0, 0, 1))
     b.face([(2890, 790, 220), (3290, 780, 220), (3290, 720, 960), (2890, 728, 950)], 'dark', (0, -1, 0))
@@ -958,33 +958,43 @@ def decals(P):
     P['fuellid'] = fuel
 
 # ================================================================================================ the cabin's inner skin
-SKIN_T = 5.0
-def cabin_skin(lod='race'):
-    """the cabin's trim as ONE thin continuous inner skin (the user's rule 2026-12-01, FR Legends' way): the body's own
-    painted surface over the cabin (the A-pillars, the roof and its rails, the C-pillars and the sails behind the quarter
-    glass, the deck's edge under the rear window) offset SKIN_T mm inward along its normals, on the body's own grid (so it
-    runs under the glass seals and meets the dash's top), the headliner light grey, the pillars dark. -> carlib.interior M"""
-    sys.path.insert(0, os.path.dirname(HERE)); from carlib import interior as IN
-    G = _G.get('g') or Grid(CH_COLS, [0, 3, 4, 5]); m = IN.M()
-    def nrm_at(P, i, j):
-        a = Vector(P[j][min(i + 1, len(P[j]) - 1)]) - Vector(P[j][max(i - 1, 0)]); b = Vector(P[min(j + 1, len(P) - 1)][i]) - Vector(P[max(j - 1, 0)][i]); n = a.cross(b)
-        if n.length < 1e-9: return Vector((0, 0, 1))
-        n.normalize(); q = Vector(P[j][i]); return n if n.dot(Vector((0, q.y, q.z - 700))) > 0 else -n
-    def patch(rows, c0, c1, tone, region=None):
-        P = [G.line(r, c0, c1) for r in rows]; Q = [[tuple(Vector(P[j][i]) - nrm_at(P, i, j) * SKIN_T) for i in range(len(P[j]))] for j in range(len(P))]
-        segs = []
-        for a, b in G.segs(c0, c1): segs += [a] * (len(G.S[(a, b)]) - 1)
-        for j in range(len(rows) - 1):
-            for i in range(len(Q[j]) - 1):
-                if region and not region(rows[j], segs[i]): continue
-                q = [Q[j][i], Q[j][i + 1], Q[j + 1][i + 1], Q[j + 1][i]]; cc = mid(q)
-                for s in (1, -1): m.poly([(v[0], s * v[1], v[2]) for v in (q if s > 0 else q[::-1])], 'painted', tone(rows[j], segs[i]), face=(0, -s * cc[1] * 0.2, 760 - cc[2]))
-    head = lambda r, c: 'grey'; dark = lambda r, c: 'charcoal'
-    patch([0, 1, 2, 3], 'st', 'gt', head)                                                   # the headliner
-    patch([3, 4], 'sf', 'b6', lambda r, c: 'grey' if c in ('st', 'bp', 'dr', 'gt') else 'charcoal')          # the A-pillar (dark), the roof rail (headliner tone), the C-pillar
-    patch([2, 3], 'gt', 'b6', dark)                                                         # beside the rear window
-    patch([4, 5], 'qt', 'b6', dark)                                                         # the sail behind the quarter glass, down to the belt
-    return m
+def cabin_trim():
+    """the cabin's trim as ONE thin continuous inner skin (147 §5-11 "안쪽 덮개는 얇은 연속 껍질 하나", the user's rule
+    2026-12-01; carlib/interior.py skin_parts): the chassis's own skin grid (its stations, br..b6, rows 0..7) offset into
+    the cabin as one smooth sheet, holes at the windscreen, the rear window, the door's and the quarter's glass, its edges
+    tucked over their seals; zones per cell: the headliner lighter, the rail over the side glass black (the window's dark
+    frame from outside), the A- and C-pillars, the sail behind the quarter glass and the quarter's inside dark. The door's
+    sheet (on its hinge): the mirror sail's inside and the belt's top down to the door card's top (n33v4_interior)"""
+    cols = ['br', 'sf', 'sa', 'st', 'bp', 'dr', 'gt', 'qt', 'b6']; rows = list(range(8))
+    R = [G_line(r, 'br', 'b6') for r in rows]; g = _G['g']; seg = []
+    for a, b in zip(cols, cols[1:]): seg += [a] * (len(g.S[(a, b)]) - 1)
+    k0 = 0          # the roof's body cells take every other station on rows 0..2 (chassis()): the sheet's points on the same chords
+    for a, b in zip(cols, cols[1:]):
+        T = g.S[(a, b)]; n = len(T) - 1
+        if a in ('st', 'bp', 'dr'):
+            keep = sorted(set(list(range(0, n, 2)) + [n]))
+            for r in (0, 1, 2):
+                for k in range(n):
+                    if k in keep: continue
+                    lo = max(q for q in keep if q < k); hi = min(q for q in keep if q > k); t = (T[k] - T[lo]) / (T[hi] - T[lo])
+                    R[r][k0 + k] = lerp(R[r][k0 + lo], R[r][k0 + hi], t)
+        k0 += n
+    roof = ('st', 'bp', 'dr')
+    def zone(band, a):
+        if band <= 1: return 'liner' if a in roof else None
+        if band == 2: return 'liner' if a in roof else 'pillar' if a in ('gt', 'qt') else None          # beside the rear window: the C-pillar
+        if band == 3: return 'pillar' if a in ('br', 'sf', 'sa', 'qt') else 'edge'          # the A-pillar, the rail over the side glass (black), the C-pillar
+        if band == 4: return 'pillar' if a == 'qt' else None          # the sail behind the quarter glass
+        if band in (5, 6): return 'pillar' if a in ('dr', 'gt', 'qt') else None          # the quarter's inside down to the waist
+        return None
+    body = {'part': 'body', 'rows': R, 'zone': [[zone(band, a) for a in seg] for band in rows[:-1]]}
+    G = Grid(['sf', 'sa', 'st', 'bp', 'dr'], [4, 5, 6, 11]); r4, r5 = G.line(4, 'sf', 'dr'), G.line(5, 'sf', 'dr')
+    D = IC.CAB['door']; belt_y = D['y'] - (D['z1'] - D['z0']) * math.tan(math.radians(D['lean']))
+    r5u = [(p[0], p[1] - 5.0, p[2] + 5.0) for p in r5]; rm = [(p[0], p[1] - 125.0, p[2]) for p in r5u]; rc = [(p[0], belt_y, D['z1']) for p in r5]
+    nd = len(G.S[('sf', 'sa')]) - 1
+    door = {'part': 'door', 'rows': [r4, r5u, rm, rc], 'offset': [5.0, 0.0, 0.0, 0.0], 'over': 0.0, 'in_z': 1100.0,
+            'zone': [['pillar' if k < nd else None for k in range(len(r4) - 1)], ['edge'] * (len(r4) - 1), ['edge'] * (len(r4) - 1)]}
+    return {'skin': {'offset': 6.0, 'over': 8.0, 'sheets': [body, door]}}
 
 # ================================================================================================ the whole car
 def build(close=False):
@@ -1057,15 +1067,7 @@ def objects(parts, lod='race', pose=None): return K.objects(parts, CAR, lod, pos
 def export(out_dir, style=STYLE):
     AT.paint(os.path.join(out_dir, 'atlas.png'), sys.modules[__name__]); IC.paste(os.path.join(out_dir, 'atlas.png'))
     wheels = lambda d, hubs: WH.car_parts(d, hubs, WSPEC, AT.WHEEL_RECT, AT.N, anchor='mount')
-    def interior(d, xf):
-        rows, meta = IC.parts(d, xf, AT.N); from carlib import interior as IN
-        for lod in ('race', 'close'):
-            mm = cabin_skin(lod)
-            for mat, g in mm.geoms().items():
-                name = 'trim' if mat == 'painted' else 'trim_' + mat; f = '%s_%s.json' % (lod, name)
-                json.dump(IN._file(g, IC.RECT, AT.N, xf), open(os.path.join(d, f), 'w'), separators=(',', ':'))
-                rows[lod].append({'name': name, 'file': f, 'mat': mat, 'tris': g.tris(), 'interior': True})
-        return rows, meta
+    IC.CAB['trim'] = cabin_trim(); interior = lambda d, xf: IC.parts(d, xf, AT.N)
     d = K.export(out_dir, CAR, build, AT.uv, 'atlas.png', style, wheels, interior)
     AT.paint_frl(os.path.join(out_dir, 'atlas.png'), os.path.join(out_dir, 'atlas_frl.png'), sys.modules[__name__])
     cj = os.path.join(out_dir, 'car.json'); doc = json.load(open(cj)); doc['texture_frl'] = 'atlas_frl.png'; json.dump(doc, open(cj, 'w'), indent=1)

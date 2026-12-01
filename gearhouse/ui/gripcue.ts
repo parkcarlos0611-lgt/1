@@ -8,8 +8,10 @@ import type { Skid } from './sound';
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 /** wheel i's combined slip against its tyre's peak (1 at the peak) */
 export function slipOfPeak(c: Vehicle, i: number): number { const t = c.tyre, P = tyrePeak(t); return Math.hypot(Math.tan(c.slipA[i]!) / t.peakAngle, c.slipX[i]! / t.peakSlip) / P.sg; }
+/** a wheel off the track's edge on something hard (a kerb, a painted line): it still squeals (ui/sound.ts chops it on the kerb) */
+const hard = (c: Vehicle, i: number) => { const k = (c.offSurf[i] as { kind?: string } | null)?.kind; return k === 'kerb' || k === 'paint'; };
 /** wheel i's cue: the squeal (0..1, as the marks), the scrub under it, how it slips, its load against a quarter of the car */
-export function gripCue(c: Vehicle, i: number): Skid { if (c.airborne[i] || c.onGrass[i]) return { amount: 0, kind: 'side', load: 0, front: i < 2 };
+export function gripCue(c: Vehicle, i: number): Skid { if (c.airborne[i] || (c.onGrass[i] && !hard(c, i))) return { amount: 0, kind: 'side', load: 0, front: i < 2 };
   const g = slipOfPeak(c, i), sx = c.slipX[i]!, a = clamp01((g - 1) / 0.6);
   return { amount: a, scrub: clamp01((g - 0.6) / 0.4) * (1 - a), kind: sx < -0.3 ? 'lock' : sx > 0.3 ? 'spin' : 'side', load: Math.min(1.5, c.load[i]! / (c.spec.mass * 9.81 / 4)), front: i < 2 }; }
 

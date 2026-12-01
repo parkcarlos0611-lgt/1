@@ -1,0 +1,148 @@
+{
+ "headlamp_vs_photo_mm": {
+  "mean": 4.2,
+  "p95": 24.7,
+  "photo_px": 790
+ },
+ "taillamp_red_radius_mm": {
+  "photo": [
+   33,
+   22,
+   34,
+   15
+  ],
+  "model_cup": 70.0,
+  "note": "the photo red disc is the lens inside the dark rim (~6 mm)"
+ },
+ "hygiene": {
+  "body": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 94
+  },
+  "fuellid": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 6
+  },
+  "bonnet": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 10
+  },
+  "grille": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 6
+  },
+  "boot": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 100
+  },
+  "wing": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 28
+  },
+  "door_L": {
+   "winding": 0,
+   "zero_area": 6,
+   "paint_slivers": 33
+  },
+  "door_R": {
+   "winding": 0,
+   "zero_area": 3,
+   "paint_slivers": 33
+  },
+  "fender_L": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 5
+  },
+  "fender_R": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 5
+  },
+  "skirt_L": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 20
+  },
+  "skirt_R": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 20
+  },
+  "bumperF": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 28
+  },
+  "bumperR": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 0
+  },
+  "headlamp_L": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 0
+  },
+  "headlamp_R": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 0
+  },
+  "taillamp_L": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 0
+  },
+  "taillamp_R": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 0
+  },
+  "mirror_L": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 0
+  },
+  "mirror_R": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 0
+  },
+  "exhaust_L": {
+   "winding": 0,
+   "zero_area": 0,
+   "paint_slivers": 0
+  }
+ },
+ "tris_race": {
+  "body": 2302,
+  "fuellid": 24,
+  "bonnet": 480,
+  "grille": 86,
+  "boot": 334,
+  "wing": 104,
+  "door_L": 342,
+  "door_R": 342,
+  "fender_L": 378,
+  "fender_R": 378,
+  "skirt_L": 96,
+  "skirt_R": 96,
+  "bumperF": 1396,
+  "bumperR": 406,
+  "headlamp_L": 250,
+  "headlamp_R": 250,
+  "taillamp_L": 288,
+  "taillamp_R": 288,
+  "mirror_L": 100,
+  "mirror_R": 100,
+  "exhaust_L": 108,
+  "total": 8148
+ }
+}

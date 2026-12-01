@@ -21,6 +21,9 @@ describe('the grip cues against each tyre\'s peak (docs/systems/131 item 3)', ()
       if (process.env.LOG) console.log(id, tS.toFixed(2), tF.toFixed(2), best.toFixed(3));
       expect(tS).toBeGreaterThan(0); expect(Math.abs(tS - tF)).toBeLessThan(0.35); }
   });
+  it('squeals on a kerb or a painted line off the edge, not on the grass or the gravel', () => {
+    const car = new Vehicle(raceSpec('f355'), flat).place(300, 0, 20), P = tyrePeak(car.tyre); car.load = [4000, 4000, 4000, 4000]; car.slipA[0] = -Math.atan(Math.tan(P.angle) * 1.5); car.slipX[0] = 0; car.onGrass[0] = true;
+    for (const [kind, sq] of [['kerb', true], ['paint', true], ['grass', false], ['gravel', false]] as const) { (car.offSurf as unknown[])[0] = { kind }; expect(gripCue(car, 0).amount > 0).toBe(sq); } });
   it('rumbles light for the front\'s scrub, heavy for a lock, the ABS, a kerb and a spin', () => {
     const side = (scrub: number, amount = 0, kind: 'side' | 'lock' | 'spin' = 'side') => ({ amount, scrub, kind, load: 1 });
     const base = { kerb: [false, false, false, false], speed: 25, abs: false, t: 0.01 };

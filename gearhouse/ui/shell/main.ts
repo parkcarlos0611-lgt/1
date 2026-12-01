@@ -21,6 +21,7 @@ import type { ShellCtx, Last } from './ctx';
 import { titleScreen, garageScreen, pickScreen, settingsScreen, aboutScreen, kitScreen } from './menus';
 import { installKit, setPalette } from '../kit/style';
 import { installKanban, hideNameTag } from '../kit/kanban';
+import { lockTouch } from '../kit/notouch';
 import { builderScreen, driveScreen, resultsScreen } from './play';
 import { setMusic, musicScene } from '../kit/music';
 import { engineScreen } from './engine';
@@ -35,6 +36,7 @@ import { setCarStyle } from '../../render/live/carstyle';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 installKit();   // the old cartoon kit (docs/systems/110 G2): only for the screens not moved yet (the builder, the engine workshop, the driving HUD)
 installKanban();   // the kanban design language (docs/systems/145): the shell's parts, fonts and name tags
+lockTouch();   // a game, not a document: no selection, callout, loupe, zoom or scroll from a long press on a phone (ui/kit/notouch.ts)
 const store: ListStore | null = (() => { try { return localStorage; } catch { return null; } })();
 const settings = loadSettings(store);
 const canvas = $<HTMLCanvasElement>('gh-gl');

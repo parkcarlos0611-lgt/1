@@ -1,4 +1,4 @@
-// The page as a game, not a document (docs/systems/155): a long press on a pedal, the wheel, a tile or a picture must not
+// The page as a game, not a document (docs/systems/154 §5): a long press on a pedal, the wheel, a tile or a picture must not
 // start the browser's own behaviour on a phone or a tablet (text selection and its handles, the iOS callout and the
 // magnifier, "save image", the tap's grey flash, double-tap and pinch zoom, the page's scroll and bounce). Real inputs
 // keep working: text fields and file pickers are left selectable, scrolling lists keep their vertical pan.
@@ -33,11 +33,10 @@ export function lockTouch(doc: Document = document): void { const w = doc.defaul
   doc.addEventListener('contextmenu', stop, true);   // the long press's menu (and the right button's)
   doc.addEventListener('selectstart', stop, true);
   doc.addEventListener('dragstart', e => { if (!editable(e.target)) e.preventDefault(); }, true);   // a picture or a link dragged off
+  // (the double tap's zoom: touch-action, which iOS 13+ honours; a touchend cancelled here would swallow quick second clicks)
   // iOS Safari's own pinch (it ignores user-scalable=no) and its two-finger zoom; pointer events still reach the viewers' pinch
   for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) doc.addEventListener(ev, e => e.preventDefault(), { passive: false });
   doc.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
-  // a double tap's zoom where touch-action is not honoured (older iOS): a second tap inside 300 ms off a control does nothing more
-  let lastEnd = 0; doc.addEventListener('touchend', e => { const t = e.timeStamp; if (t - lastEnd < 300 && e.changedTouches.length === 1 && !editable(e.target) && !(e.target as Element | null)?.closest?.('button,[role=button],a,label,input,select')) e.preventDefault(); lastEnd = t; }, { passive: false });
   // a lingering selection (made before the rules came) cleared at the next touch
   doc.addEventListener('pointerdown', e => { if (!editable(e.target)) { const s = doc.getSelection(); if (s && s.rangeCount && !s.isCollapsed) s.removeAllRanges(); } }, true); }
 

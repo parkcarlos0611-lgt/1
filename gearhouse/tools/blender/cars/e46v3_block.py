@@ -1063,7 +1063,7 @@ def cabin_trim():
     """the cabin's inner skin (carlib/interior.py skin_parts, docs/systems/147 §5-11 "안쪽 덮개는 얇은 연속 껍질 하나"): the
     chassis's own skin grid (its stations, br..bl, rows 0..7) offset 6 mm into the cabin as one smooth sheet with holes at
     the windscreen, the rear window, the door's glass and the quarter glass, its edges 8 mm over their seals; zones per
-    cell: the headliner (roof and rails over the door and the quarter glass) lighter, the A, B and C pillars and the
+    cell: the headliner (roof) lighter, the rail band over the door and the quarter glass black, the A, B and C pillars and the
     quarter's inside under the glass dark; the deck strip from the rear window's foot to the boot's shut line black. The door's sheet (on its hinge): the mirror sail's inside (rows 5..6, sb..sa)
     and the belt's top from the glass's inner edge to the door card's top (e46_interior)"""
     cols = ['br', 'sb', 'sa', 'st', 'dg', 'qf', 'q2', 'q3', 'qt', 'b2', 'gb', 'bl']; rows = list(range(8))
@@ -1087,7 +1087,7 @@ def cabin_trim():
         if a == 'gb': return 'edge' if band <= 3 else None          # the deck under the rear window's foot (behind the shelf)
         if band <= 2: return 'liner' if a in roof else None
         if band == 3: return 'pillar' if a in ('br', 'sb', 'sa') + cpil else 'liner'
-        if band == 4: return 'pillar' if a in ('br', 'sb', 'sa') + cpil else 'liner'
+        if band == 4: return 'pillar' if a in ('br', 'sb', 'sa') + cpil else 'edge'          # the rail over the side glass: black (through the glass from outside it is the window's dark frame, as the old rail trim was)
         if band == 5: return 'pillar' if a in ('dg', 'qt', 'b2') else None
         if band == 6: return 'pillar' if cols.index(a) >= cols.index('dg') else None
         return None

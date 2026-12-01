@@ -63,6 +63,7 @@ import specsData from '../data/cars/specs.json';
 import { GLASS_REFL, type GlassRefl } from './shell/settings';
 import { Hud, type HudRace } from './hud/hud';
 import { sil } from './kit/sil';
+import { lockTouch, holdOnly } from './kit/notouch';
 import { LAMP_KEYS, lampState, lampSwitch, lampsLit, stepLamps } from '../render/car/lamps';
 import { hudGaugeCar, wheelStyleOf } from './hud/logic';
 import { DriveCam, carEyes, nextView, perspective, pedalValue, pedalStep, isCamView, CAM_VIEWS, CAM_DEFAULT, TrackShot, trackCams, camShake, shaken, SHAKE_K, type CamView, type CarEyes, type CamShot, type ShakeLevel } from './drivecam';
@@ -96,6 +97,9 @@ export interface DriveApi { /** the world held still (its picture kept) and on a
 // The drive below is one function's body, mounted once on its markup; it is not indented, so its lines read as before.
 export function mountDrive(H: DriveHost = {}): DriveApi {
 const R = H.root ?? document;
+lockTouch(document);   // no selection, callout, loupe, zoom or scroll from a long press (ui/kit/notouch.ts)
+for (const el of Array.from(R.querySelectorAll('#pad, #insp'))) holdOnly(el);
+let twDeg = NaN; const twEl = R.querySelector<HTMLElement>('#tw');   /* the touch wheel, its icon's last turn (twIcon) */
 /** the drive's state: plain fields where the old drawer's form was (ui/drivefields.ts) */
 const F = new DriveFields();
 /** the stock car driven where none is given: the first package car with the package field, else the 959 */
@@ -136,7 +140,7 @@ const HUD = new Hud(R, { shift: d => press(d > 0 ? 'e' : 'q') });
 // the on-screen steering wheel (review 169): dragged round like a wheel, ±135° to full lock; let go, it springs back
 let wheelHeld = false, wheelSteer = 0;
 { const tw = document.getElementById('tw') as HTMLElement | null; if (tw) { let a0 = 0, s0 = 0; const ang = (e: PointerEvent) => { const r = tw.getBoundingClientRect(); return Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))); };
-  const show = () => { tw.style.setProperty('--a', `${(-wheelSteer * 135).toFixed(1)}deg`); tw.setAttribute('aria-valuenow', (-wheelSteer).toFixed(2)); };
+  const show = () => { tw.setAttribute('aria-valuenow', (-wheelSteer).toFixed(2)); };   /* the icon's turn: the car's own wheel angle, set with the HUD's frame (twIcon) */
   tw.addEventListener('pointerdown', e => { e.preventDefault(); tw.setPointerCapture(e.pointerId); wheelHeld = true; a0 = ang(e); s0 = wheelSteer; });   /* a0: the last angle seen; the turn is added up a step at a time, so going past half a turn does not flip it */
   tw.addEventListener('pointermove', e => { if (!wheelHeld) return; const a = ang(e); let d = a - a0; d = Math.atan2(Math.sin(d), Math.cos(d)); a0 = a; s0 = Math.max(-1, Math.min(1, s0 - d / (135 * Math.PI / 180))); wheelSteer = s0; show(); });   /* review 171: stops at the lock and stays there; turning back moves it at once */
   const up = () => { wheelHeld = false; const back = () => { if (wheelHeld) return; wheelSteer *= 0.7; if (Math.abs(wheelSteer) < 0.01) wheelSteer = 0; show(); if (wheelSteer) requestAnimationFrame(back); }; requestAnimationFrame(back); };
@@ -419,7 +423,11 @@ function dials() { const E = car.engine, d = DESIGN && carId === DESIGN.id ? DES
   const still = car.speed < 0.6 && E.ignition && !(race && race.clock < race.player!.start + 1);   // docs/systems/145 U4: the reset shows only for a car stuck or off the road
   stillT = still ? stillT + (clock - stillAt) : 0; stillAt = clock;
   HUD.frame({ stuck: stillT > 2.5 || car.onGrass.every(Boolean), rpm: car.rpm, kmh: car.speed * 3.6, boost: car.boost * (car.spec.tech?.turbo?.boost ?? 0), gear: car.gear, reverse: car.reverse, auto: st.auto, phase: E.phase, on: E.ignition, sweep: E.gaugeSweep, lamps: E.lamps, tell: (() => { const l = lampsLit(lampSt); return { high: E.ignition && !!l.high && lampSt.low, left: E.ignition && l.left, right: E.ignition && l.right }; })(),
-    gas: Math.max(0, pedal.gas), brake: Math.max(0, pedal.brake), hand: input.hand, wheelRad: car.sw }); }
+    gas: Math.max(0, pedal.gas), brake: Math.max(0, pedal.brake), hand: input.hand, wheelRad: car.sw }); twIcon(); }
+/** the touch wheel's icon turned as far as the car's steering wheel (its lock-to-lock range, wheelLockOf): at full lock a
+ *  540° wheel shows 270°. Once a frame with the HUD, written only when it moves by half a degree */
+function twIcon(): void { if (!twEl) return; const a = wheelAngle(car.steer / Math.max(1e-3, car.spec.steerLock * Math.PI / 180), wheelLockOf()), d = Math.round(-a * 360 / Math.PI) / 2;
+  if (d !== twDeg) { twDeg = d; twEl.style.setProperty('--a', `${d}deg`); } }
 function drawSteam(el: number) { const h = car.health; if ((h.water >= WARN.boil || h.failed === 'gasket') && Math.random() < 0.5) { const f = car.spec.wheelbase * (1 - car.spec.frontShare) + 0.4; steam.push({ x: car.x + Math.cos(car.yaw) * f, y: car.y + Math.sin(car.yaw) * f, z: T.height(car.s, car.off) + 1.2, r: 0.3, a: 0.5 }); smoke.emit('steam', car.x + Math.cos(car.yaw) * f, car.y + Math.sin(car.yaw) * f, T.height(car.s, car.off) + 1.1, car.vx * Math.cos(car.yaw) * 0.5, car.vx * Math.sin(car.yaw) * 0.5, 0.8, 1, T.height(car.s, car.off)); }
   for (const p of steam) { p.z += 1.2 * el; p.r += 0.8 * el; p.a -= 0.35 * el; } for (let i = steam.length - 1; i >= 0; i--) if (steam[i]!.a <= 0) steam.splice(i, 1);
   if (!live) for (const p of steam) { ctx.fillStyle = `rgba(245,245,245,${p.a})`; ctx.beginPath(); ctx.arc(...P(p.x, p.y, p.z), p.r * 1000 / mm, 0, Math.PI * 2); ctx.fill(); } }

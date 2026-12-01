@@ -16,11 +16,17 @@ import { musicDuck } from './kit/music';
 export interface EngineVoiceSpec { cylinders: number; kind: 'sv' | 'ohv' | 'sleeve'; supercharged: boolean;
   /** a designed engine's (alpha 0.12; the period cars leave these out and sound as before): how its banks stand and
    *  their angle, its turbos, a throttle a cylinder, its red line */
-  banks?: 'I' | 'V' | 'flat'; bankDeg?: number; turbos?: number; itb?: boolean; redline?: number }
+  banks?: 'I' | 'V' | 'flat'; bankDeg?: number; turbos?: number; itb?: boolean; redline?: number;
+  /** the intake's own roar under load, 0..1 (a throttle a cylinder 1; a tuned variable-length intake on a twin-cam four,
+   *  the raspy induction note of a small revvy engine, 0.6 (a bigger engine's long runners in a plenum: none); a single
+   *  throttle into a plenum or turbos, none) */ induction?: number }
+/** a voice's identity: two specs with the same key sound the same (Sound.voice rebuilds a voice whose spec changed) */
+export const voiceKey = (s: EngineVoiceSpec): string => [s.cylinders, s.kind, s.supercharged ? 1 : 0, s.banks ?? '', s.bankDeg ?? '', s.turbos ?? '', s.itb ? 1 : 0, s.redline ?? '', s.induction ?? ''].join('|');
 /** a designed engine's voice (pure) */
 export function designVoice(e: Pick<Design['engine'], 'layout' | 'turbo' | 'intake' | 'redline'>): EngineVoiceSpec {
   const n = +e.layout.replace(/\D/g, '') || 6, banks = e.layout[0] === 'I' ? 'I' : e.layout[0] === 'F' ? 'flat' : 'V';
-  return { cylinders: n, kind: 'ohv', supercharged: false, banks, bankDeg: banks === 'I' ? 0 : banks === 'flat' ? 180 : n === 8 || n === 6 ? 90 : n === 10 ? 72 : 60, turbos: e.turbo, itb: e.intake === 'itb', redline: e.redline }; }
+  return { cylinders: n, kind: 'ohv', supercharged: false, banks, bankDeg: banks === 'I' ? 0 : banks === 'flat' ? 180 : n === 8 || n === 6 ? 90 : n === 10 ? 72 : 60, turbos: e.turbo, itb: e.intake === 'itb', redline: e.redline,
+    induction: e.turbo ? 0 : e.intake === 'itb' ? 1 : e.intake === 'variable' && n <= 4 ? 0.6 : 0 }; }
 /** what the voice is made of, worked out from its spec (pure: the tests read it): the firing note's harmonics' fall (a
  *  higher exponent, a rounder, smoother note), the even harmonics' weight, the half-order beat's depth (an uneven firing:
  *  the cross-plane V8's burble, a flat engine's rumble), the crank's sub-note, the tone's brightness, and the turbos'
@@ -37,7 +43,7 @@ export function voiceCharacter(s: EngineVoiceSpec): VoiceCharacter {
   else if (cyl >= 10) c = { ...old, fall: cyl === 12 ? 1.25 : 1.15, even: 0.5, beat: cyl === 12 ? 0.04 : 0.07, sub: 0.35, bright: 1.25 };          // the V12's wail, the V10's scream
   else c = { ...old, fall: 0.95, beat: (s.bankDeg ?? 90) === 90 ? 0.18 : 0.12 };
   // turbos muffle the exhaust (the turbines in its way): less bright, and their own sounds
-  return { ...c, bright: c.bright * (boosted ? 0.8 : 1), whoosh: boosted * Math.min(1, 0.5 + 0.15 * t), whistle: boosted * (t >= 3 ? 0.7 : 1), roar: s.itb ? 1 : 0 }; }
+  return { ...c, bright: c.bright * (boosted ? 0.8 : 1), whoosh: boosted * Math.min(1, 0.5 + 0.15 * t), whistle: boosted * (t >= 3 ? 0.7 : 1), roar: s.itb ? 1 : boosted ? 0 : s.induction ?? 0 }; }
 export class Sound {
   ctx: AudioContext; master: GainNode; private noise: AudioBuffer; private voices = new Map<unknown, Voice>(); private amb: Ambience;
   private squeal: Squeal[]; private wind: { g: GainNode; f: BiquadFilterNode }; private cabinWind: { g: GainNode; f: BiquadFilterNode }; private others: Squeal; private road: Road; private brakes: Brakes;
@@ -56,7 +62,11 @@ export class Sound {
   /** the squeal's partial: a whine with a little edge (the second and third harmonics low), shared by every tyre */
   get squealWave(): PeriodicWave { return this.sqWave ??= this.ctx.createPeriodicWave(new Float32Array([0, 0, 0, 0, 0]), new Float32Array([0, 1, 0.22, 0.09, 0.03])); }
   private sqWave: PeriodicWave | null = null; private othersSkid: Skid = { amount: 0, kind: 'side', load: 1 };
-  voice(key: unknown, spec: EngineVoiceSpec): Voice { let v = this.voices.get(key); if (!v) { v = new Voice(this, spec); this.voices.set(key, v); } return v; }
+  /** the voice kept under `key`, made anew when its engine changed (the player's car swapped between drives: the last
+   *  car's voice must not carry over to the next) */
+  voice(key: unknown, spec: EngineVoiceSpec): Voice { let v = this.voices.get(key);
+    if (v && v.key !== voiceKey(spec)) { v.stop(); v = undefined; }
+    if (!v) { v = new Voice(this, spec); this.voices.set(key, v); } return v; }
   dropVoices(keep: Set<unknown>): void { for (const [k, v] of this.voices) if (!keep.has(k)) { v.stop(); this.voices.delete(k); } }
   /** the player's car each frame (docs/systems/128): each wheel's tyre (fl, fr, rl, rr) and what it runs on, the wind
    *  (inside the cabin: duller, quieter, a seal's whistle), the brakes; and the surroundings by where on the track */
@@ -219,8 +229,9 @@ export function voiceOrders(s: EngineVoiceSpec): VoiceOrders {
   for (let h = 1; h < H; h++) { const o = h / 2, k = h / F, wob = 10 ** ((rnd() - 0.5) * 6 / 20);   // +-3 dB, the same each time for an engine
     if (h % F === 0) { const e = k % 2 ? 1 : Math.sqrt(ch.even) * 1.15; light[h] = e * k ** -fL; load[h] = e * k ** -fH; phase[h] = 0; continue; }
     // between: falling away above the firing order; the half-firing order (a six's 1.5th) and the crank's 0.5 and 1st
-    // stronger by the sub-note's weight
-    const above = Math.max(1, k) ** -1.1, half = h * 2 === F ? 1.8 : 1, crank = h <= 2 ? 1 + ch.sub * 1.6 : 1;
+    // stronger by the sub-note's weight (a four's half-firing order is its 1st, the crank's own: not doubled, so its
+    // 2nd order leads at idle as an even-firing 1-3-4-2 four's does)
+    const above = Math.max(1, k) ** -1.1, half = h * 2 === F && h > 2 ? 1.8 : 1, crank = h <= 2 ? 1 + ch.sub * 1.6 : 1;
     // under load the orders above the firing order come up (the rasp), those below stay where they were
     light[h] = bL * above * half * crank * wob; load[h] = (k < 1 ? bH * 0.55 * (h <= 2 ? 1 + 0.5 * ch.sub : 1) : bH * k ** -(itb ? 0.35 : turbo ? 0.8 : 0.6)) * wob; phase[h] = rnd() * Math.PI * 2; }
   return { light, load, phase, firing: F }; }
@@ -253,7 +264,8 @@ export class Voice {
   private wob: AudioBufferSourceNode; private wobG: GainNode; private wobF: GainNode;
   private whoosh: { g: GainNode; f: BiquadFilterNode } | null = null; private whistle: OscillatorNode | null = null; private whistleG: GainNode | null = null; private roar: { g: GainNode; f: BiquadFilterNode } | null = null;
   private ch: VoiceCharacter; private bu: VoiceBurble; private lastThr = 0; private spool = 0; private lastT = 0;
-  constructor(readonly snd: Sound, readonly spec: EngineVoiceSpec) { const c = snd.ctx, ch = this.ch = voiceCharacter(spec), bu = this.bu = voiceBurble(spec);
+  /** the engine this voice was made for (voiceKey) */ readonly key: string;
+  constructor(readonly snd: Sound, readonly spec: EngineVoiceSpec) { this.key = voiceKey(spec); const c = snd.ctx, ch = this.ch = voiceCharacter(spec), bu = this.bu = voiceBurble(spec);
     this.pan = c.createStereoPanner(); this.pan.connect(snd.master); this.g = c.createGain(); this.g.gain.value = 0; this.g.connect(this.pan);
     // the note (docs/systems/154): two oscillators at the cycle's rate, the light and the load spectra of the engine's
     // orders (voiceOrders), crossfaded by the load into a soft clip (driven harder under load: the growl)
@@ -312,7 +324,7 @@ export class Voice {
     const ld = Math.min(1, throttle * (0.75 + 0.35 * r)), x = ld * ld * (3 - 2 * ld);
     this.oscG.gain.setTargetAtTime(Math.cos(x * Math.PI / 2), t, 0.06); this.subG.gain.setTargetAtTime(Math.sin(x * Math.PI / 2), t, 0.06);
     this.drive.gain.setTargetAtTime((0.75 + 0.9 * ld) * (1 - 0.2 * overrun), t, 0.06);
-    this.rasp.f.frequency.setTargetAtTime(Math.min(4500, 1100 + fire * 5) * ch.bright, t, 0.05); this.rasp.g.gain.setTargetAtTime((0.05 + 0.22 * ld) * (0.35 + 0.65 * r) * (1 - 0.5 * overrun), t, 0.06);
+    this.rasp.f.frequency.setTargetAtTime(Math.min(4500, 1100 + fire * 5) * ch.bright, t, 0.05); this.rasp.g.gain.setTargetAtTime((0.05 + 0.22 * ld * (1 + 0.3 * ch.roar)) * (0.35 + 0.65 * r) * (1 - 0.5 * overrun), t, 0.06);   /* an intake's roar roughens the top too */
     this.low.gain.setTargetAtTime((2 + 4 * ch.sub + 3 * bu.crank) * (1 - 0.5 * ld), t, 0.1);
     this.body.gain.setTargetAtTime(bu.bodyDb * (0.7 + 0.5 * (1 - load)), t, 0.1); this.tilt.gain.setTargetAtTime(-3 - 4 * (1 - load), t, 0.1);
     const base = running ? (0.12 + throttle * 0.22 + Math.min(0.15, rpm / 6000 * 0.15)) * loud : 0; this.g.gain.setTargetAtTime(base, t, 0.04);
@@ -330,7 +342,7 @@ export class Voice {
       this.whoosh.f.frequency.setTargetAtTime(1500 + 3500 * this.spool, t, 0.08); this.whoosh.g.gain.setTargetAtTime(0.09 * ch.whoosh * this.spool * loud, t, 0.06);
       this.whistle.frequency.setTargetAtTime(2200 + 5200 * this.spool * (0.6 + 0.4 * r), t, 0.08); this.whistleG.gain.setTargetAtTime(0.026 * ch.whistle * this.spool * loud, t, 0.06);
       if (this.lastThr > 0.5 && throttle < 0.15 && this.spool > 0.35) this.blowOff(this.spool * loud); }
-    if (this.roar) { this.roar.f.frequency.setTargetAtTime(Math.min(3500, 300 + fire * 2.2), t, 0.05); this.roar.g.gain.setTargetAtTime(running ? 0.14 * throttle * (0.3 + 0.7 * r) * loud : 0, t, 0.04); }
+    if (this.roar) { this.roar.f.frequency.setTargetAtTime(Math.min(3500, 300 + fire * 2.2), t, 0.05); this.roar.g.gain.setTargetAtTime(running ? 0.14 * ch.roar * throttle * (0.3 + 0.7 * r) * loud : 0, t, 0.04); }
     this.lastThr = throttle;
     this.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), t, 0.05); }
   /** the starter (docs/systems/110 G1): its motor's whirr through its gears, rising with the revs it turns the engine at,

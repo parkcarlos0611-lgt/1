@@ -433,7 +433,10 @@ function drawSteam(el: number) { const h = car.health; if ((h.water >= WARN.boil
   if (!live) for (const p of steam) { ctx.fillStyle = `rgba(245,245,245,${p.a})`; ctx.beginPath(); ctx.arc(...P(p.x, p.y, p.z), p.r * 1000 / mm, 0, Math.PI * 2); ctx.fill(); } }
 // ---- sounds ----
 const ENGINE = (specsData as { cars: Record<string, { engine: { kind: string; layout: string } }> }).cars;
+/** the field's designed cars' own voices (a package car's: the AE86's twin-cam four, the E46's six, the N33's twin-turbo six), by their race ids */
+const FIELD_VOICE = new Map<string, EngineVoiceSpec>();
 const voiceOf = (id: string): EngineVoiceSpec => { if (DESIGN && id === DESIGN.id) return designVoice(DESIGN.d.engine);   /* a designed engine's own voice (alpha 0.12) */
+  { const v = FIELD_VOICE.get(id); if (v) return v; }
   const e = ENGINE[id]?.engine ?? EXP_ENGINE[id]!; return { cylinders: +e.layout.replace(/\D/g, '') || 4, kind: (e.kind === 'sleeve' ? 'sleeve' : e.kind === 'ohv' ? 'ohv' : 'sv') as 'sv' | 'ohv' | 'sleeve', supercharged: id === 'dueSSJ35' || !!EXP_ENGINE[id]?.supercharged }; };
 function sounds() { if (!snd) return; const me = race?.player, keep = new Set<unknown>(['me']);
   { const v = snd.voice('me', voiceOf(carId)), E = car.engine; v.set(car.rpm, st.pilot ? 0.7 : input.throttle, 1, 0, car.health.running && E.fuelled); v.starter(E.starter, car.rpm); }   /* off: silent; cranking: the starter's whirr (docs/systems/110 G1) */
@@ -671,12 +674,12 @@ let fieldSeed = 11;
 const pkgPainted = new Map<string, Mesh>();
 function oneMake(n: number, how: 'p959' | 'pkg' = 'p959'): { ids: string[]; note: string; drivers: Record<string, { dare: number; pace: number }> } { const ids: string[] = [], drivers: Record<string, { dare: number; pace: number }> = {};
   const skill = $<HTMLSelectElement>('skill').value as Skill, ready = PKG_STOCK.filter(f => { const p = f().pkg; return !!p && !!pkgReady(p); });
-  if (how === 'pkg' && ready.length) { for (const f of pkgField(Math.min(7, n), fieldSeed, skill, ready)) { const P = pkgReady(f.design.pkg!)!, spec = pkgCarSpec(f.design, P); addRaceCar(spec); EXP_ENGINE[spec.id] = { kind: 'ohv', layout: f.design.engine.layout };
+  if (how === 'pkg' && ready.length) { for (const f of pkgField(Math.min(7, n), fieldSeed, skill, ready)) { const P = pkgReady(f.design.pkg!)!, spec = pkgCarSpec(f.design, P); addRaceCar(spec); EXP_ENGINE[spec.id] = { kind: 'ohv', layout: f.design.engine.layout }; FIELD_VOICE.set(spec.id, designVoice(f.design.engine));
       const key = `${f.design.pkg}|${f.paint}`, mc = { id: spec.id, name: f.design.name, mesh: () => { let m = pkgPainted.get(key); if (!m) pkgPainted.set(key, m = pkgMesh(P.pkg, P.files, { paint: f.paint, base: P.base })); return m; } };
       const i = MESH_CARS.findIndex(c => c.id === spec.id); if (i >= 0) MESH_CARS[i] = mc; else MESH_CARS.push(mc);
       ids.push(spec.id); drivers[spec.id] = { dare: f.dare, pace: f.pace }; }
     return { ids, note: '', drivers }; }
-  for (const f of oneMakeField(Math.min(7, n), fieldSeed, skill)) { const spec = designSpec(f.design); addRaceCar(spec); EXP_ENGINE[spec.id] = { kind: 'ohv', layout: f.design.engine.layout };
+  for (const f of oneMakeField(Math.min(7, n), fieldSeed, skill)) { const spec = designSpec(f.design); addRaceCar(spec); EXP_ENGINE[spec.id] = { kind: 'ohv', layout: f.design.engine.layout }; FIELD_VOICE.set(spec.id, designVoice(f.design.engine));
     const mc = { id: spec.id, name: f.design.name, mesh: () => fieldMesh(f.design, 1) }, i = MESH_CARS.findIndex(c => c.id === spec.id); if (i >= 0) MESH_CARS[i] = mc; else MESH_CARS.push(mc);
     ids.push(spec.id); drivers[spec.id] = { dare: f.dare, pace: f.pace }; }
   return { ids, note: 'RR959 원메이크', drivers }; }

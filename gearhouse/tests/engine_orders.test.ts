@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { designVoice, voiceOrders } from '../ui/sound';
 import { asSettings, DEFAULTS } from '../ui/shell/settings';
-const six = (o: { turbo?: number; intake?: string } = {}) => voiceOrders(designVoice({ layout: 'I6' as never, turbo: o.turbo ?? 0, intake: (o.intake ?? 'single') as never, redline: 7500 }));
+const six = (o: { turbo?: number; intake?: string } = {}) => voiceOrders(designVoice({ layout: 'I6' as never, turbo: (o.turbo ?? 0) as never, intake: (o.intake ?? 'single') as never, redline: 7500 }));
 const sum = (a: Float32Array, from: number, to: number) => { let s = 0; for (let h = from; h < to; h++) s += a[h]!; return s; };
 describe('engine orders', () => {
   it('a straight six: the 3rd order (harmonic 6 of the cycle) leads, the half orders and the crank rumble are there but low', () => {
